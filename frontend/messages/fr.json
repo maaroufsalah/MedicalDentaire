@@ -41,7 +41,10 @@
     "confirmDelete": "Supprimer cet élément ?",
     "forbidden": "Vous n'avez pas accès à cette page.",
     "none": "Aucun",
-    "select": "Choisir…"
+    "select": "Choisir…",
+    "retry": "Réessayer",
+    "loadError": "Impossible de charger les données.",
+    "notFound": "Document introuvable."
   },
   "shell": {
     "menu": "Menu",
@@ -254,7 +257,22 @@
     "RETURN_TOO_LARGE": "Impossible de retourner plus que reçu.",
     "RECEIPT_NOT_VALIDATED": "La réception doit être validée.",
     "SUPPLIER_REQUIRED": "Fournisseur et entrepôt obligatoires.",
-    "INVALID_FILE": "Image (JPEG, PNG, WebP) ou PDF de 8 Mo maximum."
+    "INVALID_FILE": "Image (JPEG, PNG, WebP) ou PDF de 8 Mo maximum.",
+    "ALLOCATION_TOO_LARGE": "Montant imputé supérieur au reste dû de la facture.",
+    "ALREADY_CANCELLED": "Déjà annulé.",
+    "ALREADY_INVOICED": "Une partie de ces livraisons est déjà facturée.",
+    "CASH_INSUFFICIENT": "Pas assez d'espèces dans la caisse.",
+    "CASH_SESSION_CLOSED": "La session de caisse est fermée : ouvrez la caisse.",
+    "CASH_SESSION_OPEN": "Une session est déjà ouverte sur cette caisse.",
+    "CREDIT_TOO_LARGE": "Impossible de créditer plus que facturé.",
+    "DELIVERY_TOO_LARGE": "Impossible de livrer plus que commandé.",
+    "INVOICE_NOT_ISSUED": "Seule une facture émise peut faire l'objet d'un avoir.",
+    "MIXED_CUSTOMERS": "Les livraisons doivent concerner le même client.",
+    "NEGATIVE_AMOUNT": "Le montant ne peut pas être négatif.",
+    "NOT_IN_DELIVERY": "Produit absent de ce bon de livraison (ou déjà entièrement préparé).",
+    "NO_STOCK_TO_DELIVER": "Aucun stock vendable pour cette commande.",
+    "ORDER_NOT_DELIVERABLE": "Seule une commande confirmée peut être livrée.",
+    "ORDER_PARTIALLY_DELIVERED": "Commande déjà en partie livrée : annulation impossible."
   },
   "catalog": {
     "nameAr": "Nom en arabe",
@@ -736,6 +754,101 @@
       "hint": "Retours créés depuis une réception.",
       "receipt": "Réception",
       "confirmValidate": "Valider le retour et sortir le stock ?"
+    }
+  },
+  "sales": {
+    "customer": "Client",
+    "warehouse": "Entrepôt",
+    "order": "Commande",
+    "invoice": "Facture",
+    "delivered": "Livré",
+    "credited": "Avoirs",
+    "settled": "Réglé",
+    "fromQuote": "Devis d'origine",
+    "fromOrder": "Commande d'origine",
+    "customerRequired": "Choisissez un client.",
+    "pickCustomerFirst": "Choisissez d'abord le client : les prix viennent de sa liste de prix.",
+    "allChannels": "Tous les canaux",
+    "channels": {
+      "Direct": "Direct",
+      "Pos": "Comptoir",
+      "WooCommerce": "WooCommerce"
+    },
+    "quotes": {
+      "title": "Devis",
+      "hint": "Propositions de prix aux clients, transformables en commande.",
+      "new": "Nouveau devis",
+      "empty": "Aucun devis. Créez le premier avec « Nouveau devis ».",
+      "validUntil": "Valable jusqu'au",
+      "markSent": "Marquer envoyé",
+      "accept": "Accepter",
+      "reject": "Refuser",
+      "convert": "Transformer en commande",
+      "convertHint": "Une commande brouillon est créée avec les lignes et les prix du devis.",
+      "confirmSent": "Marquer ce devis comme envoyé ?",
+      "confirmAccepted": "Le client a accepté ce devis ?",
+      "confirmRejected": "Le client a refusé ce devis ?"
+    },
+    "orders": {
+      "title": "Commandes clients",
+      "hint": "Confirmer une commande réserve le stock (FEFO).",
+      "new": "Nouvelle commande",
+      "empty": "Aucune commande client.",
+      "confirm": "Confirmer",
+      "confirmConfirm": "Confirmer cette commande ?",
+      "confirmHint": "Le stock disponible est réservé, lots à péremption la plus proche en premier.",
+      "deliver": "Préparer la livraison",
+      "invoice": "Facturer",
+      "cancel": "Annuler la commande",
+      "confirmCancel": "Annuler cette commande ?",
+      "cancelHint": "Les réservations de stock sont libérées."
+    },
+    "deliveries": {
+      "title": "Bons de livraison",
+      "hint": "Préparation par scan, lot et numéros de série par ligne.",
+      "empty": "Aucun bon de livraison. Ils sont créés depuis une commande confirmée.",
+      "picked": "Préparé",
+      "ordered": "Commandé",
+      "toDeliver": "À livrer",
+      "location": "Emplacement",
+      "scanHint": "Scannez chaque article préparé…",
+      "confirmValidate": "Valider la livraison ?",
+      "validateHint": "Le stock sort de l'entrepôt ; la livraison n'est plus modifiable.",
+      "partialTitle": "Préparation incomplète",
+      "partialHint": "{picked} préparé(s) sur {total}. Seules les quantités préparées seront livrées ; le reste restera à livrer sur la commande.",
+      "confirmCancel": "Annuler ce bon de livraison ?",
+      "invoice": "Facturer"
+    },
+    "invoices": {
+      "title": "Factures clients",
+      "hint": "Numéro légal attribué à l'émission ; une facture émise ne se modifie plus.",
+      "new": "Facture manuelle",
+      "empty": "Aucune facture.",
+      "draftTitle": "Facture brouillon",
+      "issue": "Émettre",
+      "confirmIssue": "Émettre cette facture ?",
+      "issueHint": "Le numéro légal est attribué et la facture devient définitive (correction par avoir uniquement).",
+      "confirmDelete": "Supprimer cette facture brouillon ?",
+      "collect": "Encaisser",
+      "creditNote": "Faire un avoir",
+      "overdueOnly": "En retard uniquement"
+    },
+    "creditNotes": {
+      "title": "Avoirs",
+      "listHint": "Créés depuis une facture émise.",
+      "empty": "Aucun avoir. Ils se créent depuis une facture émise.",
+      "newFrom": "Avoir sur {number}",
+      "hint": "Indiquez les quantités à créditer et le motif.",
+      "nothingLeft": "Tout a déjà été crédité sur cette facture.",
+      "creditable": "Créditable",
+      "reason": "Motif",
+      "restock": "Remettre les articles en stock (retour client)",
+      "restockLabel": "Retour en stock",
+      "issue": "Émettre l'avoir",
+      "confirmIssue": "Émettre cet avoir ?",
+      "issueHint": "Le reste dû de la facture est réduit.",
+      "issueRestockHint": "Le reste dû de la facture est réduit et les articles reviennent en stock.",
+      "toRefund": "Excédent à rembourser"
     }
   }
 }

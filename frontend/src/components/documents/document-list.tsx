@@ -15,16 +15,17 @@ import { useFormat } from '@/lib/format';
 export type DocumentRow = { id: string; number: string; date: string; partnerId: string; partnerName: string; totalTtc: number; status: string; progress: number; reference: string | null; balance: number };
 
 /** Generic document list (orders, receipts, invoices...): number, date, partner, amount, status. */
-export function DocumentList({ endpoint, href, statuses, partnerLabel, showAmount = true, showProgress, progressLabel, showBalance, referenceLabel, toolbar }: {
+export function DocumentList({ endpoint, href, statuses, partnerLabel, showAmount = true, showProgress, progressLabel, showBalance, referenceLabel, toolbar, extraQuery, empty }: {
   endpoint: string; href: string; statuses: readonly string[]; partnerLabel: string; showAmount?: boolean; showProgress?: boolean; progressLabel?: string;
-  showBalance?: boolean; referenceLabel?: string; toolbar?: React.ReactNode;
+  showBalance?: boolean; referenceLabel?: string; toolbar?: React.ReactNode; extraQuery?: Record<string, string>; empty?: string;
 }) {
   const t = useTranslations('documents');
   const tc = useTranslations('common');
   const fmt = useFormat();
   const router = useRouter();
   const [params, setParams] = useListParams();
-  const { data, isLoading } = useQuery({ queryKey: [endpoint, params], queryFn: () => api.get<Paged<DocumentRow>>(endpoint, params) });
+  const query = { ...params, ...extraQuery };
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: [endpoint, query], queryFn: () => api.get<Paged<DocumentRow>>(endpoint, query) });
 
   const columns: ColumnDef<DocumentRow, unknown>[] = [
     { accessorKey: 'number', header: t('number'), cell: ({ row }) => <span className="font-mono text-sm font-medium" dir="ltr">{row.original.number}</span> },
@@ -38,7 +39,7 @@ export function DocumentList({ endpoint, href, statuses, partnerLabel, showAmoun
   ];
 
   return (
-    <DataTable columns={columns} data={data} loading={isLoading} params={params} onParams={setParams} onRowClick={(r) => router.push(`${href}/${r.id}`)}
+    <DataTable columns={columns} data={data} loading={isLoading} error={isError} onRetry={() => void refetch()} empty={empty} params={params} onParams={setParams} onRowClick={(r) => router.push(`${href}/${r.id}`)}
       toolbar={
         <div className="flex flex-wrap items-center gap-2">
           <Select value={(params.status as string) ?? 'all'} onValueChange={(v) => setParams({ status: v === 'all' ? undefined : v })}>

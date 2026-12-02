@@ -27,13 +27,16 @@ type Props<T> = {
   onRowClick?: (row: T) => void;
   rowClassName?: (row: T) => string | undefined;
   empty?: string;
+  /** The list query failed: show an error row with a retry instead of "no data". */
+  error?: boolean;
+  onRetry?: () => void;
 };
 
 /**
  * Dense, server-driven table: paging, sorting and search are query parameters sent to the API.
  * Plain arrays are also accepted for small lists.
  */
-export function DataTable<T>({ columns, data, loading, params, onParams, toolbar, searchable = true, onRowClick, rowClassName, empty }: Props<T>) {
+export function DataTable<T>({ columns, data, loading, params, onParams, toolbar, searchable = true, onRowClick, rowClassName, empty, error, onRetry }: Props<T>) {
   const t = useTranslations('common');
   const rows = Array.isArray(data) ? data : (data?.items ?? []);
   const paged = data && !Array.isArray(data) ? data : null;
@@ -118,7 +121,15 @@ export function DataTable<T>({ columns, data, loading, params, onParams, toolbar
                     })}
                   </TableRow>
                 ))}
-            {!loading && rows.length === 0 && (
+            {error && rows.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="h-24 text-center" role="alert">
+                  <span className="text-destructive">{t('loadError')}</span>
+                  {onRetry && <Button variant="link" size="sm" onClick={onRetry}>{t('retry')}</Button>}
+                </TableCell>
+              </TableRow>
+            )}
+            {!loading && !error && rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={columns.length} className="text-muted-foreground h-24 text-center">{empty ?? t('noData')}</TableCell>
               </TableRow>

@@ -41,7 +41,10 @@
     "confirmDelete": "Delete this item?",
     "forbidden": "You do not have access to this page.",
     "none": "None",
-    "select": "Select…"
+    "select": "Select…",
+    "retry": "Retry",
+    "loadError": "Could not load the data.",
+    "notFound": "Document not found."
   },
   "shell": {
     "menu": "Menu",
@@ -254,7 +257,22 @@
     "RETURN_TOO_LARGE": "Cannot return more than received.",
     "RECEIPT_NOT_VALIDATED": "The receipt must be validated.",
     "SUPPLIER_REQUIRED": "Supplier and warehouse required.",
-    "INVALID_FILE": "Image or PDF up to 8 MB."
+    "INVALID_FILE": "Image or PDF up to 8 MB.",
+    "ALLOCATION_TOO_LARGE": "Allocated amount exceeds the invoice balance.",
+    "ALREADY_CANCELLED": "Already cancelled.",
+    "ALREADY_INVOICED": "Part of these deliveries is already invoiced.",
+    "CASH_INSUFFICIENT": "Not enough cash in the drawer.",
+    "CASH_SESSION_CLOSED": "The cash session is closed: open the register.",
+    "CASH_SESSION_OPEN": "A session is already open on this register.",
+    "CREDIT_TOO_LARGE": "Cannot credit more than invoiced.",
+    "DELIVERY_TOO_LARGE": "Cannot deliver more than ordered.",
+    "INVOICE_NOT_ISSUED": "Only an issued invoice can be credited.",
+    "MIXED_CUSTOMERS": "Deliveries must belong to the same customer.",
+    "NEGATIVE_AMOUNT": "The amount cannot be negative.",
+    "NOT_IN_DELIVERY": "This product is not on this delivery note (or already fully picked).",
+    "NO_STOCK_TO_DELIVER": "No sellable stock for this order.",
+    "ORDER_NOT_DELIVERABLE": "Only a confirmed order can be delivered.",
+    "ORDER_PARTIALLY_DELIVERED": "Order partly delivered: it cannot be cancelled."
   },
   "catalog": {
     "nameAr": "Arabic name",
@@ -736,6 +754,101 @@
       "hint": "Returns created from a receipt.",
       "receipt": "Receipt",
       "confirmValidate": "Validate the return and remove the stock?"
+    }
+  },
+  "sales": {
+    "customer": "Customer",
+    "warehouse": "Warehouse",
+    "order": "Order",
+    "invoice": "Invoice",
+    "delivered": "Delivered",
+    "credited": "Credited",
+    "settled": "Settled",
+    "fromQuote": "Source quote",
+    "fromOrder": "Source order",
+    "customerRequired": "Choose a customer.",
+    "pickCustomerFirst": "Choose the customer first: prices come from their price list.",
+    "allChannels": "All channels",
+    "channels": {
+      "Direct": "Direct",
+      "Pos": "Counter",
+      "WooCommerce": "WooCommerce"
+    },
+    "quotes": {
+      "title": "Quotes",
+      "hint": "Price proposals to customers, convertible into orders.",
+      "new": "New quote",
+      "empty": "No quotes yet. Create the first one with \"New quote\".",
+      "validUntil": "Valid until",
+      "markSent": "Mark as sent",
+      "accept": "Accept",
+      "reject": "Reject",
+      "convert": "Convert to order",
+      "convertHint": "A draft order is created with the quote's lines and prices.",
+      "confirmSent": "Mark this quote as sent?",
+      "confirmAccepted": "Did the customer accept this quote?",
+      "confirmRejected": "Did the customer reject this quote?"
+    },
+    "orders": {
+      "title": "Sales orders",
+      "hint": "Confirming an order reserves stock (FEFO).",
+      "new": "New order",
+      "empty": "No sales orders.",
+      "confirm": "Confirm",
+      "confirmConfirm": "Confirm this order?",
+      "confirmHint": "Available stock is reserved, earliest expiry first.",
+      "deliver": "Prepare delivery",
+      "invoice": "Invoice",
+      "cancel": "Cancel order",
+      "confirmCancel": "Cancel this order?",
+      "cancelHint": "Stock reservations are released."
+    },
+    "deliveries": {
+      "title": "Delivery notes",
+      "hint": "Picking by scan, lot and serial numbers per line.",
+      "empty": "No delivery notes. They are created from a confirmed order.",
+      "picked": "Picked",
+      "ordered": "Ordered",
+      "toDeliver": "To deliver",
+      "location": "Location",
+      "scanHint": "Scan each picked item…",
+      "confirmValidate": "Validate the delivery?",
+      "validateHint": "Stock leaves the warehouse; the delivery can no longer be changed.",
+      "partialTitle": "Incomplete picking",
+      "partialHint": "{picked} picked out of {total}. Only picked quantities will be delivered; the rest stays to deliver on the order.",
+      "confirmCancel": "Cancel this delivery note?",
+      "invoice": "Invoice"
+    },
+    "invoices": {
+      "title": "Customer invoices",
+      "hint": "The legal number is assigned on issue; an issued invoice can no longer be changed.",
+      "new": "Manual invoice",
+      "empty": "No invoices.",
+      "draftTitle": "Draft invoice",
+      "issue": "Issue",
+      "confirmIssue": "Issue this invoice?",
+      "issueHint": "The legal number is assigned and the invoice becomes final (corrections by credit note only).",
+      "confirmDelete": "Delete this draft invoice?",
+      "collect": "Collect payment",
+      "creditNote": "Credit note",
+      "overdueOnly": "Overdue only"
+    },
+    "creditNotes": {
+      "title": "Credit notes",
+      "listHint": "Created from an issued invoice.",
+      "empty": "No credit notes. They are created from an issued invoice.",
+      "newFrom": "Credit note on {number}",
+      "hint": "Enter the quantities to credit and the reason.",
+      "nothingLeft": "Everything on this invoice is already credited.",
+      "creditable": "Creditable",
+      "reason": "Reason",
+      "restock": "Put the items back in stock (customer return)",
+      "restockLabel": "Back to stock",
+      "issue": "Issue credit note",
+      "confirmIssue": "Issue this credit note?",
+      "issueHint": "The invoice balance is reduced.",
+      "issueRestockHint": "The invoice balance is reduced and the items return to stock.",
+      "toRefund": "Excess to refund"
     }
   }
 }
