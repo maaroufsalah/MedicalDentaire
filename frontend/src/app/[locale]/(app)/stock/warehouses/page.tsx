@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Pencil, Plus, Trash2, Warehouse } from 'lucide-react';
+import { Pencil, Plus, Tag, Trash2, Warehouse } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -13,7 +13,13 @@ import { PageHeader } from '@/components/layout/page-header';
 import { useWarehouses, type WarehouseDto } from '@/components/stock/use-warehouses';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCrud } from '@/hooks/use-crud';
+import { api } from '@/lib/api-client';
+import { useApiErrorHandler } from '@/lib/errors';
 import { useCan } from '@/lib/session';
 
 const KINDS = ['Storage', 'Receiving', 'Quarantine', 'Shipping'] as const;
@@ -30,6 +36,7 @@ export default function WarehousesPage() {
   const { warehouses } = useWarehouses();
   const { save, onError } = useCrud<Values>('/stock/warehouses');
   const [editing, setEditing] = useState<WarehouseDto | null | undefined>(undefined);
+  const [labelling, setLabelling] = useState<WarehouseDto | null>(null);
   const form = useForm<Values>({ resolver: zodResolver(schema) });
   const locations = useFieldArray({ control: form.control, name: 'locations' });
 
@@ -51,6 +58,7 @@ export default function WarehousesPage() {
               </div>
               <div className="flex items-center gap-1">
                 {w.isDefault && <StatusBadge tone="info">{t('default')}</StatusBadge>}
+                <Button variant="ghost" size="icon" className="size-8" onClick={() => setLabelling(w)} aria-label={t('locationLabels')} title={t('locationLabels')}><Tag className="size-4" /></Button>
                 {manage && <Button variant="ghost" size="icon" className="size-8" onClick={() => open(w)} aria-label={tc('edit')}><Pencil className="size-4" /></Button>}
               </div>
             </CardHeader>
@@ -88,6 +96,71 @@ export default function WarehousesPage() {
           ))}
         </div>
       </FormDialog>
+      {labelling && <LocationLabelsDialog warehouse={labelling} onClose={() => setLabelling(null)} />}
     </>
+  );
+}
+
+const FORMATS = ['A4Sheet24', 'Thermal50x30', 'Thermal40x25'] as const;
+
+/** Shelf labels (Code-128 of the location code): scanning one in the count or receipt screen selects that location. */
+function LocationLabelsDialog({ warehouse, onClose }: { warehouse: WarehouseDto; onClose: () => void }) {
+  const t = useTranslations('stock');
+  const tl = useTranslations('labels');
+  const tc = useTranslations('common');
+  const onError = useApiErrorHandler();
+  const [selected, setSelected] = useState<string[]>(warehouse.locations.map((l) => l.id));
+  const [format, setFormat] = useState<(typeof FORMATS)[number]>('A4Sheet24');
+  const [busy, setBusy] = useState(false);
+  const all = selected.length === warehouse.locations.length;
+  const toggle = (id: string, on: boolean) => setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)));
+
+  const generate = async () => {
+    const tab = window.open('', '_blank');
+    setBusy(true);
+    try {
+      const blob = await api.post<Blob>(`/stock/warehouses/${warehouse.id}/location-labels`, { locationIds: selected, format });
+      const url = URL.createObjectURL(blob);
+      if (tab) tab.location.href = url;
+      else window.location.assign(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) {
+      tab?.close();
+      onError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader><DialogTitle>{t('locationLabels')} · {warehouse.name}</DialogTitle></DialogHeader>
+        <p className="text-muted-foreground text-sm">{t('locationLabelsHint')}</p>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <Checkbox checked={all} onCheckedChange={(v) => setSelected(v === true ? warehouse.locations.map((l) => l.id) : [])} />{tc('all')}
+        </label>
+        <div className="flex max-h-64 flex-col gap-1.5 overflow-y-auto rounded-lg border p-2">
+          {warehouse.locations.map((l) => (
+            <label key={l.id} className="flex items-center gap-2 text-sm">
+              <Checkbox checked={selected.includes(l.id)} onCheckedChange={(v) => toggle(l.id, v === true)} />
+              <span className="font-mono" dir="ltr">{l.code}</span>
+              {l.name && <span className="text-muted-foreground">· {l.name}</span>}
+            </label>
+          ))}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label>{tl('format')}</Label>
+          <Select value={format} onValueChange={(v) => setFormat(v as typeof format)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>{FORMATS.map((f) => <SelectItem key={f} value={f}>{tl(`formats.${f}`)}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>{tc('close')}</Button>
+          <Button disabled={busy || selected.length === 0} onClick={() => void generate()}><Tag className="size-4" />{tl('pdf')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

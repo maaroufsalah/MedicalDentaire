@@ -44,7 +44,7 @@ Menu : **Caisse & paiements › Vente comptoir**. L'ouverture, les mouvements et
 5. Saisissez le **Montant reçu**, ou cliquez **Montant exact**.
 6. Vérifiez la **Monnaie à rendre**.
 7. Cliquez **Encaisser** ou appuyez sur **F9**.
-8. La fenêtre **Vente enregistrée** affiche le numéro de facture (lien vers la facture) et la monnaie. Cliquez **Imprimer le ticket** si le client le demande, puis **Nouvelle vente**.
+8. La fenêtre **Vente enregistrée** affiche le numéro de facture (lien vers la facture) et la monnaie. Cliquez **Imprimer le ticket** si le client le demande (la flèche à côté choisit **Français** ou **Arabe**), puis **Nouvelle vente**. Pour réimprimer plus tard : ouvrez la facture, bouton **Imprimer le ticket**.
 
 **Vider le panier** annule la vente en cours sans rien enregistrer.
 
@@ -104,7 +104,7 @@ La facture est entièrement payée par deux paiements (carte 3 000,00 et espèce
 Tout est enregistré ensemble : si une étape échoue (stock, numéro de série…), rien n'est enregistré.
 
 ### 4.6 Ticket 80 mm
-Le ticket reprend le nom de la société, la caisse, le numéro de facture, la date et l'heure, le client s'il est choisi, les lignes (avec N/S), le **Total TTC**, la **Monnaie à rendre** et « Merci de votre visite ».
+Le ticket est un PDF de 80 mm de large (la longueur suit le contenu), en français ou en arabe. Il reprend le logo, le nom de la société, l'adresse, l'ICE, le numéro de facture, la date et l'heure, le caissier, la caisse, le client s'il est choisi, les lignes (quantité × prix TTC, numéros de série), le **Total HT**, la **TVA** par taux, le **Total TTC**, les paiements par mode, le **Montant reçu** et le **Rendu**, le montant en lettres, « Merci de votre visite » et les mentions légales. Une réimpression depuis la facture affiche un montant reçu égal au montant payé (la somme remise en espèces n'est pas conservée).
 
 ## 5. Statuts et transitions
 

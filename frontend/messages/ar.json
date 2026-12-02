@@ -317,7 +317,17 @@
       "rib": "RIB",
       "internalBarcodePrefix": "بادئة الرموز الداخلية (20-29)",
       "currency": "العملة",
-      "logoFileId": "Logo"
+      "logoFileId": "Logo",
+      "shareCapital": "رأس المال (درهم)",
+      "shareCapitalHint": "يُطبع في التذييل القانوني للوثائق.",
+      "logoHint": "PNG أو JPEG، 500 كيلوبايت كحد أقصى. يُطبع أعلى الوثائق والتذاكر.",
+      "noLogo": "لا يوجد شعار",
+      "uploadLogo": "إضافة شعار",
+      "replaceLogo": "استبدال",
+      "removeLogo": "إزالة",
+      "logoType": "يجب أن يكون الشعار صورة PNG أو JPEG.",
+      "logoSize": "يجب ألا يتجاوز الشعار 500 كيلوبايت.",
+      "logoSaved": "تم حفظ الشعار"
     },
     "taxes": {
       "title": "الضريبة والآجال والترقيم",
@@ -645,7 +655,9 @@
     "lotUnblocked": "تم إلغاء الحظر",
     "recallReceipts": "الاستلامات (المورد)",
     "recallRemaining": "المخزون المتبقي",
-    "recallCustomers": "الزبناء المسلَّمون"
+    "recallCustomers": "الزبناء المسلَّمون",
+    "locationLabels": "ملصقات المواقع",
+    "locationLabelsHint": "رمز شريطي Code-128 لرمز الموقع: مسحه في الجرد أو الاستلام يحدد الموقع."
   },
   "documents": {
     "number": "الرقم",
@@ -985,14 +997,12 @@
     "done": "تم تسجيل البيع",
     "printTicket": "طباعة التذكرة",
     "newSale": "بيع جديد",
-    "thanks": "شكرًا لزيارتكم",
     "serials": "الأرقام التسلسلية",
     "addSerial": "إضافة وحدة (امسح رقمها التسلسلي)",
     "removeSerial": "إزالة الرقم التسلسلي {serial}",
     "serialTitle": "الرقم التسلسلي",
     "serialHint": "امسح أو اكتب الرقم التسلسلي لهذه الوحدة.",
     "serialPlaceholder": "الرقم التسلسلي…",
-    "serialInCart": "الرقم التسلسلي {serial} موجود بالفعل في السلة.",
-    "serialsShort": "ر.ت"
+    "serialInCart": "الرقم التسلسلي {serial} موجود بالفعل في السلة."
   }
 }

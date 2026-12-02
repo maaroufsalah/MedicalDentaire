@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using MedicalDentaire.Application.Catalog;
+using MedicalDentaire.Application.Stock;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -72,6 +73,70 @@ internal sealed class LabelRenderer : ILabelRenderer
 
             col.Item().Height(9, Unit.Millimetre).Svg(BarcodeSvg.Render(label.Barcode, (int)(widthMm * 8), 72));
             col.Item().AlignCenter().Text(label.Barcode).FontSize(6).LetterSpacing(0.1f);
+        });
+
+    /// <summary>
+    /// Shelf labels: big location code, its name, and a Code-128 of the code alone so a scan in the count or
+    /// receipt screen selects the location. A4 sheet (same 3 × 8 grid as products) or one label per thermal page.
+    /// </summary>
+    public byte[] RenderLocationPdf(IReadOnlyList<LocationLabelData> labels, LabelFormat format)
+    {
+        PdfSetup.EnsureInitialised();
+        if (format == LabelFormat.A4Sheet24)
+        {
+            return Document.Create(doc => doc.Page(page =>
+            {
+                page.Size(PageSizes.A4);
+                page.MarginVertical(13, Unit.Millimetre);
+                page.MarginHorizontal(0);
+                page.DefaultTextStyle(t => t.FontFamily(PdfSetup.Font).FontSize(8));
+                page.Content().Table(table =>
+                {
+                    table.ColumnsDefinition(c =>
+                    {
+                        c.RelativeColumn();
+                        c.RelativeColumn();
+                        c.RelativeColumn();
+                    });
+                    foreach (var label in labels)
+                    {
+                        table.Cell().Height(37, Unit.Millimetre).Padding(3, Unit.Millimetre).Element(c => LocationLabel(c, label, 64, 16, 14));
+                    }
+                });
+            })).GeneratePdf();
+        }
+
+        var (w, h) = format == LabelFormat.Thermal50x30 ? (50f, 30f) : (40f, 25f);
+        return Document.Create(doc =>
+        {
+            foreach (var label in labels)
+            {
+                doc.Page(page =>
+                {
+                    page.Size(w, h, Unit.Millimetre);
+                    page.Margin(1.5f, Unit.Millimetre);
+                    page.DefaultTextStyle(t => t.FontFamily(PdfSetup.Font).FontSize(6.5f));
+                    page.Content().Element(c => LocationLabel(c, label, w - 3, format == LabelFormat.Thermal50x30 ? 13 : 11, format == LabelFormat.Thermal50x30 ? 11 : 8));
+                });
+            }
+        }).GeneratePdf();
+    }
+
+    /// <summary>The barcode takes whatever height the code and name leave, so every label size fits (the Arabic-capable font has tall lines).</summary>
+    private static void LocationLabel(IContainer container, LocationLabelData label, float widthMm, float codeSize, float barHeightMm) =>
+        container.Decoration(d =>
+        {
+            d.Before().Column(col =>
+            {
+                col.Item().Row(row =>
+                {
+                    row.RelativeItem().Text(label.Code).FontSize(codeSize).Bold().LineHeight(1);
+                    row.AutoItem().AlignBottom().Text(label.WarehouseCode).FontSize(6).LineHeight(1);
+                });
+                if (!string.IsNullOrWhiteSpace(label.Name)) col.Item().Text(label.Name).LineHeight(1).ClampLines(1);
+            });
+            d.Content().PaddingTop(1, Unit.Millimetre).AlignCenter().AlignMiddle()
+                .Svg(BarcodeSvg.Render(label.Code, (int)(widthMm * 8), (int)(barHeightMm * 8), code128: true)).FitArea();
         });
 
     /// <summary>

@@ -32,9 +32,11 @@ public static class PdfSetup
 /// <summary>Barcodes rendered as SVG (vector: crisp on thermal printers and in PDFs).</summary>
 public static class BarcodeSvg
 {
-    public static string Render(string code, int width, int height)
+    /// <param name="code128">Forces Code-128 (location codes that happen to be 8 or 13 digits must not become EAN).</param>
+    public static string Render(string code, int width, int height, bool code128 = false)
     {
-        var format = code.Length == 13 && code.All(char.IsAsciiDigit) ? BarcodeFormat.EAN_13
+        var format = code128 ? BarcodeFormat.CODE_128
+            : code.Length == 13 && code.All(char.IsAsciiDigit) ? BarcodeFormat.EAN_13
             : code.Length == 8 && code.All(char.IsAsciiDigit) ? BarcodeFormat.EAN_8
             : BarcodeFormat.CODE_128;
         var writer = new BarcodeWriterSvg

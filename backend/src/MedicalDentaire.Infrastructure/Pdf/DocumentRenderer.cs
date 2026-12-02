@@ -1,5 +1,7 @@
 using System.Globalization;
 using MedicalDentaire.Application.Documents;
+using MedicalDentaire.Domain.Payments;
+using MedicalDentaire.Domain.Purchasing;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -8,7 +10,9 @@ namespace MedicalDentaire.Infrastructure.Pdf;
 
 /// <summary>
 /// A4 business document template shared by every printable type: company header, partner block,
-/// lines, totals with VAT per rate, amount in words and the Moroccan legal mentions in the footer.
+/// lines, totals with VAT per rate, amount in words and the Moroccan legal mentions in the footer
+/// (repeated on every page). The POS ticket is a separate 80 mm continuous layout in the same class
+/// so both share the labels and number formats.
 /// </summary>
 internal sealed class DocumentRenderer : IDocumentRenderer
 {
@@ -34,11 +38,125 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         })).GeneratePdf();
     }
 
+    /// <summary>
+    /// 80 mm thermal receipt: continuous page (the height follows the content), 72 mm printable width,
+    /// black only. Same labels, bidi isolation and number formats as the A4 documents.
+    /// </summary>
+    public byte[] RenderTicket(PosTicket t, DocumentLanguage language)
+    {
+        PdfSetup.EnsureInitialised();
+        var l = new Labels(language);
+        var logo = UsableLogo(t.Logo);
+        var c = t.Company;
+        return Document.Create(container => container.Page(page =>
+        {
+            page.ContinuousSize(80, Unit.Millimetre);
+            page.MarginHorizontal(4, Unit.Millimetre);
+            page.MarginVertical(5, Unit.Millimetre);
+            page.DefaultTextStyle(x => x.FontFamily(PdfSetup.Font).FontSize(8).FontColor(Colors.Black));
+            if (language == DocumentLanguage.Ar) page.ContentFromRightToLeft();
+            page.Content().Column(col =>
+            {
+                col.Spacing(2);
+                if (logo is not null) col.Item().AlignCenter().Height(16, Unit.Millimetre).Image(logo).FitArea();
+                col.Item().AlignCenter().Text(Iso(c.TradeName ?? c.LegalName)).FontSize(11).Bold();
+                if (c.TradeName is not null && c.TradeName != c.LegalName) col.Item().AlignCenter().Text(Iso(c.LegalName));
+                var address = Join(", ", c.Address, c.City);
+                if (address.Length > 0) col.Item().AlignCenter().Text(address).FontSize(7.5f);
+                if (Labelled(l.Get(Key.Phone), c.Phone) is { } phone) col.Item().AlignCenter().Text(phone).FontSize(7.5f);
+                if (Labelled(l.Get(Key.Ice), c.Ice) is { } ice) col.Item().AlignCenter().Text(ice).FontSize(7.5f).Bold();
+
+                Dashes(col);
+                col.Item().AlignCenter().Text(l.Title(PrintableType.PosTicket)).FontSize(10).Bold();
+                Line(col, l.Get(Key.Number), Iso(t.Number));
+                Line(col, l.Get(Key.Date), Iso(t.At.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)));
+                if (t.Cashier is { Length: > 0 }) Line(col, l.Get(Key.Cashier), Iso(t.Cashier));
+                if (t.Register is { Length: > 0 }) Line(col, l.Get(Key.Register), Iso(t.Register));
+                if (t.Customer is { Length: > 0 }) Line(col, l.Get(Key.Customer), Iso(t.Customer));
+
+                Dashes(col);
+                foreach (var line in t.Lines)
+                {
+                    col.Item().Text(Iso(line.Designation)).SemiBold();
+                    var detail = $"{Format.Quantity(line.Quantity)} × {Format.Money(line.UnitPriceTtc)}";
+                    if (line.DiscountPercent > 0) detail += $"  (-{Format.Percent(line.DiscountPercent)})";
+                    Line(col, Iso(detail), Format.Money(line.TotalTtc), muted: true);
+                    if (line.Serials.Count > 0) col.Item().Text(Labelled(l.Get(Key.Serials), string.Join(", ", line.Serials))).FontSize(7);
+                }
+
+                Dashes(col);
+                Line(col, l.Get(Key.TotalHt), Format.Money(t.Totals.TotalHt));
+                foreach (var tax in t.Totals.Taxes) Line(col, $"{l.Get(Key.VatAmount)} {Format.Percent(tax.Rate)}", Format.Money(tax.Tax));
+                col.Item().PaddingTop(2).Row(row =>
+                {
+                    row.RelativeItem().Text($"{l.Get(Key.TotalTtc)} ({c.Currency})").FontSize(10.5f).Bold();
+                    row.AutoItem().Text(Format.Money(t.Totals.TotalTtc)).FontSize(10.5f).Bold();
+                });
+
+                Dashes(col);
+                foreach (var p in t.Payments) Line(col, l.Method(p.Method), Format.Money(p.Amount));
+                Line(col, l.Get(Key.AmountReceived), Format.Money(t.Received));
+                Line(col, l.Get(Key.Change), Format.Money(t.Received - t.Paid), strong: true);
+
+                foreach (var (prefix, words) in l.AmountInWords(PrintableType.PosTicket, t.Totals.TotalTtc))
+                {
+                    col.Item().PaddingTop(2).Text(text =>
+                    {
+                        text.DefaultTextStyle(x => x.FontSize(7));
+                        text.Span(prefix + " ");
+                        text.Span(words).Italic();
+                    });
+                }
+
+                Dashes(col);
+                col.Item().AlignCenter().Text(l.Get(Key.Thanks)).Bold();
+                col.Item().PaddingTop(3).AlignCenter().Text(Join("  ·  ", c.LegalName, Capital(l, c))).FontSize(6.5f);
+                var ids = LegalIds(l, c);
+                if (ids.Length > 0) col.Item().AlignCenter().Text(ids).FontSize(6.5f);
+            });
+        })).GeneratePdf();
+    }
+
+    private static void Dashes(ColumnDescriptor col) =>
+        col.Item().PaddingVertical(2).LineHorizontal(0.6f).LineColor(Colors.Black).LineDashPattern([2f, 2f]);
+
+    private static void Line(ColumnDescriptor col, string label, string value, bool strong = false, bool muted = false) => col.Item().Row(row =>
+    {
+        row.Spacing(4);
+        var left = row.RelativeItem().Text(label);
+        var right = row.AutoItem().Text(value);
+        if (strong)
+        {
+            left.Bold().FontSize(9.5f);
+            right.Bold().FontSize(9.5f);
+        }
+        else if (muted)
+        {
+            left.FontSize(7.5f);
+        }
+    });
+
+    private static byte[]? UsableLogo(byte[]? bytes)
+    {
+        if (bytes is null) return null;
+        try
+        {
+            _ = Image.FromBinaryData(bytes);
+            return bytes;
+        }
+        catch (Exception)
+        {
+            // A corrupt upload must not prevent printing the document.
+            return null;
+        }
+    }
+
     private sealed class View(PrintableDocument doc, Labels l)
     {
         private readonly byte[]? logo = UsableLogo(doc.Logo);
         private bool Priced => doc.Totals is not null;
         private bool Traced => doc.Lines.Any(x => x.LotNumber is not null || x.Serials is { Count: > 0 });
+        private bool IsPurchase => doc.Type is PrintableType.PurchaseOrder or PrintableType.GoodsReceipt;
 
         public void Header(IContainer container) => container.Column(col =>
         {
@@ -72,7 +190,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
                 row.RelativeItem();
                 row.ConstantItem(250).Border(0.6f).BorderColor(Rule).Padding(6).Column(c =>
                 {
-                    c.Item().Text(l.Get(Key.Customer)).FontSize(7.5f).FontColor(Muted);
+                    c.Item().Text(l.Get(IsPurchase ? Key.Supplier : Key.Customer)).FontSize(7.5f).FontColor(Muted);
                     c.Item().Text(doc.Partner.Name).FontSize(10).Bold();
                     if (doc.Partner.Address is { Length: > 0 }) c.Item().Text(Iso(doc.Partner.Address));
                     if (doc.Partner.City is { Length: > 0 }) c.Item().Text(Iso(doc.Partner.City));
@@ -87,10 +205,63 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         public void Body(IContainer container) => container.Column(col =>
         {
             col.Spacing(10);
-            col.Item().Element(Lines);
+            col.Item().Element(doc.Type == PrintableType.GoodsReceipt ? ReceiptLines : Lines);
             if (doc.Totals is { } totals) col.Item().ShowEntire().Element(c => Totals(c, totals));
             else if (doc.Notes is { Length: > 0 }) col.Item().Text(text => Pair(text, l.Get(Key.Notes), doc.Notes));
-            if (doc.Type == PrintableType.DeliveryNote) col.Item().PaddingTop(20).Element(Signatures);
+            if (doc.Type == PrintableType.DeliveryNote) col.Item().PaddingTop(20).Element(c => Signatures(c, Key.ShipperSignature, Key.CustomerSignature));
+            if (doc.Type == PrintableType.GoodsReceipt) col.Item().PaddingTop(20).Element(c => Signatures(c, Key.CarrierSignature, Key.ReceiverSignature));
+        });
+
+        /// <summary>Goods receipt: ordered vs received, rejected units and the discrepancy noted at the dock; no prices.</summary>
+        private void ReceiptLines(IContainer container) => container.Table(table =>
+        {
+            var rejected = doc.Lines.Any(x => x.RejectedQuantity > 0);
+            table.ColumnsDefinition(c =>
+            {
+                c.ConstantColumn(62);
+                c.RelativeColumn(3);
+                if (Traced) c.RelativeColumn(2);
+                c.ConstantColumn(44);
+                c.ConstantColumn(44);
+                if (rejected) c.ConstantColumn(44);
+                c.RelativeColumn(1.6f);
+            });
+
+            table.Header(h =>
+            {
+                HeadCell(h.Cell(), l.Head(Key.Code), false);
+                HeadCell(h.Cell(), l.Head(Key.Designation), false);
+                if (Traced) HeadCell(h.Cell(), l.Head(Key.LotSerial), false);
+                HeadCell(h.Cell(), l.Head(Key.Ordered), true);
+                HeadCell(h.Cell(), l.Head(Key.Received), true);
+                if (rejected) HeadCell(h.Cell(), l.Head(Key.Rejected), true);
+                HeadCell(h.Cell(), l.Head(Key.Discrepancy), false);
+            });
+
+            foreach (var line in doc.Lines)
+            {
+                Cell(table.Cell()).Text(Iso(line.Code)).FontSize(7.5f);
+                Cell(table.Cell()).Text(Iso(line.Designation));
+                if (Traced) Cell(table.Cell()).Element(c => Tracing(c, line));
+                Number(table.Cell(), line.OrderedQuantity is { } ordered ? Format.Quantity(ordered) : "");
+                Number(table.Cell(), Format.Quantity(line.Quantity));
+                if (rejected) Number(table.Cell(), line.RejectedQuantity > 0 ? Format.Quantity(line.RejectedQuantity) : "");
+                Cell(table.Cell()).Column(c =>
+                {
+                    if (line.Discrepancy != DiscrepancyType.None) c.Item().Text(l.Discrepancy(line.Discrepancy)).FontSize(7.5f).Bold();
+                    if (line.DiscrepancyReason is { Length: > 0 }) c.Item().Text(Iso(line.DiscrepancyReason)).FontSize(7.5f);
+                });
+            }
+        });
+
+        private void Tracing(IContainer container, PrintLine line) => container.Column(c =>
+        {
+            if (line.LotNumber is not null)
+            {
+                c.Item().Text(Join("  ·  ", Labelled(l.Get(Key.Lot), line.LotNumber), line.ExpiryDate is { } e ? Labelled(l.Get(Key.Expiry), Format.Month(e)) : null)).FontSize(7.5f);
+            }
+
+            if (line.Serials is { Count: > 0 }) c.Item().Text(Labelled(l.Get(Key.Serials), string.Join(", ", line.Serials))).FontSize(7.5f);
         });
 
         private void Lines(IContainer container) => container.Table(table =>
@@ -127,15 +298,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             {
                 Cell(table.Cell()).Text(Iso(line.Code)).FontSize(7.5f);
                 Cell(table.Cell()).Text(Iso(line.Designation));
-                if (Traced) Cell(table.Cell()).Column(c =>
-                {
-                    if (line.LotNumber is not null)
-                    {
-                        c.Item().Text(Join("  ·  ", Labelled(l.Get(Key.Lot), line.LotNumber), line.ExpiryDate is { } e ? Labelled(l.Get(Key.Expiry), Format.Month(e)) : null)).FontSize(7.5f);
-                    }
-
-                    if (line.Serials is { Count: > 0 }) c.Item().Text(Labelled(l.Get(Key.Serials), string.Join(", ", line.Serials))).FontSize(7.5f);
-                });
+                if (Traced) Cell(table.Cell()).Element(c => Tracing(c, line));
                 Number(table.Cell(), Format.Quantity(line.Quantity));
                 if (!Priced) continue;
                 Number(table.Cell(), Format.Money(line.UnitPriceHt ?? 0));
@@ -191,10 +354,10 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             if (strong) value.Bold();
         }
 
-        private void Signatures(IContainer container) => container.Row(row =>
+        private void Signatures(IContainer container, params Key[] keys) => container.Row(row =>
         {
             row.Spacing(30);
-            foreach (var key in new[] { Key.ShipperSignature, Key.CustomerSignature })
+            foreach (var key in keys)
             {
                 row.RelativeItem().Height(60).Border(0.6f).BorderColor(Rule).Padding(5).Text(l.Get(key)).FontSize(7.5f).FontColor(Muted);
             }
@@ -204,10 +367,9 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         {
             var c = doc.Company;
             col.Item().LineHorizontal(0.6f).LineColor(Rule);
-            col.Item().PaddingTop(3).AlignCenter().Text(Join("  ·  ", c.LegalName, Join(", ", c.Address, c.City), Labelled(l.Get(Key.Phone), c.Phone), c.Email))
+            col.Item().PaddingTop(3).AlignCenter().Text(Join("  ·  ", c.LegalName, Capital(l, c), Join(", ", c.Address, c.City), Labelled(l.Get(Key.Phone), c.Phone), c.Email))
                 .FontSize(7).FontColor(Muted);
-            col.Item().AlignCenter().Text(Join("  ·  ", Labelled(l.Get(Key.Rc), c.Rc), Labelled(l.Get(Key.If), c.IdentifiantFiscal), Labelled(l.Get(Key.Ice), c.Ice),
-                Labelled(l.Get(Key.Patente), c.Patente), Labelled(l.Get(Key.Cnss), c.Cnss))).FontSize(7).FontColor(Muted);
+            col.Item().AlignCenter().Text(LegalIds(l, c)).FontSize(7).FontColor(Muted);
             var bank = Join("  ·  ", Labelled(l.Get(Key.Bank), c.BankName), Labelled(l.Get(Key.Rib), c.Rib));
             if (bank.Length > 0) col.Item().AlignCenter().Text(bank).FontSize(7).FontColor(Muted);
             col.Item().AlignCenter().Text(text =>
@@ -236,21 +398,14 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             text.Span(Iso(value)).Bold();
         }
 
-        private static byte[]? UsableLogo(byte[]? bytes)
-        {
-            if (bytes is null) return null;
-            try
-            {
-                _ = Image.FromBinaryData(bytes);
-                return bytes;
-            }
-            catch (Exception)
-            {
-                // A corrupt upload must not prevent printing the document.
-                return null;
-            }
-        }
     }
+
+    /// <summary>"Capital : 100 000,00 DH": the share capital as Moroccan commercial documents state it.</summary>
+    private static string? Capital(Labels l, CompanyBlock c) =>
+        c.ShareCapital is { } capital ? Labelled(l.Get(Key.Capital), $"{Format.Money(capital)}\u00A0{(c.Currency == "MAD" ? l.Get(Key.Dirham) : c.Currency)}") : null;
+
+    private static string LegalIds(Labels l, CompanyBlock c) => Join("  ·  ", Labelled(l.Get(Key.Rc), c.Rc), Labelled(l.Get(Key.If), c.IdentifiantFiscal),
+        Labelled(l.Get(Key.Ice), c.Ice), Labelled(l.Get(Key.Patente), c.Patente), Labelled(l.Get(Key.Cnss), c.Cnss));
 
     private static string? Labelled(string label, string? value) => string.IsNullOrWhiteSpace(value) ? null : $"{label} : {Iso(value)}";
 
@@ -290,6 +445,8 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         Number, Date, Draft, Customer, Phone, Ice, If, Rc, Patente, Cnss, Bank, Rib, Page, Notes, PaymentTerms,
         Code, Designation, LotSerial, Lot, Expiry, Serials, Quantity, UnitPrice, Discount, Vat, LineTotal,
         TotalHt, VatAmount, Base, TotalTtc, ShipperSignature, CustomerSignature,
+        Supplier, Capital, Dirham, Ordered, Received, Rejected, Discrepancy, CarrierSignature, ReceiverSignature,
+        Cashier, Register, AmountReceived, Change, Thanks, Time,
     }
 
     /// <summary>Printed labels. They live with the template (not in the UI message files) because the PDF is produced server-side.</summary>
@@ -329,6 +486,38 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [Key.TotalTtc] = ("Total TTC", "المجموع مع احتساب الرسوم"),
             [Key.ShipperSignature] = ("Cachet et signature de l'expéditeur", "خاتم وتوقيع المرسل"),
             [Key.CustomerSignature] = ("Reçu par (nom, date, signature)", "تسلمه (الاسم، التاريخ، التوقيع)"),
+            [Key.Supplier] = ("Fournisseur", "المورد"),
+            [Key.Capital] = ("Capital", "رأس المال"),
+            [Key.Dirham] = ("DH", "درهم"),
+            [Key.Ordered] = ("Commandé", "المطلوب"),
+            [Key.Received] = ("Reçu", "المستلم"),
+            [Key.Rejected] = ("Refusé", "المرفوض"),
+            [Key.Discrepancy] = ("Écart", "الفارق"),
+            [Key.CarrierSignature] = ("Livreur (nom, signature)", "الناقل (الاسم، التوقيع)"),
+            [Key.ReceiverSignature] = ("Réceptionné par (nom, date, signature)", "استلمه (الاسم، التاريخ، التوقيع)"),
+            [Key.Cashier] = ("Caissier", "أمين الصندوق"),
+            [Key.Register] = ("Caisse", "الصندوق"),
+            [Key.AmountReceived] = ("Montant reçu", "المبلغ المستلم"),
+            [Key.Change] = ("Rendu", "الباقي"),
+            [Key.Thanks] = ("Merci de votre visite", "شكرا على زيارتكم"),
+            [Key.Time] = ("Heure", "الساعة"),
+        };
+
+        private static readonly Dictionary<DiscrepancyType, (string Fr, string Ar)> Discrepancies = new()
+        {
+            [DiscrepancyType.Missing] = ("Manquant", "ناقص"),
+            [DiscrepancyType.Excess] = ("Excédent", "زائد"),
+            [DiscrepancyType.Damaged] = ("Endommagé", "تالف"),
+            [DiscrepancyType.NonCompliant] = ("Non conforme", "غير مطابق"),
+        };
+
+        private static readonly Dictionary<PaymentMethod, (string Fr, string Ar)> Methods = new()
+        {
+            [PaymentMethod.Cash] = ("Espèces", "نقدا"),
+            [PaymentMethod.Card] = ("Carte bancaire", "بطاقة بنكية"),
+            [PaymentMethod.Cheque] = ("Chèque", "شيك"),
+            [PaymentMethod.Transfer] = ("Virement", "تحويل بنكي"),
+            [PaymentMethod.CashOnDelivery] = ("Contre remboursement", "الدفع عند التسليم"),
         };
 
         private static readonly Dictionary<PrintableType, (string Fr, string Ar)> Titles = new()
@@ -338,6 +527,9 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [PrintableType.DeliveryNote] = ("Bon de livraison", "سند التسليم"),
             [PrintableType.Invoice] = ("Facture", "فاتورة"),
             [PrintableType.CreditNote] = ("Avoir", "إشعار دائن"),
+            [PrintableType.PurchaseOrder] = ("Bon de commande fournisseur", "طلبية شراء"),
+            [PrintableType.GoodsReceipt] = ("Bon de réception", "سند الاستلام"),
+            [PrintableType.PosTicket] = ("Ticket de caisse", "تذكرة الصندوق"),
         };
 
         private static readonly Dictionary<DocumentFieldKey, (string Fr, string Ar)> Fields = new()
@@ -349,6 +541,9 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [DocumentFieldKey.InvoiceNumber] = ("Facture d'origine", "الفاتورة الأصلية"),
             [DocumentFieldKey.CustomerReference] = ("Réf. client", "مرجع الزبون"),
             [DocumentFieldKey.Reason] = ("Motif", "السبب"),
+            [DocumentFieldKey.ExpectedDate] = ("Livraison prévue", "التسليم المرتقب"),
+            [DocumentFieldKey.Warehouse] = ("Entrepôt", "المستودع"),
+            [DocumentFieldKey.SupplierDeliveryReference] = ("BL fournisseur", "سند تسليم المورد"),
         };
 
         private static readonly Dictionary<PrintableType, (string Fr, string Ar)> InWords = new()
@@ -357,6 +552,8 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [PrintableType.SalesOrder] = ("Arrêtée la présente commande à la somme de :", "حُصرت هذه الطلبية في مبلغ:"),
             [PrintableType.Invoice] = ("Arrêtée la présente facture à la somme de :", "حُصرت هذه الفاتورة في مبلغ:"),
             [PrintableType.CreditNote] = ("Arrêté le présent avoir à la somme de :", "حُصر هذا الإشعار الدائن في مبلغ:"),
+            [PrintableType.PurchaseOrder] = ("Arrêté le présent bon de commande à la somme de :", "حُصرت طلبية الشراء هذه في مبلغ:"),
+            [PrintableType.PosTicket] = ("Arrêté le présent ticket à la somme de :", "حُصرت هذه التذكرة في مبلغ:"),
         };
 
         public string Get(Key key) => Pick(Texts[key], " / ");
@@ -367,6 +564,10 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         public string Title(PrintableType type) => Pick(Titles[type], " / ");
 
         public string Field(DocumentFieldKey key) => Pick(Fields[key], " / ");
+
+        public string Discrepancy(DiscrepancyType type) => Pick(Discrepancies[type], " / ");
+
+        public string Method(PaymentMethod method) => Pick(Methods[method], " / ");
 
         public IEnumerable<(string Prefix, string Words)> AmountInWords(PrintableType type, decimal amount)
         {

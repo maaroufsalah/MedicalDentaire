@@ -19,7 +19,11 @@ public sealed class CompanyProfile : TenantEntity
     public string? Website { get; set; }
     public string? BankName { get; set; }
     public string? Rib { get; set; }
+    /// <summary>Logo printed at the top of documents: a stored PNG/JPEG file (≤ 500 KB), set through its own upload endpoint.</summary>
     public Guid? LogoFileId { get; set; }
+
+    /// <summary>Share capital ("capital social"), a mandatory mention on commercial documents when known.</summary>
+    public decimal? ShareCapital { get; set; }
     public string Currency { get; set; } = "MAD";
 
     /// <summary>Two-digit prefix (20-29) of internally generated EAN-13 codes.</summary>

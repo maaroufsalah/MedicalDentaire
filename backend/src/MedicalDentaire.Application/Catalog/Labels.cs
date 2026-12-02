@@ -30,6 +30,8 @@ public interface ILabelRenderer
 {
     byte[] RenderPdf(IReadOnlyList<LabelData> labels, LabelFormat format);
     string RenderZpl(IReadOnlyList<LabelData> labels, LabelFormat format);
+
+    byte[] RenderLocationPdf(IReadOnlyList<Stock.LocationLabelData> labels, LabelFormat format);
 }
 
 internal sealed class GenerateLabelsValidator : AbstractValidator<GenerateLabels>

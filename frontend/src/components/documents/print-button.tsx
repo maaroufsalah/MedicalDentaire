@@ -16,7 +16,7 @@ import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 
 /** Route slugs of GET /api/documents/{type}/{id}/pdf. */
-export type PrintableType = 'quote' | 'sales-order' | 'delivery-note' | 'invoice' | 'credit-note';
+export type PrintableType = 'quote' | 'sales-order' | 'delivery-note' | 'invoice' | 'credit-note' | 'purchase-order' | 'goods-receipt' | 'pos-ticket';
 
 export type PrintLanguage = 'fr' | 'ar' | 'ar-fr';
 
@@ -33,6 +33,12 @@ type Props = {
   defaultLanguage?: PrintLanguage;
   size?: 'sm' | 'default';
   variant?: 'outline' | 'default' | 'secondary' | 'ghost';
+  /** Overrides the "Imprimer" caption (e.g. "Imprimer le ticket"). */
+  label?: string;
+  /** Extra query parameters, e.g. the cash tendered for the POS ticket. */
+  params?: Record<string, string | number>;
+  /** Languages offered in the menu; the POS ticket has no bilingual version. */
+  languages?: PrintLanguage[];
 };
 
 /**
@@ -40,7 +46,7 @@ type Props = {
  * FR / AR / bilingual. The PDF is fetched through the authenticated API client, then shown from an
  * object URL in a tab opened synchronously on click (so popup blockers let it through).
  */
-export function PrintButton({ type, id, defaultLanguage, size = 'sm', variant = 'outline' }: Props) {
+export function PrintButton({ type, id, defaultLanguage, size = 'sm', variant = 'outline', label, params, languages }: Props) {
   const t = useTranslations('documents.print');
   const tc = useTranslations('common');
   const locale = useLocale();
@@ -52,7 +58,7 @@ export function PrintButton({ type, id, defaultLanguage, size = 'sm', variant = 
     const tab = window.open('', '_blank');
     setBusy(true);
     try {
-      const blob = await api.get<Blob>(`/documents/${type}/${id}/pdf`, { lang });
+      const blob = await api.get<Blob>(`/documents/${type}/${id}/pdf`, { ...params, lang });
       const url = URL.createObjectURL(blob);
       if (tab) tab.location.href = url;
       else window.location.assign(url);
@@ -69,7 +75,7 @@ export function PrintButton({ type, id, defaultLanguage, size = 'sm', variant = 
     <div className="inline-flex">
       <Button variant={variant} size={size} className="rounded-e-none" disabled={busy} aria-busy={busy} title={busy ? t('opening') : undefined} onClick={() => void open(fallback)}>
         <Printer className="size-4" />
-        {tc('print')}
+        {label ?? tc('print')}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -80,7 +86,7 @@ export function PrintButton({ type, id, defaultLanguage, size = 'sm', variant = 
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>{t('menu')}</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {LANGUAGES.map((l) => (
+          {LANGUAGES.filter((l) => !languages || languages.includes(l.value)).map((l) => (
             <DropdownMenuItem key={l.value} onSelect={() => void open(l.value)} className={l.value === fallback ? 'font-semibold' : undefined}>
               {t(l.label)}
             </DropdownMenuItem>

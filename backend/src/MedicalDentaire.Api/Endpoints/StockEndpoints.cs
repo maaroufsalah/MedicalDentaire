@@ -12,6 +12,7 @@ internal static class StockEndpoints
     public sealed record OpenCountRequest(Guid WarehouseId, CountScope Scope, string? Notes);
     public sealed record RecordCountRequest(Guid VariantId, Guid LocationId, string? LotNumber, DateOnly? ExpiryDate, decimal Quantity, bool Replace);
     public sealed record LotStatusRequest(LotStatus Status);
+    public sealed record LocationLabelsRequest(IReadOnlyList<Guid>? LocationIds, Application.Catalog.LabelFormat Format);
 
     public static void MapStock(this IEndpointRouteBuilder api)
     {
@@ -20,6 +21,11 @@ internal static class StockEndpoints
         g.MapGet("/warehouses", (IDispatcher d, CancellationToken ct) => d.Query(new ListWarehouses(), ct)).RequirePermission(Permissions.Stock.View);
         g.MapPost("/warehouses", (WarehouseDto b, IDispatcher d, CancellationToken ct) => d.Send(new SaveWarehouse(b with { Id = null }), ct)).RequirePermission(Permissions.Stock.ManageWarehouses);
         g.MapPut("/warehouses/{id:guid}", (Guid id, WarehouseDto b, IDispatcher d, CancellationToken ct) => d.Send(new SaveWarehouse(b with { Id = id }), ct)).RequirePermission(Permissions.Stock.ManageWarehouses);
+        g.MapPost("/warehouses/{id:guid}/location-labels", async (Guid id, LocationLabelsRequest b, IDispatcher d, CancellationToken ct) =>
+        {
+            var file = await d.Query(new GenerateLocationLabels(id, b.LocationIds, b.Format), ct);
+            return Results.File(file.Content, file.ContentType, file.FileName);
+        }).RequirePermission(Permissions.Stock.View);
         g.MapGet("/warehouses/{id:guid}/locations/{code}", async (Guid id, string code, IDispatcher d, CancellationToken ct) =>
             await d.Query(new LookupLocation(id, code), ct) is { } l ? Results.Ok(l) : Results.Problem(statusCode: 404, detail: "Unknown location.", extensions: new Dictionary<string, object?> { ["code"] = "UNKNOWN_LOCATION" }))
             .RequirePermission(Permissions.Stock.View);

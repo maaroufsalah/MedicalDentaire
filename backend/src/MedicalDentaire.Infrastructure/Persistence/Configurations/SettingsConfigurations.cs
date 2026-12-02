@@ -35,6 +35,7 @@ internal sealed class CompanyProfileConfiguration : IEntityTypeConfiguration<Com
         b.HasIndex(x => x.TenantId).IsUnique();
         b.Property(x => x.Currency).HasMaxLength(3);
         b.Property(x => x.InternalBarcodePrefix).HasMaxLength(2);
+        b.Property(x => x.ShareCapital).HasPrecision(18, 2);
     }
 }
 

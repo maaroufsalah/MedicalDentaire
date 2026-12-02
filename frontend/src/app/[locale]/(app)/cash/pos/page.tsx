@@ -1,13 +1,14 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Banknote, CreditCard, LockOpen, Minus, Plus, Printer, Receipt, ShoppingCart, Trash2, X } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { Banknote, CreditCard, LockOpen, Minus, Plus, Receipt, ShoppingCart, Trash2, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { OpenSessionDialog, type CashRegister } from '@/components/cash/cash-dialogs';
 import { StateMessage } from '@/components/data/query-state';
 import { lineTotals, documentTotals, type EditLine } from '@/components/documents/lines-editor';
+import { PrintButton } from '@/components/documents/print-button';
 import { RemoteSelect } from '@/components/forms/fields';
 import { PageHeader } from '@/components/layout/page-header';
 import { PermissionGate } from '@/components/layout/permission-gate';
@@ -26,7 +27,7 @@ import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
 import { beep } from '@/lib/scan/feedback';
-import { useCan, useSession } from '@/lib/session';
+import { useCan } from '@/lib/session';
 import type { VariantInfo } from '@/lib/types';
 import { interpretScan } from '@/lib/scan/gs1';
 import { cn } from '@/lib/utils';
@@ -400,7 +401,7 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
         </Card>
       </div>
       {askSerial && <SerialDialog variant={askSerial} onClose={() => setAskSerial(null)} onSerial={async (serial) => { const ok = await addSerial(askSerial, serial); if (ok) setAskSerial(null); return ok; }} />}
-      {sold && <ReceiptDialog sold={sold} registerName={register.name} onClose={() => setSold(null)} />}
+      {sold && <ReceiptDialog sold={sold} onClose={() => setSold(null)} />}
     </>
   );
 }
@@ -436,33 +437,13 @@ function SerialDialog({ variant, onSerial, onClose }: { variant: VariantInfo; on
   );
 }
 
-function ReceiptDialog({ sold, registerName, onClose }: { sold: Sold; registerName: string; onClose: () => void }) {
+function ReceiptDialog({ sold, onClose }: { sold: Sold; onClose: () => void }) {
   const t = useTranslations('pos');
   const td = useTranslations('documents');
-  const tp = useTranslations('payments');
   const fmt = useFormat();
-  const locale = useLocale();
-  const { data: user } = useSession();
 
-  /** 80 mm ticket in a separate window: the thermal printer prints it as is. */
-  const print = () => {
-    const w = window.open('', '_blank', 'width=360,height=640');
-    if (!w) return;
-    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-    const row = (a: string, b: string, strong = false) => `<tr${strong ? ' class="b"' : ''}><td>${esc(a)}</td><td class="r">${esc(b)}</td></tr>`;
-    w.document.write(`<!doctype html><html lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(sold.invoiceNumber)}</title>
-      <style>body{font:12px/1.4 system-ui,sans-serif;width:72mm;margin:0 auto;padding:4mm 0}h1{font-size:14px;text-align:center;margin:0 0 2mm}
-      p{text-align:center;margin:0}table{width:100%;border-collapse:collapse;margin-top:3mm}td{padding:1px 0;vertical-align:top}.r{text-align:end;white-space:nowrap}
-      .b td{font-weight:700;font-size:14px;border-top:1px dashed #000;padding-top:2mm}.n{direction:ltr;unicode-bidi:embed}</style></head><body>
-      <h1>${esc(user?.tenantName ?? '')}</h1><p>${esc(registerName)}</p><p class="n">${esc(sold.invoiceNumber)} · ${esc(fmt.dateTime(sold.at))}</p>
-      ${sold.customerName ? `<p>${esc(sold.customerName)}</p>` : ''}
-      <table>${sold.lines.map((l) => row(`${fmt.qty(l.quantity)} × ${l.description}${l.serials ? ` (${t('serialsShort')} ${l.serials.join(', ')})` : ''}`, fmt.amount(lineTotals(l).ttc))).join('')}
-      ${row(td('totalTtc'), fmt.money(sold.totalTtc), true)}
-      ${sold.payments.map((p) => row(tp(`methods.${p.method}`), fmt.amount(p.amount))).join('')}
-      ${sold.change > 0 ? row(t('change'), fmt.amount(sold.change), true) : ''}</table>
-      <p style="margin-top:4mm">${esc(t('thanks'))}</p><script>window.onload=()=>{window.print();}</script></body></html>`);
-    w.document.close();
-  };
+  // Cash handed over is not stored (only the amount due is recorded), so it rides along to print the change.
+  const tendered = sold.payments.reduce((sum, p) => sum + p.amount, 0);
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -477,7 +458,7 @@ function ReceiptDialog({ sold, registerName, onClose }: { sold: Sold; registerNa
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={print}><Printer className="size-4" />{t('printTicket')}</Button>
+          <PrintButton type="pos-ticket" id={sold.invoiceId} size="default" label={t('printTicket')} languages={['fr', 'ar']} params={{ tendered }} />
           <Button onClick={onClose} autoFocus>{t('newSale')}</Button>
         </DialogFooter>
       </DialogContent>

@@ -68,10 +68,12 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
     public async Task<SalesDocumentDto> Handle(GetInvoice q, CancellationToken ct)
     {
         var x = await db.Invoices.AsNoTracking().Include(d => d.Lines).Include(d => d.Customer).FirstOrDefaultAsync(d => d.Id == q.Id, ct) ?? throw new NotFoundException("Invoice", q.Id);
-        var orderNumber = x.SalesOrderId is { } oid ? await db.SalesOrders.Where(o => o.Id == oid).Select(o => o.Number).FirstOrDefaultAsync(ct) : null;
+        var order = x.SalesOrderId is { } oid ? await db.SalesOrders.Where(o => o.Id == oid).Select(o => new { o.Number, o.Channel }).FirstOrDefaultAsync(ct) : null;
+
+        // The channel tells the screen a counter-sale invoice can also be reprinted as a POS ticket.
         return new SalesDocumentDto(x.Id, x.Number, x.CustomerId, x.Customer!.Name, x.DocumentDate, x.Status.ToString(), x.Notes, x.TotalHt, x.TotalTax, x.TotalTtc,
-            await SalesMapping.LinesAsync(db, x.Lines, l => l.CreditedQuantity, ct), SourceId: x.SalesOrderId, SourceNumber: orderNumber, DueDate: x.DueDate,
-            PaidAmount: x.PaidAmount, CreditedAmount: x.CreditedAmount, Balance: x.Balance);
+            await SalesMapping.LinesAsync(db, x.Lines, l => l.CreditedQuantity, ct), SourceId: x.SalesOrderId, SourceNumber: order?.Number, DueDate: x.DueDate,
+            PaidAmount: x.PaidAmount, CreditedAmount: x.CreditedAmount, Balance: x.Balance, Channel: order?.Channel);
     }
 
     private async Task<DateOnly> DueDateAsync(Guid customerId, DateOnly date, CancellationToken ct)

@@ -43,6 +43,8 @@ Le stock n'est jamais modifié « à la main » dans une case : toute variation 
 
 Un emplacement qui contient encore du stock ne peut pas être supprimé : videz-le d'abord par un transfert.
 
+**Étiquettes d'emplacement** : sur la carte de l'entrepôt, cliquez l'icône étiquette (**Étiquettes d'emplacement**), cochez les emplacements (**Tous** par défaut), choisissez le **Format** (planche A4, thermique 50×30 ou 40×25 mm) puis **Générer le PDF**. Chaque étiquette porte le code, le nom et un code-barres Code-128 du code : le scanner dans l'inventaire sélectionne l'emplacement.
+
 ### 3.2 Consulter les niveaux de stock
 1. Menu **Stock › Niveaux de stock**.
 2. Le tableau affiche, par produit : **Physique**, **Réservé**, **Disponible**, **Min**, et le statut (**OK**, **Stock bas**, **Rupture**). Si vous avez le droit de voir la valorisation, vous voyez aussi **CUMP**, **Valeur** et, en haut, la **Valeur du stock (CUMP)** et le nombre de **Références en stock**.

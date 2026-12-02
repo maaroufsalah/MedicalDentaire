@@ -317,7 +317,17 @@
       "rib": "RIB",
       "internalBarcodePrefix": "Internal barcode prefix (20-29)",
       "currency": "Currency",
-      "logoFileId": "Logo"
+      "logoFileId": "Logo",
+      "shareCapital": "Share capital (MAD)",
+      "shareCapitalHint": "Printed in the legal footer of documents.",
+      "logoHint": "PNG or JPEG, 500 KB max. Printed at the top of documents and tickets.",
+      "noLogo": "No logo",
+      "uploadLogo": "Upload a logo",
+      "replaceLogo": "Replace",
+      "removeLogo": "Remove",
+      "logoType": "The logo must be a PNG or JPEG image.",
+      "logoSize": "The logo must be 500 KB or less.",
+      "logoSaved": "Logo saved"
     },
     "taxes": {
       "title": "VAT, terms and numbering",
@@ -645,7 +655,9 @@
     "lotUnblocked": "Lot unblocked",
     "recallReceipts": "Receipts (supplier)",
     "recallRemaining": "Remaining stock",
-    "recallCustomers": "Customers delivered"
+    "recallCustomers": "Customers delivered",
+    "locationLabels": "Location labels",
+    "locationLabelsHint": "Code-128 barcode of the location code: scanning it in a count or a receipt selects the location."
   },
   "documents": {
     "number": "Number",
@@ -985,14 +997,12 @@
     "done": "Sale recorded",
     "printTicket": "Print ticket",
     "newSale": "New sale",
-    "thanks": "Thank you for your visit",
     "serials": "Serial numbers",
     "addSerial": "Add a unit (scan its serial)",
     "removeSerial": "Remove serial {serial}",
     "serialTitle": "Serial number",
     "serialHint": "Scan or type the serial number of this unit.",
     "serialPlaceholder": "Serial number…",
-    "serialInCart": "Serial {serial} is already in the cart.",
-    "serialsShort": "S/N"
+    "serialInCart": "Serial {serial} is already in the cart."
   }
 }

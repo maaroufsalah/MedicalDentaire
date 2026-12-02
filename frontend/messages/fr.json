@@ -317,7 +317,17 @@
       "rib": "RIB",
       "internalBarcodePrefix": "Préfixe des codes-barres internes (20-29)",
       "currency": "Devise",
-      "logoFileId": "Logo"
+      "logoFileId": "Logo",
+      "shareCapital": "Capital social (DH)",
+      "shareCapitalHint": "Imprimé dans le pied de page légal des documents.",
+      "logoHint": "PNG ou JPEG, 500 Ko maximum. Imprimé en haut des documents et des tickets.",
+      "noLogo": "Aucun logo",
+      "uploadLogo": "Ajouter un logo",
+      "replaceLogo": "Remplacer",
+      "removeLogo": "Retirer",
+      "logoType": "Le logo doit être une image PNG ou JPEG.",
+      "logoSize": "Le logo ne doit pas dépasser 500 Ko.",
+      "logoSaved": "Logo enregistré"
     },
     "taxes": {
       "title": "TVA, conditions et numérotation",
@@ -645,7 +655,9 @@
     "lotUnblocked": "Lot débloqué",
     "recallReceipts": "Réceptions (fournisseur)",
     "recallRemaining": "Stock restant",
-    "recallCustomers": "Clients livrés"
+    "recallCustomers": "Clients livrés",
+    "locationLabels": "Étiquettes d'emplacement",
+    "locationLabelsHint": "Code-barres Code-128 du code d'emplacement : le scanner dans l'inventaire ou la réception sélectionne l'emplacement."
   },
   "documents": {
     "number": "Numéro",
@@ -985,14 +997,12 @@
     "done": "Vente enregistrée",
     "printTicket": "Imprimer le ticket",
     "newSale": "Nouvelle vente",
-    "thanks": "Merci de votre visite",
     "serials": "Numéros de série",
     "addSerial": "Ajouter une unité (scanner son numéro de série)",
     "removeSerial": "Retirer le numéro de série {serial}",
     "serialTitle": "Numéro de série",
     "serialHint": "Scannez ou saisissez le numéro de série de cette unité.",
     "serialPlaceholder": "Numéro de série…",
-    "serialInCart": "Le numéro de série {serial} est déjà dans le panier.",
-    "serialsShort": "N/S"
+    "serialInCart": "Le numéro de série {serial} est déjà dans le panier."
   }
 }

@@ -19,6 +19,9 @@ internal static class DocumentEndpoints
         ("delivery-note", PrintableType.DeliveryNote, Permissions.Sales.View),
         ("invoice", PrintableType.Invoice, Permissions.Sales.View),
         ("credit-note", PrintableType.CreditNote, Permissions.Sales.View),
+        ("purchase-order", PrintableType.PurchaseOrder, Permissions.Purchasing.View),
+        ("goods-receipt", PrintableType.GoodsReceipt, Permissions.Purchasing.View),
+        ("pos-ticket", PrintableType.PosTicket, Permissions.Cash.Pos),
     ];
 
     public static void MapDocuments(this IEndpointRouteBuilder api)
@@ -26,14 +29,14 @@ internal static class DocumentEndpoints
         var g = api.MapGroup("/documents").WithTags("Documents");
         foreach (var (slug, type, permission) in Printables)
         {
-            g.MapGet($"/{slug}/{{id:guid}}/pdf", async (Guid id, string? lang, HttpContext http, IDispatcher d, CancellationToken ct) =>
+            g.MapGet($"/{slug}/{{id:guid}}/pdf", async (Guid id, string? lang, decimal? tendered, HttpContext http, IDispatcher d, CancellationToken ct) =>
             {
                 if (ParseLanguage(lang) is not { } language)
                 {
                     return Results.Problem(statusCode: 400, detail: "lang must be fr, ar or ar-fr.", extensions: new Dictionary<string, object?> { ["code"] = "INVALID_LANGUAGE" });
                 }
 
-                var file = await d.Query(new GetDocumentPdf(type, id, language), ct);
+                var file = await d.Query(new GetDocumentPdf(type, id, language, type == PrintableType.PosTicket ? tendered : null), ct);
 
                 // Inline so the browser's PDF viewer opens it; the file name still carries the document number.
                 http.Response.Headers.ContentDisposition = new ContentDisposition { Inline = true, FileName = file.FileName }.ToString();

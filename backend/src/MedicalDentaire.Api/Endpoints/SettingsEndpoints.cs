@@ -23,6 +23,15 @@ internal static class SettingsEndpoints
 
         settings.MapGet("/company", (IDispatcher d, CancellationToken ct) => d.Query(new GetCompanyProfile(), ct)).RequirePermission(Permissions.Settings.View);
         settings.MapPut("/company", (CompanyProfileDto body, IDispatcher d, CancellationToken ct) => d.Send(new UpdateCompanyProfile(body), ct)).RequirePermission(Permissions.Settings.Manage);
+        settings.MapPost("/company/logo", async (IFormFile file, IDispatcher d, CancellationToken ct) =>
+        {
+            // Read one byte past the limit at most: enough for the validator to reject an oversized file without buffering it whole.
+            await using var input = file.OpenReadStream();
+            var buffer = new byte[Math.Min(file.Length, 500 * 1024 + 1)];
+            await input.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, ct);
+            return await d.Send(new SetCompanyLogo(buffer, file.ContentType ?? "", file.FileName), ct);
+        }).DisableAntiforgery().RequirePermission(Permissions.Settings.Manage);
+        settings.MapDelete("/company/logo", (IDispatcher d, CancellationToken ct) => d.Send(new RemoveCompanyLogo(), ct)).RequirePermission(Permissions.Settings.Manage);
 
         settings.MapGet("/tax-rates", (IDispatcher d, CancellationToken ct) => d.Query(new ListTaxRates(), ct)).RequirePermission(Permissions.Catalog.View);
         settings.MapPost("/tax-rates", (TaxRateRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveTaxRate(null, b.Code, b.Name, b.Rate, b.IsDefault, b.IsActive), ct)).RequirePermission(Permissions.Settings.Manage);

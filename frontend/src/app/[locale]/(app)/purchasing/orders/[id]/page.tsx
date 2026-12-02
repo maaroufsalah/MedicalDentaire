@@ -1,13 +1,14 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Lock, PackageCheck, Printer, Save, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Lock, PackageCheck, Save, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/data/confirm';
 import { StatusBadge, statusTone } from '@/components/data/status-badge';
 import { LinesEditor, type EditLine } from '@/components/documents/lines-editor';
+import { PrintButton } from '@/components/documents/print-button';
 import { RemoteSelect } from '@/components/forms/fields';
 import { PageHeader } from '@/components/layout/page-header';
 import { WarehouseSelect } from '@/components/stock/selects';
@@ -104,7 +105,7 @@ function OrderEditor({ id, order }: { id: string; order?: Order }) {
         <>
           {order && <StatusBadge tone={statusTone[order.status]}>{td(`statuses.${order.status}`)}</StatusBadge>}
           <Button variant="outline" size="sm" asChild><Link href="/purchasing/orders"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
-          {order && <Button variant="outline" size="sm" onClick={() => api.download(`/documents/purchase-orders/${order.id}/pdf`, `${order.number}.pdf`, true)}><Printer className="size-4" />{tc('print')}</Button>}
+          {order && <PrintButton type="purchase-order" id={order.id} />}
           {editable && <Button variant="outline" size="sm" disabled={busy} onClick={save}><Save className="size-4" />{tc('save')}</Button>}
           {editable && <Button size="sm" disabled={busy || lines.length === 0 || !supplierId} onClick={() => changeStatus('Confirmed')}><CheckCircle2 className="size-4" />{t('orders.confirm')}</Button>}
           {order && ['Confirmed', 'PartiallyReceived'].includes(order.status) && can('Purchasing.Receive') && <Button size="sm" onClick={receive}><PackageCheck className="size-4" />{t('orders.receive')}</Button>}

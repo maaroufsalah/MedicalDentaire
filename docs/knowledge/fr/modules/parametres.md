@@ -34,9 +34,10 @@ On y rattache aussi les réglages personnels disponibles partout (langue, thème
 
 ### 3.1 Renseigner la société
 1. Menu **Paramètres › Société**.
-2. Bloc **Identité légale** : **Raison sociale** (obligatoire), **Nom commercial**, **ICE**, **Identifiant fiscal (IF)**, **Registre de commerce (RC)**, **Patente**, **CNSS**.
+2. Bloc **Identité légale** : **Raison sociale** (obligatoire), **Nom commercial**, **ICE**, **Identifiant fiscal (IF)**, **Registre de commerce (RC)**, **Patente**, **CNSS**, **Capital social (DH)** (facultatif, imprimé « Capital : 100 000,00 DH » dans le pied de page des documents).
 3. Bloc **Coordonnées et banque** : **Adresse**, **Ville**, **Téléphone**, **E-mail**, **Site web**, **Banque**, **RIB**, **Préfixe des codes-barres internes (20-29)**.
 4. Cliquez **Enregistrer**.
+5. Bloc **Logo** : **Ajouter un logo** (PNG ou JPEG, 500 Ko maximum), **Remplacer** ou **Retirer**. Le logo est enregistré tout de suite (sans **Enregistrer**) et s'imprime en haut des documents et des tickets.
 
 Sans le droit « Modifier les paramètres », la page est en lecture seule.
 

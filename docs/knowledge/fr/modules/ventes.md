@@ -148,7 +148,12 @@ Détails : [tresorerie-paiements.md](tresorerie-paiements.md).
 
 ### 3.12 Imprimer un document
 
-L'impression PDF des devis, commandes, bons de livraison, factures et avoirs (bouton **Imprimer**, en français, en arabe ou bilingue) est en cours de livraison : le bouton n'apparaît pas encore sur les écrans de vente.
+1. Ouvrez le devis, la commande, le bon de livraison, la facture ou l'avoir.
+2. Cliquez **Imprimer** : le PDF s'ouvre dans un nouvel onglet, dans la langue de l'interface (français si l'interface est en anglais).
+3. Pour choisir la langue, cliquez la flèche à côté de **Imprimer** (menu « Langue du document ») : **Français**, **Arabe** (mise en page de droite à gauche) ou **Bilingue (FR / AR)**.
+4. Imprimez ou enregistrez depuis le lecteur PDF du navigateur.
+
+Le PDF reprend le logo et les mentions légales de **Paramètres › Société** (pied de page sur chaque page, avec le capital social). Le bon de livraison est imprimé sans prix, avec lots, DLC et numéros de série. Une facture issue de la caisse comptoir propose aussi **Imprimer le ticket** (ticket 80 mm).
 
 ## 4. Règles métier et calculs
 

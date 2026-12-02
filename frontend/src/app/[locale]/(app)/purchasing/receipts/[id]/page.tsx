@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/data/confirm';
 import { StatusBadge, statusTone } from '@/components/data/status-badge';
 import { Progress } from '@/components/documents/progress';
+import { PrintButton } from '@/components/documents/print-button';
 import { PageHeader } from '@/components/layout/page-header';
 import { ScanInput } from '@/components/scan/scan-input';
 import { LocationSelect } from '@/components/stock/selects';
@@ -156,7 +157,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
         <>
           <StatusBadge tone={statusTone[receipt.status]}>{td(`statuses.${receipt.status}`)}</StatusBadge>
           <Button variant="outline" size="sm" asChild><Link href="/purchasing/receipts"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
-          <Button variant="outline" size="sm" onClick={() => api.download(`/documents/receipts/${id}/pdf`, `${receipt.number}.pdf`, true)}><Printer className="size-4" />{tc('print')}</Button>
+          <PrintButton type="goods-receipt" id={id} />
           {draft && <Button variant="outline" size="sm" className="text-destructive" onClick={cancel}><XCircle className="size-4" />{tc('cancel')}</Button>}
           {draft && can('Purchasing.ValidateReceipt') && <Button size="sm" onClick={validate} disabled={receipt.received === 0}><CheckCircle2 className="size-4" />{tc('validate')}</Button>}
           {receipt.status === 'Validated' && (

@@ -14,7 +14,7 @@ namespace MedicalDentaire.Application.Settings;
 public sealed record CompanyProfileDto(
     string LegalName, string? TradeName, string? Ice, string? IdentifiantFiscal, string? Rc, string? Patente, string? Cnss,
     string? Address, string? City, string? Phone, string? Email, string? Website, string? BankName, string? Rib,
-    string Currency, string InternalBarcodePrefix, Guid? LogoFileId);
+    string Currency, string InternalBarcodePrefix, Guid? LogoFileId, decimal? ShareCapital = null);
 
 public sealed record GetCompanyProfile : IQuery<CompanyProfileDto>;
 
@@ -29,11 +29,37 @@ internal sealed class CompanyProfileValidator : AbstractValidator<UpdateCompanyP
         RuleFor(x => x.Profile.Ice).Matches(@"^\d{15}$").When(x => !string.IsNullOrEmpty(x.Profile.Ice)).WithMessage("ICE must have 15 digits.");
         RuleFor(x => x.Profile.InternalBarcodePrefix).Matches("^2[0-9]$").WithMessage("Internal barcode prefix must be 20-29.");
         RuleFor(x => x.Profile.Email).EmailAddress().When(x => !string.IsNullOrEmpty(x.Profile.Email));
+        RuleFor(x => x.Profile.ShareCapital).GreaterThanOrEqualTo(0).LessThan(1_000_000_000_000m);
     }
 }
 
-internal sealed class CompanyProfileHandlers(IAppDbContext db, IAuditTrail audit)
-    : IQueryHandler<GetCompanyProfile, CompanyProfileDto>, ICommandHandler<UpdateCompanyProfile, CompanyProfileDto>
+/// <summary>Replaces the printed logo. The file goes to the regular file storage; the profile points at it.</summary>
+public sealed record SetCompanyLogo(byte[] Content, string ContentType, string FileName) : ICommand<CompanyProfileDto>;
+
+public sealed record RemoveCompanyLogo : ICommand<CompanyProfileDto>;
+
+internal sealed class SetCompanyLogoValidator : AbstractValidator<SetCompanyLogo>
+{
+    public const int MaxBytes = 500 * 1024;
+
+    public SetCompanyLogoValidator()
+    {
+        RuleFor(x => x.Content).NotEmpty().Must(c => c.Length <= MaxBytes).WithErrorCode("LOGO_TOO_LARGE").WithMessage("The logo must be 500 KB or less.");
+
+        // The declared type is client-supplied: the bytes must really be a PNG or a JPEG, or the PDF would fail to embed it.
+        RuleFor(x => x).Must(x => Sniff(x.Content) is { } actual && actual == x.ContentType.ToLowerInvariant())
+            .WithName("ContentType").WithErrorCode("LOGO_INVALID_TYPE").WithMessage("The logo must be a PNG or JPEG image.");
+    }
+
+    private static string? Sniff(byte[] c) =>
+        c.Length >= 8 && c[0] == 0x89 && c[1] == 0x50 && c[2] == 0x4E && c[3] == 0x47 ? "image/png"
+        : c.Length >= 3 && c[0] == 0xFF && c[1] == 0xD8 && c[2] == 0xFF ? "image/jpeg"
+        : null;
+}
+
+internal sealed class CompanyProfileHandlers(IAppDbContext db, IAuditTrail audit, IFileStorage storage)
+    : IQueryHandler<GetCompanyProfile, CompanyProfileDto>, ICommandHandler<UpdateCompanyProfile, CompanyProfileDto>,
+        ICommandHandler<SetCompanyLogo, CompanyProfileDto>, ICommandHandler<RemoveCompanyLogo, CompanyProfileDto>
 {
     public async Task<CompanyProfileDto> Handle(GetCompanyProfile query, CancellationToken ct) =>
         ToDto(await db.CompanyProfiles.AsNoTracking().FirstOrDefaultAsync(ct) ?? new CompanyProfile());
@@ -63,15 +89,40 @@ internal sealed class CompanyProfileHandlers(IAppDbContext db, IAuditTrail audit
         entity.BankName = p.BankName;
         entity.Rib = p.Rib;
         entity.InternalBarcodePrefix = p.InternalBarcodePrefix;
-        entity.LogoFileId = p.LogoFileId;
+        entity.ShareCapital = p.ShareCapital;
+
+        // LogoFileId is deliberately not taken from the form: only the logo endpoints (validated upload) change it.
         audit.Record("CompanyProfileUpdated", nameof(CompanyProfile), entity.Id);
+        await db.SaveChangesAsync(ct);
+        return ToDto(entity);
+    }
+
+    public async Task<CompanyProfileDto> Handle(SetCompanyLogo command, CancellationToken ct)
+    {
+        var entity = await db.CompanyProfiles.FirstOrDefaultAsync(ct) ?? db.CompanyProfiles.Add(new CompanyProfile()).Entity;
+        var extension = command.ContentType == "image/png" ? ".png" : ".jpg";
+        using var stream = new MemoryStream(command.Content, writable: false);
+        var key = await storage.SaveAsync(stream, "logo" + extension, ct);
+        var file = db.StoredFiles.Add(new StoredFile { Key = key, FileName = "logo" + extension, ContentType = command.ContentType, Size = command.Content.Length }).Entity;
+        entity.LogoFileId = file.Id;
+        audit.Record("CompanyLogoChanged", nameof(CompanyProfile), entity.Id, new { file.Size, file.ContentType });
+        await db.SaveChangesAsync(ct);
+        return ToDto(entity);
+    }
+
+    public async Task<CompanyProfileDto> Handle(RemoveCompanyLogo command, CancellationToken ct)
+    {
+        var entity = await db.CompanyProfiles.FirstOrDefaultAsync(ct);
+        if (entity is null) return ToDto(new CompanyProfile());
+        entity.LogoFileId = null;
+        audit.Record("CompanyLogoRemoved", nameof(CompanyProfile), entity.Id);
         await db.SaveChangesAsync(ct);
         return ToDto(entity);
     }
 
     private static CompanyProfileDto ToDto(CompanyProfile e) => new(
         e.LegalName, e.TradeName, e.Ice, e.IdentifiantFiscal, e.Rc, e.Patente, e.Cnss, e.Address, e.City, e.Phone, e.Email,
-        e.Website, e.BankName, e.Rib, e.Currency, e.InternalBarcodePrefix, e.LogoFileId);
+        e.Website, e.BankName, e.Rib, e.Currency, e.InternalBarcodePrefix, e.LogoFileId, e.ShareCapital);
 }
 
 // ---------- Tax rates ----------

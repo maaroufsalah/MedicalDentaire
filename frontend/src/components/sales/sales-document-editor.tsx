@@ -42,6 +42,7 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
   const t = useTranslations('sales');
   const tc = useTranslations('common');
   const td = useTranslations('documents');
+  const tp = useTranslations('pos');
   const fmt = useFormat();
   const can = useCan();
   const router = useRouter();
@@ -139,6 +140,9 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
           {doc?.channel === 'Pos' && <StatusBadge tone="info">{t('channels.Pos')}</StatusBadge>}
           <Button variant="outline" size="sm" asChild><Link href={endpoint}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
           {doc && <PrintButton type={PRINTABLE[kind]} id={doc.id} />}
+          {kind === 'invoice' && doc?.channel === 'Pos' && doc.status !== 'Draft' && can('Cash.Pos') && (
+            <PrintButton type="pos-ticket" id={doc.id} label={tp('printTicket')} languages={['fr', 'ar']} />
+          )}
           {editable && <Button variant="outline" size="sm" disabled={busy} onClick={() => void save()}><Save className="size-4" />{tc('save')}</Button>}
 
           {kind === 'quote' && editable && status === 'Draft' && (

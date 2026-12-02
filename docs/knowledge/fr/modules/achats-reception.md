@@ -117,6 +117,10 @@ La facture passe en **Partiellement payée** ou **Payée** ; **Payé** et **Rest
 
 Le stock sort de l'emplacement et du lot d'origine de la réception.
 
+### 3.10 Imprimer une commande fournisseur ou un bon de réception
+
+Sur la commande fournisseur ou la réception, cliquez **Imprimer** (PDF dans un nouvel onglet). La flèche à côté propose **Français**, **Arabe** ou **Bilingue (FR / AR)**. La commande est imprimée avec prix et le bloc **Fournisseur** ; le bon de réception est imprimé sans prix : quantités **Commandé** / **Reçu** / **Refusé**, **Écart** (Manquant, Excédent, Endommagé, Non conforme), lots, DLC, numéros de série et cadres de signature (livreur, réceptionnaire).
+
 ## 4. Règles métier et calculs
 
 ### 4.1 Montants d'une ligne
