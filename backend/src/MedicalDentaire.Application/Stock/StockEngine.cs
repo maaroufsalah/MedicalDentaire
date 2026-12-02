@@ -1,0 +1,292 @@
+using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Domain;
+using MedicalDentaire.Domain.Catalog;
+using MedicalDentaire.Domain.Stock;
+using Microsoft.EntityFrameworkCore;
+
+namespace MedicalDentaire.Application.Stock;
+
+/// <summary>One line to post: an exit (From), an entry (To) or a transfer (both).</summary>
+public sealed record StockLine(
+    Guid VariantId,
+    decimal Quantity,
+    Guid? FromLocationId,
+    Guid? ToLocationId,
+    Guid? LotId = null,
+    string? LotNumber = null,
+    DateOnly? ExpiryDate = null,
+    IReadOnlyList<string>? Serials = null,
+    decimal? UnitCost = null,
+    Guid? SourceLineId = null,
+    /// <summary>Sales order line whose reservation this exit consumes first.</summary>
+    Guid? ReservationLineId = null);
+
+public sealed record StockPosting(
+    MovementType Type,
+    string SourceDocumentType,
+    Guid SourceDocumentId,
+    string? SourceNumber,
+    IReadOnlyList<StockLine> Lines,
+    Guid? PartnerId = null,
+    string? PartnerName = null,
+    string? Reason = null);
+
+public interface IStockEngine
+{
+    /// <summary>Validates and posts movements, updating levels, lots, serials and CUMP in the caller's transaction.</summary>
+    Task<IReadOnlyList<StockMovement>> PostAsync(StockPosting posting, CancellationToken cancellationToken);
+
+    /// <summary>Reserves up to <paramref name="quantity"/> for an order line (FEFO). Returns what could be reserved.</summary>
+    Task<decimal> ReserveAsync(Guid salesOrderLineId, Guid variantId, Guid warehouseId, decimal quantity, CancellationToken cancellationToken);
+
+    /// <summary>Releases the active reservations of an order line (all, or up to a quantity).</summary>
+    Task ReleaseAsync(Guid salesOrderLineId, decimal? quantity, CancellationToken cancellationToken);
+}
+
+internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurrentUser user) : IStockEngine
+{
+    private static readonly MovementType[] SaleExits = [MovementType.Delivery, MovementType.PosSale];
+    private static readonly MovementType[] LotCreatingEntries = [MovementType.Receipt, MovementType.AdjustmentIn, MovementType.InventoryGain, MovementType.CustomerReturn];
+
+    private Guid TenantId => tenant.TenantId ?? throw new InvalidOperationException("No tenant in scope.");
+
+    public async Task<IReadOnlyList<StockMovement>> PostAsync(StockPosting posting, CancellationToken ct)
+    {
+        var movements = new List<StockMovement>();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        foreach (var line in posting.Lines.Where(l => l.Quantity != 0))
+        {
+            if (line.Quantity < 0) throw new DomainException("NEGATIVE_QUANTITY", "Stock lines carry positive quantities; the direction comes from the locations.");
+            if (line.FromLocationId is null && line.ToLocationId is null) throw new DomainException("NO_LOCATION", "A stock line needs a source or a destination location.");
+
+            var variant = await db.Variants.Include(v => v.Product).FirstOrDefaultAsync(v => v.Id == line.VariantId, ct)
+                ?? throw new NotFoundException("Variant", line.VariantId);
+            var product = variant.Product!;
+            var isEntryOnly = line.FromLocationId is null;
+            var lot = await ResolveLotAsync(variant, product, line, isEntryOnly && LotCreatingEntries.Contains(posting.Type), ct);
+
+            if (lot is not null && SaleExits.Contains(posting.Type))
+            {
+                // Medical rule: an expired or blocked lot never leaves for a customer.
+                if (lot.IsExpired(today)) throw new DomainException("LOT_EXPIRED", $"Lot {lot.LotNumber} expired on {lot.ExpiryDate:yyyy-MM-dd} and cannot be sold.");
+                if (lot.Status == LotStatus.Blocked) throw new DomainException("LOT_BLOCKED", $"Lot {lot.LotNumber} is blocked.");
+            }
+
+            var serials = await ResolveSerialsAsync(variant, product, lot, line, posting.Type, ct);
+            var unitCost = line.UnitCost ?? variant.AverageCost;
+
+            if (posting.Type == MovementType.Receipt && line.ToLocationId is not null)
+            {
+                await UpdateAverageCostAsync(variant, line.Quantity, unitCost, ct);
+            }
+
+            if (line.FromLocationId is { } from)
+            {
+                if (line.ReservationLineId is { } orderLine) await ConsumeReservationAsync(orderLine, from, lot?.Id, line.Quantity, ct);
+                var level = await LockLevelAsync(variant.Id, from, lot?.Id, ct);
+                if (level is null || level.Available < line.Quantity)
+                {
+                    throw new DomainException("INSUFFICIENT_STOCK",
+                        $"Not enough stock for {variant.Sku}{(lot is null ? "" : " lot " + lot.LotNumber)}: available {level?.Available ?? 0:0.###}, requested {line.Quantity:0.###}.");
+                }
+
+                level.OnHand -= line.Quantity;
+                level.UpdatedAt = DateTime.UtcNow;
+            }
+
+            if (line.ToLocationId is { } to)
+            {
+                var level = await LockLevelAsync(variant.Id, to, lot?.Id, ct) ?? db.StockLevels.Add(new StockLevel
+                {
+                    TenantId = TenantId, VariantId = variant.Id, LocationId = to, LotId = lot?.Id,
+                }).Entity;
+                level.OnHand += line.Quantity;
+                level.UpdatedAt = DateTime.UtcNow;
+            }
+
+            // Serialised items get one movement per serial so recall can follow each unit.
+            var parts = serials.Count > 0 ? serials.Select(s => ((Guid?)s.Id, 1m)).ToList() : [((Guid?)null, line.Quantity)];
+            foreach (var (serialId, quantity) in parts)
+            {
+                movements.Add(db.StockMovements.Add(new StockMovement
+                {
+                    TenantId = TenantId, VariantId = variant.Id, LotId = lot?.Id, SerialNumberId = serialId,
+                    FromLocationId = line.FromLocationId, ToLocationId = line.ToLocationId, Quantity = quantity, UnitCost = unitCost,
+                    Type = posting.Type, SourceDocumentType = posting.SourceDocumentType, SourceDocumentId = posting.SourceDocumentId,
+                    SourceLineId = line.SourceLineId, SourceDocumentNumber = posting.SourceNumber, PartnerId = posting.PartnerId,
+                    PartnerName = posting.PartnerName, Reason = posting.Reason, OccurredAt = DateTime.UtcNow, UserId = user.UserId,
+                }).Entity);
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+        return movements;
+    }
+
+    private async Task<Lot?> ResolveLotAsync(ProductVariant variant, Product product, StockLine line, bool mayCreate, CancellationToken ct)
+    {
+        if (!product.TrackLots && !product.TrackExpiry)
+        {
+            return null;
+        }
+
+        if (line.LotId is { } lotId)
+        {
+            return await db.Lots.FirstOrDefaultAsync(l => l.Id == lotId && l.VariantId == variant.Id, ct) ?? throw new NotFoundException("Lot", lotId);
+        }
+
+        var number = line.LotNumber?.Trim();
+        if (string.IsNullOrEmpty(number))
+        {
+            // Expiry-only products (no lot number on the box) get a lot named after the expiry date.
+            if (!product.TrackLots && line.ExpiryDate is { } exp) number = exp.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
+            else throw new DomainException("LOT_REQUIRED", $"{variant.Sku}: a lot number is required.");
+        }
+
+        var lot = await db.Lots.FirstOrDefaultAsync(l => l.VariantId == variant.Id && l.LotNumber == number, ct);
+        if (lot is not null)
+        {
+            if (line.ExpiryDate is { } e && lot.ExpiryDate is { } known && e != known)
+            {
+                throw new DomainException("LOT_EXPIRY_MISMATCH", $"Lot {number} is already known with expiry {known:yyyy-MM-dd}.");
+            }
+
+            lot.ExpiryDate ??= line.ExpiryDate;
+            return lot;
+        }
+
+        if (!mayCreate) throw new DomainException("LOT_UNKNOWN", $"Lot {number} does not exist for {variant.Sku}.");
+        if (product.TrackExpiry && line.ExpiryDate is null) throw new DomainException("EXPIRY_REQUIRED", $"{variant.Sku}: an expiry date is required for lot {number}.");
+        return db.Lots.Add(new Lot { TenantId = TenantId, VariantId = variant.Id, LotNumber = number, ExpiryDate = line.ExpiryDate }).Entity;
+    }
+
+    private async Task<List<SerialNumber>> ResolveSerialsAsync(ProductVariant variant, Product product, Lot? lot, StockLine line, MovementType type, CancellationToken ct)
+    {
+        if (!product.TrackSerials) return [];
+        var serials = (line.Serials ?? []).Select(s => s.Trim()).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+        if (line.Quantity != Math.Floor(line.Quantity) || serials.Count != (int)line.Quantity)
+        {
+            throw new DomainException("SERIALS_REQUIRED", $"{variant.Sku}: {line.Quantity:0} serial number(s) expected, {serials.Count} given.");
+        }
+
+        var existing = await db.SerialNumbers.Where(s => s.VariantId == variant.Id && serials.Contains(s.Serial)).ToListAsync(ct);
+        var result = new List<SerialNumber>();
+        foreach (var serial in serials)
+        {
+            var row = existing.FirstOrDefault(s => s.Serial == serial);
+            if (line.FromLocationId is { } from)
+            {
+                if (row is null || row.Status != SerialStatus.InStock || row.LocationId != from)
+                {
+                    throw new DomainException("SERIAL_NOT_IN_STOCK", $"Serial {serial} is not in stock at this location.");
+                }
+            }
+            else if (row is null)
+            {
+                row = db.SerialNumbers.Add(new SerialNumber { TenantId = TenantId, VariantId = variant.Id, LotId = lot?.Id, Serial = serial }).Entity;
+            }
+            else if (row.Status == SerialStatus.InStock)
+            {
+                throw new DomainException("SERIAL_DUPLICATE", $"Serial {serial} is already in stock.");
+            }
+
+            row.LocationId = line.ToLocationId;
+            row.Status = line.ToLocationId is not null ? SerialStatus.InStock
+                : type is MovementType.Delivery or MovementType.PosSale ? SerialStatus.Delivered
+                : type == MovementType.SupplierReturn ? SerialStatus.Returned : SerialStatus.Scrapped;
+            result.Add(row);
+        }
+
+        return result;
+    }
+
+    /// <summary>CUMP: (quantity in stock × average cost + received quantity × unit cost) / new quantity, per variant across warehouses.</summary>
+    private async Task UpdateAverageCostAsync(ProductVariant variant, decimal quantity, decimal unitCost, CancellationToken ct)
+    {
+        var onHand = await db.StockLevels.Where(l => l.VariantId == variant.Id).SumAsync(l => (decimal?)l.OnHand, ct) ?? 0;
+        variant.AverageCost = onHand <= 0
+            ? unitCost
+            : Math.Round(((onHand * variant.AverageCost) + (quantity * unitCost)) / (onHand + quantity), 4, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>Row lock on the level (FOR UPDATE) so two concurrent exits can never both take the last unit.</summary>
+    private async Task<StockLevel?> LockLevelAsync(Guid variantId, Guid locationId, Guid? lotId, CancellationToken ct)
+    {
+        var tracked = db.StockLevels.Local.FirstOrDefault(l => l.VariantId == variantId && l.LocationId == locationId && l.LotId == lotId);
+        if (tracked is not null) return tracked;
+        var lot = lotId ?? Guid.Empty;
+        return await db.StockLevels
+            .FromSqlInterpolated($"SELECT * FROM stock_levels WHERE tenant_id = {TenantId} AND variant_id = {variantId} AND location_id = {locationId} AND COALESCE(lot_id, '00000000-0000-0000-0000-000000000000'::uuid) = {lot} FOR UPDATE")
+            .AsTracking().FirstOrDefaultAsync(ct);
+    }
+
+    public async Task<decimal> ReserveAsync(Guid salesOrderLineId, Guid variantId, Guid warehouseId, decimal quantity, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var candidates = await (from l in db.StockLevels
+                                join loc in db.Locations on l.LocationId equals loc.Id
+                                join lot in db.Lots on l.LotId equals lot.Id into lots
+                                from lot in lots.DefaultIfEmpty()
+                                where l.VariantId == variantId && loc.WarehouseId == warehouseId && loc.Kind != LocationKind.Quarantine
+                                      && l.OnHand - l.Reserved > 0
+                                      && (lot == null || (lot.Status == LotStatus.Active && (lot.ExpiryDate == null || lot.ExpiryDate >= today)))
+                                orderby lot == null ? DateOnly.MaxValue : lot.ExpiryDate ?? DateOnly.MaxValue
+                                select l.Id).ToListAsync(ct);
+
+        var remaining = quantity;
+        foreach (var id in candidates)
+        {
+            if (remaining <= 0) break;
+            var level = await db.StockLevels.FromSqlInterpolated($"SELECT * FROM stock_levels WHERE id = {id} FOR UPDATE").AsTracking().FirstAsync(ct);
+            var take = Math.Min(level.Available, remaining);
+            if (take <= 0) continue;
+            level.Reserved += take;
+            remaining -= take;
+            db.StockReservations.Add(new StockReservation
+            {
+                StockLevelId = level.Id, VariantId = variantId, WarehouseId = warehouseId, SalesOrderLineId = salesOrderLineId, Quantity = take,
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
+        return quantity - remaining;
+    }
+
+    public async Task ReleaseAsync(Guid salesOrderLineId, decimal? quantity, CancellationToken ct)
+    {
+        var remaining = quantity ?? decimal.MaxValue;
+        foreach (var r in await db.StockReservations.Where(r => r.SalesOrderLineId == salesOrderLineId && r.Status == ReservationStatus.Active).ToListAsync(ct))
+        {
+            if (remaining <= 0) break;
+            var level = await db.StockLevels.FromSqlInterpolated($"SELECT * FROM stock_levels WHERE id = {r.StockLevelId} FOR UPDATE").AsTracking().FirstAsync(ct);
+            var release = Math.Min(r.Quantity, remaining);
+            level.Reserved -= release;
+            r.Quantity -= release;
+            remaining -= release;
+            if (r.Quantity == 0) r.Status = ReservationStatus.Released;
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Before a delivery exit, free the order line's reservation so its own reserved units are available
+    /// to it. The picker may take a different lot than the one allocated: the reservation is released
+    /// anyway, so stock is never held twice.
+    /// </summary>
+    private async Task ConsumeReservationAsync(Guid orderLineId, Guid locationId, Guid? lotId, decimal quantity, CancellationToken ct)
+    {
+        var reservations = await db.StockReservations.Where(r => r.SalesOrderLineId == orderLineId && r.Status == ReservationStatus.Active).ToListAsync(ct);
+        var remaining = quantity;
+        foreach (var r in reservations.OrderByDescending(r => db.StockLevels.Local.Any(l => l.Id == r.StockLevelId && l.LocationId == locationId && l.LotId == lotId)))
+        {
+            if (remaining <= 0) break;
+            var level = await db.StockLevels.FromSqlInterpolated($"SELECT * FROM stock_levels WHERE id = {r.StockLevelId} FOR UPDATE").AsTracking().FirstAsync(ct);
+            var take = Math.Min(r.Quantity, remaining);
+            level.Reserved -= take;
+            r.Quantity -= take;
+            remaining -= take;
+            if (r.Quantity == 0) r.Status = ReservationStatus.Consumed;
+        }
+    }
+}

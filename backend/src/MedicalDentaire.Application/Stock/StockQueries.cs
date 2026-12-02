@@ -1,0 +1,161 @@
+using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Common;
+using MedicalDentaire.Application.Messaging;
+using MedicalDentaire.Domain.Stock;
+using Microsoft.EntityFrameworkCore;
+
+namespace MedicalDentaire.Application.Stock;
+
+public enum StockState { Ok, Low, Out }
+
+public sealed record StockRow(Guid VariantId, Guid ProductId, string Sku, string Name, decimal OnHand, decimal Reserved, decimal Available,
+    decimal MinStock, decimal MaxStock, decimal AverageCost, decimal Value, StockState State);
+
+public sealed record StockDetail(Guid LevelId, Guid WarehouseId, string Warehouse, Guid LocationId, string Location, Guid? LotId, string? LotNumber,
+    DateOnly? ExpiryDate, decimal OnHand, decimal Reserved);
+
+public sealed record MovementRow(Guid Id, DateTime OccurredAt, MovementType Type, string Sku, string Name, string? LotNumber, string? Serial,
+    string? From, string? To, decimal Quantity, decimal UnitCost, string SourceDocumentType, Guid SourceDocumentId, string? SourceNumber, string? PartnerName, string? Reason, string? UserName);
+
+public sealed record LotRow(Guid Id, Guid VariantId, string Sku, string Name, string LotNumber, DateOnly? ExpiryDate, LotStatus Status, decimal OnHand);
+
+public sealed record ExpiryAlert(Guid LotId, string Sku, string Name, string LotNumber, DateOnly ExpiryDate, int DaysLeft, decimal OnHand);
+
+public sealed record StockAlerts(IReadOnlyList<StockRow> OutOfStock, IReadOnlyList<StockRow> LowStock, IReadOnlyList<ExpiryAlert> Expiring);
+
+public sealed record ListStock(PageRequest Page, Guid? WarehouseId, Guid? CategoryId, StockState? State) : IQuery<PagedResult<StockRow>>;
+
+public sealed record GetVariantStock(Guid VariantId, Guid? WarehouseId) : IQuery<IReadOnlyList<StockDetail>>;
+
+public sealed record ListMovements(PageRequest Page, Guid? VariantId, MovementType? Type, Guid? LotId, DateOnly? From, DateOnly? To) : IQuery<PagedResult<MovementRow>>;
+
+public sealed record ListLots(PageRequest Page, Guid? VariantId, bool InStockOnly) : IQuery<PagedResult<LotRow>>;
+
+public sealed record GetStockAlerts(int ExpiryDays = 90) : IQuery<StockAlerts>;
+
+public sealed record StockValuation(decimal Total, int VariantsInStock);
+
+public sealed record GetStockValuation(Guid? WarehouseId) : IQuery<StockValuation>;
+
+internal sealed class StockQueryHandlers(IAppDbContext db)
+    : IQueryHandler<ListStock, PagedResult<StockRow>>, IQueryHandler<GetVariantStock, IReadOnlyList<StockDetail>>, IQueryHandler<ListMovements, PagedResult<MovementRow>>,
+        IQueryHandler<ListLots, PagedResult<LotRow>>, IQueryHandler<GetStockAlerts, StockAlerts>, IQueryHandler<GetStockValuation, StockValuation>
+{
+    /// <summary>Per-variant totals, optionally restricted to one warehouse.</summary>
+    private IQueryable<StockRow> StockRows(Guid? warehouseId)
+    {
+        var levels = db.StockLevels.AsNoTracking();
+        if (warehouseId is { } w) levels = levels.Where(l => db.Locations.Any(loc => loc.Id == l.LocationId && loc.WarehouseId == w));
+        var totals = levels.GroupBy(l => l.VariantId).Select(g => new { VariantId = g.Key, OnHand = g.Sum(x => x.OnHand), Reserved = g.Sum(x => x.Reserved) });
+
+        return from v in db.Variants.AsNoTracking()
+               join t in totals on v.Id equals t.VariantId into tt
+               from t in tt.DefaultIfEmpty()
+               let onHand = t == null ? 0 : t.OnHand
+               let reserved = t == null ? 0 : t.Reserved
+               select new StockRow(v.Id, v.ProductId, v.Sku, v.Name == null ? v.Product!.Name : v.Product!.Name + " — " + v.Name,
+                   onHand, reserved, onHand - reserved, v.MinStock, v.MaxStock, v.AverageCost, onHand * v.AverageCost,
+                   onHand - reserved <= 0 ? StockState.Out : onHand - reserved <= v.MinStock ? StockState.Low : StockState.Ok);
+    }
+
+    public Task<PagedResult<StockRow>> Handle(ListStock q, CancellationToken ct)
+    {
+        var rows = StockRows(q.WarehouseId);
+        if (q.CategoryId is { } cat) rows = rows.Where(r => db.Products.Any(p => p.Id == r.ProductId && (p.CategoryId == cat || p.Category!.ParentId == cat)));
+        if (q.State is { } state) rows = rows.Where(r => r.State == state);
+        if (q.Page.Like is { } like)
+        {
+            var exact = q.Page.Q!.Trim();
+            rows = rows.Where(r => EF.Functions.ILike(r.Sku, like) || EF.Functions.ILike(r.Name, like) || db.Barcodes.Any(b => b.VariantId == r.VariantId && b.Code == exact));
+        }
+
+        rows = (q.Page.SortBy, q.Page.Descending) switch
+        {
+            ("onHand", false) => rows.OrderBy(r => r.OnHand),
+            ("onHand", true) => rows.OrderByDescending(r => r.OnHand),
+            ("value", false) => rows.OrderBy(r => r.Value),
+            ("value", true) => rows.OrderByDescending(r => r.Value),
+            (_, true) => rows.OrderByDescending(r => r.Name),
+            _ => rows.OrderBy(r => r.Name),
+        };
+        return rows.ToPageAsync(q.Page, ct);
+    }
+
+    public async Task<IReadOnlyList<StockDetail>> Handle(GetVariantStock q, CancellationToken ct) =>
+        await (from l in db.StockLevels.AsNoTracking()
+               join loc in db.Locations on l.LocationId equals loc.Id
+               join w in db.Warehouses on loc.WarehouseId equals w.Id
+               join lot in db.Lots on l.LotId equals lot.Id into lots
+               from lot in lots.DefaultIfEmpty()
+               where l.VariantId == q.VariantId && l.OnHand > 0 && (q.WarehouseId == null || w.Id == q.WarehouseId)
+               orderby lot == null ? DateOnly.MaxValue : lot.ExpiryDate ?? DateOnly.MaxValue, w.Name, loc.Code
+               select new StockDetail(l.Id, w.Id, w.Name, loc.Id, loc.Code, l.LotId, lot != null ? lot.LotNumber : null, lot != null ? lot.ExpiryDate : null, l.OnHand, l.Reserved))
+            .ToListAsync(ct);
+
+    public Task<PagedResult<MovementRow>> Handle(ListMovements q, CancellationToken ct)
+    {
+        var m = db.StockMovements.AsNoTracking();
+        if (q.VariantId is { } variantId) m = m.Where(x => x.VariantId == variantId);
+        if (q.Type is { } type) m = m.Where(x => x.Type == type);
+        if (q.LotId is { } lotId) m = m.Where(x => x.LotId == lotId);
+        if (q.From is { } from) m = m.Where(x => x.OccurredAt >= from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        if (q.To is { } to) m = m.Where(x => x.OccurredAt < to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        if (q.Page.Like is { } like) m = m.Where(x => (x.SourceDocumentNumber != null && EF.Functions.ILike(x.SourceDocumentNumber, like))
+            || db.Variants.Any(vv => vv.Id == x.VariantId && (EF.Functions.ILike(vv.Sku, like) || EF.Functions.ILike(vv.Product!.Name, like))));
+
+        return (from x in m
+                join v in db.Variants on x.VariantId equals v.Id
+                join lot in db.Lots on x.LotId equals lot.Id into lots
+                from lot in lots.DefaultIfEmpty()
+                join s in db.SerialNumbers on x.SerialNumberId equals s.Id into serials
+                from s in serials.DefaultIfEmpty()
+                join f in db.Locations on x.FromLocationId equals f.Id into froms
+                from f in froms.DefaultIfEmpty()
+                join t in db.Locations on x.ToLocationId equals t.Id into tos
+                from t in tos.DefaultIfEmpty()
+                join u in db.Users on x.UserId equals u.Id into users
+                from u in users.DefaultIfEmpty()
+                orderby x.OccurredAt descending, x.Id descending
+                select new MovementRow(x.Id, x.OccurredAt, x.Type, v.Sku, v.Name == null ? v.Product!.Name : v.Product!.Name + " — " + v.Name,
+                    lot != null ? lot.LotNumber : null, s != null ? s.Serial : null,
+                    f != null ? f.Warehouse!.Code + "/" + f.Code : null, t != null ? t.Warehouse!.Code + "/" + t.Code : null,
+                    x.Quantity, x.UnitCost, x.SourceDocumentType, x.SourceDocumentId, x.SourceDocumentNumber, x.PartnerName, x.Reason, u != null ? u.FullName : null))
+            .ToPageAsync(q.Page, ct);
+    }
+
+    public Task<PagedResult<LotRow>> Handle(ListLots q, CancellationToken ct)
+    {
+        var lots = from lot in db.Lots.AsNoTracking()
+                   let onHand = db.StockLevels.Where(l => l.LotId == lot.Id).Sum(l => (decimal?)l.OnHand) ?? 0
+                   select new { lot, onHand };
+        if (q.VariantId is { } v) lots = lots.Where(x => x.lot.VariantId == v);
+        if (q.InStockOnly) lots = lots.Where(x => x.onHand > 0);
+        if (q.Page.Like is { } like) lots = lots.Where(x => EF.Functions.ILike(x.lot.LotNumber, like));
+        return lots.OrderBy(x => x.lot.ExpiryDate ?? DateOnly.MaxValue)
+            .Select(x => new LotRow(x.lot.Id, x.lot.VariantId, x.lot.Variant!.Sku, x.lot.Variant.Product!.Name, x.lot.LotNumber, x.lot.ExpiryDate, x.lot.Status, x.onHand))
+            .ToPageAsync(q.Page, ct);
+    }
+
+    public async Task<StockAlerts> Handle(GetStockAlerts q, CancellationToken ct)
+    {
+        var rows = StockRows(null).Where(r => db.Variants.Any(v => v.Id == r.VariantId && v.IsActive && v.Product!.IsActive));
+        var outOfStock = await rows.Where(r => r.State == StockState.Out && r.MinStock > 0).OrderBy(r => r.Name).Take(100).ToListAsync(ct);
+        var low = await rows.Where(r => r.State == StockState.Low).OrderBy(r => r.Available - r.MinStock).Take(100).ToListAsync(ct);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var limit = today.AddDays(q.ExpiryDays);
+        var expiring = await (from lot in db.Lots.AsNoTracking()
+                              let onHand = db.StockLevels.Where(l => l.LotId == lot.Id).Sum(l => (decimal?)l.OnHand) ?? 0
+                              where lot.ExpiryDate != null && lot.ExpiryDate <= limit && onHand > 0
+                              orderby lot.ExpiryDate
+                              select new { lot.Id, lot.Variant!.Sku, Name = lot.Variant.Product!.Name, lot.LotNumber, Expiry = lot.ExpiryDate!.Value, onHand })
+            .Take(200).ToListAsync(ct);
+        return new StockAlerts(outOfStock, low,
+            expiring.Select(e => new ExpiryAlert(e.Id, e.Sku, e.Name, e.LotNumber, e.Expiry, e.Expiry.DayNumber - today.DayNumber, e.onHand)).ToList());
+    }
+
+    public async Task<StockValuation> Handle(GetStockValuation q, CancellationToken ct)
+    {
+        var rows = StockRows(q.WarehouseId).Where(r => r.OnHand > 0);
+        return new StockValuation(await rows.SumAsync(r => (decimal?)r.Value, ct) ?? 0, await rows.CountAsync(ct));
+    }
+}

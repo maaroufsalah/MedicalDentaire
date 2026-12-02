@@ -17,7 +17,7 @@ export function Providers({ children, dir }: { children: React.ReactNode; dir: '
             staleTime: 30_000,
             refetchOnWindowFocus: false,
             // Never retry business errors (403, 404, validation): only transient failures.
-            retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 1,
+            retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 3,
           },
         },
       }),
