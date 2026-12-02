@@ -202,6 +202,13 @@ Not copied: every delivery feature, delivery route groups, actions/API modules, 
 | D31 | Auth rate limit configurable (`RateLimit:AuthPerMinute`, default 20) | Integration tests log in many times |
 | D32 | Demo data is seeded through the real command handlers (orders, receipts, sales) | Demo stock carries real lots, expiries, serials and average costs |
 | D33 | A location still holding stock cannot be removed | No orphan stock |
+| D34 | The session query retries transient failures (5xx/network) for about a minute and refetches on focus while in error; the sidebar shows loading/error states | A booting API answers 500 longer than 3 quick retries: the menu stayed empty |
+| D35 | Delivery validation after an incomplete scan picking delivers only the picked quantities (after confirmation); without any scan, the proposal is delivered as is | Follows what physically left; paper-based picking still possible |
+| D36 | "Facturer" on an order invoices all its validated, not yet invoiced delivery notes in one invoice | One click for the common case; several deliveries can still be grouped from the API |
+| D37 | The POS sends the unit price shown on screen; walk-in customer = variant base sale price, a chosen customer = its price list | The price displayed is the price charged |
+| D38 | Payments from the UI send explicit allocations (prefilled oldest first, editable); any remainder stays as an advance | The user sees and controls the allocation |
+| D39 | Card spacing tokens `--card-px/py/gap` defined globally (1.25rem / 1.25rem / 1rem) | They were undefined: cards had no inner padding |
+| D40 | Serial-tracked items sold at the POS leave from the location of each scanned serial (delivery lines rebuilt per serial) — branch `wip/pos-serials` | The FEFO proposal cannot know which unit the cashier holds |
 
 ### Open points
 - QuestPDF licence: Community licence used for now; **to validate with the client** (Professional licence required above 1 M USD revenue).

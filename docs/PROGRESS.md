@@ -2,60 +2,74 @@
 
 This file is the single source for resuming work. Read it first, then `ARCHITECTURE.md` §8 (decisions) and `DATA_MODEL.md`.
 
-## 1. Exact state (2026-12-02)
+## 1. Exact state (2026-12-02, end of NIGHT-01 session — stopped early at the user's request)
 
 | Item | Value |
 |---|---|
-| Branch | `develop` (pushed to `origin`); `main` holds only the initial commit `c215297` |
-| Last code commit | `3f595fa` feat(sales,payments): sales chain, payments, cash sessions and counter sale (API) |
-| Migrations (all applied on `medicaldentaire_dev`) | Foundations, CatalogReference, Products, Partners, Stock, Purchasing, Sales, Payments |
-| Backend tests | **34/34 green** (`dotnet test --solution MedicalDentaire.slnx`): unit + integration on a throwaway schema of the dev DB |
-| Frontend checks | typecheck, ESLint (0 errors, 3 warnings), message parity (632 keys), RTL lint — all green; Playwright smoke 2/2 (fr + ar) at Phase 0 |
-| Dev database | `medicaldentaire_dev` on the VPS, role `medicaldentaire_dev` (no superuser). Seeded: tenant `demo`, 5 users, 12 products / 17 variants, 3 price lists, 7 customers, 4 suppliers, 2 warehouses, opening stock via validated receipts, 1 confirmed PO to receive (`BC-2026-00005`), 6 sales orders (deliveries, invoices, payments), 1 quote, register `CAISSE-1` |
-| Servers | API and web stopped. SSH tunnel left running (see §5 to restart it) |
+| Branch | `develop` (pushed). Parked work: `wip/pos-serials` (pushed, see §3 W1) |
+| Last code commit on `develop` | `dfccdf5` feat(pos): counter sale screen |
+| Migrations | unchanged (Foundations … Payments), all applied on `medicaldentaire_dev` |
+| Backend tests | 34/34 green at the start of the session; no backend change on `develop` this session |
+| Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), message parity (838 keys), RTL lint — green |
+| Servers | API, web and SSH tunnel stopped |
+| Demo data added while testing | quote DV-2026-00002 → order CMD-2026-00007 → delivery BL-2026-00006 → invoice FA-2026-00005 paid by cheque ENC-2026-00003; cash session CS-2026-00001 (closed, difference −3,20); POS sale FA-2026-00006; **a second session on CAISSE-1 is still open (float 0, no sale)** — close it or reuse it |
 
 Demo accounts: see `backend/src/MedicalDentaire.Infrastructure/Persistence/Seeding/DemoSeeder.cs` (admin, magasin, ventes, achats, caisse @demo.ma; dev password in the same file).
 
 ## 2. What works and how to test it
 
 ### Phase 0 — Foundations ✅
-Login (`/fr/login`), silent token refresh, theme light/dark/system, FR/AR/EN with RTL (sidebar on the right in Arabic), permission-filtered menu, global search Ctrl/⌘+K (products by name/SKU/barcode, customers, suppliers, document numbers), audit log.
+Login (`/fr/login`), silent token refresh, theme light/dark/system, FR/AR/EN with RTL, permission-filtered menu, global search Ctrl/⌘+K, audit log.
+Menu after an API restart: the sidebar shows a skeleton while the API boots, then comes back by itself (session retried ~1 min, refetched on focus); if the API stays down, a "Serveur injoignable · Réessayer" block replaces the menu.
 
 ### Phase 1 — done (API + screens)
 | Module | Test it |
 |---|---|
-| **Reference data** | Paramètres → Société (ICE 15 digits enforced), TVA & conditions (one default rate, sequences), Utilisateurs & rôles (permission matrix). `caisse@demo.ma` gets 403 when saving settings |
-| **Products** | Catalogue → Produits: type/scan a barcode + Enter anywhere on the list → the product opens. New product without barcode → internal EAN-13 `21…` generated. Excel export then re-import → "updated" report. Étiquettes: scan products, PDF A4 / thermal 50×30 / 40×25, ZPL |
-| **Partners** | Tiers → Clients: type, ICE, price list (own → type → default, "Listes de prix par type" button), balance column |
-| **Stock** | Niveaux (click a row → lots/locations), Mouvements (journal), Ajustements (scan to add, ± quantity, reason), Transferts (FEFO source), Inventaires (cycle count: scan `A-01` then products), Alertes (gloves lot at D-25, compresses at D-70), Rappel de lot (type a lot number from a receipt), lot blocking |
-| **Purchasing & receipt** | Achats → Commandes → `BC-2026-00005` → Réceptionner → scan `(01)06110000010009(17)281130(10)LOT1` (GS1: lot + expiry filled) → set damaged qty / reason / photo on a line → Valider → labels proposed. Facture fournisseur from the receipt, Retour fournisseur |
+| **Reference data** | Paramètres → Société, TVA & conditions, Utilisateurs & rôles |
+| **Products** | Catalogue → Produits (scan + Enter opens the product), Excel export/import, Étiquettes |
+| **Partners** | Tiers → Clients / Fournisseurs (price list, balance) |
+| **Stock** | Niveaux, Mouvements, Ajustements, Transferts, Inventaires, Alertes, Rappel de lot |
+| **Purchasing & receipt** | Achats → Commandes → `BC-2026-00005` → Réceptionner → scan GS1 → Valider |
+| **Quotes** (NIGHT-01) | Ventes → Devis → Nouveau devis → client "Clinique Ibn Rochd" → scan `6110000010009` (price from the customer list, 259,60 instead of 295) → Enregistrer → Marquer envoyé / Accepter / Refuser → Transformer en commande (choose warehouse) |
+| **Sales orders** | Confirmer (reserves stock FEFO) → Préparer la livraison; Annuler (releases reservations); "Facturer" on a (partly) delivered order invoices all its validated deliveries; channel filter (Direct / Comptoir) |
+| **Delivery notes** | Lines proposed FEFO with location + lot; scan each item (progress bar, unknown product → red + message); partial picking → offer to deliver only what was picked; Valider → stock out; Facturer |
+| **Invoices** | Draft from delivery → Émettre (legal number FA-…) → Encaisser (opens the payment prefilled) → Faire un avoir; filter "En retard uniquement"; manual invoice; delete a draft |
+| **Credit notes** | From an issued invoice: quantities per line, reason, "remettre en stock" → Émettre → invoice balance drops (and stock comes back) |
+| **Payments** | Trésorerie → Paiements: Encaissement / Règlement fournisseur, allocation to open invoices (oldest first, editable), remainder = advance; cheque/transfer need a number; row click → detail, allocations, cancel with reason |
+| **Cash sessions** | Trésorerie → Sessions: register cards (open with float / view session), new register; session: expected cash, totals by method, Mouvement (dépense/apport/retrait), Clôturer with counted amount → difference |
+| **POS** | Trésorerie → Caisse comptoir: closed → "Ouvrir la caisse"; scan `6110000010122` and `6110000010092`, type 200 in "Montant reçu" → change 66,80 → F9 or Encaisser → receipt (invoice link, change, 80 mm ticket print); split payment; optional customer (reprices the cart) |
 
-### Phase 1 — API done, screens NOT built yet
-Sales (quotes, orders, deliveries, invoices, credit notes), payments, cash sessions, POS. The menu entries exist but lead to 404 pages. The API can be tried in Scalar (`http://localhost:5080/scalar`, logged-in cookie) — the integration tests `SalesTests` and `CashTests` show the full flows.
+Every new screen: FR/AR (RTL)/EN, light/dark, permission gate on the page, loading skeleton, error state with Réessayer, empty state. Checked in the browser: FR dark for the whole chain, AR light for the POS.
+
+Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → confirm → deliver by scan → invoice → issue → Encaisser by cheque → balance 0; open `CAISSE-1`, sell 2 items in cash, close the drawer.
 
 ## 3. Known bugs, gaps and incidents
 
 | # | Item | Cause | Fix / plan |
 |---|---|---|---|
-| B1 | "Imprimer" buttons on purchase orders and receipts return 404 | PDF endpoints `/api/documents/...` not built yet | Lot NIGHT-02 |
-| B2 | Sales / cash menu entries → 404 | Screens not built | Lot NIGHT-01 |
-| B3 | Right after the API (re)starts, the first page load can show an empty menu | Requests fail with 500 while the API boots; fixed partially (retry ×3). A reload fixes it | DAY-03: also retry the session query on window focus |
-| B4 | Dashboard is a placeholder | Not built | DAY-04 |
-| I1 | **Failed background task**: the first SSH tunnel (`ssh -N -L 15432:localhost:5432 nocido`) died when the previous session ended, so DB calls failed after the restart | A background process does not survive the end of a Claude session | Restart the tunnel at the start of each session (§5). A persistent option: run it as a Windows scheduled task or with `autossh` |
-| I2 | Yesterday's stop: **disk D: full** (0 bytes), build impossible | Machine disk usage | Space freed by you (7 GB left now, 5.8 GB after Playwright browsers). Keep ≥ 3 GB free; `backend/**/bin,obj` and `frontend/.next` are safe to delete |
-| I3 | While the API runs from the preview, `dotnet build`/`test` fail with "file locked" | The running API holds its DLLs | Stop the API before building backend changes |
-| G1 | QuestPDF Community licence | Free only < 1 M USD revenue | Open point: validate with the client |
-| G2 | Playwright covers only login/theme/RTL | — | DAY-06 extends to reception and sales |
+| W1 | **POS cannot sell serial-tracked products** (Davier, Tensiomètre, Thermomètre): error "Un numéro de série par unité est requis" | `PosSale` had no way to receive serials | Started on branch `wip/pos-serials` (API: `PosLine.Serials`, delivery lines rebuilt from each serial's location — compiles, **not tested**). To finish: integration test in `CashTests` (adjust +1 serial with `StockTests.AdjustAsync`, sell it, check SerialNumber = Delivered), then POS screen: for `trackSerials` products ask the serial on each scan (GS1 serial used when present), quantity = number of serials. Then merge into `develop` |
+| B1 | "Imprimer" on purchase orders/receipts → 404; no print button yet on sales documents | PDF endpoints not built | NIGHT-02 |
+| B3 | Empty menu after API restart | Fixed (`dcc7fb0`) | Retest: restart the API with the app open |
+| B4 | Dashboard placeholder | — | DAY-04 / NIGHT-03 |
+| B5 | POS sale takes 3–5 s | One transaction chains order → delivery → invoice → payments through the dispatcher | Acceptable now; profile in NIGHT-03 |
+| B6 | Line quantity change does not re-apply quantity-break prices in quotes/orders/POS (price taken when the line is added) | LinesEditor behaviour | DAY-05 |
+| B7 | Payment dialog fetches the partner name through `/partners/...` (needs Partners.View); a cashier without it sees "Choisir…" instead of the name | — | DAY-05: return the partner name with open documents |
+| I1 | SSH tunnel dies with the session | Background process | Replaced by a direct connection (see "À faire" in §5) |
+| I3 | `dotnet build` fails with "file locked" while the API runs | Running API holds the DLLs | Stop the API before backend builds |
+| G1 | QuestPDF Community licence | — | Validate with the client |
+| G2 | Playwright covers only login/theme/RTL | — | NIGHT-03 / DAY-06 |
 
 ## 4. Remaining work
 
 Legend: **DAY** = 1–2 h, small tickets done while you are here, with a quick test from you between each. **NIGHT** = 3–6 h autonomous block.
 
-### NIGHT-01 — Sales, payments and POS screens (recommended next)
+### NIGHT-01 — Sales, payments and POS screens — DONE except W1 (POS serials, branch `wip/pos-serials`)
 - Tickets: quotes list + editor (send / accept / convert to order), sales orders (price from customer list, confirm = reservation, cancel), delivery notes (picking by scan, lot per line, validate), invoices (from deliveries, issue, credit note), credit notes, payments in/out (allocation to open invoices), cash sessions (open / movements / close with counted amount), POS counter screen (scan, cart, cash/card, change, receipt).
 - Depends on: nothing (API done and tested).
 - Done when: every sales/cash menu entry works in FR/AR, dark mode checked, typecheck/lint/messages green, one commit per screen group, pushed.
 - You test: create a quote for "Clinique Ibn Rochd" → convert → confirm → deliver by scan → invoice → issue → record a cheque → balance drops; open `CAISSE-1`, sell 2 items with cash, close the drawer.
+
+### Recommended next: finish W1 (≈1 h, DAY slot), then NIGHT-02
 
 ### NIGHT-02 — PDF documents FR/AR + amount in words
 - Tickets: QuestPDF base template (company header with ICE/IF/RC/Patente/CNSS, logo, footer with legal mentions), amount in words FR and AR (dirhams/centimes), quote, purchase order, receipt, delivery note, invoice, credit note; FR, AR (RTL) and bilingual; endpoints `/api/documents/{type}/{id}/pdf?lang=`; print buttons wired.
@@ -90,6 +104,12 @@ E2E: open `BC-…` → scan GS1 → validate → stock increased. Test: `pnpm te
 WooCommerce integration (designed in ARCHITECTURE §5), shipping & carriers, advanced returns, analytic reports, warehouse PWA, UBL export for the DGI.
 
 ## 5. Resume
+
+### À FAIRE en tout début de prochaine session
+1. **Abandon the SSH tunnel**: connect directly to the VPS PostgreSQL the same way EduPro does (same method, dedicated user `medicaldentaire_dev`, **without changing the VPS Postgres configuration** — if EduPro's method needs a server-side change, stop and ask).
+2. Update the connection string in `dotnet user-secrets` (Api + DbTool), then `CLAUDE.md` (Database section), `.env.example` and this "Resume" section (remove the tunnel command).
+3. Run `dotnet test` to confirm, then finish W1.
+
 
 Commands (PowerShell, from the repository root):
 
