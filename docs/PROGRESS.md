@@ -6,13 +6,13 @@ This file is the single source for resuming work. Read it first, then `ARCHITECT
 
 | Item | Value |
 |---|---|
-| Branch | `develop` (pushed). Parked work: `wip/pos-serials` (pushed, see §3 W1) |
+| Branch | `develop` (pushed). No parked branch |
 | Last code commit on `develop` | `dfccdf5` feat(pos): counter sale screen |
 | Migrations | unchanged (Foundations … Payments), all applied on `medicaldentaire_dev` |
 | Backend tests | 34/34 green at the start of the session; no backend change on `develop` this session |
 | Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), message parity (838 keys), RTL lint — green |
 | Servers | API, web and SSH tunnel stopped |
-| Demo data added while testing | quote DV-2026-00002 → order CMD-2026-00007 → delivery BL-2026-00006 → invoice FA-2026-00005 paid by cheque ENC-2026-00003; cash session CS-2026-00001 (closed, difference −3,20); POS sale FA-2026-00006; **a second session on CAISSE-1 is still open (float 0, no sale)** — close it or reuse it |
+| Demo data added while testing | quote DV-2026-00002 → order CMD-2026-00007 → delivery BL-2026-00006 → invoice FA-2026-00005 paid by cheque ENC-2026-00003; cash session CS-2026-00001 (closed, difference −3,20); POS sale FA-2026-00006; second session CS-2026-00002 on CAISSE-1 closed (counted 0); one open session per register enforced (D41) |
 
 Demo accounts: see `backend/src/MedicalDentaire.Infrastructure/Persistence/Seeding/DemoSeeder.cs` (admin, magasin, ventes, achats, caisse @demo.ma; dev password in the same file).
 
@@ -47,13 +47,13 @@ Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → con
 
 | # | Item | Cause | Fix / plan |
 |---|---|---|---|
-| W1 | **POS cannot sell serial-tracked products** (Davier, Tensiomètre, Thermomètre): error "Un numéro de série par unité est requis" | `PosSale` had no way to receive serials | Started on branch `wip/pos-serials` (API: `PosLine.Serials`, delivery lines rebuilt from each serial's location — compiles, **not tested**). To finish: integration test in `CashTests` (adjust +1 serial with `StockTests.AdjustAsync`, sell it, check SerialNumber = Delivered), then POS screen: for `trackSerials` products ask the serial on each scan (GS1 serial used when present), quantity = number of serials. Then merge into `develop` |
+| W1 | POS serials | — | **Done** (`ae771a1`): serial asked on scan (GS1 AI 21 used directly), checked server-side (variant, availability, duplicates), tests |
 | B1 | "Imprimer" on purchase orders/receipts → 404; no print button yet on sales documents | PDF endpoints not built | NIGHT-02 |
 | B3 | Empty menu after API restart | Fixed (`dcc7fb0`) | Retest: restart the API with the app open |
 | B4 | Dashboard placeholder | — | DAY-04 / NIGHT-03 |
 | B5 | POS sale takes 3–5 s | One transaction chains order → delivery → invoice → payments through the dispatcher | Acceptable now; profile in NIGHT-03 |
-| B6 | Line quantity change does not re-apply quantity-break prices in quotes/orders/POS (price taken when the line is added) | LinesEditor behaviour | DAY-05 |
-| B7 | Payment dialog fetches the partner name through `/partners/...` (needs Partners.View); a cashier without it sees "Choisir…" instead of the name | — | DAY-05: return the partner name with open documents |
+| B6 | Quantity breaks on quantity change | — | **Done** (`fa93aca`): re-priced after 400 ms unless the price was typed by hand (quotes, orders, invoices, POS) |
+| B7 | Payer name for cashiers without partner access | — | **Done** (`fa93aca`): open documents return the partner name. Gap: without Partners.View the POS sells only to walk-in customers (a light customer lookup under Cash.Pos would fix it) |
 | I1 | SSH tunnel still required | Port 5432 of the VPS is closed from outside (checked 2026-12-02); EduPro also uses `localhost` in dev. A direct connection would need a VPS change (`listen_addresses`, `pg_hba.conf`, firewall), which is out of bounds | Keep the tunnel with keep-alive (`-o ServerAliveInterval=30`). Your decision: open 5432 to your IP only (+ SSL) if you want a direct connection |
 | I3 | `dotnet build` fails with "file locked" while the API runs | Running API holds the DLLs | Stop the API before backend builds |
 | G1 | QuestPDF Community licence | — | Validate with the client |
@@ -63,13 +63,13 @@ Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → con
 
 Legend: **DAY** = 1–2 h, small tickets done while you are here, with a quick test from you between each. **NIGHT** = 3–6 h autonomous block.
 
-### NIGHT-01 — Sales, payments and POS screens — DONE except W1 (POS serials, branch `wip/pos-serials`)
+### NIGHT-01 — Sales, payments and POS screens — DONE
 - Tickets: quotes list + editor (send / accept / convert to order), sales orders (price from customer list, confirm = reservation, cancel), delivery notes (picking by scan, lot per line, validate), invoices (from deliveries, issue, credit note), credit notes, payments in/out (allocation to open invoices), cash sessions (open / movements / close with counted amount), POS counter screen (scan, cart, cash/card, change, receipt).
 - Depends on: nothing (API done and tested).
 - Done when: every sales/cash menu entry works in FR/AR, dark mode checked, typecheck/lint/messages green, one commit per screen group, pushed.
 - You test: create a quote for "Clinique Ibn Rochd" → convert → confirm → deliver by scan → invoice → issue → record a cheque → balance drops; open `CAISSE-1`, sell 2 items with cash, close the drawer.
 
-### Recommended next: finish W1 (≈1 h, DAY slot), then NIGHT-02
+### In progress: NIGHT-02 (PDF), then KNOWLEDGE-01, dashboard
 
 ### NIGHT-02 — PDF documents FR/AR + amount in words
 - Tickets: QuestPDF base template (company header with ICE/IF/RC/Patente/CNSS, logo, footer with legal mentions), amount in words FR and AR (dirhams/centimes), quote, purchase order, receipt, delivery note, invoice, credit note; FR, AR (RTL) and bilingual; endpoints `/api/documents/{type}/{id}/pdf?lang=`; print buttons wired.
