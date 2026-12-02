@@ -31,7 +31,9 @@ internal sealed class NumberSequence(AppDbContext db, ITenantContext tenant) : I
         }
 
         var number = sequence.Take();
-        await db.SaveChangesAsync(cancellationToken);
+        // Inside a transaction the row stays locked until commit and the caller's own SaveChanges writes the
+        // counter with the document: flushing here would only add a round-trip per document.
+        if (db.Database.CurrentTransaction is null) await db.SaveChangesAsync(cancellationToken);
         return number;
     }
 

@@ -54,13 +54,17 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
     {
         var movements = new List<StockMovement>();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // Variants and known lots are loaded once for the whole posting instead of once per line.
+        var variantIds = posting.Lines.Select(l => l.VariantId).Distinct().ToList();
+        var variants = await db.Variants.Include(v => v.Product).Where(v => variantIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, ct);
+        var lotIds = posting.Lines.Where(l => l.LotId != null).Select(l => l.LotId!.Value).Distinct().ToList();
+        if (lotIds.Count > 0) await db.Lots.Where(l => lotIds.Contains(l.Id)).LoadAsync(ct);
         foreach (var line in posting.Lines.Where(l => l.Quantity != 0))
         {
             if (line.Quantity < 0) throw new DomainException("NEGATIVE_QUANTITY", "Stock lines carry positive quantities; the direction comes from the locations.");
             if (line.FromLocationId is null && line.ToLocationId is null) throw new DomainException("NO_LOCATION", "A stock line needs a source or a destination location.");
 
-            var variant = await db.Variants.Include(v => v.Product).FirstOrDefaultAsync(v => v.Id == line.VariantId, ct)
-                ?? throw new NotFoundException("Variant", line.VariantId);
+            var variant = variants.GetValueOrDefault(line.VariantId) ?? throw new NotFoundException("Variant", line.VariantId);
             var product = variant.Product!;
             var isEntryOnly = line.FromLocationId is null;
             var lot = await ResolveLotAsync(variant, product, line, isEntryOnly && LotCreatingEntries.Contains(posting.Type), ct);
@@ -132,7 +136,8 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
 
         if (line.LotId is { } lotId)
         {
-            return await db.Lots.FirstOrDefaultAsync(l => l.Id == lotId && l.VariantId == variant.Id, ct) ?? throw new NotFoundException("Lot", lotId);
+            return db.Lots.Local.FirstOrDefault(l => l.Id == lotId && l.VariantId == variant.Id)
+                ?? await db.Lots.FirstOrDefaultAsync(l => l.Id == lotId && l.VariantId == variant.Id, ct) ?? throw new NotFoundException("Lot", lotId);
         }
 
         var number = line.LotNumber?.Trim();

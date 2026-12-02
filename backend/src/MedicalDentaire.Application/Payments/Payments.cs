@@ -131,6 +131,14 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
 
     public async Task<PaymentDto> Handle(RecordPayment c, CancellationToken ct)
     {
+        var payment = await RecordAsync(c, ct);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetPayment(payment.Id), ct);
+    }
+
+    /// <summary>Records and allocates the payment in the change tracker; the caller validates the command and saves.</summary>
+    internal async Task<Payment> RecordAsync(RecordPayment c, CancellationToken ct)
+    {
         var payment = new Payment
         {
             Number = await numbers.NextAsync(c.Direction == PaymentDirection.In ? DocumentType.PaymentIn : DocumentType.PaymentOut, c.PaymentDate, ct),
@@ -153,7 +161,8 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         // all its takings by method; only cash goes through the drawer. A cash payment made elsewhere goes to the
         // open session of the user's register when there is one.
         var session = c.CashSessionId is { } sid
-            ? await db.CashSessions.FirstOrDefaultAsync(s => s.Id == sid && s.Status == CashSessionStatus.Open, ct) ?? throw new DomainException("CASH_SESSION_CLOSED", "This cash session is closed.")
+            ? db.CashSessions.Local.FirstOrDefault(s => s.Id == sid && s.Status == CashSessionStatus.Open)
+              ?? await db.CashSessions.FirstOrDefaultAsync(s => s.Id == sid && s.Status == CashSessionStatus.Open, ct) ?? throw new DomainException("CASH_SESSION_CLOSED", "This cash session is closed.")
             : c.Method == PaymentMethod.Cash
                 ? await db.CashSessions.Where(s => s.Status == CashSessionStatus.Open && s.OpenedBy == user.UserId).OrderByDescending(s => s.OpenedAt).FirstOrDefaultAsync(ct)
                 : null;
@@ -173,8 +182,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
 
         db.Payments.Add(payment);
         audit.Record(c.Direction == PaymentDirection.In ? "PaymentReceived" : "PaymentMade", nameof(Payment), payment.Id, new { payment.Number, payment.Amount, payment.Method });
-        await db.SaveChangesAsync(ct);
-        return await Handle(new GetPayment(payment.Id), ct);
+        return payment;
     }
 
     /// <summary>Collecting and paying are separate rights: acting on a payment needs the one of its direction.</summary>
@@ -190,7 +198,9 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         {
             if (a.InvoiceId is { } invoiceId)
             {
-                var invoice = await db.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId && i.CustomerId == payment.CustomerId, ct) ?? throw new NotFoundException("Invoice", invoiceId);
+                // A counter sale pays the invoice it has just issued, still unsaved in the change tracker.
+                var invoice = db.Invoices.Local.FirstOrDefault(i => i.Id == invoiceId && i.CustomerId == payment.CustomerId)
+                    ?? await db.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId && i.CustomerId == payment.CustomerId, ct) ?? throw new NotFoundException("Invoice", invoiceId);
                 if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only issued invoices can be paid.");
                 if (a.Amount > invoice.Balance) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.");
                 invoice.PaidAmount += a.Amount;

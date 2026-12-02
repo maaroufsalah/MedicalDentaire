@@ -28,6 +28,12 @@ public static class DependencyInjection
             }
         }
 
+        // Handlers whose steps are composed by another handler in the same unit of work (the counter sale).
+        foreach (var type in new[] { typeof(Sales.QuoteAndOrderHandlers), typeof(Sales.DeliveryHandlers), typeof(Sales.InvoicingHandlers), typeof(Payments.PaymentHandlers) })
+        {
+            services.AddScoped(type);
+        }
+
         return services;
     }
 }

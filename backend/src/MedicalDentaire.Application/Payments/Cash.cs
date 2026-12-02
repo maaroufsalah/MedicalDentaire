@@ -1,7 +1,9 @@
 using FluentValidation;
 using MedicalDentaire.Application.Abstractions;
 using MedicalDentaire.Application.Common;
+using MedicalDentaire.Application.Catalog;
 using MedicalDentaire.Application.Messaging;
+using MedicalDentaire.Application.Partners;
 using MedicalDentaire.Application.Purchasing;
 using MedicalDentaire.Application.Sales;
 using MedicalDentaire.Domain;
@@ -47,9 +49,19 @@ internal sealed class PosSaleValidator : AbstractValidator<PosSale>
 {
     public PosSaleValidator()
     {
+        // The sale runs the order and payment steps directly (not through the dispatcher), so their input rules live here.
         RuleFor(x => x.Lines).NotEmpty();
-        RuleForEach(x => x.Lines).ChildRules(l => l.RuleFor(x => x.Quantity).GreaterThan(0));
-        RuleForEach(x => x.Payments).ChildRules(p => p.RuleFor(x => x.Amount).GreaterThan(0));
+        RuleForEach(x => x.Lines).ChildRules(l =>
+        {
+            l.RuleFor(x => x.Quantity).GreaterThan(0);
+            l.RuleFor(x => x.UnitPriceHt).GreaterThanOrEqualTo(0).When(x => x.UnitPriceHt is not null);
+            l.RuleFor(x => x.DiscountPercent).InclusiveBetween(0, 100);
+        });
+        RuleForEach(x => x.Payments).ChildRules(p =>
+        {
+            p.RuleFor(x => x.Amount).GreaterThan(0);
+            p.RuleFor(x => x.Reference).NotEmpty().When(x => x.Method is PaymentMethod.Cheque or PaymentMethod.Transfer).WithMessage("Cheque or transfer number is required.");
+        });
     }
 }
 
@@ -63,7 +75,8 @@ internal sealed class AddCashMovementValidator : AbstractValidator<AddCashMoveme
     }
 }
 
-internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IDispatcher dispatcher, IAuditTrail audit, ICurrentUser user)
+internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IAuditTrail audit, ICurrentUser user, ICustomerPricing pricing, IPriceResolver prices,
+        QuoteAndOrderHandlers orders, DeliveryHandlers deliveries, InvoicingHandlers invoicing, PaymentHandlers payments)
     : IQueryHandler<ListCashRegisters, IReadOnlyList<CashRegisterDto>>, ICommandHandler<SaveCashRegister, CashRegisterDto>, IQueryHandler<ListCashSessions, PagedResult<CashSessionRow>>,
         IQueryHandler<GetCashSession, CashSessionDto>, ICommandHandler<OpenCashSession, CashSessionDto>, ICommandHandler<AddCashMovement, CashSessionDto>,
         ICommandHandler<CloseCashSession, CashSessionDto>, ICommandHandler<PosSale, PosReceipt>
@@ -156,33 +169,38 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, ID
         return await Handle(new GetCashSession(s.Id), ct);
     }
 
+    /// <summary>
+    /// A counter sale is the back-office chain (order, delivery, invoice, payment) run in one unit of work. It calls
+    /// the steps of those handlers on the tracked documents instead of dispatching each command: no document is
+    /// reloaded, no screen DTO is built in between, and the whole sale is saved in a few round-trips.
+    /// </summary>
     public async Task<PosReceipt> Handle(PosSale c, CancellationToken ct)
     {
         var session = await db.CashSessions.Include(s => s.CashRegister).FirstOrDefaultAsync(s => s.Id == c.SessionId, ct) ?? throw new NotFoundException("CashSession", c.SessionId);
         if (session.Status != CashSessionStatus.Open) throw new DomainException("CASH_SESSION_CLOSED", "Open the cash register first.");
-        var customerId = c.CustomerId ?? await WalkInCustomerAsync(ct);
+        var (customerId, customerName) = c.CustomerId is { } id
+            ? (id, await db.Customers.Where(x => x.Id == id).Select(x => x.Name).FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Customer", id))
+            : await WalkInCustomerAsync(ct);
         var warehouseId = session.CashRegister!.WarehouseId;
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var serials = await CheckSerialsAsync(warehouseId, c.Lines, ct);
 
-        var lines = new List<LineInput>();
-        foreach (var l in c.Lines)
-        {
-            var price = l.UnitPriceHt ?? (await dispatcher.Query(new GetCustomerPrice(customerId, l.VariantId, l.Quantity), ct)).UnitPriceHt;
-            lines.Add(new LineInput(null, l.VariantId, l.Quantity, price, l.DiscountPercent));
-        }
+        // Lines without a typed price take the customer's price, resolved for the whole cart at once.
+        var unpriced = c.Lines.Where(l => l.UnitPriceHt is null).Select(l => (l.VariantId, l.Quantity)).ToList();
+        var catalog = unpriced.Count == 0 ? new Dictionary<(Guid, decimal), decimal>()
+            : await prices.ResolveManyAsync(unpriced, await pricing.PriceListForAsync(customerId, ct), ct);
+        var lines = c.Lines.Select(l => new LineInput(null, l.VariantId, l.Quantity, l.UnitPriceHt ?? catalog[(l.VariantId, l.Quantity)], l.DiscountPercent)).ToList();
 
-        var order = await dispatcher.Send(new SaveSalesOrder(null, customerId, warehouseId, today, "Vente comptoir", lines), ct);
-        var orderEntity = await db.SalesOrders.FirstAsync(o => o.Id == order.Id, ct);
-        orderEntity.Channel = Domain.Sales.SalesChannel.Pos;
-        orderEntity.AmountReceived = c.Payments.Sum(p => p.Amount);
-        await dispatcher.Send(new ConfirmSalesOrder(order.Id), ct);
-        var delivery = await dispatcher.Send(new CreateDelivery(order.Id), ct);
+        var order = await orders.SaveOrderAsync(new SaveSalesOrder(null, customerId, warehouseId, today, "Vente comptoir", lines), ct);
+        order.Channel = Domain.Sales.SalesChannel.Pos;
+        order.AmountReceived = c.Payments.Sum(p => p.Amount);
+        await orders.ConfirmAsync(order, reserve: false, ct);
+        var delivery = await deliveries.DraftForOrderAsync(order, ct);
         if (delivery.Lines.Sum(l => l.Quantity) < lines.Sum(l => l.Quantity)) throw new DomainException("INSUFFICIENT_STOCK", "Not enough sellable stock for this sale.");
-        await AssignSerialsAsync(delivery.Id, serials, ct);
-        await dispatcher.Send(new ValidateDelivery(delivery.Id, MovementType.PosSale), ct);
-        var invoice = await dispatcher.Send(new CreateInvoiceFromDeliveries([delivery.Id]), ct);
-        invoice = await dispatcher.Send(new IssueInvoice(invoice.Id), ct);
+        AssignSerials(delivery, serials);
+        await deliveries.ValidateAsync(delivery, order, customerName, MovementType.PosSale, consumeReservations: false, ct);
+        var invoice = await invoicing.DraftFromDeliveriesAsync([delivery], order.Lines.ToDictionary(l => l.Id), ct);
+        await invoicing.IssueAsync(invoice, delivery.Lines, [order], ct);
 
         // Cash given above the total is change handed back: only the amount due is recorded.
         var due = invoice.TotalTtc;
@@ -191,13 +209,14 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, ID
         {
             var amount = Math.Min(p.Amount, due - paid);
             if (amount <= 0) break;
-            await dispatcher.Send(new RecordPayment(PaymentDirection.In, customerId, null, p.Method, amount, today, p.Reference, null, null,
+            await payments.RecordAsync(new RecordPayment(PaymentDirection.In, customerId, null, p.Method, amount, today, p.Reference, null, null,
                 [new AllocationInput(invoice.Id, null, amount)], session.Id), ct);
             paid += amount;
         }
 
         var given = c.Payments.Sum(p => p.Amount);
         audit.Record("PosSale", nameof(PosSale), invoice.Id, new { invoice.Number, invoice.TotalTtc, Session = session.Number });
+        await db.SaveChangesAsync(ct);
         return new PosReceipt(invoice.Id, invoice.Number, order.Id, invoice.TotalTtc, paid, Math.Max(0, given - due));
     }
 
@@ -274,10 +293,8 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, ID
     /// exact serial sits: its lines are rebuilt as one line per scanned serial (location and lot of the serial),
     /// spread over the order lines of that product in their order.
     /// </summary>
-    private async Task AssignSerialsAsync(Guid deliveryId, Dictionary<Guid, List<CheckedSerial>> serials, CancellationToken ct)
+    private static void AssignSerials(DeliveryNote delivery, Dictionary<Guid, List<CheckedSerial>> serials)
     {
-        if (serials.Count == 0) return;
-        var delivery = await db.DeliveryNotes.Include(d => d.Lines).FirstAsync(d => d.Id == deliveryId, ct);
         foreach (var (variantId, scanned) in serials)
         {
             var perOrderLine = delivery.Lines.Where(l => l.VariantId == variantId).GroupBy(l => l.SalesOrderLineId)
@@ -298,18 +315,16 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, ID
                 next += quantity;
             }
         }
-
-        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>Anonymous counter customer, created once per tenant.</summary>
-    private async Task<Guid> WalkInCustomerAsync(CancellationToken ct)
+    private async Task<(Guid Id, string Name)> WalkInCustomerAsync(CancellationToken ct)
     {
         const string code = "COMPTOIR";
-        var id = await db.Customers.Where(x => x.Code == code).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(ct);
-        if (id is not null) return id.Value;
+        var known = await db.Customers.Where(x => x.Code == code).Select(x => new { x.Id, x.Name }).FirstOrDefaultAsync(ct);
+        if (known is not null) return (known.Id, known.Name);
         var customer = db.Customers.Add(new Customer { Code = code, Name = "Client comptoir", Type = CustomerType.Individual }).Entity;
         await db.SaveChangesAsync(ct);
-        return customer.Id;
+        return (customer.Id, customer.Name);
     }
 }

@@ -222,6 +222,14 @@ internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence nu
 
     public async Task<SalesDocumentDto> Handle(SaveSalesOrder c, CancellationToken ct)
     {
+        var x = await SaveOrderAsync(c, ct);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetSalesOrder(x.Id), ct);
+    }
+
+    /// <summary>Creates or updates the draft order in the change tracker; the caller saves.</summary>
+    internal async Task<SalesOrder> SaveOrderAsync(SaveSalesOrder c, CancellationToken ct)
+    {
         var x = c.Id is { } id
             ? await db.SalesOrders.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == id, ct) ?? throw new NotFoundException("SalesOrder", id)
             : db.SalesOrders.Add(new SalesOrder { Number = await numbers.NextAsync(DocumentType.SalesOrder, c.DocumentDate, ct) }).Entity;
@@ -233,25 +241,34 @@ internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence nu
         x.PriceListId = await pricing.PriceListForAsync(c.CustomerId, ct);
         await SalesMapping.FillAsync(db, x.Lines, c.Lines, () => new SalesOrderLine(), ct);
         x.Recalculate();
-        await db.SaveChangesAsync(ct);
-        return await Handle(new GetSalesOrder(x.Id), ct);
+        return x;
     }
 
     public async Task<SalesDocumentDto> Handle(ConfirmSalesOrder c, CancellationToken ct)
     {
         var x = await db.SalesOrders.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("SalesOrder", c.Id);
+        await ConfirmAsync(x, reserve: true, ct);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetSalesOrder(x.Id), ct);
+    }
+
+    /// <summary>
+    /// Confirms a draft order. A counter sale passes <paramref name="reserve"/> = false: its stock leaves in the
+    /// same transaction, and the exit itself checks the free quantity under a row lock, so a reservation
+    /// would only be written to be consumed a moment later.
+    /// </summary>
+    internal async Task ConfirmAsync(SalesOrder x, bool reserve, CancellationToken ct)
+    {
         Transitions.EnsureIn(x.Status, SalesOrderStatus.Draft);
         if (x.Lines.Count == 0) throw new DomainException("EMPTY_DOCUMENT", "Add at least one line.");
         // Reserve what is available (FEFO); a shortage stays visible as an unreserved quantity.
-        foreach (var line in x.Lines)
+        foreach (var line in x.Lines.Where(_ => reserve))
         {
             line.ReservedQuantity = await stock.ReserveAsync(line.Id, line.VariantId, x.WarehouseId, line.Quantity, ct);
         }
 
         x.Status = SalesOrderStatus.Confirmed;
         audit.Record("SalesOrderConfirmed", nameof(SalesOrder), x.Id, new { x.Number, x.TotalTtc });
-        await db.SaveChangesAsync(ct);
-        return await Handle(new GetSalesOrder(x.Id), ct);
     }
 
     public async Task<SalesDocumentDto> Handle(CancelSalesOrder c, CancellationToken ct)

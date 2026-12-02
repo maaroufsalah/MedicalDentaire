@@ -46,6 +46,9 @@ internal sealed class SavePriceListItemValidator : AbstractValidator<SavePriceLi
 public interface IPriceResolver
 {
     Task<decimal> ResolveAsync(Guid variantId, Guid? priceListId, decimal quantity, CancellationToken cancellationToken);
+
+    /// <summary>Same rule as <see cref="ResolveAsync"/> for a whole cart, in two queries whatever its size.</summary>
+    Task<IReadOnlyDictionary<(Guid VariantId, decimal Quantity), decimal>> ResolveManyAsync(IReadOnlyCollection<(Guid VariantId, decimal Quantity)> items, Guid? priceListId, CancellationToken cancellationToken);
 }
 
 internal sealed class PriceResolver(IAppDbContext db) : IPriceResolver
@@ -61,6 +64,27 @@ internal sealed class PriceResolver(IAppDbContext db) : IPriceResolver
         }
 
         return await db.Variants.Where(v => v.Id == variantId).Select(v => v.SalePrice).FirstAsync(ct);
+    }
+
+    public async Task<IReadOnlyDictionary<(Guid VariantId, decimal Quantity), decimal>> ResolveManyAsync(
+        IReadOnlyCollection<(Guid VariantId, decimal Quantity)> items, Guid? priceListId, CancellationToken ct)
+    {
+        var variantIds = items.Select(i => i.VariantId).Distinct().ToList();
+        var listId = priceListId ?? await db.PriceLists.Where(p => p.IsDefault).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct);
+        var variants = await db.Variants.AsNoTracking().Where(v => variantIds.Contains(v.Id))
+            .Select(v => new
+            {
+                v.Id, v.SalePrice,
+                Tiers = db.PriceListItems.Where(i => i.PriceListId == listId && i.VariantId == v.Id).Select(i => new { i.MinQuantity, i.PriceHt }).ToList(),
+            }).ToDictionaryAsync(v => v.Id, ct);
+        var result = new Dictionary<(Guid, decimal), decimal>();
+        foreach (var item in items.Distinct())
+        {
+            var v = variants.GetValueOrDefault(item.VariantId) ?? throw new NotFoundException("Variant", item.VariantId);
+            result[item] = v.Tiers.Where(t => t.MinQuantity <= Math.Max(item.Quantity, 1)).MaxBy(t => t.MinQuantity)?.PriceHt ?? v.SalePrice;
+        }
+
+        return result;
     }
 }
 

@@ -63,13 +63,27 @@ public interface ICustomerPricing
 
 internal sealed class CustomerPricing(IAppDbContext db) : ICustomerPricing
 {
+    // Scoped service: one request (e.g. a counter sale pricing its cart, then saving the order) asks several times.
+    private readonly Dictionary<Guid, Guid?> _resolved = [];
+
     public async Task<Guid?> PriceListForAsync(Guid customerId, CancellationToken ct)
     {
-        var customer = await db.Customers.AsNoTracking().Where(c => c.Id == customerId).Select(c => new { c.PriceListId, c.Type }).FirstOrDefaultAsync(ct)
+        if (_resolved.TryGetValue(customerId, out var known)) return known;
+        return _resolved[customerId] = await LookupAsync(customerId, ct);
+    }
+
+    private async Task<Guid?> LookupAsync(Guid customerId, CancellationToken ct)
+    {
+        // Own list, else the list of the customer type, else the default list: one query.
+        var customer = await db.Customers.AsNoTracking().Where(c => c.Id == customerId)
+            .Select(c => new
+            {
+                PriceListId = c.PriceListId
+                    ?? db.CustomerTypePriceLists.Where(m => m.CustomerType == c.Type).Select(m => (Guid?)m.PriceListId).FirstOrDefault()
+                    ?? db.PriceLists.Where(p => p.IsDefault).Select(p => (Guid?)p.Id).FirstOrDefault(),
+            }).FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("Customer", customerId);
-        if (customer.PriceListId is not null) return customer.PriceListId;
-        return await db.CustomerTypePriceLists.Where(m => m.CustomerType == customer.Type).Select(m => (Guid?)m.PriceListId).FirstOrDefaultAsync(ct)
-            ?? await db.PriceLists.Where(p => p.IsDefault).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct);
+        return customer.PriceListId;
     }
 }
 

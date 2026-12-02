@@ -76,9 +76,16 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
             PaidAmount: x.PaidAmount, CreditedAmount: x.CreditedAmount, Balance: x.Balance, Channel: order?.Channel);
     }
 
+    // Payment terms per customer, read once per request (issuing compares the draft's due date with the terms).
+    private readonly Dictionary<Guid, PaymentTerm?> _terms = [];
+
     private async Task<DateOnly> DueDateAsync(Guid customerId, DateOnly date, CancellationToken ct)
     {
-        var term = await db.Customers.Where(c => c.Id == customerId).Select(c => c.PaymentTerm).FirstOrDefaultAsync(ct);
+        if (!_terms.TryGetValue(customerId, out var term))
+        {
+            _terms[customerId] = term = await db.Customers.Where(c => c.Id == customerId).Select(c => c.PaymentTerm).FirstOrDefaultAsync(ct);
+        }
+
         return term?.DueDate(date) ?? date;
     }
 
@@ -89,6 +96,14 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         if (deliveries.Select(d => d.CustomerId).Distinct().Count() > 1) throw new DomainException("MIXED_CUSTOMERS", "All delivery notes must belong to the same customer.");
         var orderLineIds = deliveries.SelectMany(d => d.Lines).Select(l => l.SalesOrderLineId).Distinct().ToList();
         var orderLines = await db.SalesOrderLines.Where(l => orderLineIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, ct);
+        var invoice = await DraftFromDeliveriesAsync(deliveries, orderLines, ct);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetInvoice(invoice.Id), ct);
+    }
+
+    /// <summary>Draft invoice of what the validated deliveries have not invoiced yet; the caller saves.</summary>
+    internal async Task<Invoice> DraftFromDeliveriesAsync(IReadOnlyList<DeliveryNote> deliveries, IReadOnlyDictionary<Guid, SalesOrderLine> orderLines, CancellationToken ct)
+    {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var invoice = new Invoice
         {
@@ -110,8 +125,7 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         invoice.DueDate = await DueDateAsync(invoice.CustomerId, today, ct);
         invoice.Recalculate();
         db.Invoices.Add(invoice);
-        await db.SaveChangesAsync(ct);
-        return await Handle(new GetInvoice(invoice.Id), ct);
+        return invoice;
     }
 
     public async Task<SalesDocumentDto> Handle(SaveInvoice c, CancellationToken ct)
@@ -150,6 +164,23 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         var x = await db.Invoices.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("Invoice", c.Id);
         Domain.Common.Transitions.EnsureIn(x.Status, InvoiceStatus.Draft);
         if (x.Lines.Count == 0) throw new DomainException("EMPTY_DOCUMENT", "Add at least one line.");
+        var deliveryLineIds = x.Lines.Where(l => l.DeliveryNoteLineId != null).Select(l => l.DeliveryNoteLineId!.Value).ToList();
+        var deliveryLines = await db.DeliveryNoteLines.Where(l => deliveryLineIds.Contains(l.Id)).ToListAsync(ct);
+        var orderLineIds = x.Lines.Where(l => l.SalesOrderLineId != null).Select(l => l.SalesOrderLineId!.Value).Distinct().ToList();
+        var orders = await db.SalesOrders.Include(o => o.Lines).Where(o => o.Lines.Any(l => orderLineIds.Contains(l.Id))).ToListAsync(ct);
+        await IssueAsync(x, deliveryLines, orders, ct);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetInvoice(x.Id), ct);
+    }
+
+    /// <summary>
+    /// Gives the draft its legal number and marks the delivered and ordered quantities as invoiced.
+    /// The caller passes the delivery lines and orders behind the invoice lines, and saves.
+    /// </summary>
+    internal async Task IssueAsync(Invoice x, IReadOnlyList<DeliveryNoteLine> deliveryLines, IReadOnlyList<SalesOrder> orders, CancellationToken ct)
+    {
+        Domain.Common.Transitions.EnsureIn(x.Status, InvoiceStatus.Draft);
+        if (x.Lines.Count == 0) throw new DomainException("EMPTY_DOCUMENT", "Add at least one line.");
         // The invoice is dated the day it is issued; a due date that came from the payment terms follows
         // that date, while a due date typed by hand on the draft is kept.
         var draftDate = x.DocumentDate;
@@ -161,8 +192,6 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         x.IssuedAt = DateTime.UtcNow;
         x.Recalculate();
 
-        var deliveryLineIds = x.Lines.Where(l => l.DeliveryNoteLineId != null).Select(l => l.DeliveryNoteLineId!.Value).ToList();
-        var deliveryLines = await db.DeliveryNoteLines.Where(l => deliveryLineIds.Contains(l.Id)).ToListAsync(ct);
         foreach (var line in x.Lines.Where(l => l.DeliveryNoteLineId != null))
         {
             var dl = deliveryLines.First(d => d.Id == line.DeliveryNoteLineId);
@@ -170,8 +199,6 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
             dl.InvoicedQuantity += line.Quantity;
         }
 
-        var orderLineIds = x.Lines.Where(l => l.SalesOrderLineId != null).Select(l => l.SalesOrderLineId!.Value).Distinct().ToList();
-        var orders = await db.SalesOrders.Include(o => o.Lines).Where(o => o.Lines.Any(l => orderLineIds.Contains(l.Id))).ToListAsync(ct);
         foreach (var line in x.Lines.Where(l => l.SalesOrderLineId != null))
         {
             orders.SelectMany(o => o.Lines).First(l => l.Id == line.SalesOrderLineId).InvoicedQuantity += line.Quantity;
@@ -179,8 +206,6 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
 
         foreach (var o in orders) o.RefreshStatus();
         audit.Record("InvoiceIssued", nameof(Invoice), x.Id, new { x.Number, x.TotalTtc });
-        await db.SaveChangesAsync(ct);
-        return await Handle(new GetInvoice(x.Id), ct);
     }
 
     public async Task<Unit> Handle(DeleteDraftInvoice c, CancellationToken ct)

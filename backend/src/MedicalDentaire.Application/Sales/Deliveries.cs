@@ -73,6 +73,14 @@ internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers
     public async Task<DeliveryDto> Handle(CreateDelivery c, CancellationToken ct)
     {
         var order = await db.SalesOrders.Include(o => o.Lines).FirstOrDefaultAsync(o => o.Id == c.SalesOrderId, ct) ?? throw new NotFoundException("SalesOrder", c.SalesOrderId);
+        var delivery = await DraftForOrderAsync(order, ct);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetDelivery(delivery.Id), ct);
+    }
+
+    /// <summary>Proposes a draft delivery of what remains to deliver (reserved stock first, then FEFO); the caller saves.</summary>
+    internal async Task<DeliveryNote> DraftForOrderAsync(SalesOrder order, CancellationToken ct)
+    {
         if (order.Status is not (SalesOrderStatus.Confirmed or SalesOrderStatus.PartiallyDelivered)) throw new DomainException("ORDER_NOT_DELIVERABLE", "Only a confirmed order can be delivered.");
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var delivery = new DeliveryNote
@@ -106,8 +114,7 @@ internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers
 
         if (delivery.Lines.Count == 0) throw new DomainException("NO_STOCK_TO_DELIVER", "No sellable stock for this order.");
         db.DeliveryNotes.Add(delivery);
-        await db.SaveChangesAsync(ct);
-        return await Handle(new GetDelivery(delivery.Id), ct);
+        return delivery;
     }
 
     private async Task<DeliveryNote> DraftAsync(Guid id, CancellationToken ct)
@@ -167,12 +174,21 @@ internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers
     public async Task<DeliveryDto> Handle(ValidateDelivery c, CancellationToken ct)
     {
         var d = await DraftAsync(c.Id, ct);
-        if (d.Lines.Count == 0) throw new DomainException("EMPTY_DOCUMENT", "Add at least one line.");
         var order = await db.SalesOrders.Include(o => o.Lines).FirstAsync(o => o.Id == d.SalesOrderId, ct);
         var customer = await db.Customers.Where(x => x.Id == d.CustomerId).Select(x => x.Name).FirstAsync(ct);
-        await stock.PostAsync(new StockPosting(c.Type, nameof(DeliveryNote), d.Id, d.Number,
-            d.Lines.Select(l => new StockLine(l.VariantId, l.Quantity, l.LocationId, null, l.LotId, Serials: l.Serials, SourceLineId: l.Id, ReservationLineId: l.SalesOrderLineId)).ToList(),
-            d.CustomerId, customer), ct);
+        await ValidateAsync(d, order, customer, c.Type, consumeReservations: true, ct);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetDelivery(d.Id), ct);
+    }
+
+    /// <summary>Posts the stock exit of a draft delivery and updates its order; the caller saves.</summary>
+    internal async Task ValidateAsync(DeliveryNote d, SalesOrder order, string customerName, MovementType type, bool consumeReservations, CancellationToken ct)
+    {
+        if (d.Lines.Count == 0) throw new DomainException("EMPTY_DOCUMENT", "Add at least one line.");
+        await stock.PostAsync(new StockPosting(type, nameof(DeliveryNote), d.Id, d.Number,
+            d.Lines.Select(l => new StockLine(l.VariantId, l.Quantity, l.LocationId, null, l.LotId, Serials: l.Serials, SourceLineId: l.Id,
+                ReservationLineId: consumeReservations ? l.SalesOrderLineId : null)).ToList(),
+            d.CustomerId, customerName), ct);
         foreach (var group in d.Lines.GroupBy(l => l.SalesOrderLineId))
         {
             var ol = order.Lines.First(l => l.Id == group.Key);
@@ -184,8 +200,6 @@ internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers
         d.Status = DeliveryStatus.Validated;
         d.ValidatedAt = DateTime.UtcNow;
         audit.Record("DeliveryValidated", nameof(DeliveryNote), d.Id, new { d.Number, Order = order.Number });
-        await db.SaveChangesAsync(ct);
-        return await Handle(new GetDelivery(d.Id), ct);
     }
 
     public async Task<DeliveryDto> Handle(CancelDelivery c, CancellationToken ct)
