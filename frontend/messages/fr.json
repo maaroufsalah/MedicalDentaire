@@ -401,5 +401,52 @@
     "pdf": "Générer le PDF",
     "zpl": "Télécharger le ZPL",
     "unknown": "Code inconnu : {code}"
+  },
+  "partners": {
+    "customers": {
+      "title": "Clients",
+      "hint": "Professionnels de santé et particuliers.",
+      "new": "Nouveau client"
+    },
+    "suppliers": {
+      "title": "Fournisseurs",
+      "hint": "Laboratoires, fabricants et distributeurs.",
+      "new": "Nouveau fournisseur"
+    },
+    "type": "Type",
+    "types": {
+      "DentalOffice": "Cabinet dentaire",
+      "Doctor": "Médecin",
+      "Clinic": "Clinique",
+      "Laboratory": "Laboratoire",
+      "Reseller": "Revendeur",
+      "Individual": "Particulier"
+    },
+    "allTypes": "Tous les types",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "city": "Ville",
+    "balance": "Solde",
+    "typePriceLists": "Listes de prix par type",
+    "typePriceListsHint": "Liste appliquée aux clients d'un type quand leur fiche n'en précise pas.",
+    "defaultList": "Liste par défaut",
+    "identity": "Identification",
+    "if": "Identifiant fiscal",
+    "rc": "Registre de commerce",
+    "commercial": "Conditions commerciales",
+    "paymentTerm": "Condition de paiement",
+    "priceList": "Liste de prix",
+    "creditLimit": "Plafond de crédit",
+    "contacts": "Contacts",
+    "role": "Fonction",
+    "addresses": "Adresses",
+    "addressKind": "Type d'adresse",
+    "kinds": {
+      "Billing": "Facturation",
+      "Shipping": "Livraison",
+      "Other": "Autre"
+    },
+    "line1": "Adresse",
+    "postalCode": "Code postal"
   }
 }

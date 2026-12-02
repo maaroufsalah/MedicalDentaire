@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddScoped<IDispatcher, Dispatcher>();
         services.AddScoped<Catalog.IBarcodeAllocator, Catalog.BarcodeAllocator>();
         services.AddScoped<Catalog.IPriceResolver, Catalog.PriceResolver>();
+        services.AddScoped<Partners.ICustomerPricing, Partners.CustomerPricing>();
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
 
         // Register every command/query handler by convention.

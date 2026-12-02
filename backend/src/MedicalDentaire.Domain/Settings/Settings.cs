@@ -85,9 +85,14 @@ public sealed class DocumentSequence : TenantEntity
     public string Take()
     {
         var number = NextNumber++;
-        return DocumentType == DocumentType.InternalBarcode
-            ? number.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            : $"{Prefix}-{Year}-{number.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(Padding, '0')}";
+        var digits = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return DocumentType switch
+        {
+            DocumentType.InternalBarcode => digits,
+            // Partner codes are not yearly: CL00042, FR00007.
+            DocumentType.Customer or DocumentType.Supplier => Prefix + digits.PadLeft(Padding, '0'),
+            _ => $"{Prefix}-{Year}-{digits.PadLeft(Padding, '0')}",
+        };
     }
 
     public static string DefaultPrefix(DocumentType type) => type switch

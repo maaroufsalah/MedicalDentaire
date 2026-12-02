@@ -401,5 +401,52 @@
     "pdf": "Generate PDF",
     "zpl": "Download ZPL",
     "unknown": "Unknown code: {code}"
+  },
+  "partners": {
+    "customers": {
+      "title": "Customers",
+      "hint": "Healthcare professionals and individuals.",
+      "new": "New customer"
+    },
+    "suppliers": {
+      "title": "Suppliers",
+      "hint": "Manufacturers and distributors.",
+      "new": "New supplier"
+    },
+    "type": "Type",
+    "types": {
+      "DentalOffice": "Dental office",
+      "Doctor": "Doctor",
+      "Clinic": "Clinic",
+      "Laboratory": "Laboratory",
+      "Reseller": "Reseller",
+      "Individual": "Individual"
+    },
+    "allTypes": "All types",
+    "phone": "Phone",
+    "email": "Email",
+    "city": "City",
+    "balance": "Balance",
+    "typePriceLists": "Price lists by type",
+    "typePriceListsHint": "List applied to customers of a type when their record sets none.",
+    "defaultList": "Default list",
+    "identity": "Identification",
+    "if": "Tax ID",
+    "rc": "Trade register",
+    "commercial": "Commercial terms",
+    "paymentTerm": "Payment term",
+    "priceList": "Price list",
+    "creditLimit": "Credit limit",
+    "contacts": "Contacts",
+    "role": "Role",
+    "addresses": "Addresses",
+    "addressKind": "Address type",
+    "kinds": {
+      "Billing": "Billing",
+      "Shipping": "Shipping",
+      "Other": "Other"
+    },
+    "line1": "Address",
+    "postalCode": "Postal code"
   }
 }

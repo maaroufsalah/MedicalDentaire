@@ -401,5 +401,52 @@
     "pdf": "إنشاء PDF",
     "zpl": "تحميل ZPL",
     "unknown": "رمز غير معروف: {code}"
+  },
+  "partners": {
+    "customers": {
+      "title": "الزبناء",
+      "hint": "مهنيو الصحة والأفراد.",
+      "new": "زبون جديد"
+    },
+    "suppliers": {
+      "title": "الموردون",
+      "hint": "المختبرات والمصنعون والموزعون.",
+      "new": "مورد جديد"
+    },
+    "type": "النوع",
+    "types": {
+      "DentalOffice": "عيادة أسنان",
+      "Doctor": "طبيب",
+      "Clinic": "مصحة",
+      "Laboratory": "مختبر",
+      "Reseller": "موزع",
+      "Individual": "فرد"
+    },
+    "allTypes": "كل الأنواع",
+    "phone": "الهاتف",
+    "email": "البريد الإلكتروني",
+    "city": "المدينة",
+    "balance": "الرصيد",
+    "typePriceLists": "قوائم الأسعار حسب النوع",
+    "typePriceListsHint": "القائمة المطبقة على زبناء النوع إذا لم تحدد بطاقتهم قائمة.",
+    "defaultList": "القائمة الافتراضية",
+    "identity": "التعريف",
+    "if": "التعريف الضريبي",
+    "rc": "السجل التجاري",
+    "commercial": "الشروط التجارية",
+    "paymentTerm": "أجل الأداء",
+    "priceList": "قائمة الأسعار",
+    "creditLimit": "سقف الائتمان",
+    "contacts": "جهات الاتصال",
+    "role": "الوظيفة",
+    "addresses": "العناوين",
+    "addressKind": "نوع العنوان",
+    "kinds": {
+      "Billing": "الفوترة",
+      "Shipping": "التسليم",
+      "Other": "أخرى"
+    },
+    "line1": "العنوان",
+    "postalCode": "الرمز البريدي"
   }
 }
