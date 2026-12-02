@@ -850,5 +850,100 @@
       "issueRestockHint": "The invoice balance is reduced and the items return to stock.",
       "toRefund": "Excess to refund"
     }
+  },
+  "payments": {
+    "title": "Payments",
+    "hint": "Customer receipts and supplier payments, allocated to invoices.",
+    "newIn": "Receive payment",
+    "newOut": "Pay supplier",
+    "empty": "No payments.",
+    "direction": "Direction",
+    "directions": {
+      "In": "Received",
+      "Out": "Paid out"
+    },
+    "allDirections": "All directions",
+    "partner": "Partner",
+    "customer": "Customer",
+    "supplier": "Supplier",
+    "method": "Method",
+    "allMethods": "All methods",
+    "methods": {
+      "Cash": "Cash",
+      "Cheque": "Cheque",
+      "Transfer": "Transfer",
+      "Card": "Card",
+      "CashOnDelivery": "Cash on delivery"
+    },
+    "reference": "Reference",
+    "chequeNumber": "Cheque number",
+    "chequeDueDate": "Cheque due date",
+    "amount": "Amount",
+    "unallocated": "Unallocated",
+    "from": "From",
+    "to": "To",
+    "allocationHint": "The amount is allocated to open invoices, oldest first; the rest becomes an advance.",
+    "openDocuments": "Open invoices",
+    "autoAllocate": "Allocate automatically",
+    "allocated": "Allocated",
+    "advance": "Advance",
+    "overAllocated": "Over-allocated",
+    "noOpenDocuments": "No open invoices.",
+    "recorded": "Payment {number} recorded",
+    "allocations": "Allocations",
+    "noAllocations": "Unallocated (advance on account).",
+    "cancel": "Cancel payment",
+    "cancelReason": "Cancellation reason",
+    "confirmCancel": "Confirm cancellation"
+  },
+  "cash": {
+    "register": "Register",
+    "warehouse": "Warehouse",
+    "openedBy": "Opened by",
+    "openedAt": "Opened",
+    "closedAt": "Closed",
+    "expected": "Expected cash",
+    "counted": "Counted cash",
+    "difference": "Difference",
+    "openingFloat": "Opening float",
+    "amount": "Amount",
+    "goToPos": "Point of sale",
+    "totalsByMethod": "Sales and receipts by method",
+    "noSalesYet": "No sales yet.",
+    "registers": {
+      "new": "New register",
+      "empty": "No registers. Create one to sell at the counter.",
+      "open": "Open",
+      "closed": "Closed",
+      "openSession": "Open register",
+      "viewSession": "View session"
+    },
+    "sessions": {
+      "title": "Cash sessions",
+      "hint": "Open with a float, record movements, close with a cash count.",
+      "empty": "No cash sessions.",
+      "opened": "Session {number} opened",
+      "openHint": "Count the cash in the drawer.",
+      "close": "Close register",
+      "closeHint": "Count the drawer; the difference is recorded.",
+      "closedToast": "Register closed"
+    },
+    "movements": {
+      "add": "Movement",
+      "hint": "Expense, cash in or cash out outside a sale.",
+      "type": "Type",
+      "reason": "Reason",
+      "at": "Time",
+      "user": "User",
+      "empty": "No movements."
+    },
+    "movementTypes": {
+      "Sale": "Sale",
+      "Collection": "Collection",
+      "Expense": "Expense",
+      "CashIn": "Cash in",
+      "CashOut": "Cash out",
+      "Refund": "Refund"
+    }
   }
 }

@@ -850,5 +850,100 @@
       "issueRestockHint": "Le reste dû de la facture est réduit et les articles reviennent en stock.",
       "toRefund": "Excédent à rembourser"
     }
+  },
+  "payments": {
+    "title": "Paiements",
+    "hint": "Encaissements clients et règlements fournisseurs, imputés sur les factures.",
+    "newIn": "Encaissement",
+    "newOut": "Règlement fournisseur",
+    "empty": "Aucun paiement.",
+    "direction": "Sens",
+    "directions": {
+      "In": "Encaissement",
+      "Out": "Décaissement"
+    },
+    "allDirections": "Tous les sens",
+    "partner": "Tiers",
+    "customer": "Client",
+    "supplier": "Fournisseur",
+    "method": "Mode",
+    "allMethods": "Tous les modes",
+    "methods": {
+      "Cash": "Espèces",
+      "Cheque": "Chèque",
+      "Transfer": "Virement",
+      "Card": "Carte",
+      "CashOnDelivery": "Contre-remboursement"
+    },
+    "reference": "Référence",
+    "chequeNumber": "N° de chèque",
+    "chequeDueDate": "Échéance du chèque",
+    "amount": "Montant",
+    "unallocated": "Non imputé",
+    "from": "Du",
+    "to": "Au",
+    "allocationHint": "Le montant est imputé sur les factures ouvertes, les plus anciennes d'abord ; le reste devient une avance.",
+    "openDocuments": "Factures ouvertes",
+    "autoAllocate": "Imputer automatiquement",
+    "allocated": "Imputé",
+    "advance": "Avance",
+    "overAllocated": "Dépassement",
+    "noOpenDocuments": "Aucune facture ouverte.",
+    "recorded": "Paiement {number} enregistré",
+    "allocations": "Imputations",
+    "noAllocations": "Non imputé (avance sur compte).",
+    "cancel": "Annuler le paiement",
+    "cancelReason": "Motif de l'annulation",
+    "confirmCancel": "Confirmer l'annulation"
+  },
+  "cash": {
+    "register": "Caisse",
+    "warehouse": "Entrepôt",
+    "openedBy": "Ouverte par",
+    "openedAt": "Ouverture",
+    "closedAt": "Clôture",
+    "expected": "Espèces attendues",
+    "counted": "Espèces comptées",
+    "difference": "Écart",
+    "openingFloat": "Fond de caisse",
+    "amount": "Montant",
+    "goToPos": "Caisse comptoir",
+    "totalsByMethod": "Ventes et encaissements par mode",
+    "noSalesYet": "Aucune vente pour l'instant.",
+    "registers": {
+      "new": "Nouvelle caisse",
+      "empty": "Aucune caisse. Créez-en une pour vendre au comptoir.",
+      "open": "Ouverte",
+      "closed": "Fermée",
+      "openSession": "Ouvrir la caisse",
+      "viewSession": "Voir la session"
+    },
+    "sessions": {
+      "title": "Sessions de caisse",
+      "hint": "Ouverture avec fond de caisse, mouvements, clôture avec comptage.",
+      "empty": "Aucune session de caisse.",
+      "opened": "Session {number} ouverte",
+      "openHint": "Comptez les espèces présentes dans le tiroir.",
+      "close": "Clôturer la caisse",
+      "closeHint": "Comptez les espèces du tiroir ; l'écart est enregistré.",
+      "closedToast": "Caisse clôturée"
+    },
+    "movements": {
+      "add": "Mouvement",
+      "hint": "Dépense, apport ou retrait d'espèces hors vente.",
+      "type": "Type",
+      "reason": "Motif",
+      "at": "Heure",
+      "user": "Utilisateur",
+      "empty": "Aucun mouvement."
+    },
+    "movementTypes": {
+      "Sale": "Vente",
+      "Collection": "Encaissement",
+      "Expense": "Dépense",
+      "CashIn": "Apport",
+      "CashOut": "Retrait",
+      "Refund": "Remboursement"
+    }
   }
 }

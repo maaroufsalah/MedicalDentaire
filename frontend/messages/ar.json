@@ -850,5 +850,100 @@
       "issueRestockHint": "يُخفَّض المتبقي على الفاتورة وتعود المنتجات إلى المخزون.",
       "toRefund": "الفائض المراد رده"
     }
+  },
+  "payments": {
+    "title": "الأداءات",
+    "hint": "تحصيلات العملاء وتسديدات الموردين، مخصصة على الفواتير.",
+    "newIn": "تحصيل",
+    "newOut": "تسديد لمورد",
+    "empty": "لا توجد أداءات.",
+    "direction": "الاتجاه",
+    "directions": {
+      "In": "تحصيل",
+      "Out": "صرف"
+    },
+    "allDirections": "كل الاتجاهات",
+    "partner": "الطرف",
+    "customer": "العميل",
+    "supplier": "المورد",
+    "method": "الطريقة",
+    "allMethods": "كل الطرق",
+    "methods": {
+      "Cash": "نقدًا",
+      "Cheque": "شيك",
+      "Transfer": "تحويل",
+      "Card": "بطاقة",
+      "CashOnDelivery": "الدفع عند التسليم"
+    },
+    "reference": "المرجع",
+    "chequeNumber": "رقم الشيك",
+    "chequeDueDate": "تاريخ استحقاق الشيك",
+    "amount": "المبلغ",
+    "unallocated": "غير مخصص",
+    "from": "من",
+    "to": "إلى",
+    "allocationHint": "يُخصَّص المبلغ على الفواتير المفتوحة، الأقدم أولًا؛ والباقي يصبح تسبيقًا.",
+    "openDocuments": "الفواتير المفتوحة",
+    "autoAllocate": "تخصيص تلقائي",
+    "allocated": "المخصص",
+    "advance": "تسبيق",
+    "overAllocated": "تجاوز",
+    "noOpenDocuments": "لا توجد فواتير مفتوحة.",
+    "recorded": "تم تسجيل الأداء {number}",
+    "allocations": "التخصيصات",
+    "noAllocations": "غير مخصص (تسبيق على الحساب).",
+    "cancel": "إلغاء الأداء",
+    "cancelReason": "سبب الإلغاء",
+    "confirmCancel": "تأكيد الإلغاء"
+  },
+  "cash": {
+    "register": "الصندوق",
+    "warehouse": "المستودع",
+    "openedBy": "فُتح بواسطة",
+    "openedAt": "الفتح",
+    "closedAt": "الإغلاق",
+    "expected": "النقد المتوقع",
+    "counted": "النقد المعدود",
+    "difference": "الفرق",
+    "openingFloat": "رصيد الافتتاح",
+    "amount": "المبلغ",
+    "goToPos": "صندوق البيع",
+    "totalsByMethod": "المبيعات والتحصيلات حسب الطريقة",
+    "noSalesYet": "لا توجد مبيعات بعد.",
+    "registers": {
+      "new": "صندوق جديد",
+      "empty": "لا توجد صناديق. أنشئ واحدًا للبيع في الكونتوار.",
+      "open": "مفتوح",
+      "closed": "مغلق",
+      "openSession": "فتح الصندوق",
+      "viewSession": "عرض الجلسة"
+    },
+    "sessions": {
+      "title": "جلسات الصندوق",
+      "hint": "الفتح برصيد افتتاحي، الحركات، الإغلاق مع العدّ.",
+      "empty": "لا توجد جلسات صندوق.",
+      "opened": "تم فتح الجلسة {number}",
+      "openHint": "عُدّ النقد الموجود في الدرج.",
+      "close": "إغلاق الصندوق",
+      "closeHint": "عُدّ نقد الدرج؛ يُسجَّل الفرق.",
+      "closedToast": "تم إغلاق الصندوق"
+    },
+    "movements": {
+      "add": "حركة",
+      "hint": "مصروف أو إيداع أو سحب نقدي خارج البيع.",
+      "type": "النوع",
+      "reason": "السبب",
+      "at": "الوقت",
+      "user": "المستخدم",
+      "empty": "لا توجد حركات."
+    },
+    "movementTypes": {
+      "Sale": "بيع",
+      "Collection": "تحصيل",
+      "Expense": "مصروف",
+      "CashIn": "إيداع",
+      "CashOut": "سحب",
+      "Refund": "استرداد"
+    }
   }
 }

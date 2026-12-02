@@ -48,7 +48,7 @@ export function CreditNoteDialog({ invoice, onClose }: { invoice: SalesDoc; onCl
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t('creditNotes.newFrom', { number: invoice.number })}</DialogTitle>
           <DialogDescription>{t('creditNotes.hint')}</DialogDescription>
