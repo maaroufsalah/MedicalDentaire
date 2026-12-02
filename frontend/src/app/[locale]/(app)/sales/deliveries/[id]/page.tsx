@@ -148,7 +148,7 @@ function DeliveryView({ delivery }: { delivery: Delivery }) {
       } />
 
       <Card className="mb-4">
-        <CardContent className="flex flex-col gap-4 pt-6">
+        <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
             <span>{t('order')}: <Link href={`/sales/orders/${delivery.salesOrderId}`} className="text-primary font-mono underline-offset-4 hover:underline" dir="ltr">{delivery.orderNumber}</Link></span>
             <span>{td('date')}: {fmt.date(delivery.deliveryDate)}</span>

@@ -97,7 +97,7 @@ function AdjustmentEditor({ id, doc }: { id: string; doc?: Doc }) {
         </>
       } />
       <Card className="mb-4">
-        <CardContent className="grid gap-4 pt-6 sm:grid-cols-3">
+        <CardContent className="grid gap-4 sm:grid-cols-3">
           <div className="flex flex-col gap-2"><Label>{t('warehouse')}</Label><WarehouseSelect value={warehouseId} onChange={setWarehouseId} className="w-full" disabled={readOnly || lines.length > 0} /></div>
           <div className="flex flex-col gap-2"><Label>{t('date')}</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={readOnly} /></div>
           <div className="flex flex-col gap-2"><Label>{t('reason')}</Label><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('reasonPlaceholder')} disabled={readOnly} /></div>

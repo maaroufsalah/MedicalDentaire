@@ -170,7 +170,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
       } />
 
       <Card className="mb-4">
-        <CardContent className="flex flex-col gap-4 pt-6">
+        <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-4">
             <div className="min-w-56 flex-1">
               <div className="mb-1 flex justify-between text-sm"><span className="font-medium">{t('receipts.progress')}</span><span className="tabular">{fmt.qty(receipt.received)} / {fmt.qty(receipt.expected)}</span></div>

@@ -115,7 +115,7 @@ function TransferEditor({ id, doc }: { id: string; doc?: Doc }) {
         </>
       } />
       <Card className="mb-4">
-        <CardContent className="grid gap-4 pt-6 sm:grid-cols-3">
+        <CardContent className="grid gap-4 sm:grid-cols-3">
           <div className="flex flex-col gap-2"><Label>{t('fromWarehouse')}</Label><WarehouseSelect value={from} onChange={setFrom} className="w-full" disabled={readOnly || lines.length > 0} /></div>
           <div className="flex flex-col gap-2"><Label>{t('toWarehouse')}</Label><WarehouseSelect value={to} onChange={setTo} className="w-full" disabled={readOnly || lines.length > 0} /></div>
           <div className="flex flex-col gap-2"><Label>{t('date')}</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={readOnly} /></div>

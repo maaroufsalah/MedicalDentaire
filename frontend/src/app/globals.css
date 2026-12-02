@@ -11,6 +11,10 @@
  */
 :root {
   --radius: 0.5rem;
+  /* Card spacing read by components/ui/card.tsx (was undefined: cards had no inner padding). */
+  --card-px: 1.25rem;
+  --card-py: 1.25rem;
+  --card-gap: 1rem;
 
   --background: oklch(98.3% 0.003 174.5);
   --foreground: oklch(22.7% 0.024 172.2);

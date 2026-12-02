@@ -113,7 +113,7 @@ function OrderEditor({ id, order }: { id: string; order?: Order }) {
         </>
       } />
       <Card className="mb-4">
-        <CardContent className="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-4">
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="flex flex-col gap-2"><Label>{t('supplier')}</Label>
             <RemoteSelect endpoint="/partners/suppliers" value={supplierId} onChange={setSupplierId} initialLabel={order?.supplierName} toLabel={(r) => String(r.name)} disabled={!editable} /></div>
           <div className="flex flex-col gap-2"><Label>{t('warehouse')}</Label><WarehouseSelect value={warehouseId} onChange={setWarehouse} className="w-full" disabled={!editable} /></div>

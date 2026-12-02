@@ -53,7 +53,7 @@ export default function SupplierReturnPage({ params }: { params: Promise<{ id: s
           {ret.status === 'Draft' && <Button size="sm" onClick={validate}><CheckCircle2 className="size-4" />{tc('validate')}</Button>}
         </>
       } />
-      <Card className="mb-4"><CardContent className="pt-6 text-sm">{t('receipts.reason')}: <span className="font-medium">{ret.reason}</span> · {fmt.date(ret.returnDate)}</CardContent></Card>
+      <Card className="mb-4"><CardContent className="text-sm">{t('receipts.reason')}: <span className="font-medium">{ret.reason}</span> · {fmt.date(ret.returnDate)}</CardContent></Card>
       <div className="bg-card rounded-xl border">
         <Table>
           <TableHeader><TableRow><TableHead>{td('product')}</TableHead><TableHead>{td('lot')}</TableHead><TableHead className="text-end">{td('quantity')}</TableHead></TableRow></TableHeader>

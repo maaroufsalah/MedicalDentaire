@@ -53,7 +53,7 @@ export default function StockLevelsPage() {
     <>
       <PageHeader title={t('levelsTitle')} description={t('levelsHint')} />
       {canValue && valuation && (
-        <Card className="mb-4"><CardContent className="flex flex-wrap gap-8 pt-6">
+        <Card className="mb-4"><CardContent className="flex flex-wrap gap-8">
           <div><div className="text-muted-foreground text-xs">{t('stockValue')}</div><div className="tabular text-2xl font-semibold">{fmt.money(valuation.total)}</div></div>
           <div><div className="text-muted-foreground text-xs">{t('referencesInStock')}</div><div className="tabular text-2xl font-semibold">{valuation.variantsInStock}</div></div>
         </CardContent></Card>

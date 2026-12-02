@@ -180,7 +180,7 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
       } />
 
       <Card className="mb-4">
-        <CardContent className="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-4">
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="flex flex-col gap-2">
             <Label>{t('customer')}</Label>
             <RemoteSelect endpoint="/partners/customers" value={customerId} initialLabel={customerName} disabled={!editable}

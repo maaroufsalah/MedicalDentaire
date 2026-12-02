@@ -116,7 +116,7 @@ export default function CountPage({ params }: { params: Promise<{ id: string }> 
       } />
       {open && (
         <Card className="mb-4">
-          <CardContent className="flex flex-col gap-3 pt-6">
+          <CardContent className="flex flex-col gap-3">
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex flex-col gap-1"><Label className="text-xs"><MapPin className="me-1 inline size-3" />{t('currentLocation')}</Label>
                 <LocationSelect warehouseId={count?.warehouseId} value={currentLocation} onChange={setLocationId} className="w-48" /></div>

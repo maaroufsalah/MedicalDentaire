@@ -67,7 +67,7 @@ function CreditNoteView({ note }: { note: SalesDoc }) {
         </>
       } />
       <Card className="mb-4">
-        <CardContent className="grid gap-4 pt-6 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <CardContent className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <Info label={t('invoice')}><Link href={`/sales/invoices/${note.sourceId}`} className="text-primary font-mono underline-offset-4 hover:underline" dir="ltr">{note.sourceNumber}</Link></Info>
           <Info label={td('date')}>{fmt.date(note.documentDate)}</Info>
           <Info label={t('creditNotes.restockLabel')}>{note.restock ? tc('yes') : tc('no')}</Info>

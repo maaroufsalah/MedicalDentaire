@@ -108,7 +108,7 @@ export default function LabelsPage() {
       <PageHeader title={t('title')} description={t('hint')} />
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <Card>
-          <CardContent className="flex flex-col gap-3 pt-6">
+          <CardContent className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="min-w-64 flex-1">
                 <RemoteSelect endpoint="/catalog/variants" placeholder={t('addProduct')} toLabel={(r) => `${r.name} · ${r.sku}`}
@@ -143,7 +143,7 @@ export default function LabelsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="flex flex-col gap-4 pt-6">
+          <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label>{t('format')}</Label>
               <Select value={format} onValueChange={(v) => setFormat(v as typeof format)}>
