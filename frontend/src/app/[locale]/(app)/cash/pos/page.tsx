@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, CreditCard, LockOpen, Minus, Plus, Printer, Receipt, ShoppingCart, Trash2, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { OpenSessionDialog, type CashRegister } from '@/components/cash/cash-dialogs';
 import { StateMessage } from '@/components/data/query-state';
 import { lineTotals, documentTotals, type EditLine } from '@/components/documents/lines-editor';
@@ -27,9 +28,11 @@ import { useFormat } from '@/lib/format';
 import { beep } from '@/lib/scan/feedback';
 import { useCan, useSession } from '@/lib/session';
 import type { VariantInfo } from '@/lib/types';
+import { interpretScan } from '@/lib/scan/gs1';
 import { cn } from '@/lib/utils';
 
-type CartLine = EditLine & { variant: VariantInfo };
+/** Serial-tracked products carry one scanned serial per unit: their quantity is the number of serials. */
+type CartLine = EditLine & { variant: VariantInfo; serials?: string[] };
 type PayMethod = 'Cash' | 'Card' | 'Cheque' | 'Transfer';
 type PayRow = { method: PayMethod; amount: string; reference: string };
 type PosReceipt = { invoiceId: string; invoiceNumber: string; salesOrderId: string; totalTtc: number; paid: number; change: number };
@@ -54,6 +57,7 @@ function readRegister() {
  * Counter sale. Scan or pick products, optionally a customer (else the walk-in customer and the
  * base sale price), take cash / card / cheque (split allowed), hand back the change. The server
  * records order, delivery (FEFO lots), issued invoice and payments in one transaction.
+ * Serial-tracked products ask for the serial of each unit sold (taken from the GS1 AI 21 when scanned).
  */
 export default function PosPage() {
   return (
@@ -128,6 +132,7 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
   const [payments, setPayments] = useState<PayRow[]>([{ method: 'Cash', amount: '', reference: '' }]);
   const [busy, setBusy] = useState(false);
   const [sold, setSold] = useState<Sold | null>(null);
+  const [askSerial, setAskSerial] = useState<VariantInfo | null>(null);
   const totals = documentTotals(lines);
   const given = round2(payments.reduce((s, p) => s + parse(p.amount), 0));
   const nonCash = round2(payments.filter((p) => p.method !== 'Cash').reduce((s, p) => s + parse(p.amount), 0));
@@ -136,14 +141,45 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
   const missingRef = payments.some((p) => (p.method === 'Cheque' || p.method === 'Transfer') && parse(p.amount) > 0 && !p.reference.trim());
   const canPay = lines.length > 0 && totals.ttc > 0 && remaining <= 0 && nonCash <= totals.ttc && !missingRef && !busy;
 
-  const add = async (v: VariantInfo) => {
+  /** One more unit of a serial-tracked product; the same serial twice in the cart is refused here, before the server. */
+  const addSerial = async (v: VariantInfo, raw: string) => {
+    const serial = raw.trim();
+    if (!serial) return false;
+    if (lines.some((l) => l.serials?.includes(serial))) {
+      beep('error');
+      toast.error(t('serialInCart', { serial }));
+      return false;
+    }
+    const existing = lines.find((l) => l.variantId === v.variantId);
+    if (existing) {
+      const serials = [...(existing.serials ?? []), serial];
+      setLines(lines.map((l) => (l === existing ? { ...l, serials, quantity: serials.length } : l)));
+      return true;
+    }
+    const price = await customerPrice(customerId, v, 1);
+    setLines((current) => [...current, { variant: v, variantId: v.variantId, sku: v.sku, description: v.name, quantity: 1, unitPriceHt: price, discountPercent: 0, taxRate: v.taxRate, serials: [serial] }]);
+    return true;
+  };
+
+  const removeSerial = (i: number, serial: string) => {
+    const serials = (lines[i]?.serials ?? []).filter((s) => s !== serial);
+    setLines(serials.length === 0 ? lines.filter((_, j) => j !== i) : lines.map((l, j) => (j === i ? { ...l, serials, quantity: serials.length } : l)));
+  };
+
+  const add = async (v: VariantInfo, serial?: string) => {
+    if (v.trackSerials) {
+      if (serial) return addSerial(v, serial);
+      setAskSerial(v);
+      return true;
+    }
     const existing = lines.find((l) => l.variantId === v.variantId);
     if (existing) {
       setLines(lines.map((l) => (l === existing ? { ...l, quantity: l.quantity + 1 } : l)));
-      return;
+      return true;
     }
     const price = await customerPrice(customerId, v, 1);
     setLines((current) => [...current, { variant: v, variantId: v.variantId, sku: v.sku, description: v.name, quantity: 1, unitPriceHt: price, discountPercent: 0, taxRate: v.taxRate }]);
+    return true;
   };
 
   const setQty = (i: number, quantity: number) => setLines(quantity <= 0 ? lines.filter((_, j) => j !== i) : lines.map((l, j) => (j === i ? { ...l, quantity } : l)));
@@ -173,7 +209,7 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
       const receipt = await api.post<PosReceipt>('/cash/pos', {
         sessionId, customerId,
         // The price shown is the price charged (D37): every line carries its unit price.
-        lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity, unitPriceHt: l.unitPriceHt, discountPercent: l.discountPercent })),
+        lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity, unitPriceHt: l.unitPriceHt, discountPercent: l.discountPercent, serials: l.serials ?? null })),
         payments: paid,
       });
       beep('ok');
@@ -191,14 +227,14 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
   // F9 = cash in, from anywhere on the screen (the scan field keeps the focus).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'F9') {
+      if (e.key === 'F9' && !askSerial) {
         e.preventDefault();
         void checkout();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [checkout]);
+  }, [checkout, askSerial]);
 
   return (
     <>
@@ -210,7 +246,7 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
       } />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-3 lg:col-span-2">
-          <ScanInput placeholder={t('scanHint')} onScan={async (r) => { const hit = await scanVariant(r); if (hit) await add(hit.variant); return !!hit; }} />
+          <ScanInput placeholder={t('scanHint')} onScan={async (r) => { const hit = await scanVariant(r); return hit ? add(hit.variant, hit.serial) : false; }} />
           <RemoteSelect endpoint="/catalog/variants" value={null} placeholder={td('addProduct')} toLabel={(r) => `${r.name} · ${r.sku}`} onChange={(_, r) => r && void add(r as unknown as VariantInfo)} />
           <div className="bg-card overflow-hidden rounded-xl border">
             {lines.length === 0 ? (
@@ -228,13 +264,30 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
                         <div className="truncate font-medium">{l.description}</div>
                         <div className="text-muted-foreground text-xs"><span className="font-mono" dir="ltr">{l.sku}</span> · {fmt.amount(round2(l.unitPriceHt * (1 + l.taxRate / 100)))} {t('perUnitTtc')}</div>
                       </div>
+                      {l.serials ? (
+                        <div className="flex items-center gap-1">
+                          <span className="tabular w-16 text-center font-medium" aria-label={td('quantity')}>{fmt.qty(l.quantity)}</span>
+                          <Button variant="outline" size="icon" className="size-8" aria-label={t('addSerial')} title={t('addSerial')} onClick={() => setAskSerial(l.variant)}><Plus className="size-4" /></Button>
+                        </div>
+                      ) : (
                       <div className="flex items-center gap-1">
                         <Button variant="outline" size="icon" className="size-8" aria-label={t('less')} onClick={() => setQty(i, l.quantity - 1)}><Minus className="size-4" /></Button>
                         <Input className="tabular h-8 w-16 text-center" dir="ltr" inputMode="decimal" aria-label={td('quantity')} value={l.quantity} onChange={(e) => setQty(i, parse(e.target.value))} />
                         <Button variant="outline" size="icon" className="size-8" aria-label={t('more')} onClick={() => setQty(i, l.quantity + 1)}><Plus className="size-4" /></Button>
                       </div>
+                      )}
                       <div className="tabular w-28 text-end font-semibold">{fmt.amount(lt.ttc)}</div>
                       <Button variant="ghost" size="icon" className="text-destructive size-8" aria-label={tc('delete')} onClick={() => setQty(i, 0)}><Trash2 className="size-4" /></Button>
+                      {l.serials && (
+                        <ul className="flex w-full flex-wrap gap-1" aria-label={t('serials')}>
+                          {l.serials.map((s) => (
+                            <li key={s} className="bg-muted flex items-center gap-1 rounded-md ps-2 text-xs">
+                              <span className="font-mono" dir="ltr">{s}</span>
+                              <Button variant="ghost" size="icon" className="size-6" aria-label={t('removeSerial', { serial: s })} onClick={() => removeSerial(i, s)}><X className="size-3" /></Button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </li>
                   );
                 })}
@@ -305,8 +358,40 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
           </CardContent>
         </Card>
       </div>
+      {askSerial && <SerialDialog variant={askSerial} onClose={() => setAskSerial(null)} onSerial={async (serial) => { const ok = await addSerial(askSerial, serial); if (ok) setAskSerial(null); return ok; }} />}
       {sold && <ReceiptDialog sold={sold} registerName={register.name} onClose={() => setSold(null)} />}
     </>
+  );
+}
+
+/** Asks the serial of the unit being sold: scanner or keyboard, a GS1 code gives its AI (21) serial. */
+function SerialDialog({ variant, onSerial, onClose }: { variant: VariantInfo; onSerial: (serial: string) => Promise<boolean>; onClose: () => void }) {
+  const t = useTranslations('pos');
+  const tc = useTranslations('common');
+  const [value, setValue] = useState('');
+
+  const submit = async () => {
+    const raw = value.trim();
+    if (!raw) return;
+    const serial = interpretScan(raw).gs1?.serial ?? raw;
+    if (!(await onSerial(serial))) setValue('');
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader><DialogTitle>{t('serialTitle')}</DialogTitle></DialogHeader>
+        <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+          <p className="text-muted-foreground text-sm">{variant.name} · <span className="font-mono" dir="ltr">{variant.sku}</span></p>
+          <Label htmlFor="pos-serial">{t('serialHint')}</Label>
+          <Input id="pos-serial" autoFocus autoComplete="off" className="h-11 font-mono" dir="ltr" placeholder={t('serialPlaceholder')} value={value} onChange={(e) => setValue(e.target.value)} />
+          <DialogFooter className="mt-2">
+            <Button type="button" variant="outline" onClick={onClose}>{tc('cancel')}</Button>
+            <Button type="submit" disabled={!value.trim()}>{tc('add')}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -330,7 +415,7 @@ function ReceiptDialog({ sold, registerName, onClose }: { sold: Sold; registerNa
       .b td{font-weight:700;font-size:14px;border-top:1px dashed #000;padding-top:2mm}.n{direction:ltr;unicode-bidi:embed}</style></head><body>
       <h1>${esc(user?.tenantName ?? '')}</h1><p>${esc(registerName)}</p><p class="n">${esc(sold.invoiceNumber)} · ${esc(fmt.dateTime(sold.at))}</p>
       ${sold.customerName ? `<p>${esc(sold.customerName)}</p>` : ''}
-      <table>${sold.lines.map((l) => row(`${fmt.qty(l.quantity)} × ${l.description}`, fmt.amount(lineTotals(l).ttc))).join('')}
+      <table>${sold.lines.map((l) => row(`${fmt.qty(l.quantity)} × ${l.description}${l.serials ? ` (${t('serialsShort')} ${l.serials.join(', ')})` : ''}`, fmt.amount(lineTotals(l).ttc))).join('')}
       ${row(td('totalTtc'), fmt.money(sold.totalTtc), true)}
       ${sold.payments.map((p) => row(tp(`methods.${p.method}`), fmt.amount(p.amount))).join('')}
       ${sold.change > 0 ? row(t('change'), fmt.amount(sold.change), true) : ''}</table>

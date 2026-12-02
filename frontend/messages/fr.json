@@ -243,6 +243,11 @@
     "SERIALS_REQUIRED": "Un numéro de série par unité est requis.",
     "SERIAL_NOT_IN_STOCK": "Numéro de série absent de cet emplacement.",
     "SERIAL_DUPLICATE": "Numéro de série déjà en stock.",
+    "SERIAL_SCANNED_TWICE": "Le même numéro de série est scanné deux fois.",
+    "SERIALS_NOT_TRACKED": "Ce produit n’est pas suivi par numéro de série.",
+    "SERIAL_UNKNOWN": "Numéro de série inconnu.",
+    "SERIAL_OTHER_PRODUCT": "Ce numéro de série appartient à un autre produit.",
+    "SERIAL_NOT_AVAILABLE": "Numéro de série indisponible : déjà vendu, réservé ou dans un autre dépôt.",
     "EMPTY_DOCUMENT": "Ajoutez au moins une ligne.",
     "COUNT_ALREADY_OPEN": "Un inventaire est déjà ouvert pour cet entrepôt.",
     "COUNT_CLOSED": "Cet inventaire est clôturé.",
@@ -971,6 +976,14 @@
     "done": "Vente enregistrée",
     "printTicket": "Imprimer le ticket",
     "newSale": "Nouvelle vente",
-    "thanks": "Merci de votre visite"
+    "thanks": "Merci de votre visite",
+    "serials": "Numéros de série",
+    "addSerial": "Ajouter une unité (scanner son numéro de série)",
+    "removeSerial": "Retirer le numéro de série {serial}",
+    "serialTitle": "Numéro de série",
+    "serialHint": "Scannez ou saisissez le numéro de série de cette unité.",
+    "serialPlaceholder": "Numéro de série…",
+    "serialInCart": "Le numéro de série {serial} est déjà dans le panier.",
+    "serialsShort": "N/S"
   }
 }

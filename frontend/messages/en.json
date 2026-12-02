@@ -243,6 +243,11 @@
     "SERIALS_REQUIRED": "One serial number per unit is required.",
     "SERIAL_NOT_IN_STOCK": "Serial not in stock at this location.",
     "SERIAL_DUPLICATE": "Serial already in stock.",
+    "SERIAL_SCANNED_TWICE": "The same serial number is scanned twice.",
+    "SERIALS_NOT_TRACKED": "This product is not tracked by serial number.",
+    "SERIAL_UNKNOWN": "Unknown serial number.",
+    "SERIAL_OTHER_PRODUCT": "This serial number belongs to another product.",
+    "SERIAL_NOT_AVAILABLE": "Serial not available: already sold, reserved or in another warehouse.",
     "EMPTY_DOCUMENT": "Add at least one line.",
     "COUNT_ALREADY_OPEN": "A count is already open for this warehouse.",
     "COUNT_CLOSED": "This count is closed.",
@@ -971,6 +976,14 @@
     "done": "Sale recorded",
     "printTicket": "Print ticket",
     "newSale": "New sale",
-    "thanks": "Thank you for your visit"
+    "thanks": "Thank you for your visit",
+    "serials": "Serial numbers",
+    "addSerial": "Add a unit (scan its serial)",
+    "removeSerial": "Remove serial {serial}",
+    "serialTitle": "Serial number",
+    "serialHint": "Scan or type the serial number of this unit.",
+    "serialPlaceholder": "Serial number…",
+    "serialInCart": "Serial {serial} is already in the cart.",
+    "serialsShort": "S/N"
   }
 }

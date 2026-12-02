@@ -208,7 +208,8 @@ Not copied: every delivery feature, delivery route groups, actions/API modules, 
 | D37 | The POS sends the unit price shown on screen; walk-in customer = variant base sale price, a chosen customer = its price list | The price displayed is the price charged |
 | D38 | Payments from the UI send explicit allocations (prefilled oldest first, editable); any remainder stays as an advance | The user sees and controls the allocation |
 | D39 | Card spacing tokens `--card-px/py/gap` defined globally (1.25rem / 1.25rem / 1rem) | They were undefined: cards had no inner padding |
-| D40 | Serial-tracked items sold at the POS leave from the location of each scanned serial (delivery lines rebuilt per serial) — branch `wip/pos-serials` | The FEFO proposal cannot know which unit the cashier holds |
+| D40 | Serial-tracked items sold at the POS leave from the location of each scanned serial (delivery lines rebuilt per serial) | The FEFO proposal cannot know which unit the cashier holds |
+| D41 | A cash register has at most one open session: checked when opening (`CASH_SESSION_OPEN`, 409) and guarded by a partial unique index on `cash_sessions (tenant_id, cash_register_id) WHERE status = 'Open'`, whose violation maps to the same code | Two parallel sessions would split the drawer's cash and make the closing count meaningless |
 
 ### Open points
 - QuestPDF licence: Community licence used for now; **to validate with the client** (Professional licence required above 1 M USD revenue).

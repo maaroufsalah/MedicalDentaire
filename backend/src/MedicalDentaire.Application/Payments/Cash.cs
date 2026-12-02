@@ -8,6 +8,7 @@ using MedicalDentaire.Domain;
 using MedicalDentaire.Domain.Partners;
 using MedicalDentaire.Domain.Payments;
 using MedicalDentaire.Domain.Settings;
+using MedicalDentaire.Domain.Sales;
 using MedicalDentaire.Domain.Stock;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,7 +32,8 @@ public sealed record OpenCashSession(Guid CashRegisterId, decimal OpeningFloat) 
 public sealed record AddCashMovement(Guid SessionId, CashMovementType Type, decimal Amount, string Reason) : ICommand<CashSessionDto>;
 public sealed record CloseCashSession(Guid SessionId, decimal CountedAmount, string? Notes) : ICommand<CashSessionDto>;
 
-public sealed record PosLine(Guid VariantId, decimal Quantity, decimal? UnitPriceHt, decimal DiscountPercent);
+/// <summary>A counter line; serial-tracked products carry one scanned serial per unit.</summary>
+public sealed record PosLine(Guid VariantId, decimal Quantity, decimal? UnitPriceHt, decimal DiscountPercent, IReadOnlyList<string>? Serials = null);
 public sealed record PosPayment(PaymentMethod Method, decimal Amount, string? Reference);
 public sealed record PosReceipt(Guid InvoiceId, string InvoiceNumber, Guid SalesOrderId, decimal TotalTtc, decimal Paid, decimal Change);
 
@@ -161,6 +163,7 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, ID
         var customerId = c.CustomerId ?? await WalkInCustomerAsync(ct);
         var warehouseId = session.CashRegister!.WarehouseId;
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var serials = await CheckSerialsAsync(warehouseId, c.Lines, ct);
 
         var lines = new List<LineInput>();
         foreach (var l in c.Lines)
@@ -175,6 +178,7 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, ID
         await dispatcher.Send(new ConfirmSalesOrder(order.Id), ct);
         var delivery = await dispatcher.Send(new CreateDelivery(order.Id), ct);
         if (delivery.Lines.Sum(l => l.Quantity) < lines.Sum(l => l.Quantity)) throw new DomainException("INSUFFICIENT_STOCK", "Not enough sellable stock for this sale.");
+        await AssignSerialsAsync(delivery.Id, serials, ct);
         await dispatcher.Send(new ValidateDelivery(delivery.Id, MovementType.PosSale), ct);
         var invoice = await dispatcher.Send(new CreateInvoiceFromDeliveries([delivery.Id]), ct);
         invoice = await dispatcher.Send(new IssueInvoice(invoice.Id), ct);
@@ -194,6 +198,107 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, ID
         var given = c.Payments.Sum(p => p.Amount);
         audit.Record("PosSale", nameof(PosSale), invoice.Id, new { invoice.Number, invoice.TotalTtc, Session = session.Number });
         return new PosReceipt(invoice.Id, invoice.Number, order.Id, invoice.TotalTtc, paid, Math.Max(0, given - due));
+    }
+
+    private sealed record CheckedSerial(string Serial, Guid LocationId, Guid? LotId);
+
+    /// <summary>
+    /// Checks the scanned serials before anything is written, so the cashier gets a precise error:
+    /// one serial per unit for serial-tracked products, none elsewhere, no serial twice, each serial known,
+    /// of the line's product, in stock in the register's warehouse and not already on another open delivery.
+    /// </summary>
+    private async Task<Dictionary<Guid, List<CheckedSerial>>> CheckSerialsAsync(Guid warehouseId, IReadOnlyList<PosLine> posLines, CancellationToken ct)
+    {
+        static List<string> Clean(PosLine l) => (l.Serials ?? []).Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+        var variantIds = posLines.Select(l => l.VariantId).Distinct().ToList();
+        var tracked = await db.Variants.Where(v => variantIds.Contains(v.Id) && v.Product!.TrackSerials).ToDictionaryAsync(v => v.Id, v => v.Sku, ct);
+        var all = posLines.SelectMany(Clean).ToList();
+        var twice = all.GroupBy(s => s, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1);
+        if (twice is not null) throw new DomainException("SERIAL_SCANNED_TWICE", $"Serial {twice.Key} is scanned twice.");
+        foreach (var line in posLines)
+        {
+            var count = Clean(line).Count;
+            if (!tracked.TryGetValue(line.VariantId, out var sku))
+            {
+                if (count > 0) throw new DomainException("SERIALS_NOT_TRACKED", "This product is not tracked by serial number.");
+                continue;
+            }
+
+            if (line.Quantity != Math.Floor(line.Quantity) || count != (int)line.Quantity)
+            {
+                throw new DomainException("SERIALS_REQUIRED", $"{sku}: {line.Quantity:0} serial number(s) expected, {count} given.");
+            }
+        }
+
+        var result = new Dictionary<Guid, List<CheckedSerial>>();
+        if (all.Count == 0) return result;
+        var rows = await db.SerialNumbers.Where(s => all.Contains(s.Serial)).Select(s => new { s.Serial, s.VariantId, s.Status, s.LocationId, s.LotId }).ToListAsync(ct);
+        var locationIds = rows.Where(r => r.LocationId != null).Select(r => r.LocationId!.Value).Distinct().ToList();
+        var warehouseOf = await db.Locations.Where(l => locationIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.WarehouseId, ct);
+        // A serial already put on a draft delivery note is promised to another customer.
+        var onDrafts = (await (from l in db.DeliveryNoteLines
+                               join d in db.DeliveryNotes on l.DeliveryNoteId equals d.Id
+                               where d.Status == DeliveryStatus.Draft && l.Serials.Count > 0 && variantIds.Contains(l.VariantId)
+                               select new { l.VariantId, l.Serials }).ToListAsync(ct))
+            .SelectMany(l => l.Serials.Select(s => (l.VariantId, s))).ToHashSet();
+
+        foreach (var line in posLines.Where(l => tracked.ContainsKey(l.VariantId)))
+        {
+            var list = result.TryGetValue(line.VariantId, out var existing) ? existing : result[line.VariantId] = [];
+            foreach (var serial in Clean(line))
+            {
+                var row = rows.FirstOrDefault(r => r.VariantId == line.VariantId && r.Serial == serial);
+                if (row is null)
+                {
+                    throw rows.Any(r => r.Serial == serial)
+                        ? new DomainException("SERIAL_OTHER_PRODUCT", $"Serial {serial} belongs to another product.")
+                        : new DomainException("SERIAL_UNKNOWN", $"Serial {serial} is unknown.");
+                }
+
+                if (row.Status != SerialStatus.InStock || row.LocationId is not { } locationId || warehouseOf.GetValueOrDefault(locationId) != warehouseId
+                    || onDrafts.Contains((line.VariantId, serial)))
+                {
+                    throw new DomainException("SERIAL_NOT_AVAILABLE", $"Serial {serial} is not available in this warehouse (sold, reserved or elsewhere).");
+                }
+
+                list.Add(new CheckedSerial(serial, locationId, row.LotId));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// The delivery proposal picks locations FEFO, but a serial-tracked item must leave from where that
+    /// exact serial sits: its lines are rebuilt as one line per scanned serial (location and lot of the serial),
+    /// spread over the order lines of that product in their order.
+    /// </summary>
+    private async Task AssignSerialsAsync(Guid deliveryId, Dictionary<Guid, List<CheckedSerial>> serials, CancellationToken ct)
+    {
+        if (serials.Count == 0) return;
+        var delivery = await db.DeliveryNotes.Include(d => d.Lines).FirstAsync(d => d.Id == deliveryId, ct);
+        foreach (var (variantId, scanned) in serials)
+        {
+            var perOrderLine = delivery.Lines.Where(l => l.VariantId == variantId).GroupBy(l => l.SalesOrderLineId)
+                .Select(g => (OrderLineId: g.Key, Quantity: (int)g.Sum(l => l.Quantity))).ToList();
+            if (perOrderLine.Sum(x => x.Quantity) != scanned.Count) throw new DomainException("SERIALS_REQUIRED", "One serial number per unit is required.");
+            delivery.Lines.RemoveAll(l => l.VariantId == variantId);
+            var next = 0;
+            foreach (var (orderLineId, quantity) in perOrderLine)
+            {
+                foreach (var s in scanned.Skip(next).Take(quantity))
+                {
+                    delivery.Lines.Add(new DeliveryNoteLine
+                    {
+                        SalesOrderLineId = orderLineId, VariantId = variantId, Quantity = 1, PickedQuantity = 1, LocationId = s.LocationId, LotId = s.LotId, Serials = [s.Serial],
+                    });
+                }
+
+                next += quantity;
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>Anonymous counter customer, created once per tenant.</summary>
