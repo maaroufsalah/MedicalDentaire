@@ -69,6 +69,22 @@ public sealed class SalesTests(ApiFactory factory)
         credited!.CreditedAmount.Should().Be(146.78m);
         credited.Balance.Should().Be(440.35m - 146.78m);
         (await StockOf(client, "HAR-DES-1L")).OnHand.Should().Be(before.OnHand - 2);
+
+        foreach (var (type, id, lang) in new[]
+        {
+            ("quote", quote.Id, "fr"), ("sales-order", order.Id, "ar"), ("delivery-note", delivery.Id, "ar-fr"),
+            ("invoice", issued.Id, "fr"), ("invoice", issued.Id, "ar"), ("invoice", issued.Id, "ar-fr"), ("credit-note", credit.Id, "ar"),
+        })
+        {
+            var pdf = await client.GetAsync($"/api/documents/{type}/{id}/pdf?lang={lang}", Ct);
+            pdf.StatusCode.Should().Be(HttpStatusCode.OK, $"{type} in {lang}");
+            pdf.Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
+            var bytes = await pdf.Content.ReadAsByteArrayAsync(Ct);
+            System.Text.Encoding.ASCII.GetString(bytes, 0, 4).Should().Be("%PDF");
+        }
+
+        (await client.GetAsync($"/api/documents/invoice/{issued.Id}/pdf?lang=de", Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.GetAsync($"/api/documents/invoice/{Guid.NewGuid()}/pdf", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

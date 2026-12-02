@@ -9,6 +9,7 @@ import { useConfirm } from '@/components/data/confirm';
 import { QueryState } from '@/components/data/query-state';
 import { StatusBadge, statusTone } from '@/components/data/status-badge';
 import { LinesEditor } from '@/components/documents/lines-editor';
+import { PrintButton } from '@/components/documents/print-button';
 import { PageHeader } from '@/components/layout/page-header';
 import { PermissionGate } from '@/components/layout/permission-gate';
 import type { SalesDoc } from '@/components/sales/types';
@@ -63,6 +64,7 @@ function CreditNoteView({ note }: { note: SalesDoc }) {
         <>
           <StatusBadge tone={statusTone[note.status]}>{td(`statuses.${note.status}`)}</StatusBadge>
           <Button variant="outline" size="sm" asChild><Link href="/sales/credit-notes"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
+          <PrintButton type="credit-note" id={note.id} />
           {note.status === 'Draft' && can('Sales.CreditNote') && <Button size="sm" disabled={busy} onClick={issue}><FileText className="size-4" />{t('creditNotes.issue')}</Button>}
         </>
       } />

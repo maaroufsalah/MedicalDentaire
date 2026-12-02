@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/data/confirm';
 import { StatusBadge, statusTone } from '@/components/data/status-badge';
 import { LinesEditor, type EditLine } from '@/components/documents/lines-editor';
+import { PrintButton, type PrintableType } from '@/components/documents/print-button';
 import { RemoteSelect } from '@/components/forms/fields';
 import { PageHeader } from '@/components/layout/page-header';
 import { WarehouseSelect } from '@/components/stock/selects';
@@ -30,6 +31,7 @@ export type SalesKind = 'quote' | 'order' | 'invoice';
 
 const ENDPOINT: Record<SalesKind, string> = { quote: '/sales/quotes', order: '/sales/orders', invoice: '/sales/invoices' };
 const MANAGE: Record<SalesKind, string> = { quote: 'Sales.ManageQuotes', order: 'Sales.ManageOrders', invoice: 'Sales.Invoice' };
+const PRINTABLE: Record<SalesKind, PrintableType> = { quote: 'quote', order: 'sales-order', invoice: 'invoice' };
 const EDITABLE: Record<SalesKind, string[]> = { quote: ['Draft', 'Sent'], order: ['Draft'], invoice: ['Draft'] };
 
 /**
@@ -136,6 +138,7 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
           {doc && <StatusBadge tone={statusTone[doc.status]}>{td(`statuses.${doc.status}`)}</StatusBadge>}
           {doc?.channel === 'Pos' && <StatusBadge tone="info">{t('channels.Pos')}</StatusBadge>}
           <Button variant="outline" size="sm" asChild><Link href={endpoint}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
+          {doc && <PrintButton type={PRINTABLE[kind]} id={doc.id} />}
           {editable && <Button variant="outline" size="sm" disabled={busy} onClick={() => void save()}><Save className="size-4" />{tc('save')}</Button>}
 
           {kind === 'quote' && editable && status === 'Draft' && (

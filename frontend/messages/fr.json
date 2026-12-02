@@ -687,7 +687,14 @@
     "lot": "Lot",
     "scanToAdd": "Scannez un produit pour l'ajouter…",
     "addProduct": "Ou choisir un produit…",
-    "noLines": "Aucune ligne."
+    "noLines": "Aucune ligne.",
+    "print": {
+      "menu": "Langue du document",
+      "fr": "Français",
+      "ar": "Arabe",
+      "arFr": "Bilingue (FR / AR)",
+      "opening": "Préparation du PDF…"
+    }
   },
   "purchasing": {
     "supplier": "Fournisseur",

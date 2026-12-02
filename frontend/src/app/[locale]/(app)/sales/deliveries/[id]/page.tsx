@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/data/confirm';
 import { QueryState } from '@/components/data/query-state';
 import { StatusBadge, statusTone } from '@/components/data/status-badge';
+import { PrintButton } from '@/components/documents/print-button';
 import { Progress } from '@/components/documents/progress';
 import { PageHeader } from '@/components/layout/page-header';
 import { PermissionGate } from '@/components/layout/permission-gate';
@@ -141,6 +142,7 @@ function DeliveryView({ delivery }: { delivery: Delivery }) {
         <>
           <StatusBadge tone={statusTone[delivery.status]}>{td(`statuses.${delivery.status}`)}</StatusBadge>
           <Button variant="outline" size="sm" asChild><Link href="/sales/deliveries"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
+          <PrintButton type="delivery-note" id={delivery.id} />
           {canDeliver && <Button variant="outline" size="sm" className="text-destructive" onClick={cancel}><XCircle className="size-4" />{tc('cancel')}</Button>}
           {canDeliver && <Button size="sm" disabled={busy} onClick={validate}><CheckCircle2 className="size-4" />{tc('validate')}</Button>}
           {delivery.status === 'Validated' && can('Sales.Invoice') && <Button size="sm" disabled={busy} onClick={invoice}><Receipt className="size-4" />{t('deliveries.invoice')}</Button>}
