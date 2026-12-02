@@ -23,7 +23,16 @@ See `README.md` (SSH tunnel → user-secrets → `dbtool seed` → API → web).
 Tests: backend 9/9 (unit + integration on a throwaway schema of the dev DB), Playwright smoke 2/2 (fr + ar).
 
 ## Phase 1 — in progress
-_(updated ticket by ticket)_
+
+| Ticket | Done | How to test |
+|---|---|---|
+| REF Reference data | Company profile (ICE, IF, RC, Patente, CNSS, bank), VAT 20/14/10/7/0 with one default, payment terms (incl. end of month), numbering per document type and year (prefix/padding editable, counter never goes back), units, brands, category tree, users & roles (permission matrix), audit log | Paramètres → Société / TVA & conditions / Utilisateurs & rôles / Journal d'audit. Log in as `caisse@demo.ma`: settings are read-only (403 on save) |
+| PRD Products | Products + variants (SKU unique per tenant), medical fields (manufacturer, ref, device class, registration), lot/expiry tracking on by default, several barcodes per variant (unique, EAN check digit verified), internal EAN-13 generated (prefix 20-29), price lists HT with quantity breaks, labels A4 / thermal 50×30 / 40×25 PDF + ZPL, Excel export/import (upsert by SKU, error report), global search (Ctrl+K) | Catalogue → Produits: scan (or type + Enter) a barcode anywhere on the list → the product opens. Create a product without barcode → an internal `21…` EAN-13 appears. Étiquettes → scan products → PDF / ZPL |
+| PTN Partners | Customers typed (dental office, doctor, clinic, laboratory, reseller, individual), ICE/IF/RC, payment term, credit limit, price list (own → type → default), suppliers, contacts and addresses | Tiers → Clients → "Listes de prix par type" |
+| STK Stock engine | Warehouses/locations (receiving, quarantine), immutable journal (DB trigger), levels per variant/location/lot updated under row lock in the same transaction, lots + expiry, serials (one per unit), CUMP on receipt, FEFO reservations, expired/blocked lot never sold, adjustments with reason, transfers (FEFO source proposal), scan inventory (full/cycle, location labels switch the current location), alerts D-90/D-30/D-0 + low/out of stock, lot recall (receipts, remaining stock, customers delivered, CSV, block lot) | Stock → Niveaux (click a row: detail by lot/location), Inventaires → new cycle count → scan `A-01` then products. Rappel de lot → type a lot number from the receipt (e.g. `L2612-SEP60`) |
+| PUR Purchasing & receipt | Purchase orders (status flow), **goods receipt by scan** (GS1 fills lot/expiry/serial, progress bar, put-away location, partial receipt, discrepancies missing/excess/damaged/non-compliant with reason + photo, rejected qty kept out of stock), validation → stock + CUMP + PO status + label proposal, receipt without order (own permission, audited), supplier invoices from receipts, supplier returns | Achats → Commandes → `BC-2026-00005` (confirmed, seeded) → Réceptionner → scan e.g. `(01)06110000010009(17)281130(10)LOT1` → Valider → print labels |
+
+Tests: backend 30/30 (unit + integration incl. tenant isolation, permissions on every endpoint, stock rules, partial receipt + CUMP).
 
 ## Open points
 - QuestPDF licence: Community licence for now — to validate with the client.
