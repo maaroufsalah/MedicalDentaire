@@ -62,6 +62,38 @@ Menu : **Tiers** → **Clients** et **Tiers** → **Fournisseurs**.
 3. Pour les clients, filtrez par type avec la liste « Tous les types ».
 4. La colonne « Solde » donne l'encours de chaque tiers. Cliquez sur le nom pour ouvrir la fiche.
 
+### Éditer le relevé de compte d'un client ou d'un fournisseur
+1. **Tiers** → **Clients** (ou **Fournisseurs**) → cliquez sur le nom pour ouvrir la fiche.
+2. Cliquez **Relevé** en haut de la fiche (bouton visible avec la permission « Voir les paiements »). L'écran « Relevé de compte » s'ouvre.
+3. Choisissez la période avec les champs « Du » et « Au ». Par défaut : du 1er janvier de l'année en cours à aujourd'hui.
+4. Le tableau affiche les colonnes **Date**, **Opération**, **N°**, **Référence**, **Débit**, **Crédit**, **Solde** :
+   - première ligne « Solde initial au … » : ce qui était dû avant le début de la période ;
+   - une ligne par mouvement, du plus ancien au plus récent, avec le solde courant ; cliquez sur le N° pour ouvrir le document ;
+   - en bas, « Totaux de la période » (débit, crédit) et « Solde final au … ».
+5. **Exporter Excel** télécharge le relevé (`releve-<code>-<du>-<au>.xlsx`, en arabe si l'interface est en arabe).
+6. **Imprimer** ouvre le PDF (français par défaut ; la flèche propose Français, العربية ou bilingue) avec l'en-tête de la société, prêt à envoyer au tiers.
+
+Opérations prises en compte :
+- **Client** — au débit : « Facture » (factures émises) et « Annulation de règlement » ; au crédit : « Avoir » (part imputée sur la facture) et « Règlement ».
+- **Fournisseur** — au crédit : « Facture fournisseur » (factures validées) et « Annulation de règlement » ; au débit : « Règlement » versé.
+- Un règlement annulé apparaît deux fois (à sa date, puis à la date d'annulation) : l'effet net est nul.
+- Les brouillons, factures annulées et retours fournisseur (sans montant) n'apparaissent pas.
+
+Le « Solde final » d'un relevé arrêté à aujourd'hui est exactement le solde de la colonne « Solde » de la liste.
+
+**Exemple chiffré — Cabinet Benali, relevé du 01/01/2026 au 02/12/2026**
+
+| Date | Opération | Débit | Crédit | Solde |
+|---|---|---:|---:|---:|
+| 01/01/2026 | Solde initial au 01/01/2026 | | | 0,00 |
+| 10/11/2026 | Facture FA-2026-00120 | 1 200,00 | | 1 200,00 |
+| 15/11/2026 | Règlement (Virement) | | 500,00 | 700,00 |
+| 20/11/2026 | Avoir AV-2026-00008 (sur FA-2026-00120) | | 200,00 | 500,00 |
+| | Totaux de la période | 1 200,00 | 700,00 | |
+| | **Solde final au 02/12/2026** | | | **500,00** |
+
+Solde final = 0,00 + 1 200,00 − 700,00 = **500,00 DH**, le même montant que la colonne « Solde » de la liste des clients.
+
 ### Associer une liste de prix à un type de client
 1. **Tiers** → **Clients** → **Listes de prix par type**.
 2. Pour chaque type (Cabinet dentaire, Clinique, Revendeur…), choisissez une liste de prix, ou « Liste par défaut ».
@@ -127,6 +159,7 @@ Le passage Actif ↔ Inactif se fait avec l'interrupteur « Actif » de la carte
 | Voir les listes et fiches Clients / Fournisseurs, le solde | Voir les tiers | Tous les rôles |
 | Créer, modifier, supprimer un client ou un fournisseur | Gérer les tiers | Administrateur, Commercial, Acheteur |
 | **Listes de prix par type** | Gérer les prix | Administrateur |
+| **Relevé** de compte (écran, Excel, PDF) | Voir les tiers + Voir les paiements | Administrateur, Commercial, Acheteur, Caissier |
 
 Sans « Gérer les tiers », la fiche s'ouvre en lecture seule. Un caissier sans « Voir les tiers » ne peut vendre au comptoir qu'à un client de passage (voir [caisse-comptoir.md](caisse-comptoir.md)). Guides par rôle : [administrateur](../roles/administrateur.md), [commercial](../roles/commercial.md), [acheteur](../roles/acheteur.md), [comptable](../roles/comptable.md), [magasinier](../roles/magasinier.md), [caissier](../roles/caissier.md).
 

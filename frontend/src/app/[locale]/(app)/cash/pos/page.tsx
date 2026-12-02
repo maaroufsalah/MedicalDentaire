@@ -283,7 +283,7 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
       } />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-3 lg:col-span-2">
-          <ScanInput placeholder={t('scanHint')} onScan={async (r) => { const hit = await scanVariant(r); return hit ? add(hit.variant, hit.serial) : false; }} />
+          <ScanInput sticky placeholder={t('scanHint')} onScan={async (r) => { const hit = await scanVariant(r); return hit ? add(hit.variant, hit.serial) : false; }} />
           <RemoteSelect endpoint="/catalog/variants" value={null} placeholder={td('addProduct')} toLabel={(r) => `${r.name} · ${r.sku}`} onChange={(_, r) => r && void add(r as unknown as VariantInfo)} />
           <div className="bg-card overflow-hidden rounded-xl border">
             {lines.length === 0 ? (

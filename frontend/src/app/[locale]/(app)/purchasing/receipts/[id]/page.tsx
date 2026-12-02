@@ -194,7 +194,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
               </div>
             )}
           </div>
-          {draft && <ScanInput onScan={onScan} placeholder={t('receipts.scan')} />}
+          {draft && <ScanInput sticky onScan={onScan} placeholder={t('receipts.scan')} />}
         </CardContent>
       </Card>
 

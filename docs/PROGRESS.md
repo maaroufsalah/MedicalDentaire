@@ -72,6 +72,7 @@ Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → con
 | B21 | An existing advance cannot be applied to a later invoice (workaround: cancel and re-record the payment) | No re-allocation action | **Fixed ("Affecter" on a payment)** (FIX-01) |
 | B22 | No logo field on Paramètres → Société (needed by PDFs) | — | NIGHT-02 part B |
 | B23 | "Annuler le paiement" requires the Encaisser permission even for supplier payments; closed-session error says "ouvrez la caisse" | — | **Fixed** (FIX-01) |
+| B24 | Statements: supplier returns carry no amount (absent from supplier statement); credit-note excess not shown; payment cancellation dated by last update | Model gaps | Later (needs supplier credit note, Q1/Q4) |
 | Q1 | Decision: supplier invoice price ≠ receipt price changes only the debt, not the CUMP; no supplier credit note | — | **Your decision** |
 | Q2 | Decision: demo role "Warehouse" cannot validate receipts/inventories; "Sales" cannot issue credit notes | Demo role templates | **Your decision** |
 | I1 | SSH tunnel still required | Port 5432 of the VPS is closed from outside (checked 2026-12-02); EduPro also uses `localhost` in dev. A direct connection would need a VPS change (`listen_addresses`, `pg_hba.conf`, firewall), which is out of bounds | Keep the tunnel with keep-alive (`-o ServerAliveInterval=30`). Your decision: open 5432 to your IP only (+ SSL) if you want a direct connection |
@@ -91,7 +92,9 @@ Legend: **DAY** = 1–2 h, small tickets done while you are here, with a quick t
 
 ### NIGHT-02 — PDF documents — DONE (`afb169b`, `e2f0823`) · KNOWLEDGE-01 — DONE (`72053fa`) · Dashboard — DONE (`5879c02`) · DAY-01 location labels — DONE (in `e2f0823`)
 
-### Next, in order: FIX-01 (bugs B8–B23 found while writing the knowledge base) → DAY-02 statements → DAY-03 robustness → NIGHT-03 E2E (+ DAY-06) → B5 POS profiling → quality pass
+FIX-01 — DONE (`bea7e2a`, `cae5ada`) · DAY-02 statements + DAY-03 robustness — DONE
+
+### Next, in order: NIGHT-03 E2E (+ DAY-06) → B5 POS profiling → quality pass
 
 ### NIGHT-02 — PDF documents FR/AR + amount in words
 - Tickets: QuestPDF base template (company header with ICE/IF/RC/Patente/CNSS, logo, footer with legal mentions), amount in words FR and AR (dirhams/centimes), quote, purchase order, receipt, delivery note, invoice, credit note; FR, AR (RTL) and bilingual; endpoints `/api/documents/{type}/{id}/pdf?lang=`; print buttons wired.

@@ -60,7 +60,11 @@
     },
     "sessionError": "Server unreachable. The menu will reload automatically.",
     "retry": "Retry",
-    "loadingMenu": "Loading menu"
+    "loadingMenu": "Loading menu",
+    "sound": {
+      "on": "Scan sounds: on",
+      "off": "Scan sounds: muted"
+    }
   },
   "nav": {
     "sections": {
@@ -602,7 +606,35 @@
       "Other": "Other"
     },
     "line1": "Address",
-    "postalCode": "Postal code"
+    "postalCode": "Postal code",
+    "statement": {
+      "open": "Statement",
+      "title": "Account statement",
+      "from": "From",
+      "to": "To",
+      "invalidPeriod": "The start date must be before the end date.",
+      "hintCustomer": "Debit: issued invoices and payment cancellations. Credit: credit notes and payments received. Balance = amount still owed by the customer.",
+      "hintSupplier": "Credit: validated supplier invoices and payment cancellations. Debit: payments made. Balance = amount still owed to the supplier.",
+      "exportExcel": "Export Excel",
+      "date": "Date",
+      "movement": "Movement",
+      "number": "No.",
+      "reference": "Reference",
+      "debit": "Debit",
+      "credit": "Credit",
+      "balance": "Balance",
+      "opening": "Opening balance on {date}",
+      "closing": "Closing balance on {date}",
+      "totals": "Period totals",
+      "empty": "No movement over the period.",
+      "kinds": {
+        "Invoice": "Invoice",
+        "CreditNote": "Credit note",
+        "Payment": "Payment",
+        "PaymentCancellation": "Payment cancellation",
+        "SupplierInvoice": "Supplier invoice"
+      }
+    }
   },
   "stock": {
     "warehouse": "Warehouse",

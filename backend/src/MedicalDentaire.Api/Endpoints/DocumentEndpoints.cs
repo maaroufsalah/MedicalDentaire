@@ -2,6 +2,7 @@ using System.Net.Mime;
 using MedicalDentaire.Api.Authorization;
 using MedicalDentaire.Application.Documents;
 using MedicalDentaire.Application.Messaging;
+using MedicalDentaire.Application.Partners;
 using MedicalDentaire.Application.Security;
 
 namespace MedicalDentaire.Api.Endpoints;
@@ -42,6 +43,21 @@ internal static class DocumentEndpoints
                 http.Response.Headers.ContentDisposition = new ContentDisposition { Inline = true, FileName = file.FileName }.ToString();
                 return Results.Bytes(file.Content, "application/pdf");
             }).RequirePermission(permission);
+        }
+
+        foreach (var (slug, kind) in new[] { ("customer-statement", PartnerKind.Customer), ("supplier-statement", PartnerKind.Supplier) })
+        {
+            g.MapGet($"/{slug}/{{id:guid}}/pdf", async (Guid id, string? lang, DateOnly? from, DateOnly? to, HttpContext http, IDispatcher d, CancellationToken ct) =>
+            {
+                if (ParseLanguage(lang) is not { } language)
+                {
+                    return Results.Problem(statusCode: 400, detail: "lang must be fr, ar or ar-fr.", extensions: new Dictionary<string, object?> { ["code"] = "INVALID_LANGUAGE" });
+                }
+
+                var file = await d.Query(new GetStatementPdf(kind, id, from, to, language), ct);
+                http.Response.Headers.ContentDisposition = new ContentDisposition { Inline = true, FileName = file.FileName }.ToString();
+                return Results.Bytes(file.Content, "application/pdf");
+            }).RequirePermission(Permissions.Partners.View).RequirePermission(Permissions.Payments.View);
         }
     }
 

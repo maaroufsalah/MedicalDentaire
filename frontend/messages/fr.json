@@ -60,7 +60,11 @@
     },
     "sessionError": "Serveur injoignable. Le menu se rechargera automatiquement.",
     "retry": "Réessayer",
-    "loadingMenu": "Chargement du menu"
+    "loadingMenu": "Chargement du menu",
+    "sound": {
+      "on": "Sons du scan : activés",
+      "off": "Sons du scan : coupés"
+    }
   },
   "nav": {
     "sections": {
@@ -602,7 +606,35 @@
       "Other": "Autre"
     },
     "line1": "Adresse",
-    "postalCode": "Code postal"
+    "postalCode": "Code postal",
+    "statement": {
+      "open": "Relevé",
+      "title": "Relevé de compte",
+      "from": "Du",
+      "to": "Au",
+      "invalidPeriod": "La date de début doit précéder la date de fin.",
+      "hintCustomer": "Débit : factures émises et annulations de règlement. Crédit : avoirs et règlements reçus. Solde = reste dû par le client.",
+      "hintSupplier": "Crédit : factures fournisseur validées et annulations de règlement. Débit : règlements versés. Solde = reste dû au fournisseur.",
+      "exportExcel": "Exporter Excel",
+      "date": "Date",
+      "movement": "Opération",
+      "number": "N°",
+      "reference": "Référence",
+      "debit": "Débit",
+      "credit": "Crédit",
+      "balance": "Solde",
+      "opening": "Solde initial au {date}",
+      "closing": "Solde final au {date}",
+      "totals": "Totaux de la période",
+      "empty": "Aucun mouvement sur la période.",
+      "kinds": {
+        "Invoice": "Facture",
+        "CreditNote": "Avoir",
+        "Payment": "Règlement",
+        "PaymentCancellation": "Annulation de règlement",
+        "SupplierInvoice": "Facture fournisseur"
+      }
+    }
   },
   "stock": {
     "warehouse": "Entrepôt",

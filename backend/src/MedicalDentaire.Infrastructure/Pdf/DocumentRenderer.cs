@@ -1,5 +1,6 @@
 using System.Globalization;
 using MedicalDentaire.Application.Documents;
+using MedicalDentaire.Application.Partners;
 using MedicalDentaire.Domain.Payments;
 using MedicalDentaire.Domain.Purchasing;
 using QuestPDF.Fluent;
@@ -156,7 +157,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         private readonly byte[]? logo = UsableLogo(doc.Logo);
         private bool Priced => doc.Totals is not null;
         private bool Traced => doc.Lines.Any(x => x.LotNumber is not null || x.Serials is { Count: > 0 });
-        private bool IsPurchase => doc.Type is PrintableType.PurchaseOrder or PrintableType.GoodsReceipt;
+        private bool IsPurchase => doc.Type is PrintableType.PurchaseOrder or PrintableType.GoodsReceipt or PrintableType.SupplierStatement;
 
         public void Header(IContainer container) => container.Column(col =>
         {
@@ -205,6 +206,13 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         public void Body(IContainer container) => container.Column(col =>
         {
             col.Spacing(10);
+            if (doc.Statement is { } statement)
+            {
+                col.Item().Element(c => StatementLines(c, statement));
+                if (doc.PaymentTerms is { Length: > 0 }) col.Item().Text(text => Pair(text, l.Get(Key.PaymentTerms), doc.PaymentTerms));
+                return;
+            }
+
             col.Item().Element(doc.Type == PrintableType.GoodsReceipt ? ReceiptLines : Lines);
             if (doc.Totals is { } totals) col.Item().ShowEntire().Element(c => Totals(c, totals));
             else if (doc.Notes is { Length: > 0 }) col.Item().Text(text => Pair(text, l.Get(Key.Notes), doc.Notes));
@@ -262,6 +270,58 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             }
 
             if (line.Serials is { Count: > 0 }) c.Item().Text(Labelled(l.Get(Key.Serials), string.Join(", ", line.Serials))).FontSize(7.5f);
+        });
+
+        /// <summary>Account statement: opening balance, movements with the running balance, period totals and closing balance.</summary>
+        private void StatementLines(IContainer container, PartnerStatement s) => container.Table(table =>
+        {
+            table.ColumnsDefinition(c =>
+            {
+                c.ConstantColumn(52);
+                c.RelativeColumn(1.4f);
+                c.RelativeColumn(1.1f);
+                c.RelativeColumn(1.4f);
+                c.ConstantColumn(64);
+                c.ConstantColumn(64);
+                c.ConstantColumn(70);
+            });
+
+            table.Header(h =>
+            {
+                HeadCell(h.Cell(), l.Head(Key.Date), false);
+                HeadCell(h.Cell(), l.Head(Key.Movement), false);
+                HeadCell(h.Cell(), l.Head(Key.Number), false);
+                HeadCell(h.Cell(), l.Head(Key.Reference), false);
+                HeadCell(h.Cell(), l.Head(Key.Debit), true);
+                HeadCell(h.Cell(), l.Head(Key.Credit), true);
+                HeadCell(h.Cell(), l.Head(Key.Balance), true);
+            });
+
+            void Summary(string label, decimal? debit, decimal? credit, decimal balance)
+            {
+                table.Cell().ColumnSpan(4).Background(Shade).BorderBottom(0.5f).BorderColor(Rule).Padding(3).Text(label).Bold();
+                foreach (var amount in new[] { debit, credit })
+                {
+                    table.Cell().Background(Shade).BorderBottom(0.5f).BorderColor(Rule).Padding(3).Text(amount is { } a ? Format.Money(a) : "").AlignEnd().Bold();
+                }
+
+                table.Cell().Background(Shade).BorderBottom(0.5f).BorderColor(Rule).Padding(3).Text(Format.Money(balance)).AlignEnd().Bold();
+            }
+
+            Summary($"{l.Get(Key.OpeningBalance)} ({Format.Date(s.From)})", null, null, s.OpeningBalance);
+            foreach (var e in s.Entries)
+            {
+                Cell(table.Cell()).Text(Format.Date(e.Date));
+                Cell(table.Cell()).Text(l.Movement(e.Kind));
+                Cell(table.Cell()).Text(Iso(e.Number)).FontSize(7.5f);
+                Cell(table.Cell()).Text(Join(" · ", e.Method is { } m ? l.Method(m) : null, e.Reference)).FontSize(7.5f);
+                Number(table.Cell(), e.Debit == 0 ? "" : Format.Money(e.Debit));
+                Number(table.Cell(), e.Credit == 0 ? "" : Format.Money(e.Credit));
+                Number(table.Cell(), Format.Money(e.Balance));
+            }
+
+            Summary(l.Get(Key.PeriodTotals), s.TotalDebit, s.TotalCredit, s.ClosingBalance);
+            Summary($"{l.Get(Key.ClosingBalance)} ({Format.Date(s.To)}, {doc.Company.Currency})", null, null, s.ClosingBalance);
         });
 
         private void Lines(IContainer container) => container.Table(table =>
@@ -447,6 +507,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         TotalHt, VatAmount, Base, TotalTtc, ShipperSignature, CustomerSignature,
         Supplier, Capital, Dirham, Ordered, Received, Rejected, Discrepancy, CarrierSignature, ReceiverSignature,
         Cashier, Register, AmountReceived, Change, Thanks, Time,
+        Movement, Reference, Debit, Credit, Balance, OpeningBalance, PeriodTotals, ClosingBalance,
     }
 
     /// <summary>Printed labels. They live with the template (not in the UI message files) because the PDF is produced server-side.</summary>
@@ -501,6 +562,14 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [Key.Change] = ("Rendu", "الباقي"),
             [Key.Thanks] = ("Merci de votre visite", "شكرا على زيارتكم"),
             [Key.Time] = ("Heure", "الساعة"),
+            [Key.Movement] = ("Opération", "العملية"),
+            [Key.Reference] = ("Référence", "المرجع"),
+            [Key.Debit] = ("Débit", "مدين"),
+            [Key.Credit] = ("Crédit", "دائن"),
+            [Key.Balance] = ("Solde", "الرصيد"),
+            [Key.OpeningBalance] = ("Solde initial", "الرصيد الافتتاحي"),
+            [Key.PeriodTotals] = ("Totaux de la période", "مجاميع الفترة"),
+            [Key.ClosingBalance] = ("Solde final", "الرصيد النهائي"),
         };
 
         private static readonly Dictionary<DiscrepancyType, (string Fr, string Ar)> Discrepancies = new()
@@ -530,6 +599,17 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [PrintableType.PurchaseOrder] = ("Bon de commande fournisseur", "طلبية شراء"),
             [PrintableType.GoodsReceipt] = ("Bon de réception", "سند الاستلام"),
             [PrintableType.PosTicket] = ("Ticket de caisse", "تذكرة الصندوق"),
+            [PrintableType.CustomerStatement] = ("Relevé de compte client", "كشف حساب الزبون"),
+            [PrintableType.SupplierStatement] = ("Relevé de compte fournisseur", "كشف حساب المورد"),
+        };
+
+        private static readonly Dictionary<StatementEntryKind, (string Fr, string Ar)> Movements = new()
+        {
+            [StatementEntryKind.Invoice] = ("Facture", "فاتورة"),
+            [StatementEntryKind.CreditNote] = ("Avoir", "إشعار دائن"),
+            [StatementEntryKind.Payment] = ("Règlement", "أداء"),
+            [StatementEntryKind.PaymentCancellation] = ("Annulation de règlement", "إلغاء أداء"),
+            [StatementEntryKind.SupplierInvoice] = ("Facture fournisseur", "فاتورة المورد"),
         };
 
         private static readonly Dictionary<DocumentFieldKey, (string Fr, string Ar)> Fields = new()
@@ -544,6 +624,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [DocumentFieldKey.ExpectedDate] = ("Livraison prévue", "التسليم المرتقب"),
             [DocumentFieldKey.Warehouse] = ("Entrepôt", "المستودع"),
             [DocumentFieldKey.SupplierDeliveryReference] = ("BL fournisseur", "سند تسليم المورد"),
+            [DocumentFieldKey.Period] = ("Période", "الفترة"),
         };
 
         private static readonly Dictionary<PrintableType, (string Fr, string Ar)> InWords = new()
@@ -568,6 +649,8 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         public string Discrepancy(DiscrepancyType type) => Pick(Discrepancies[type], " / ");
 
         public string Method(PaymentMethod method) => Pick(Methods[method], " / ");
+
+        public string Movement(StatementEntryKind kind) => Pick(Movements[kind], " / ");
 
         public IEnumerable<(string Prefix, string Words)> AmountInWords(PrintableType type, decimal amount)
         {

@@ -1,5 +1,6 @@
 using MedicalDentaire.Api.Authorization;
 using MedicalDentaire.Application.Common;
+using MedicalDentaire.Application.Documents;
 using MedicalDentaire.Application.Messaging;
 using MedicalDentaire.Application.Partners;
 using MedicalDentaire.Application.Security;
@@ -20,6 +21,16 @@ internal static class PartnerEndpoints
             g.MapPost("/", (PartnerDto body, IDispatcher d, CancellationToken ct) => d.Send(new SavePartner(kind, body with { Id = null }), ct)).RequirePermission(Permissions.Partners.Manage);
             g.MapPut("/{id:guid}", (Guid id, PartnerDto body, IDispatcher d, CancellationToken ct) => d.Send(new SavePartner(kind, body with { Id = id }), ct)).RequirePermission(Permissions.Partners.Manage);
             g.MapDelete("/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new DeletePartner(kind, id), ct)).RequirePermission(Permissions.Partners.Manage);
+
+            // The statement lists payments: it needs the payments view on top of the partner view.
+            g.MapGet("/{id:guid}/statement", (Guid id, DateOnly? from, DateOnly? to, IDispatcher d, CancellationToken ct) => d.Query(new GetPartnerStatement(kind, id, from, to), ct))
+                .RequirePermission(Permissions.Partners.View).RequirePermission(Permissions.Payments.View);
+            g.MapGet("/{id:guid}/statement/xlsx", async (Guid id, DateOnly? from, DateOnly? to, string? lang, IDispatcher d, CancellationToken ct) =>
+            {
+                var language = lang?.ToLowerInvariant() == "ar" ? DocumentLanguage.Ar : DocumentLanguage.Fr;
+                var file = await d.Query(new ExportPartnerStatement(kind, id, from, to, language), ct);
+                return Results.File(file.Content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", file.FileName);
+            }).RequirePermission(Permissions.Partners.View).RequirePermission(Permissions.Payments.View);
         }
 
         api.MapGet("/partners/customer-type-price-lists", (IDispatcher d, CancellationToken ct) => d.Query(new ListTypePriceLists(), ct))

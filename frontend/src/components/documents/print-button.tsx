@@ -16,7 +16,9 @@ import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 
 /** Route slugs of GET /api/documents/{type}/{id}/pdf. */
-export type PrintableType = 'quote' | 'sales-order' | 'delivery-note' | 'invoice' | 'credit-note' | 'purchase-order' | 'goods-receipt' | 'pos-ticket';
+export type PrintableType =
+  | 'quote' | 'sales-order' | 'delivery-note' | 'invoice' | 'credit-note' | 'purchase-order' | 'goods-receipt' | 'pos-ticket'
+  | 'customer-statement' | 'supplier-statement';
 
 export type PrintLanguage = 'fr' | 'ar' | 'ar-fr';
 

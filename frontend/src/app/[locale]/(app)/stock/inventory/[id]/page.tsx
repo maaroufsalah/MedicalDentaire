@@ -125,7 +125,7 @@ export default function CountPage({ params }: { params: Promise<{ id: string }> 
               <div className="flex flex-col gap-1"><Label className="text-xs">{t('lot')}</Label>
                 <Input className="h-9 w-36" dir="ltr" value={lot} onChange={(e) => setLot(e.target.value)} placeholder={t('lotIfNoGs1')} /></div>
             </div>
-            <ScanInput onScan={onScan} placeholder={t('scanCount')} />
+            <ScanInput sticky onScan={onScan} placeholder={t('scanCount')} />
             <div className="text-muted-foreground flex gap-4 text-sm">
               <span>{t('countedLines', { count: counted, total: lines.length })}</span>
               {gaps > 0 && <span className="text-warning">{t('gaps', { count: gaps })}</span>}

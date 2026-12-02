@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, FileText, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -69,6 +69,9 @@ export function PartnerEditor({ kind, id }: { kind: 'customers' | 'suppliers'; i
         <PageHeader title={isNew ? t(`${kind}.new`) : (data?.name ?? '…')} description={data?.code ?? undefined} actions={
           <>
             <Button variant="outline" size="sm" asChild><Link href={endpoint}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
+            {!isNew && can('Payments.View') && (
+              <Button variant="outline" size="sm" asChild><Link href={`${endpoint}/${id}/statement`}><FileText className="size-4" />{t('statement.open')}</Link></Button>
+            )}
             {!isNew && !readOnly && (
               <Button type="button" variant="outline" size="sm" className="text-destructive" onClick={async () => {
                 if (!(await confirm({ title: tc('confirmDelete'), destructive: true }))) return;

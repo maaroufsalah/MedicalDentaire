@@ -1,9 +1,12 @@
+import { useSyncExternalStore } from 'react';
+
 /**
  * Scan feedback without audio files: a short high beep for OK, a low double beep for errors,
- * plus a vibration on phones. Muted by a per-device preference.
+ * plus a vibration on phones. Muted by a per-device preference (user menu → "Sons").
  */
 let ctx: AudioContext | null = null;
 const MUTE_KEY = 'md.scan.mute';
+const listeners = new Set<() => void>();
 
 export function isMuted() {
   try {
@@ -19,6 +22,23 @@ export function setMuted(muted: boolean) {
   } catch {
     /* ignore */
   }
+  listeners.forEach((l) => l());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  // Another tab of the same device changing the preference.
+  const onStorage = (e: StorageEvent) => { if (e.key === MUTE_KEY) listener(); };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+/** Current mute preference, re-rendering when it changes; sounds are on during server rendering. */
+export function useMuted() {
+  return useSyncExternalStore(subscribe, isMuted, () => false);
 }
 
 function tone(frequency: number, start: number, duration: number) {

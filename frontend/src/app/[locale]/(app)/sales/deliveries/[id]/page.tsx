@@ -156,7 +156,7 @@ function DeliveryView({ delivery }: { delivery: Delivery }) {
             <span>{td('date')}: {fmt.date(delivery.deliveryDate)}</span>
             <span className="flex items-center gap-2">{t('deliveries.picked')}: <span className="tabular font-medium">{fmt.qty(picked)} / {fmt.qty(total)}</span><Progress value={total ? picked / total : 0} className="w-40" /></span>
           </div>
-          {canDeliver && <ScanInput onScan={onScan} placeholder={t('deliveries.scanHint')} />}
+          {canDeliver && <ScanInput sticky onScan={onScan} placeholder={t('deliveries.scanHint')} />}
         </CardContent>
       </Card>
 

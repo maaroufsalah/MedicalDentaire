@@ -1,5 +1,6 @@
 using MedicalDentaire.Application.Abstractions;
 using MedicalDentaire.Application.Messaging;
+using MedicalDentaire.Application.Partners;
 using MedicalDentaire.Domain;
 using MedicalDentaire.Domain.Common;
 using MedicalDentaire.Domain.Partners;
@@ -11,13 +12,13 @@ using Microsoft.EntityFrameworkCore;
 namespace MedicalDentaire.Application.Documents;
 
 /// <summary>Business documents that can be printed. The POS ticket is an 80 mm receipt; every other type uses the A4 template.</summary>
-public enum PrintableType { Quote, SalesOrder, DeliveryNote, Invoice, CreditNote, PurchaseOrder, GoodsReceipt, PosTicket }
+public enum PrintableType { Quote, SalesOrder, DeliveryNote, Invoice, CreditNote, PurchaseOrder, GoodsReceipt, PosTicket, CustomerStatement, SupplierStatement }
 
 /// <summary>Print language: French, Arabic (right to left) or bilingual labels "Facture / فاتورة".</summary>
 public enum DocumentLanguage { Fr, Ar, ArFr }
 
 /// <summary>Header facts printed under the title; the renderer owns their translated labels.</summary>
-public enum DocumentFieldKey { ValidUntil, DueDate, DeliveryDate, OrderNumber, InvoiceNumber, CustomerReference, Reason, ExpectedDate, Warehouse, SupplierDeliveryReference }
+public enum DocumentFieldKey { ValidUntil, DueDate, DeliveryDate, OrderNumber, InvoiceNumber, CustomerReference, Reason, ExpectedDate, Warehouse, SupplierDeliveryReference, Period }
 
 public sealed record DocumentField(DocumentFieldKey Key, string Value);
 
@@ -38,8 +39,9 @@ public sealed record TaxBreakdown(decimal Rate, decimal Base, decimal Tax);
 
 public sealed record PrintTotals(decimal TotalHt, decimal TotalTax, decimal TotalTtc, IReadOnlyList<TaxBreakdown> Taxes);
 
+/// <remarks>An account statement has no lines: its movements travel in <paramref name="Statement"/> and replace the lines table.</remarks>
 public sealed record PrintableDocument(PrintableType Type, string Number, DateOnly Date, bool IsDraft, CompanyBlock Company, byte[]? Logo, PartnerBlock Partner,
-    IReadOnlyList<DocumentField> Fields, IReadOnlyList<PrintLine> Lines, PrintTotals? Totals, string? PaymentTerms, string? Notes);
+    IReadOnlyList<DocumentField> Fields, IReadOnlyList<PrintLine> Lines, PrintTotals? Totals, string? PaymentTerms, string? Notes, PartnerStatement? Statement = null);
 
 public sealed record TicketLine(string Designation, decimal Quantity, decimal UnitPriceTtc, decimal DiscountPercent, decimal TotalTtc, IReadOnlyList<string> Serials);
 
@@ -65,8 +67,24 @@ public interface IDocumentRenderer
 /// </summary>
 public sealed record GetDocumentPdf(PrintableType Type, Guid Id, DocumentLanguage Language, decimal? Tendered = null) : IQuery<DocumentFile>;
 
-internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage storage, IDocumentRenderer renderer) : IQueryHandler<GetDocumentPdf, DocumentFile>
+/// <summary>Customer or supplier account statement over a period, printed on the A4 template.</summary>
+public sealed record GetStatementPdf(PartnerKind Kind, Guid Id, DateOnly? From, DateOnly? To, DocumentLanguage Language) : IQuery<DocumentFile>;
+
+internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage storage, IDocumentRenderer renderer, IPartnerStatements statements)
+    : IQueryHandler<GetDocumentPdf, DocumentFile>, IQueryHandler<GetStatementPdf, DocumentFile>
 {
+    public async Task<DocumentFile> Handle(GetStatementPdf q, CancellationToken ct)
+    {
+        var statement = await statements.BuildAsync(q.Kind, q.Id, q.From, q.To, ct);
+        var party = q.Kind == PartnerKind.Customer ? await LoadCustomer(q.Id, ct) : await LoadSupplier(q.Id, ct);
+        var (company, logo) = await Company(ct);
+        var type = q.Kind == PartnerKind.Customer ? PrintableType.CustomerStatement : PrintableType.SupplierStatement;
+        var fields = new List<DocumentField> { new(DocumentFieldKey.Period, $"{Date(statement.From)} - {Date(statement.To)}") };
+        var document = new PrintableDocument(type, statement.PartnerCode, DateOnly.FromDateTime(DateTime.UtcNow), false, company, logo, party.Block, fields, [], null,
+            party.PaymentTerm, null, statement);
+        return new DocumentFile(renderer.Render(document, q.Language), $"{PartnerStatements.FileStem(statement)}.pdf");
+    }
+
     private sealed record Header(string Number, DateOnly Date, bool Draft, Guid PartnerId, decimal TotalHt, decimal TotalTax, decimal TotalTtc, string? Notes);
 
     private sealed record LineRow(string Code, string Designation, decimal Quantity, decimal UnitPriceHt, decimal DiscountPercent, decimal TaxRate, decimal TotalHt, decimal TotalTax,
