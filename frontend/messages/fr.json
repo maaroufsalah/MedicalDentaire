@@ -945,5 +945,32 @@
       "CashOut": "Retrait",
       "Refund": "Remboursement"
     }
+  },
+  "pos": {
+    "title": "Caisse comptoir",
+    "session": "Session",
+    "closed": "Caisse fermée",
+    "closedHint": "Ouvrez la caisse avec le fond de caisse pour commencer à vendre.",
+    "closedNoRight": "Demandez à un responsable d'ouvrir la caisse.",
+    "scanHint": "Scannez un article…",
+    "emptyCart": "Panier vide : scannez le premier article.",
+    "perUnitTtc": "TTC / unité",
+    "less": "Diminuer",
+    "more": "Augmenter",
+    "customer": "Client",
+    "walkIn": "Client comptoir (anonyme)",
+    "toPay": "À payer",
+    "given": "Montant reçu",
+    "exact": "Montant exact",
+    "splitPayment": "+ Payer le reste avec un autre mode",
+    "remaining": "Reste à payer",
+    "overpaidNonCash": "Carte, chèque ou virement ne peuvent pas dépasser le total.",
+    "change": "Monnaie à rendre",
+    "checkout": "Encaisser",
+    "clear": "Vider le panier",
+    "done": "Vente enregistrée",
+    "printTicket": "Imprimer le ticket",
+    "newSale": "Nouvelle vente",
+    "thanks": "Merci de votre visite"
   }
 }

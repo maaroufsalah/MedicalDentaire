@@ -945,5 +945,32 @@
       "CashOut": "Cash out",
       "Refund": "Refund"
     }
+  },
+  "pos": {
+    "title": "Point of sale",
+    "session": "Session",
+    "closed": "Register closed",
+    "closedHint": "Open the register with its float to start selling.",
+    "closedNoRight": "Ask a manager to open the register.",
+    "scanHint": "Scan an item…",
+    "emptyCart": "Empty cart: scan the first item.",
+    "perUnitTtc": "incl. VAT / unit",
+    "less": "Decrease",
+    "more": "Increase",
+    "customer": "Customer",
+    "walkIn": "Walk-in customer (anonymous)",
+    "toPay": "To pay",
+    "given": "Amount received",
+    "exact": "Exact amount",
+    "splitPayment": "+ Pay the rest another way",
+    "remaining": "Left to pay",
+    "overpaidNonCash": "Card, cheque or transfer cannot exceed the total.",
+    "change": "Change due",
+    "checkout": "Cash in",
+    "clear": "Clear cart",
+    "done": "Sale recorded",
+    "printTicket": "Print ticket",
+    "newSale": "New sale",
+    "thanks": "Thank you for your visit"
   }
 }
