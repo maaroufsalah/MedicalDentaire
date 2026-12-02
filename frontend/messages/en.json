@@ -54,7 +54,10 @@
       "light": "Light",
       "dark": "Dark",
       "system": "System"
-    }
+    },
+    "sessionError": "Server unreachable. The menu will reload automatically.",
+    "retry": "Retry",
+    "loadingMenu": "Loading menu"
   },
   "nav": {
     "sections": {

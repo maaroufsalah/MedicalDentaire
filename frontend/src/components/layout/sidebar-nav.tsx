@@ -1,17 +1,45 @@
 'use client';
 
+import { RefreshCw, WifiOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Link, usePathname } from '@/i18n/navigation';
 import { navigation } from '@/lib/navigation';
-import { useCan } from '@/lib/session';
+import { useCan, useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 
 export function SidebarNav({ rail }: { rail: boolean }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
+  const tShell = useTranslations('shell');
+  const session = useSession();
   const can = useCan();
   const tooltipSide = useLocale() === 'ar' ? 'left' : 'right';
+
+  // Without the session the menu would render empty: show its loading / error state instead.
+  if (!session.data) {
+    if (session.isError && !session.isFetching) {
+      return (
+        <div className="flex flex-col items-center gap-2 px-3 py-6 text-center" role="alert">
+          <WifiOff className="text-muted-foreground size-5" />
+          {!rail && <p className="text-muted-foreground text-xs">{tShell('sessionError')}</p>}
+          <Button variant="outline" size="sm" onClick={() => session.refetch()} aria-label={tShell('retry')}>
+            <RefreshCw className="size-3.5" />
+            {!rail && tShell('retry')}
+          </Button>
+        </div>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-2 px-2" aria-busy="true" aria-label={tShell('loadingMenu')}>
+        {Array.from({ length: 8 }, (_, i) => (
+          <Skeleton key={i} className="h-8 w-full" />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <nav className="flex flex-col gap-4 px-2">
