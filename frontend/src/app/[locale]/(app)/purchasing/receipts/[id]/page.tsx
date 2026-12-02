@@ -1,0 +1,333 @@
+'use client';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, ArrowLeft, Camera, CheckCircle2, FileText, MapPin, Printer, Trash2, Undo2, XCircle } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { use, useState } from 'react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/data/confirm';
+import { StatusBadge, statusTone } from '@/components/data/status-badge';
+import { Progress } from '@/components/documents/progress';
+import { PageHeader } from '@/components/layout/page-header';
+import { ScanInput } from '@/components/scan/scan-input';
+import { LocationSelect } from '@/components/stock/selects';
+import { useScanVariant } from '@/components/stock/use-scan-variant';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Link, useRouter } from '@/i18n/navigation';
+import { api } from '@/lib/api-client';
+import { useApiErrorHandler } from '@/lib/errors';
+import { useFormat } from '@/lib/format';
+import { beep } from '@/lib/scan/feedback';
+import { useCan } from '@/lib/session';
+import { cn } from '@/lib/utils';
+
+type Line = {
+  id: string; purchaseOrderLineId: string | null; variantId: string; sku: string; name: string; barcode: string | null; trackLots: boolean; trackExpiry: boolean; trackSerials: boolean;
+  orderedQuantity: number; expectedQuantity: number; receivedQuantity: number; rejectedQuantity: number; acceptedQuantity: number; lotNumber: string | null; expiryDate: string | null;
+  locationId: string; unitCost: number; discrepancyType: string; discrepancyReason: string | null; photoFileId: string | null; serials: string[];
+};
+type Receipt = { id: string; number: string; supplierId: string; supplierName: string; warehouseId: string; purchaseOrderId: string | null; purchaseOrderNumber: string | null;
+  status: string; receiptDate: string; supplierDeliveryRef: string | null; notes: string | null; expected: number; received: number; lines: Line[] };
+type Validated = { receipt: Receipt; labels: { variantId: string; quantity: number; lotNumber: string | null; expiryDate: string | null }[] };
+
+const DISCREPANCIES = ['None', 'Missing', 'Excess', 'Damaged', 'NonCompliant'] as const;
+
+/**
+ * Goods receipt by scanning. Each scan adds one unit (GS1 codes also bring lot, expiry and serial);
+ * the progress bar compares received with expected. Validation posts stock, updates the average cost
+ * and the purchase order, then proposes the labels to print.
+ */
+export default function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const t = useTranslations('purchasing');
+  const tc = useTranslations('common');
+  const td = useTranslations('documents');
+  const fmt = useFormat();
+  const can = useCan();
+  const router = useRouter();
+  const confirm = useConfirm();
+  const queryClient = useQueryClient();
+  const onError = useApiErrorHandler();
+  const scanVariant = useScanVariant();
+  const key = ['/purchasing/receipts', id];
+  const { data: receipt } = useQuery({ queryKey: key, queryFn: () => api.get<Receipt>(`/purchasing/receipts/${id}`) });
+  const [putAway, setPutAway] = useState<string | null>(null);
+  const [labels, setLabels] = useState<Validated['labels'] | null>(null);
+  const [returning, setReturning] = useState(false);
+  const draft = receipt?.status === 'Draft';
+  const set = (r: Receipt) => queryClient.setQueryData(key, r);
+
+  const onScan = async (scan: Parameters<typeof scanVariant>[0]) => {
+    const hit = await scanVariant(scan);
+    if (!hit) return false;
+    try {
+      const r = await api.post<Receipt>(`/purchasing/receipts/${id}/scan`, { variantId: hit.variant.variantId, lotNumber: hit.lot, expiryDate: hit.expiry, serial: hit.serial, locationId: putAway });
+      set(r);
+      const line = r.lines.find((l) => l.variantId === hit.variant.variantId && (!hit.lot || l.lotNumber === hit.lot));
+      if (line && line.expectedQuantity > 0 && line.receivedQuantity > line.expectedQuantity) {
+        beep('error');
+        toast.warning(t('receipts.overReceived', { name: hit.variant.name }));
+      } else if (line && line.expectedQuantity === 0) {
+        toast.warning(t('receipts.notOrdered', { name: hit.variant.name }));
+      }
+      return true;
+    } catch (e) {
+      beep('error');
+      onError(e);
+      return false;
+    }
+  };
+
+  const saveLine = async (line: Line, patch: Partial<Line>) => {
+    const next = { ...line, ...patch };
+    try {
+      set(await api.put<Receipt>(`/purchasing/receipts/${id}/lines/${line.id}`, {
+        receivedQuantity: next.receivedQuantity, rejectedQuantity: next.rejectedQuantity, lotNumber: next.lotNumber, expiryDate: next.expiryDate || null,
+        locationId: next.locationId, discrepancyType: next.discrepancyType, discrepancyReason: next.discrepancyReason, photoFileId: next.photoFileId, serials: next.serials, unitCost: next.unitCost,
+      }));
+    } catch (e) {
+      onError(e);
+    }
+  };
+
+  const uploadPhoto = async (line: Line, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      const stored = await api.post<{ id: string }>('/files', form);
+      await saveLine(line, { photoFileId: stored.id });
+      toast.success(t('receipts.photoAdded'));
+    } catch (e) {
+      onError(e);
+    }
+  };
+
+  const validate = async () => {
+    const missingLots = receipt!.lines.filter((l) => l.receivedQuantity > 0 && ((l.trackLots && !l.lotNumber) || (l.trackExpiry && !l.expiryDate) || (l.trackSerials && l.serials.length < l.acceptedQuantity)));
+    if (missingLots.length > 0) {
+      beep('error');
+      toast.error(t('receipts.missingTracking', { count: missingLots.length }));
+      return;
+    }
+    if (!(await confirm({ title: t('receipts.confirmValidate'), description: t('receipts.validateHint') }))) return;
+    try {
+      const result = await api.post<Validated>(`/purchasing/receipts/${id}/validate`);
+      set(result.receipt);
+      await queryClient.invalidateQueries({ queryKey: ['/stock'] });
+      await queryClient.invalidateQueries({ queryKey: ['/purchasing'] });
+      beep('ok');
+      toast.success(t('receipts.validated'));
+      setLabels(result.labels);
+    } catch (e) {
+      onError(e);
+    }
+  };
+
+  const cancel = async () => {
+    if (!(await confirm({ title: t('receipts.confirmCancel'), destructive: true }))) return;
+    try { set(await api.post<Receipt>(`/purchasing/receipts/${id}/cancel`)); } catch (e) { onError(e); }
+  };
+
+  const createInvoice = async () => {
+    try {
+      const invoice = await api.post<{ id: string }>('/purchasing/invoices/from-receipts', { receiptIds: [id] });
+      router.push(`/purchasing/invoices/${invoice.id}`);
+    } catch (e) {
+      onError(e);
+    }
+  };
+
+  const printLabels = (items: Validated['labels']) => {
+    const payload = encodeURIComponent(JSON.stringify(items.map((l) => ({ v: l.variantId, q: Math.ceil(l.quantity), l: l.lotNumber, e: l.expiryDate }))));
+    router.push(`/catalog/labels?items=${payload}`);
+  };
+
+  if (!receipt) return null;
+  const progress = receipt.expected === 0 ? (receipt.received > 0 ? 1 : 0) : receipt.received / receipt.expected;
+
+  return (
+    <>
+      <PageHeader title={receipt.number} description={`${receipt.supplierName}${receipt.purchaseOrderNumber ? ` · ${receipt.purchaseOrderNumber}` : ` · ${t('receipts.withoutOrder')}`}`} actions={
+        <>
+          <StatusBadge tone={statusTone[receipt.status]}>{td(`statuses.${receipt.status}`)}</StatusBadge>
+          <Button variant="outline" size="sm" asChild><Link href="/purchasing/receipts"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
+          <Button variant="outline" size="sm" onClick={() => api.download(`/documents/receipts/${id}/pdf`, `${receipt.number}.pdf`, true)}><Printer className="size-4" />{tc('print')}</Button>
+          {draft && <Button variant="outline" size="sm" className="text-destructive" onClick={cancel}><XCircle className="size-4" />{tc('cancel')}</Button>}
+          {draft && can('Purchasing.ValidateReceipt') && <Button size="sm" onClick={validate} disabled={receipt.received === 0}><CheckCircle2 className="size-4" />{tc('validate')}</Button>}
+          {receipt.status === 'Validated' && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => printLabels(receipt.lines.filter((l) => l.acceptedQuantity > 0).map((l) => ({ variantId: l.variantId, quantity: l.acceptedQuantity, lotNumber: l.lotNumber, expiryDate: l.expiryDate })))}><Printer className="size-4" />{t('receipts.labels')}</Button>
+              {can('Purchasing.ManageReturns') && <Button variant="outline" size="sm" onClick={() => setReturning(true)}><Undo2 className="size-4" />{t('receipts.return')}</Button>}
+              {can('Purchasing.ManageInvoices') && <Button size="sm" onClick={createInvoice}><FileText className="size-4" />{t('receipts.invoice')}</Button>}
+            </>
+          )}
+        </>
+      } />
+
+      <Card className="mb-4">
+        <CardContent className="flex flex-col gap-4 pt-6">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="min-w-56 flex-1">
+              <div className="mb-1 flex justify-between text-sm"><span className="font-medium">{t('receipts.progress')}</span><span className="tabular">{fmt.qty(receipt.received)} / {fmt.qty(receipt.expected)}</span></div>
+              <Progress value={progress} />
+            </div>
+            {draft && (
+              <div className="flex flex-col gap-1">
+                <Label className="text-xs"><MapPin className="me-1 inline size-3" />{t('receipts.putAway')}</Label>
+                <LocationSelect warehouseId={receipt.warehouseId} value={putAway ?? receipt.lines[0]?.locationId ?? null} onChange={setPutAway} className="w-48" />
+              </div>
+            )}
+          </div>
+          {draft && <ScanInput onScan={onScan} placeholder={t('receipts.scan')} />}
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-col gap-2">
+        {receipt.lines.map((l) => <ReceiptLine key={l.id} line={l} warehouseId={receipt.warehouseId} draft={draft} onSave={saveLine} onPhoto={uploadPhoto}
+          onDelete={async () => { try { set(await api.delete<Receipt>(`/purchasing/receipts/${id}/lines/${l.id}`)); } catch (e) { onError(e); } }} />)}
+        {receipt.lines.length === 0 && <p className="text-muted-foreground py-10 text-center text-sm">{t('receipts.empty')}</p>}
+      </div>
+
+      <Dialog open={!!labels} onOpenChange={(o) => !o && setLabels(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t('receipts.labelsTitle')}</DialogTitle></DialogHeader>
+          <p className="text-muted-foreground text-sm">{t('receipts.labelsHint', { count: labels?.reduce((s, l) => s + Math.ceil(l.quantity), 0) ?? 0 })}</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLabels(null)}>{t('receipts.later')}</Button>
+            <Button onClick={() => labels && printLabels(labels)}><Printer className="size-4" />{t('receipts.printNow')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {returning && <ReturnDialog receipt={receipt} onClose={() => setReturning(false)} />}
+    </>
+  );
+}
+
+function ReceiptLine({ line: l, warehouseId, draft, onSave, onPhoto, onDelete }: {
+  line: Line; warehouseId: string; draft: boolean; onSave: (l: Line, p: Partial<Line>) => Promise<void>; onPhoto: (l: Line, f: File) => Promise<void>; onDelete: () => void;
+}) {
+  const t = useTranslations('purchasing');
+  const tc = useTranslations('common');
+  const ts = useTranslations('stock');
+  const fmt = useFormat();
+  const [serial, setSerial] = useState('');
+  const done = l.expectedQuantity > 0 && l.receivedQuantity >= l.expectedQuantity;
+  const over = l.expectedQuantity > 0 && l.receivedQuantity > l.expectedQuantity;
+  const needsTracking = l.receivedQuantity > 0 && ((l.trackLots && !l.lotNumber) || (l.trackExpiry && !l.expiryDate));
+  const blurSave = (patch: Partial<Line>) => void onSave(l, patch);
+  const num = (v: string) => Number(v.replace(',', '.')) || 0;
+
+  return (
+    <Card className={cn(over && 'border-warning', done && !over && 'border-success', needsTracking && 'border-destructive')}>
+      <CardContent className="flex flex-col gap-3 py-3">
+        <div className="flex flex-wrap items-start gap-3">
+          <div className="min-w-56 flex-1">
+            <div className="font-medium">{l.name}</div>
+            <div className="text-muted-foreground font-mono text-xs" dir="ltr">{l.sku}{l.barcode && ` · ${l.barcode}`}</div>
+          </div>
+          <div className="text-center">
+            <div className="text-muted-foreground text-xs">{t('receipts.expected')}</div>
+            <div className="tabular text-lg font-semibold">{fmt.qty(l.expectedQuantity)}</div>
+          </div>
+          <div className="text-center">
+            <div className="text-muted-foreground text-xs">{t('received')}</div>
+            {draft ? (
+              <Input key={l.receivedQuantity} defaultValue={l.receivedQuantity} className={cn('tabular h-9 w-20 text-center text-lg font-semibold', over && 'text-warning', done && !over && 'text-success')} dir="ltr" inputMode="decimal"
+                onBlur={(e) => num(e.target.value) !== l.receivedQuantity && blurSave({ receivedQuantity: num(e.target.value) })} />
+            ) : <div className="tabular text-lg font-semibold">{fmt.qty(l.receivedQuantity)}</div>}
+          </div>
+          {l.discrepancyType !== 'None' && <StatusBadge tone={l.discrepancyType === 'Excess' ? 'warning' : 'danger'}><AlertTriangle className="me-1 size-3" />{t(`discrepancies.${l.discrepancyType}`)}</StatusBadge>}
+          {draft && <Button variant="ghost" size="icon" className="text-destructive size-8" onClick={onDelete} aria-label={tc('delete')}><Trash2 className="size-4" /></Button>}
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          {(l.trackLots || l.trackExpiry) && (
+            <>
+              <div className="flex flex-col gap-1"><Label className="text-xs">{ts('lot')}{l.trackLots && ' *'}</Label>
+                <Input key={l.lotNumber ?? ''} defaultValue={l.lotNumber ?? ''} className={cn('h-9 w-36', l.trackLots && !l.lotNumber && l.receivedQuantity > 0 && 'border-destructive')} dir="ltr" disabled={!draft}
+                  onBlur={(e) => e.target.value !== (l.lotNumber ?? '') && blurSave({ lotNumber: e.target.value || null })} /></div>
+              <div className="flex flex-col gap-1"><Label className="text-xs">{ts('expiry')}{l.trackExpiry && ' *'}</Label>
+                <Input type="date" key={l.expiryDate ?? ''} defaultValue={l.expiryDate ?? ''} className={cn('h-9 w-40', l.trackExpiry && !l.expiryDate && l.receivedQuantity > 0 && 'border-destructive')} disabled={!draft}
+                  onBlur={(e) => e.target.value !== (l.expiryDate ?? '') && blurSave({ expiryDate: e.target.value || null })} /></div>
+            </>
+          )}
+          <div className="flex flex-col gap-1"><Label className="text-xs">{ts('location')}</Label>
+            <LocationSelect warehouseId={warehouseId} value={l.locationId} onChange={(v) => blurSave({ locationId: v })} disabled={!draft} /></div>
+          <div className="flex flex-col gap-1"><Label className="text-xs">{t('receipts.rejected')}</Label>
+            <Input key={l.rejectedQuantity} defaultValue={l.rejectedQuantity} className="tabular h-9 w-20 text-end" dir="ltr" inputMode="decimal" disabled={!draft}
+              onBlur={(e) => num(e.target.value) !== l.rejectedQuantity && blurSave({ rejectedQuantity: num(e.target.value), discrepancyType: num(e.target.value) > 0 && !['Damaged', 'NonCompliant'].includes(l.discrepancyType) ? 'Damaged' : l.discrepancyType })} /></div>
+          <div className="flex flex-col gap-1"><Label className="text-xs">{t('receipts.discrepancy')}</Label>
+            <Select value={l.discrepancyType} onValueChange={(v) => blurSave({ discrepancyType: v })} disabled={!draft}>
+              <SelectTrigger className="h-9 w-40"><SelectValue /></SelectTrigger>
+              <SelectContent>{DISCREPANCIES.map((d) => <SelectItem key={d} value={d}>{t(`discrepancies.${d}`)}</SelectItem>)}</SelectContent>
+            </Select></div>
+          {l.discrepancyType !== 'None' && (
+            <div className="flex min-w-48 flex-1 flex-col gap-1"><Label className="text-xs">{t('receipts.reason')}</Label>
+              <Input key={l.discrepancyReason ?? ''} defaultValue={l.discrepancyReason ?? ''} className="h-9" disabled={!draft} onBlur={(e) => e.target.value !== (l.discrepancyReason ?? '') && blurSave({ discrepancyReason: e.target.value })} /></div>
+          )}
+          {draft && l.discrepancyType !== 'None' && (
+            <label className="border-input hover:bg-muted inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm">
+              <Camera className="size-4" />{l.photoFileId ? t('receipts.photoReplace') : t('receipts.photo')}
+              <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void onPhoto(l, f); }} />
+            </label>
+          )}
+          {l.photoFileId && <a className="text-primary text-sm hover:underline" href={`/api/files/${l.photoFileId}`} target="_blank" rel="noreferrer">{t('receipts.seePhoto')}</a>}
+        </div>
+        {l.trackSerials && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-muted-foreground text-xs">{ts('serials')} ({l.serials.length}/{fmt.qty(l.acceptedQuantity)})</span>
+            {l.serials.map((s) => (
+              <span key={s} className="bg-muted inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs" dir="ltr">
+                {s}{draft && <button type="button" onClick={() => blurSave({ serials: l.serials.filter((x) => x !== s) })} aria-label="remove">×</button>}
+              </span>
+            ))}
+            {draft && <Input value={serial} onChange={(e) => setSerial(e.target.value)} placeholder={t('receipts.addSerial')} className="h-8 w-44 font-mono text-xs" dir="ltr" data-scan-target
+              onKeyDown={(e) => { if (e.key === 'Enter' && serial.trim()) { e.preventDefault(); blurSave({ serials: [...l.serials, serial.trim()] }); setSerial(''); } }} />}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ReturnDialog({ receipt, onClose }: { receipt: Receipt; onClose: () => void }) {
+  const t = useTranslations('purchasing');
+  const tc = useTranslations('common');
+  const router = useRouter();
+  const onError = useApiErrorHandler();
+  const [reason, setReason] = useState('');
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const submit = async () => {
+    try {
+      const lines = Object.entries(qty).filter(([, q]) => q > 0).map(([lineId, q]) => ({ goodsReceiptLineId: lineId, quantity: q, serials: [] }));
+      const ret = await api.post<{ id: string }>('/purchasing/returns', { goodsReceiptId: receipt.id, reason, lines });
+      router.push(`/purchasing/returns/${ret.id}`);
+    } catch (e) {
+      onError(e);
+    }
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader><DialogTitle>{t('receipts.return')}</DialogTitle></DialogHeader>
+        <div className="flex flex-col gap-3">
+          {receipt.lines.filter((l) => l.acceptedQuantity > 0).map((l) => (
+            <div key={l.id} className="flex items-center justify-between gap-3 text-sm">
+              <div className="min-w-0"><div className="truncate">{l.name}</div><div className="text-muted-foreground font-mono text-xs" dir="ltr">{l.lotNumber}</div></div>
+              <Input type="number" min={0} max={l.acceptedQuantity} className="tabular h-8 w-24 text-end" dir="ltr" value={qty[l.id] ?? 0} onChange={(e) => setQty({ ...qty, [l.id]: Number(e.target.value) })} />
+            </div>
+          ))}
+          <div className="flex flex-col gap-2"><Label>{t('receipts.reason')}</Label><Input value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>{tc('cancel')}</Button>
+          <Button disabled={!reason.trim() || !Object.values(qty).some((q) => q > 0)} onClick={submit}>{tc('create')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

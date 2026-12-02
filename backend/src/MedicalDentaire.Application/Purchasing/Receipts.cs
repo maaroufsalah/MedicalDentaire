@@ -1,0 +1,285 @@
+using FluentValidation;
+using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Common;
+using MedicalDentaire.Application.Messaging;
+using MedicalDentaire.Application.Stock;
+using MedicalDentaire.Domain;
+using MedicalDentaire.Domain.Purchasing;
+using MedicalDentaire.Domain.Settings;
+using MedicalDentaire.Domain.Stock;
+using Microsoft.EntityFrameworkCore;
+
+namespace MedicalDentaire.Application.Purchasing;
+
+public sealed record ReceiptLineDto(
+    Guid Id, Guid? PurchaseOrderLineId, Guid VariantId, string Sku, string Name, string? Barcode, bool TrackLots, bool TrackExpiry, bool TrackSerials,
+    decimal OrderedQuantity, decimal ExpectedQuantity, decimal ReceivedQuantity, decimal RejectedQuantity, decimal AcceptedQuantity,
+    string? LotNumber, DateOnly? ExpiryDate, Guid LocationId, decimal UnitCost, DiscrepancyType DiscrepancyType, string? DiscrepancyReason,
+    Guid? PhotoFileId, IReadOnlyList<string> Serials);
+
+public sealed record ReceiptDto(
+    Guid Id, string Number, Guid SupplierId, string SupplierName, Guid WarehouseId, Guid? PurchaseOrderId, string? PurchaseOrderNumber, ReceiptStatus Status,
+    DateOnly ReceiptDate, string? SupplierDeliveryRef, string? Notes, DateTime? ValidatedAt, decimal Expected, decimal Received, IReadOnlyList<ReceiptLineDto> Lines);
+
+public sealed record LabelSuggestion(Guid VariantId, decimal Quantity, string? LotNumber, DateOnly? ExpiryDate);
+
+public sealed record ReceiptValidated(ReceiptDto Receipt, IReadOnlyList<LabelSuggestion> Labels);
+
+public sealed record ListReceipts(PageRequest Page, ReceiptStatus? Status, Guid? SupplierId, Guid? PurchaseOrderId) : IQuery<PagedResult<DocumentRow>>;
+
+public sealed record GetReceipt(Guid Id) : IQuery<ReceiptDto>;
+
+public sealed record CreateReceipt(Guid? PurchaseOrderId, Guid? SupplierId, Guid? WarehouseId, string? SupplierDeliveryRef) : ICommand<ReceiptDto>;
+
+/// <summary>One scan: +quantity for the variant (and lot) on this receipt. Creates a line for a new lot or an unexpected product.</summary>
+public sealed record ScanReceipt(Guid ReceiptId, Guid VariantId, decimal Quantity, string? LotNumber, DateOnly? ExpiryDate, string? Serial, Guid? LocationId) : ICommand<ReceiptDto>;
+
+public sealed record UpdateReceiptLine(Guid ReceiptId, Guid LineId, decimal ReceivedQuantity, decimal RejectedQuantity, string? LotNumber, DateOnly? ExpiryDate,
+    Guid LocationId, DiscrepancyType DiscrepancyType, string? DiscrepancyReason, Guid? PhotoFileId, IReadOnlyList<string> Serials, decimal UnitCost) : ICommand<ReceiptDto>;
+
+public sealed record DeleteReceiptLine(Guid ReceiptId, Guid LineId) : ICommand<ReceiptDto>;
+
+public sealed record UpdateReceiptHeader(Guid ReceiptId, DateOnly ReceiptDate, string? SupplierDeliveryRef, string? Notes) : ICommand<ReceiptDto>;
+
+public sealed record ValidateReceipt(Guid Id) : ICommand<ReceiptValidated>;
+
+public sealed record CancelReceipt(Guid Id) : ICommand<ReceiptDto>;
+
+internal sealed class UpdateReceiptLineValidator : AbstractValidator<UpdateReceiptLine>
+{
+    public UpdateReceiptLineValidator()
+    {
+        RuleFor(x => x.ReceivedQuantity).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.RejectedQuantity).GreaterThanOrEqualTo(0).LessThanOrEqualTo(x => x.ReceivedQuantity);
+        RuleFor(x => x.DiscrepancyReason).NotEmpty().When(x => x.DiscrepancyType is DiscrepancyType.Damaged or DiscrepancyType.NonCompliant)
+            .WithMessage("A reason is required for damaged or non-compliant goods.");
+    }
+}
+
+internal sealed class ReceiptHandlers(IAppDbContext db, INumberSequence numbers, IStockEngine stock, IAuditTrail audit, ICurrentUser user)
+    : IQueryHandler<ListReceipts, PagedResult<DocumentRow>>, IQueryHandler<GetReceipt, ReceiptDto>, ICommandHandler<CreateReceipt, ReceiptDto>,
+        ICommandHandler<ScanReceipt, ReceiptDto>, ICommandHandler<UpdateReceiptLine, ReceiptDto>, ICommandHandler<DeleteReceiptLine, ReceiptDto>,
+        ICommandHandler<UpdateReceiptHeader, ReceiptDto>, ICommandHandler<ValidateReceipt, ReceiptValidated>, ICommandHandler<CancelReceipt, ReceiptDto>
+{
+    public Task<PagedResult<DocumentRow>> Handle(ListReceipts q, CancellationToken ct)
+    {
+        var src = db.GoodsReceipts.AsNoTracking();
+        if (q.Status is { } status) src = src.Where(r => r.Status == status);
+        if (q.SupplierId is { } supplier) src = src.Where(r => r.SupplierId == supplier);
+        if (q.PurchaseOrderId is { } po) src = src.Where(r => r.PurchaseOrderId == po);
+        if (q.Page.Like is { } like) src = src.Where(r => EF.Functions.ILike(r.Number, like) || EF.Functions.ILike(r.Supplier!.Name, like)
+            || (r.SupplierDeliveryRef != null && EF.Functions.ILike(r.SupplierDeliveryRef, like)));
+        return src.OrderByDescending(r => r.ReceiptDate).ThenByDescending(r => r.Number)
+            .Select(r => new DocumentRow(r.Id, r.Number, r.ReceiptDate, r.SupplierId, r.Supplier!.Name, 0, r.Status.ToString(),
+                r.Lines.Sum(l => l.ExpectedQuantity) == 0 ? 1 : r.Lines.Sum(l => l.ReceivedQuantity) / r.Lines.Sum(l => l.ExpectedQuantity),
+                r.PurchaseOrder != null ? r.PurchaseOrder.Number : null, 0))
+            .ToPageAsync(q.Page, ct);
+    }
+
+    public async Task<ReceiptDto> Handle(GetReceipt q, CancellationToken ct)
+    {
+        var r = await db.GoodsReceipts.AsNoTracking().Include(x => x.Lines).Include(x => x.Supplier).Include(x => x.PurchaseOrder!).ThenInclude(p => p.Lines)
+            .AsSplitQuery().FirstOrDefaultAsync(x => x.Id == q.Id, ct) ?? throw new NotFoundException("GoodsReceipt", q.Id);
+        var ids = r.Lines.Select(l => l.VariantId).Distinct().ToList();
+        var info = await Catalog.ProductHandlers.Project(db.Variants.AsNoTracking().Where(v => ids.Contains(v.Id))).ToDictionaryAsync(v => v.VariantId, ct);
+        var ordered = r.PurchaseOrder?.Lines.ToDictionary(l => l.Id, l => l.Quantity) ?? [];
+        var lines = r.Lines.OrderBy(l => info.GetValueOrDefault(l.VariantId)?.Name).ThenBy(l => l.LotNumber).Select(l =>
+        {
+            var v = info[l.VariantId];
+            return new ReceiptLineDto(l.Id, l.PurchaseOrderLineId, l.VariantId, v.Sku, v.Name, v.Barcode, v.TrackLots, v.TrackExpiry, v.TrackSerials,
+                l.PurchaseOrderLineId is { } pol ? ordered.GetValueOrDefault(pol) : 0, l.ExpectedQuantity, l.ReceivedQuantity, l.RejectedQuantity, l.AcceptedQuantity,
+                l.LotNumber, l.ExpiryDate, l.LocationId, l.UnitCost, l.DiscrepancyType, l.DiscrepancyReason, l.PhotoFileId, l.Serials);
+        }).ToList();
+        return new ReceiptDto(r.Id, r.Number, r.SupplierId, r.Supplier!.Name, r.WarehouseId, r.PurchaseOrderId, r.PurchaseOrder?.Number, r.Status, r.ReceiptDate,
+            r.SupplierDeliveryRef, r.Notes, r.ValidatedAt, lines.Sum(l => l.ExpectedQuantity), lines.Sum(l => l.ReceivedQuantity), lines);
+    }
+
+    public async Task<ReceiptDto> Handle(CreateReceipt c, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        GoodsReceipt receipt;
+        if (c.PurchaseOrderId is { } poId)
+        {
+            var po = await db.PurchaseOrders.Include(p => p.Lines).FirstOrDefaultAsync(p => p.Id == poId, ct) ?? throw new NotFoundException("PurchaseOrder", poId);
+            if (po.Status is not (PurchaseOrderStatus.Confirmed or PurchaseOrderStatus.PartiallyReceived))
+            {
+                throw new DomainException("ORDER_NOT_RECEIVABLE", "Only a confirmed purchase order can be received.");
+            }
+
+            var location = await ReceivingLocationAsync(po.WarehouseId, ct);
+            receipt = new GoodsReceipt { SupplierId = po.SupplierId, WarehouseId = po.WarehouseId, PurchaseOrderId = po.Id };
+            // Expected = what is still due on the order; scanning fills the received quantities.
+            receipt.Lines.AddRange(po.Lines.Where(l => l.Remaining > 0).OrderBy(l => l.Position).Select(l => new GoodsReceiptLine
+            {
+                PurchaseOrderLineId = l.Id, VariantId = l.VariantId, ExpectedQuantity = l.Remaining, LocationId = location, UnitCost = Math.Round(l.NetUnitPrice, 4),
+            }));
+        }
+        else
+        {
+            if (!user.Can(Security.Permissions.Purchasing.ReceiveWithoutOrder))
+            {
+                throw new ForbiddenException("Receiving without a purchase order requires a specific permission.");
+            }
+
+            if (c.SupplierId is null || c.WarehouseId is null) throw new DomainException("SUPPLIER_REQUIRED", "Supplier and warehouse are required.");
+            receipt = new GoodsReceipt { SupplierId = c.SupplierId.Value, WarehouseId = c.WarehouseId.Value };
+        }
+
+        receipt.Number = await numbers.NextAsync(DocumentType.GoodsReceipt, today, ct);
+        receipt.ReceiptDate = today;
+        receipt.SupplierDeliveryRef = c.SupplierDeliveryRef;
+        db.GoodsReceipts.Add(receipt);
+        if (receipt.WithoutOrder) audit.Record("ReceiptWithoutOrderCreated", nameof(GoodsReceipt), receipt.Id, new { receipt.Number });
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetReceipt(receipt.Id), ct);
+    }
+
+    /// <summary>Put-away location proposed by default: the warehouse's receiving dock, else its default location.</summary>
+    private async Task<Guid> ReceivingLocationAsync(Guid warehouseId, CancellationToken ct) =>
+        await db.Locations.Where(l => l.WarehouseId == warehouseId).OrderByDescending(l => l.Kind == LocationKind.Receiving).ThenByDescending(l => l.IsDefault)
+            .Select(l => l.Id).FirstOrDefaultAsync(ct) is var id && id != Guid.Empty ? id : throw new DomainException("NO_LOCATION", "This warehouse has no location.");
+
+    private async Task<GoodsReceipt> LoadDraftAsync(Guid id, CancellationToken ct)
+    {
+        var r = await db.GoodsReceipts.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("GoodsReceipt", id);
+        if (r.Status != ReceiptStatus.Draft) throw new DomainException("DOCUMENT_LOCKED", "This receipt is already validated.");
+        return r;
+    }
+
+    public async Task<ReceiptDto> Handle(ScanReceipt c, CancellationToken ct)
+    {
+        var r = await LoadDraftAsync(c.ReceiptId, ct);
+        var lot = string.IsNullOrWhiteSpace(c.LotNumber) ? null : c.LotNumber.Trim();
+        var candidates = r.Lines.Where(l => l.VariantId == c.VariantId).ToList();
+
+        // Same lot first, then an expected line still waiting for its lot, else open a new line (new lot or unexpected product).
+        var line = candidates.FirstOrDefault(l => lot != null && l.LotNumber == lot)
+            ?? candidates.FirstOrDefault(l => l.LotNumber == null && (lot == null || l.ReceivedQuantity == 0))
+            ?? (lot == null ? candidates.FirstOrDefault() : null);
+        if (line is null)
+        {
+            var template = candidates.FirstOrDefault();
+            var variant = await db.Variants.AsNoTracking().FirstAsync(v => v.Id == c.VariantId, ct);
+            line = new GoodsReceiptLine
+            {
+                VariantId = c.VariantId, PurchaseOrderLineId = template?.PurchaseOrderLineId, ExpectedQuantity = 0,
+                LocationId = c.LocationId ?? template?.LocationId ?? await ReceivingLocationAsync(r.WarehouseId, ct),
+                UnitCost = template?.UnitCost ?? variant.PurchasePrice,
+                DiscrepancyType = template is null ? DiscrepancyType.Excess : DiscrepancyType.None,
+                DiscrepancyReason = template is null ? "Not ordered" : null,
+            };
+            r.Lines.Add(line);
+        }
+
+        line.LotNumber ??= lot;
+        line.ExpiryDate ??= c.ExpiryDate;
+        if (c.LocationId is { } loc) line.LocationId = loc;
+        line.ReceivedQuantity += c.Quantity;
+        if (!string.IsNullOrWhiteSpace(c.Serial) && !line.Serials.Contains(c.Serial.Trim()))
+        {
+            line.Serials = [.. line.Serials, c.Serial.Trim()];
+        }
+
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetReceipt(r.Id), ct);
+    }
+
+    public async Task<ReceiptDto> Handle(UpdateReceiptLine c, CancellationToken ct)
+    {
+        var r = await LoadDraftAsync(c.ReceiptId, ct);
+        var line = r.Lines.FirstOrDefault(l => l.Id == c.LineId) ?? throw new NotFoundException("GoodsReceiptLine", c.LineId);
+        line.ReceivedQuantity = c.ReceivedQuantity;
+        line.RejectedQuantity = c.RejectedQuantity;
+        line.LotNumber = string.IsNullOrWhiteSpace(c.LotNumber) ? null : c.LotNumber.Trim();
+        line.ExpiryDate = c.ExpiryDate;
+        line.LocationId = c.LocationId;
+        line.DiscrepancyType = c.DiscrepancyType;
+        line.DiscrepancyReason = c.DiscrepancyReason;
+        line.PhotoFileId = c.PhotoFileId;
+        line.Serials = c.Serials.Select(s => s.Trim()).Where(s => s.Length > 0).Distinct().ToList();
+        line.UnitCost = c.UnitCost;
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetReceipt(r.Id), ct);
+    }
+
+    public async Task<ReceiptDto> Handle(DeleteReceiptLine c, CancellationToken ct)
+    {
+        var r = await LoadDraftAsync(c.ReceiptId, ct);
+        r.Lines.RemoveAll(l => l.Id == c.LineId);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetReceipt(r.Id), ct);
+    }
+
+    public async Task<ReceiptDto> Handle(UpdateReceiptHeader c, CancellationToken ct)
+    {
+        var r = await LoadDraftAsync(c.ReceiptId, ct);
+        r.ReceiptDate = c.ReceiptDate;
+        r.SupplierDeliveryRef = c.SupplierDeliveryRef;
+        r.Notes = c.Notes;
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetReceipt(r.Id), ct);
+    }
+
+    public async Task<ReceiptValidated> Handle(ValidateReceipt c, CancellationToken ct)
+    {
+        var r = await LoadDraftAsync(c.Id, ct);
+        var lines = r.Lines.Where(l => l.ReceivedQuantity > 0).ToList();
+        if (lines.Count == 0) throw new DomainException("NOTHING_RECEIVED", "Nothing has been received yet.");
+        var supplier = await db.Suppliers.AsNoTracking().Where(s => s.Id == r.SupplierId).Select(s => s.Name).FirstAsync(ct);
+
+        // Missing / excess are derived from the quantities so the report is always right.
+        foreach (var l in r.Lines)
+        {
+            if (l.DiscrepancyType is DiscrepancyType.Damaged or DiscrepancyType.NonCompliant) continue;
+            l.DiscrepancyType = l.ReceivedQuantity < l.ExpectedQuantity ? DiscrepancyType.Missing
+                : l.ReceivedQuantity > l.ExpectedQuantity ? DiscrepancyType.Excess : DiscrepancyType.None;
+        }
+
+        var accepted = lines.Where(l => l.AcceptedQuantity > 0).ToList();
+        var movements = await stock.PostAsync(new StockPosting(MovementType.Receipt, nameof(GoodsReceipt), r.Id, r.Number,
+            accepted.Select(l => new StockLine(l.VariantId, l.AcceptedQuantity, null, l.LocationId, LotNumber: l.LotNumber, ExpiryDate: l.ExpiryDate,
+                Serials: l.Serials.Take((int)Math.Floor(l.AcceptedQuantity)).ToList(), UnitCost: l.UnitCost, SourceLineId: l.Id)).ToList(),
+            r.SupplierId, supplier), ct);
+
+        foreach (var l in accepted)
+        {
+            var lineMovements = movements.Where(m => m.SourceLineId == l.Id).ToList();
+            l.LotId = lineMovements.FirstOrDefault()?.LotId;
+            db.GoodsReceiptLineSerials.AddRange(lineMovements.Where(m => m.SerialNumberId != null)
+                .Select(m => new GoodsReceiptLineSerial { GoodsReceiptLineId = l.Id, SerialNumberId = m.SerialNumberId!.Value }));
+        }
+
+        if (r.PurchaseOrderId is { } poId)
+        {
+            var po = await db.PurchaseOrders.Include(p => p.Lines).FirstAsync(p => p.Id == poId, ct);
+            foreach (var group in accepted.Where(l => l.PurchaseOrderLineId != null).GroupBy(l => l.PurchaseOrderLineId))
+            {
+                var poLine = po.Lines.First(l => l.Id == group.Key);
+                poLine.ReceivedQuantity += group.Sum(l => l.AcceptedQuantity);
+            }
+
+            po.RefreshReceiptStatus();
+        }
+
+        r.Status = ReceiptStatus.Validated;
+        r.ValidatedAt = DateTime.UtcNow;
+        r.ValidatedBy = user.UserId;
+        audit.Record("GoodsReceiptValidated", nameof(GoodsReceipt), r.Id, new
+        {
+            r.Number, r.PurchaseOrderId, WithoutOrder = r.WithoutOrder,
+            Discrepancies = r.Lines.Where(l => l.DiscrepancyType != DiscrepancyType.None).Select(l => new { l.VariantId, l.DiscrepancyType, l.DiscrepancyReason }),
+        });
+        await db.SaveChangesAsync(ct);
+
+        var labels = accepted.Select(l => new LabelSuggestion(l.VariantId, l.AcceptedQuantity, l.LotNumber, l.ExpiryDate)).ToList();
+        return new ReceiptValidated(await Handle(new GetReceipt(r.Id), ct), labels);
+    }
+
+    public async Task<ReceiptDto> Handle(CancelReceipt c, CancellationToken ct)
+    {
+        var r = await LoadDraftAsync(c.Id, ct);
+        r.Status = ReceiptStatus.Cancelled;
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetReceipt(r.Id), ct);
+    }
+}

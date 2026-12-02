@@ -13,7 +13,7 @@ namespace MedicalDentaire.Infrastructure.Persistence.Seeding;
 /// Idempotent demo data for the dev database: one tenant, its legal profile, Moroccan VAT rates,
 /// payment terms, the standard roles and one user per role. Safe to run repeatedly.
 /// </summary>
-public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users, ITenantContext tenantContext, INumberSequence numbers)
+public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users, ITenantContext tenantContext, INumberSequence numbers, Application.Messaging.IDispatcher dispatcher)
 {
     public const string DemoTenantSlug = "demo";
 

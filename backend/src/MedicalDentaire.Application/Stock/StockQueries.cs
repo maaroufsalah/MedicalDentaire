@@ -41,8 +41,31 @@ internal sealed class StockQueryHandlers(IAppDbContext db)
     : IQueryHandler<ListStock, PagedResult<StockRow>>, IQueryHandler<GetVariantStock, IReadOnlyList<StockDetail>>, IQueryHandler<ListMovements, PagedResult<MovementRow>>,
         IQueryHandler<ListLots, PagedResult<LotRow>>, IQueryHandler<GetStockAlerts, StockAlerts>, IQueryHandler<GetStockValuation, StockValuation>
 {
+    /// <summary>
+    /// Member-initialised projection: EF can filter and sort on its members (it cannot on a record built
+    /// through its constructor), so every filter runs in SQL before the final DTO mapping.
+    /// </summary>
+    private sealed class StockData
+    {
+        public Guid VariantId { get; init; }
+        public Guid ProductId { get; init; }
+        public string Sku { get; init; } = "";
+        public string Name { get; init; } = "";
+        public decimal OnHand { get; init; }
+        public decimal Reserved { get; init; }
+        public decimal Available { get; init; }
+        public decimal MinStock { get; init; }
+        public decimal MaxStock { get; init; }
+        public decimal AverageCost { get; init; }
+        public decimal Value { get; init; }
+        public StockState State { get; init; }
+    }
+
+    private static IQueryable<StockRow> ToRows(IQueryable<StockData> data) =>
+        data.Select(r => new StockRow(r.VariantId, r.ProductId, r.Sku, r.Name, r.OnHand, r.Reserved, r.Available, r.MinStock, r.MaxStock, r.AverageCost, r.Value, r.State));
+
     /// <summary>Per-variant totals, optionally restricted to one warehouse.</summary>
-    private IQueryable<StockRow> StockRows(Guid? warehouseId)
+    private IQueryable<StockData> StockRows(Guid? warehouseId)
     {
         var levels = db.StockLevels.AsNoTracking();
         if (warehouseId is { } w) levels = levels.Where(l => db.Locations.Any(loc => loc.Id == l.LocationId && loc.WarehouseId == w));
@@ -53,9 +76,13 @@ internal sealed class StockQueryHandlers(IAppDbContext db)
                from t in tt.DefaultIfEmpty()
                let onHand = t == null ? 0 : t.OnHand
                let reserved = t == null ? 0 : t.Reserved
-               select new StockRow(v.Id, v.ProductId, v.Sku, v.Name == null ? v.Product!.Name : v.Product!.Name + " — " + v.Name,
-                   onHand, reserved, onHand - reserved, v.MinStock, v.MaxStock, v.AverageCost, onHand * v.AverageCost,
-                   onHand - reserved <= 0 ? StockState.Out : onHand - reserved <= v.MinStock ? StockState.Low : StockState.Ok);
+               select new StockData
+               {
+                   VariantId = v.Id, ProductId = v.ProductId, Sku = v.Sku, Name = v.Name == null ? v.Product!.Name : v.Product!.Name + " — " + v.Name,
+                   OnHand = onHand, Reserved = reserved, Available = onHand - reserved, MinStock = v.MinStock, MaxStock = v.MaxStock, AverageCost = v.AverageCost,
+                   Value = onHand * v.AverageCost,
+                   State = onHand - reserved <= 0 ? StockState.Out : onHand - reserved <= v.MinStock ? StockState.Low : StockState.Ok,
+               };
     }
 
     public Task<PagedResult<StockRow>> Handle(ListStock q, CancellationToken ct)
@@ -78,7 +105,7 @@ internal sealed class StockQueryHandlers(IAppDbContext db)
             (_, true) => rows.OrderByDescending(r => r.Name),
             _ => rows.OrderBy(r => r.Name),
         };
-        return rows.ToPageAsync(q.Page, ct);
+        return ToRows(rows).ToPageAsync(q.Page, ct);
     }
 
     public async Task<IReadOnlyList<StockDetail>> Handle(GetVariantStock q, CancellationToken ct) =>
@@ -139,8 +166,8 @@ internal sealed class StockQueryHandlers(IAppDbContext db)
     public async Task<StockAlerts> Handle(GetStockAlerts q, CancellationToken ct)
     {
         var rows = StockRows(null).Where(r => db.Variants.Any(v => v.Id == r.VariantId && v.IsActive && v.Product!.IsActive));
-        var outOfStock = await rows.Where(r => r.State == StockState.Out && r.MinStock > 0).OrderBy(r => r.Name).Take(100).ToListAsync(ct);
-        var low = await rows.Where(r => r.State == StockState.Low).OrderBy(r => r.Available - r.MinStock).Take(100).ToListAsync(ct);
+        var outOfStock = await ToRows(rows.Where(r => r.State == StockState.Out && r.MinStock > 0).OrderBy(r => r.Name).Take(100)).ToListAsync(ct);
+        var low = await ToRows(rows.Where(r => r.State == StockState.Low).OrderBy(r => r.Available - r.MinStock).Take(100)).ToListAsync(ct);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var limit = today.AddDays(q.ExpiryDays);
         var expiring = await (from lot in db.Lots.AsNoTracking()

@@ -36,6 +36,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         builder.UseSetting("Jwt:Secret", "integration-tests-secret-that-is-long-enough-0123456789");
         builder.UseSetting("Storage:Root", Path.Combine(Path.GetTempPath(), _schema));
+        builder.UseSetting("RateLimit:AuthPerMinute", "10000");
         builder.ConfigureServices(services => services.AddScoped<DemoSeeder>());
     }
 

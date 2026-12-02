@@ -44,14 +44,29 @@ export default function LabelsPage() {
 
   // Pre-fill from a product sheet ("Print labels") or from a goods receipt (?variant=…&qty=…&lot=…).
   const preset = search.get('variant');
+  // Or a batch from a validated receipt: ?items=[{v, q, l, e}] (variant, quantity, lot, expiry).
+  const batch = search.get('items');
   useEffect(() => {
-    if (!preset) return;
+    if (!preset && !batch) return;
     void (async () => {
       const all = await api.get<{ items: VariantInfo[] }>('/catalog/variants', { pageSize: 200, activeOnly: false });
-      const v = all.items.find((x) => x.variantId === preset);
-      if (v) add(v, Number(search.get('qty') ?? 1), search.get('lot') ?? undefined, search.get('expiry') ?? undefined);
+      const find = (id: string) => all.items.find((x) => x.variantId === id);
+      if (preset) {
+        const v = find(preset);
+        if (v) add(v, Number(search.get('qty') ?? 1), search.get('lot') ?? undefined, search.get('expiry') ?? undefined);
+      }
+      if (batch) {
+        try {
+          for (const item of JSON.parse(batch) as { v: string; q: number; l?: string | null; e?: string | null }[]) {
+            const v = find(item.v);
+            if (v) add(v, item.q, item.l ?? undefined, item.e ?? undefined);
+          }
+        } catch {
+          /* malformed link: ignore */
+        }
+      }
     })();
-  }, [preset, search, add]);
+  }, [preset, batch, search, add]);
 
   const onScan = useCallback(async ({ code, gs1 }: ScanResult) => {
     try {

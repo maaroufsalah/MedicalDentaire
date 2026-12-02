@@ -1,0 +1,126 @@
+'use client';
+
+import { Trash2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { RemoteSelect } from '@/components/forms/fields';
+import { ScanInput } from '@/components/scan/scan-input';
+import { useScanVariant } from '@/components/stock/use-scan-variant';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useFormat } from '@/lib/format';
+import type { VariantInfo } from '@/lib/types';
+
+export type EditLine = { id?: string | null; variantId: string; sku: string; description: string; quantity: number; unitPriceHt: number; discountPercent: number; taxRate: number; processed?: number };
+
+const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+/** Same rounding as the backend (line HT rounded, then VAT on the rounded HT). */
+export function lineTotals(l: EditLine) {
+  const ht = round2(l.quantity * l.unitPriceHt * (1 - l.discountPercent / 100));
+  const tax = round2((ht * l.taxRate) / 100);
+  return { ht, tax, ttc: round2(ht + tax) };
+}
+
+export function documentTotals(lines: EditLine[]) {
+  return lines.reduce((acc, l) => {
+    const t = lineTotals(l);
+    return { ht: round2(acc.ht + t.ht), tax: round2(acc.tax + t.tax), ttc: round2(acc.ttc + t.ttc) };
+  }, { ht: 0, tax: 0, ttc: 0 });
+}
+
+/**
+ * Priced lines for orders, quotes and invoices. Add by scan or by picker; the unit price comes from
+ * `priceFor` (purchase price, customer price list...). Read-only once the document is locked.
+ */
+export function LinesEditor({ lines, onChange, readOnly, priceFor, processedLabel }: {
+  lines: EditLine[]; onChange: (lines: EditLine[]) => void; readOnly?: boolean; priceFor: (v: VariantInfo, qty: number) => Promise<number> | number; processedLabel?: string;
+}) {
+  const t = useTranslations('documents');
+  const tc = useTranslations('common');
+  const fmt = useFormat();
+  const scanVariant = useScanVariant();
+
+  const add = async (v: VariantInfo) => {
+    const existing = lines.findIndex((l) => l.variantId === v.variantId && !l.id);
+    if (existing >= 0) {
+      onChange(lines.map((l, i) => (i === existing ? { ...l, quantity: l.quantity + 1 } : l)));
+      return;
+    }
+    const price = await priceFor(v, 1);
+    onChange([...lines, { variantId: v.variantId, sku: v.sku, description: v.name, quantity: 1, unitPriceHt: price, discountPercent: 0, taxRate: v.taxRate }]);
+  };
+  const update = (i: number, patch: Partial<EditLine>) => onChange(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const num = (v: string) => Number(v.replace(',', '.')) || 0;
+  const totals = documentTotals(lines);
+
+  return (
+    <div className="flex flex-col gap-3">
+      {!readOnly && (
+        <div className="flex flex-col gap-2 lg:flex-row">
+          <ScanInput className="flex-1" autoFocus={false} placeholder={t('scanToAdd')} onScan={async (r) => { const hit = await scanVariant(r); if (hit) await add(hit.variant); return !!hit; }} />
+          <div className="lg:w-96"><RemoteSelect endpoint="/catalog/variants" value={null} placeholder={t('addProduct')} toLabel={(r) => `${r.name} · ${r.sku}`} onChange={(_, r) => r && void add(r as unknown as VariantInfo)} /></div>
+        </div>
+      )}
+      <div className="bg-card overflow-x-auto rounded-xl border">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/50">
+              <TableHead>{t('product')}</TableHead>
+              <TableHead className="w-24 text-end">{t('quantity')}</TableHead>
+              {processedLabel && <TableHead className="w-24 text-end">{processedLabel}</TableHead>}
+              <TableHead className="w-32 text-end">{t('unitPrice')}</TableHead>
+              <TableHead className="w-24 text-end">{t('discount')}</TableHead>
+              <TableHead className="w-20 text-end">{t('vat')}</TableHead>
+              <TableHead className="w-32 text-end">{t('totalHt')}</TableHead>
+              {!readOnly && <TableHead className="w-10" />}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {lines.map((l, i) => (
+              <TableRow key={l.id ?? `${l.variantId}-${i}`}>
+                <TableCell>
+                  {readOnly ? <div>{l.description}</div> : <Input className="h-8" value={l.description} onChange={(e) => update(i, { description: e.target.value })} />}
+                  <div className="text-muted-foreground mt-0.5 font-mono text-xs" dir="ltr">{l.sku}</div>
+                </TableCell>
+                <TableCell className="text-end">
+                  {readOnly ? fmt.qty(l.quantity) : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.quantity} onChange={(e) => update(i, { quantity: num(e.target.value) })} />}
+                </TableCell>
+                {processedLabel && <TableCell className="tabular text-end">{fmt.qty(l.processed ?? 0)}</TableCell>}
+                <TableCell className="text-end">
+                  {readOnly ? fmt.amount(l.unitPriceHt) : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.unitPriceHt} onChange={(e) => update(i, { unitPriceHt: num(e.target.value) })} />}
+                </TableCell>
+                <TableCell className="text-end">
+                  {readOnly ? `${l.discountPercent} %` : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.discountPercent} onChange={(e) => update(i, { discountPercent: Math.min(100, num(e.target.value)) })} />}
+                </TableCell>
+                <TableCell className="tabular text-end">{l.taxRate} %</TableCell>
+                <TableCell className="tabular text-end font-medium">{fmt.amount(lineTotals(l).ht)}</TableCell>
+                {!readOnly && (
+                  <TableCell>
+                    <Button variant="ghost" size="icon" className="text-destructive size-8" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={tc('delete')}><Trash2 className="size-4" /></Button>
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+            {lines.length === 0 && <TableRow><TableCell colSpan={8} className="text-muted-foreground h-20 text-center">{t('noLines')}</TableCell></TableRow>}
+          </TableBody>
+          <TableFooter>
+            <TotalRow label={t('totalHt')} value={fmt.amount(totals.ht)} span={processedLabel ? 6 : 5} />
+            <TotalRow label={t('totalTax')} value={fmt.amount(totals.tax)} span={processedLabel ? 6 : 5} />
+            <TotalRow label={t('totalTtc')} value={fmt.money(totals.ttc)} span={processedLabel ? 6 : 5} strong />
+          </TableFooter>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
+function TotalRow({ label, value, span, strong }: { label: string; value: string; span: number; strong?: boolean }) {
+  return (
+    <TableRow className="hover:bg-transparent">
+      <TableCell colSpan={span} className="text-muted-foreground text-end text-sm">{label}</TableCell>
+      <TableCell className={strong ? 'tabular text-end text-base font-semibold' : 'tabular text-end'}>{value}</TableCell>
+      <TableCell />
+    </TableRow>
+  );
+}

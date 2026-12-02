@@ -60,7 +60,8 @@ async function request<T>(method: string, path: string, body?: unknown, retry = 
     body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
 
-  if (response.status === 401 && retry && !path.startsWith('/auth/')) {
+  // Every call except the session endpoints themselves gets one silent refresh and retry.
+  if (response.status === 401 && retry && !/^\/auth\/(login|refresh|logout)/.test(path)) {
     if (await refreshSession()) return request<T>(method, path, body, false);
     if (typeof window !== 'undefined') {
       const locale = window.location.pathname.split('/')[1] || 'fr';
