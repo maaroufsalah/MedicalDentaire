@@ -16,6 +16,7 @@ public partial interface IAppDbContext
     DbSet<User> Users { get; }
     DbSet<Role> Roles { get; }
     DbSet<RolePermission> RolePermissions { get; }
+    DbSet<Microsoft.AspNetCore.Identity.IdentityUserRole<Guid>> UserRoles { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<CompanyProfile> CompanyProfiles { get; }
     DbSet<TaxRate> TaxRates { get; }
@@ -23,6 +24,8 @@ public partial interface IAppDbContext
     DbSet<DocumentSequence> DocumentSequences { get; }
     DbSet<StoredFile> StoredFiles { get; }
     DbSet<AuditLog> AuditLogs { get; }
+
+    Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry Remove(object entity);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

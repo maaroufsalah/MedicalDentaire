@@ -6,5 +6,6 @@ internal static class EndpointRegistry
     public static void MapModules(this IEndpointRouteBuilder api)
     {
         api.MapAuth();
+        api.MapSettings();
     }
 }
