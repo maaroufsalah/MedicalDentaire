@@ -48,9 +48,9 @@ Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → con
 | # | Item | Cause | Fix / plan |
 |---|---|---|---|
 | W1 | POS serials | — | **Done** (`ae771a1`): serial asked on scan (GS1 AI 21 used directly), checked server-side (variant, availability, duplicates), tests |
-| B1 | "Imprimer" on purchase orders/receipts → 404; no print button yet on sales documents | PDF endpoints not built | NIGHT-02 |
+| B1 | Print buttons | — | **Done** (NIGHT-02, `afb169b`, `e2f0823`): every document prints FR/AR/bilingual. Gaps: supplier invoices/returns have no print; POS reprint shows change 0 (cash handed not stored) |
 | B3 | Empty menu after API restart | Fixed (`dcc7fb0`) | Retest: restart the API with the app open |
-| B4 | Dashboard placeholder | — | DAY-04 / NIGHT-03 |
+| B4 | Dashboard | — | **Done** (`5879c02`). Margin dated by stock exit vs revenue by invoice; "today" is UTC; top products ignore credit notes |
 | B5 | POS sale takes 3–5 s | One transaction chains order → delivery → invoice → payments through the dispatcher | Acceptable now; profile in NIGHT-03 |
 | B6 | Quantity breaks on quantity change | — | **Done** (`fa93aca`): re-priced after 400 ms unless the price was typed by hand (quotes, orders, invoices, POS) |
 | B7 | Payer name for cashiers without partner access | — | **Done** (`fa93aca`): open documents return the partner name. Gap: without Partners.View the POS sells only to walk-in customers (a light customer lookup under Cash.Pos would fix it) |
@@ -89,7 +89,9 @@ Legend: **DAY** = 1–2 h, small tickets done while you are here, with a quick t
 - Done when: every sales/cash menu entry works in FR/AR, dark mode checked, typecheck/lint/messages green, one commit per screen group, pushed.
 - You test: create a quote for "Clinique Ibn Rochd" → convert → confirm → deliver by scan → invoice → issue → record a cheque → balance drops; open `CAISSE-1`, sell 2 items with cash, close the drawer.
 
-### In progress: NIGHT-02 (PDF), then KNOWLEDGE-01, dashboard
+### NIGHT-02 — PDF documents — DONE (`afb169b`, `e2f0823`) · KNOWLEDGE-01 — DONE (`72053fa`) · Dashboard — DONE (`5879c02`) · DAY-01 location labels — DONE (in `e2f0823`)
+
+### Next, in order: FIX-01 (bugs B8–B23 found while writing the knowledge base) → DAY-02 statements → DAY-03 robustness → NIGHT-03 E2E (+ DAY-06) → B5 POS profiling → quality pass
 
 ### NIGHT-02 — PDF documents FR/AR + amount in words
 - Tickets: QuestPDF base template (company header with ICE/IF/RC/Patente/CNSS, logo, footer with legal mentions), amount in words FR and AR (dirhams/centimes), quote, purchase order, receipt, delivery note, invoice, credit note; FR, AR (RTL) and bilingual; endpoints `/api/documents/{type}/{id}/pdf?lang=`; print buttons wired.
