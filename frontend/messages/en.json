@@ -263,6 +263,7 @@
     "RECEIPT_NOT_VALIDATED": "The receipt must be validated.",
     "SUPPLIER_REQUIRED": "Supplier and warehouse required.",
     "INVALID_FILE": "Image or PDF up to 8 MB.",
+    "PARTNER_REQUIRED": "Choose a customer or a supplier.",
     "ALLOCATION_TOO_LARGE": "Allocated amount exceeds the invoice balance.",
     "ALREADY_CANCELLED": "Already cancelled.",
     "ALREADY_INVOICED": "Part of these deliveries is already invoiced.",
@@ -857,6 +858,7 @@
     }
   },
   "payments": {
+    "partnerFromInvoice": "Collect from the invoice (Sales → Invoices → Collect): the partner list is not available with your rights.",
     "title": "Payments",
     "hint": "Customer receipts and supplier payments, allocated to invoices.",
     "newIn": "Receive payment",

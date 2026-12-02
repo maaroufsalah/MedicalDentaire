@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, CreditCard, LockOpen, Minus, Plus, Printer, Receipt, ShoppingCart, Trash2, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { OpenSessionDialog, type CashRegister } from '@/components/cash/cash-dialogs';
 import { StateMessage } from '@/components/data/query-state';
@@ -32,6 +32,8 @@ import { interpretScan } from '@/lib/scan/gs1';
 import { cn } from '@/lib/utils';
 
 /** Serial-tracked products carry one scanned serial per unit: their quantity is the number of serials. */
+const REPRICE_DELAY_MS = 400;
+
 type CartLine = EditLine & { variant: VariantInfo; serials?: string[] };
 type PayMethod = 'Cash' | 'Card' | 'Cheque' | 'Transfer';
 type PayRow = { method: PayMethod; amount: string; reference: string };
@@ -126,6 +128,7 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
   const queryClient = useQueryClient();
   const onError = useApiErrorHandler();
   const scanVariant = useScanVariant();
+  const can = useCan();
   const [lines, setLines] = useState<CartLine[]>([]);
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState<string | null>(null);
@@ -141,6 +144,31 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
   const missingRef = payments.some((p) => (p.method === 'Cheque' || p.method === 'Transfer') && parse(p.amount) > 0 && !p.reference.trim());
   const canPay = lines.length > 0 && totals.ttc > 0 && remaining <= 0 && nonCash <= totals.ttc && !missingRef && !busy;
 
+  // Quantity breaks: a quantity change re-resolves the unit price (debounced), on the latest cart and customer.
+  const latest = useRef({ lines, customerId });
+  useEffect(() => {
+    latest.current = { lines, customerId };
+  });
+  const repriceTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const pending = repriceTimers.current;
+    return () => pending.forEach(clearTimeout);
+  }, []);
+  const scheduleReprice = (variantId: string) => {
+    const previous = repriceTimers.current.get(variantId);
+    if (previous) clearTimeout(previous);
+    repriceTimers.current.set(variantId, setTimeout(async () => {
+      repriceTimers.current.delete(variantId);
+      const { lines: cart, customerId: forCustomer } = latest.current;
+      const line = cart.find((l) => l.variantId === variantId);
+      if (!line || line.quantity <= 0) return;
+      const quantity = line.quantity;
+      const price = await customerPrice(forCustomer, line.variant, quantity);
+      if (latest.current.customerId !== forCustomer) return;
+      setLines((current) => current.map((l) => (l.variantId === variantId && l.quantity === quantity ? { ...l, unitPriceHt: price } : l)));
+    }, REPRICE_DELAY_MS));
+  };
+
   /** One more unit of a serial-tracked product; the same serial twice in the cart is refused here, before the server. */
   const addSerial = async (v: VariantInfo, raw: string) => {
     const serial = raw.trim();
@@ -154,6 +182,7 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
     if (existing) {
       const serials = [...(existing.serials ?? []), serial];
       setLines(lines.map((l) => (l === existing ? { ...l, serials, quantity: serials.length } : l)));
+      scheduleReprice(v.variantId);
       return true;
     }
     const price = await customerPrice(customerId, v, 1);
@@ -164,6 +193,8 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
   const removeSerial = (i: number, serial: string) => {
     const serials = (lines[i]?.serials ?? []).filter((s) => s !== serial);
     setLines(serials.length === 0 ? lines.filter((_, j) => j !== i) : lines.map((l, j) => (j === i ? { ...l, serials, quantity: serials.length } : l)));
+    const line = lines[i];
+    if (serials.length > 0 && line) scheduleReprice(line.variantId);
   };
 
   const add = async (v: VariantInfo, serial?: string) => {
@@ -175,6 +206,7 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
     const existing = lines.find((l) => l.variantId === v.variantId);
     if (existing) {
       setLines(lines.map((l) => (l === existing ? { ...l, quantity: l.quantity + 1 } : l)));
+      scheduleReprice(v.variantId);
       return true;
     }
     const price = await customerPrice(customerId, v, 1);
@@ -182,7 +214,11 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
     return true;
   };
 
-  const setQty = (i: number, quantity: number) => setLines(quantity <= 0 ? lines.filter((_, j) => j !== i) : lines.map((l, j) => (j === i ? { ...l, quantity } : l)));
+  const setQty = (i: number, quantity: number) => {
+    setLines(quantity <= 0 ? lines.filter((_, j) => j !== i) : lines.map((l, j) => (j === i ? { ...l, quantity } : l)));
+    const line = lines[i];
+    if (quantity > 0 && line) scheduleReprice(line.variantId);
+  };
 
   /** Prices follow the customer's price list; the walk-in customer pays the base sale price. */
   const changeCustomer = async (id: string | null, name: string | null) => {
@@ -300,8 +336,13 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label>{t('customer')}</Label>
-              <RemoteSelect endpoint="/partners/customers" value={customerId} placeholder={t('walkIn')} toLabel={(r) => `${r.name} · ${r.code}`}
-                onChange={(id, row) => void changeCustomer(id, row ? String(row.name) : null)} />
+              {/* Without Partners.View the customer list would answer 403: the counter sells to the walk-in customer. */}
+              {can('Partners.View') ? (
+                <RemoteSelect endpoint="/partners/customers" value={customerId} placeholder={t('walkIn')} toLabel={(r) => `${r.name} · ${r.code}`}
+                  onChange={(id, row) => void changeCustomer(id, row ? String(row.name) : null)} />
+              ) : (
+                <Input readOnly value={t('walkIn')} />
+              )}
             </div>
             <dl className="flex flex-col gap-1 text-sm">
               <div className="flex justify-between"><dt className="text-muted-foreground">{td('totalHt')}</dt><dd className="tabular">{fmt.amount(totals.ht)}</dd></div>

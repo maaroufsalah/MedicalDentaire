@@ -24,7 +24,7 @@ import { todayIso, useFormat } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import { CreditNoteDialog } from './credit-note-dialog';
 import { ConvertQuoteDialog } from './convert-quote-dialog';
-import { customerPrice, type SalesDoc } from './types';
+import { customerPrice, customerPriceById, type SalesDoc } from './types';
 
 export type SalesKind = 'quote' | 'order' | 'invoice';
 
@@ -214,7 +214,7 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
       </Card>
 
       {editable && !customerId && <p className="text-muted-foreground mb-2 text-sm">{t('pickCustomerFirst')}</p>}
-      <LinesEditor lines={lines} onChange={setLines} readOnly={!editable} priceFor={(v, qty) => customerPrice(customerId, v, qty)} processedLabel={processedLabel} />
+      <LinesEditor lines={lines} onChange={setLines} readOnly={!editable} priceFor={(v, qty) => customerPrice(customerId, v, qty)} repriceFor={(variantId, qty) => customerPriceById(customerId, variantId, qty)} processedLabel={processedLabel} />
 
       {doc && converting && <ConvertQuoteDialog quoteId={doc.id} onClose={() => setConverting(false)} />}
       {doc && crediting && <CreditNoteDialog invoice={doc} onClose={() => setCrediting(false)} />}

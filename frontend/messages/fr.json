@@ -263,6 +263,7 @@
     "RECEIPT_NOT_VALIDATED": "La réception doit être validée.",
     "SUPPLIER_REQUIRED": "Fournisseur et entrepôt obligatoires.",
     "INVALID_FILE": "Image (JPEG, PNG, WebP) ou PDF de 8 Mo maximum.",
+    "PARTNER_REQUIRED": "Choisissez un client ou un fournisseur.",
     "ALLOCATION_TOO_LARGE": "Montant imputé supérieur au reste dû de la facture.",
     "ALREADY_CANCELLED": "Déjà annulé.",
     "ALREADY_INVOICED": "Une partie de ces livraisons est déjà facturée.",
@@ -857,6 +858,7 @@
     }
   },
   "payments": {
+    "partnerFromInvoice": "Encaissez depuis la facture (Ventes → Factures → Encaisser) : la liste des partenaires n'est pas accessible avec vos droits.",
     "title": "Paiements",
     "hint": "Encaissements clients et règlements fournisseurs, imputés sur les factures.",
     "newIn": "Encaissement",

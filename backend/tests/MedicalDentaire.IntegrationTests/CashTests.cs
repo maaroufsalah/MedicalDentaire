@@ -1,8 +1,10 @@
+using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using MedicalDentaire.Application.Abstractions;
 using MedicalDentaire.Domain.Stock;
 using MedicalDentaire.Infrastructure.Persistence;
+using MedicalDentaire.Infrastructure.Persistence.Seeding;
 using MedicalDentaire.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +22,10 @@ public sealed class CashTests(ApiFactory factory)
     internal sealed record Invoice(string Status, decimal Balance);
     internal sealed record Customer(Guid Id, decimal Balance);
     internal sealed record Page<T>(List<T> Items);
+    internal sealed record PartnerRow(Guid Id, string Code, string Name);
+    internal sealed record OpenDocuments(Guid PartnerId, string PartnerCode, string PartnerName, List<OpenDocument> Documents);
+    internal sealed record OpenDocument(Guid Id, string Number, decimal Balance);
+    internal sealed record Created(Guid Id);
 
     [Fact]
     public async Task Pos_sale_issues_an_invoice_takes_cash_and_closes_the_drawer()
@@ -66,6 +72,31 @@ public sealed class CashTests(ApiFactory factory)
         payment.IsSuccessStatusCode.Should().BeTrue(await payment.Content.ReadAsStringAsync(Ct));
         var after = (await client.GetFromJsonAsync<Page<Customer>>("/api/partners/customers?pageSize=50", Ct))!.Items.Single(c => c.Id == customer.Id);
         after.Balance.Should().Be(customer.Balance - 10);
+    }
+
+    [Fact]
+    public async Task Open_documents_name_the_partner_for_a_user_without_partner_rights()
+    {
+        var admin = await factory.LoginAsync();
+        var customer = (await admin.GetFromJsonAsync<Page<PartnerRow>>("/api/partners/customers?pageSize=1", Ct))!.Items.Single();
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var role = await admin.PostAsJsonAsync("/api/roles", new
+        {
+            name = $"Cash only {suffix}", description = (string?)null,
+            permissions = new[] { "Payments.View", "Payments.Collect", "Cash.View", "Cash.Operate", "Cash.Pos" },
+        }, Ct);
+        role.IsSuccessStatusCode.Should().BeTrue(await role.Content.ReadAsStringAsync(Ct));
+        var roleId = (await role.Content.ReadFromJsonAsync<Created>(Ct))!.Id;
+        var email = $"cash-only-{suffix}@demo.ma";
+        var user = await admin.PostAsJsonAsync("/api/users", new { email, fullName = "Cash Only", password = DemoSeeder.DemoPassword, preferredLocale = "fr", roleIds = new[] { roleId } }, Ct);
+        user.IsSuccessStatusCode.Should().BeTrue(await user.Content.ReadAsStringAsync(Ct));
+
+        var cashier = await factory.LoginAsync(email);
+        (await cashier.GetAsync($"/api/partners/customers/{customer.Id}", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var open = await cashier.GetFromJsonAsync<OpenDocuments>($"/api/payments/open-documents?customerId={customer.Id}", Ct);
+        open!.PartnerId.Should().Be(customer.Id);
+        open.PartnerName.Should().Be(customer.Name);
+        open.PartnerCode.Should().Be(customer.Code);
     }
 
     [Fact]

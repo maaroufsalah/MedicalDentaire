@@ -22,12 +22,15 @@ public sealed record PaymentRow(Guid Id, string Number, DateOnly PaymentDate, Pa
 
 public sealed record OpenDocument(Guid Id, string Number, DateOnly Date, DateOnly? DueDate, decimal TotalTtc, decimal Balance);
 
+/// <summary>The partner is named here so the payment screen never needs Partners.View (a cashier collecting on an invoice).</summary>
+public sealed record OpenDocuments(Guid PartnerId, string PartnerCode, string PartnerName, IReadOnlyList<OpenDocument> Documents);
+
 public sealed record ListPayments(PageRequest Page, PaymentDirection? Direction, PaymentMethod? Method, DateOnly? From, DateOnly? To) : IQuery<PagedResult<PaymentRow>>;
 
 public sealed record GetPayment(Guid Id) : IQuery<PaymentDto>;
 
 /// <summary>Open invoices of a customer (or supplier invoices of a supplier), oldest first, to allocate a payment.</summary>
-public sealed record ListOpenDocuments(Guid? CustomerId, Guid? SupplierId) : IQuery<IReadOnlyList<OpenDocument>>;
+public sealed record ListOpenDocuments(Guid? CustomerId, Guid? SupplierId) : IQuery<OpenDocuments>;
 
 /// <summary>
 /// Records a payment and allocates it. Without explicit allocations the amount goes to the oldest
@@ -52,7 +55,7 @@ internal sealed class RecordPaymentValidator : AbstractValidator<RecordPayment>
 }
 
 internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers, IAuditTrail audit, ICurrentUser user)
-    : IQueryHandler<ListPayments, PagedResult<PaymentRow>>, IQueryHandler<GetPayment, PaymentDto>, IQueryHandler<ListOpenDocuments, IReadOnlyList<OpenDocument>>,
+    : IQueryHandler<ListPayments, PagedResult<PaymentRow>>, IQueryHandler<GetPayment, PaymentDto>, IQueryHandler<ListOpenDocuments, OpenDocuments>,
         ICommandHandler<RecordPayment, PaymentDto>, ICommandHandler<CancelPayment, PaymentDto>
 {
     public Task<PagedResult<PaymentRow>> Handle(ListPayments q, CancellationToken ct)
@@ -88,9 +91,19 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
             p.Allocations.Select(a => new AllocationDto(a.Id, a.InvoiceId, a.SupplierInvoiceId, numbersById.GetValueOrDefault((a.InvoiceId ?? a.SupplierInvoiceId)!.Value) ?? "", a.Amount)).ToList());
     }
 
-    public async Task<IReadOnlyList<OpenDocument>> Handle(ListOpenDocuments q, CancellationToken ct)
+    public async Task<OpenDocuments> Handle(ListOpenDocuments q, CancellationToken ct)
     {
-        if (q.CustomerId is { } cid)
+        var partner = q.CustomerId is { } customerId
+            ? await db.Customers.AsNoTracking().Where(c => c.Id == customerId).Select(c => new { c.Id, c.Code, c.Name }).FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Customer", customerId)
+            : q.SupplierId is { } supplierId
+                ? await db.Suppliers.AsNoTracking().Where(s => s.Id == supplierId).Select(s => new { s.Id, s.Code, s.Name }).FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Supplier", supplierId)
+                : throw new DomainException("PARTNER_REQUIRED", "A customer or a supplier is required.");
+        return new OpenDocuments(partner.Id, partner.Code, partner.Name, await OpenDocumentsAsync(q.CustomerId, q.SupplierId, ct));
+    }
+
+    private async Task<List<OpenDocument>> OpenDocumentsAsync(Guid? customerId, Guid? supplierId, CancellationToken ct)
+    {
+        if (customerId is { } cid)
         {
             return await db.Invoices.AsNoTracking()
                 .Where(i => i.CustomerId == cid && (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid) && i.TotalTtc - i.PaidAmount - i.CreditedAmount > 0)
@@ -99,7 +112,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         }
 
         return await db.SupplierInvoices.AsNoTracking()
-            .Where(i => i.SupplierId == q.SupplierId && (i.Status == SupplierInvoiceStatus.Validated || i.Status == SupplierInvoiceStatus.PartiallyPaid) && i.TotalTtc - i.PaidAmount > 0)
+            .Where(i => i.SupplierId == supplierId && (i.Status == SupplierInvoiceStatus.Validated || i.Status == SupplierInvoiceStatus.PartiallyPaid) && i.TotalTtc - i.PaidAmount > 0)
             .OrderBy(i => i.DueDate ?? i.DocumentDate).ThenBy(i => i.Number)
             .Select(i => new OpenDocument(i.Id, i.Number, i.DocumentDate, i.DueDate, i.TotalTtc, i.TotalTtc - i.PaidAmount)).ToListAsync(ct);
     }
@@ -114,7 +127,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         };
 
         var allocations = c.Allocations is { Count: > 0 } ? c.Allocations.ToList()
-            : c.AutoAllocate ? (await Handle(new ListOpenDocuments(c.CustomerId, c.SupplierId), ct)).Aggregate((Left: c.Amount, List: new List<AllocationInput>()), (acc, doc) =>
+            : c.AutoAllocate ? (await OpenDocumentsAsync(c.CustomerId, c.SupplierId, ct)).Aggregate((Left: c.Amount, List: new List<AllocationInput>()), (acc, doc) =>
             {
                 if (acc.Left <= 0) return acc;
                 var take = Math.Min(acc.Left, doc.Balance);

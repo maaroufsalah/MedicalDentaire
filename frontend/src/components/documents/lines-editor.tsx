@@ -2,6 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
 import { RemoteSelect } from '@/components/forms/fields';
 import { ScanInput } from '@/components/scan/scan-input';
 import { useScanVariant } from '@/components/stock/use-scan-variant';
@@ -11,7 +12,14 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { useFormat } from '@/lib/format';
 import type { VariantInfo } from '@/lib/types';
 
-export type EditLine = { id?: string | null; variantId: string; sku: string; description: string; quantity: number; unitPriceHt: number; discountPercent: number; taxRate: number; processed?: number };
+export type EditLine = { id?: string | null; variantId: string; sku: string; description: string; quantity: number; unitPriceHt: number; discountPercent: number; taxRate: number; processed?: number;
+  /** true once the user typed the unit price: quantity changes then keep it. undefined = loaded line, not known yet. */
+  priceManual?: boolean;
+  /** Quantity the current unit price was resolved for (quantity breaks). */
+  pricedQty?: number;
+};
+
+const REPRICE_DELAY_MS = 400;
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -32,25 +40,76 @@ export function documentTotals(lines: EditLine[]) {
 /**
  * Priced lines for orders, quotes and invoices. Add by scan or by picker; the unit price comes from
  * `priceFor` (purchase price, customer price list...). Read-only once the document is locked.
+ * With `repriceFor`, a quantity change re-resolves the unit price (quantity breaks) unless the user
+ * typed the price on that line.
  */
-export function LinesEditor({ lines, onChange, readOnly, priceFor, processedLabel }: {
-  lines: EditLine[]; onChange: (lines: EditLine[]) => void; readOnly?: boolean; priceFor: (v: VariantInfo, qty: number) => Promise<number> | number; processedLabel?: string;
+export function LinesEditor({ lines, onChange, readOnly, priceFor, repriceFor, processedLabel }: {
+  lines: EditLine[]; onChange: (lines: EditLine[]) => void; readOnly?: boolean; priceFor: (v: VariantInfo, qty: number) => Promise<number> | number;
+  repriceFor?: (variantId: string, qty: number) => Promise<number | null>; processedLabel?: string;
 }) {
   const t = useTranslations('documents');
   const tc = useTranslations('common');
   const fmt = useFormat();
   const scanVariant = useScanVariant();
 
+  // The debounced re-pricing resolves after more edits may have happened: it works on the latest lines.
+  const latest = useRef({ lines, onChange, repriceFor });
+  useEffect(() => {
+    latest.current = { lines, onChange, repriceFor };
+  });
+  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach(clearTimeout);
+  }, []);
+
+  const reprice = async (i: number) => {
+    const { lines: current, repriceFor: resolve } = latest.current;
+    const line = current[i];
+    if (!resolve || !line || line.priceManual) return;
+    const { variantId, quantity } = line;
+    let manual = false;
+    if (line.priceManual === undefined) {
+      // A saved line: its price is automatic only if it is still the list price for the quantity it was saved with.
+      const before = await resolve(variantId, line.pricedQty ?? quantity);
+      manual = before === null || before !== line.unitPriceHt;
+    }
+    const price = manual ? null : await resolve(variantId, quantity);
+    const now = latest.current;
+    const target = now.lines[i];
+    if (!target || target.variantId !== variantId || target.quantity !== quantity || target.priceManual) return;
+    if (manual) now.onChange(now.lines.map((l, j) => (j === i ? { ...l, priceManual: true } : l)));
+    else if (price !== null) now.onChange(now.lines.map((l, j) => (j === i ? { ...l, unitPriceHt: price, priceManual: false, pricedQty: quantity } : l)));
+  };
+
+  const scheduleReprice = (i: number) => {
+    if (!repriceFor) return;
+    const previous = timers.current.get(i);
+    if (previous) clearTimeout(previous);
+    timers.current.set(i, setTimeout(() => {
+      timers.current.delete(i);
+      void reprice(i);
+    }, REPRICE_DELAY_MS));
+  };
+
   const add = async (v: VariantInfo) => {
     const existing = lines.findIndex((l) => l.variantId === v.variantId && !l.id);
     if (existing >= 0) {
       onChange(lines.map((l, i) => (i === existing ? { ...l, quantity: l.quantity + 1 } : l)));
+      scheduleReprice(existing);
       return;
     }
     const price = await priceFor(v, 1);
-    onChange([...lines, { variantId: v.variantId, sku: v.sku, description: v.name, quantity: 1, unitPriceHt: price, discountPercent: 0, taxRate: v.taxRate }]);
+    onChange([...lines, { variantId: v.variantId, sku: v.sku, description: v.name, quantity: 1, unitPriceHt: price, discountPercent: 0, taxRate: v.taxRate, priceManual: false, pricedQty: 1 }]);
   };
   const update = (i: number, patch: Partial<EditLine>) => onChange(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const setQuantity = (i: number, quantity: number) => {
+    const line = lines[i];
+    if (!line) return;
+    // Remember the quantity a saved line was priced for, before its first quantity change.
+    update(i, { quantity, pricedQty: line.pricedQty ?? line.quantity });
+    scheduleReprice(i);
+  };
   const num = (v: string) => Number(v.replace(',', '.')) || 0;
   const totals = documentTotals(lines);
 
@@ -84,11 +143,11 @@ export function LinesEditor({ lines, onChange, readOnly, priceFor, processedLabe
                   <div className="text-muted-foreground mt-0.5 font-mono text-xs" dir="ltr">{l.sku}</div>
                 </TableCell>
                 <TableCell className="text-end">
-                  {readOnly ? fmt.qty(l.quantity) : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.quantity} onChange={(e) => update(i, { quantity: num(e.target.value) })} />}
+                  {readOnly ? fmt.qty(l.quantity) : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.quantity} onChange={(e) => setQuantity(i, num(e.target.value))} />}
                 </TableCell>
                 {processedLabel && <TableCell className="tabular text-end">{fmt.qty(l.processed ?? 0)}</TableCell>}
                 <TableCell className="text-end">
-                  {readOnly ? fmt.amount(l.unitPriceHt) : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.unitPriceHt} onChange={(e) => update(i, { unitPriceHt: num(e.target.value) })} />}
+                  {readOnly ? fmt.amount(l.unitPriceHt) : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.unitPriceHt} onChange={(e) => update(i, { unitPriceHt: num(e.target.value), priceManual: true })} />}
                 </TableCell>
                 <TableCell className="text-end">
                   {readOnly ? `${l.discountPercent} %` : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.discountPercent} onChange={(e) => update(i, { discountPercent: Math.min(100, num(e.target.value)) })} />}

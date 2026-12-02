@@ -20,3 +20,14 @@ export async function customerPrice(customerId: string | null, v: VariantInfo, q
     return v.salePrice;
   }
 }
+
+/** Re-pricing after a quantity change (quantity breaks); null when there is nothing to resolve against. */
+export async function customerPriceById(customerId: string | null, variantId: string, quantity: number): Promise<number | null> {
+  if (!customerId || quantity <= 0) return null;
+  try {
+    const p = await api.get<{ unitPriceHt: number }>('/sales/price', { customerId, variantId, quantity });
+    return p.unitPriceHt;
+  } catch {
+    return null;
+  }
+}

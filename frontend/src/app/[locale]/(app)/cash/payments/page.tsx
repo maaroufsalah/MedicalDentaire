@@ -33,6 +33,8 @@ type PaymentRow = { id: string; number: string; paymentDate: string; direction: 
 type Payment = PaymentRow & { customerId: string | null; supplierId: string | null; chequeDueDate: string | null; notes: string | null; cashSessionId: string | null;
   allocations: { id: string; invoiceId: string | null; supplierInvoiceId: string | null; documentNumber: string; amount: number }[] };
 type OpenDocument = { id: string; number: string; date: string; dueDate: string | null; totalTtc: number; balance: number };
+/** The partner comes with its open documents: no /partners call (Partners.View) is needed to show who pays. */
+type OpenDocuments = { partnerId: string; partnerCode: string; partnerName: string; documents: OpenDocument[] };
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -121,6 +123,8 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
   const fmt = useFormat();
   const queryClient = useQueryClient();
   const onError = useApiErrorHandler();
+  const can = useCan();
+  const canPickPartner = can('Partners.View');
   const kind = direction === 'In' ? 'customers' : 'suppliers';
   const [partnerId, setPartnerId] = useState<string | null>(initialPartner ?? null);
   const [method, setMethod] = useState<string>(direction === 'In' ? 'Cheque' : 'Transfer');
@@ -131,13 +135,13 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
   const [notes, setNotes] = useState('');
   const [alloc, setAlloc] = useState<Record<string, number> | null>(null);
   const [busy, setBusy] = useState(false);
-  const partner = useQuery({ queryKey: [`/partners/${kind}`, initialPartner], queryFn: () => api.get<{ name: string }>(`/partners/${kind}/${initialPartner}`), enabled: !!initialPartner, retry: false });
   const open = useQuery({
     queryKey: ['/payments/open-documents', kind, partnerId],
-    queryFn: () => api.get<OpenDocument[]>('/payments/open-documents', direction === 'In' ? { customerId: partnerId } : { supplierId: partnerId }),
+    queryFn: () => api.get<OpenDocuments>('/payments/open-documents', direction === 'In' ? { customerId: partnerId } : { supplierId: partnerId }),
     enabled: !!partnerId,
   });
-  const docs = open.data ?? [];
+  const docs = open.data?.documents ?? [];
+  const partnerLabel = open.data ? `${open.data.partnerName} · ${open.data.partnerCode}` : null;
   const value = Number(amount.replace(',', '.')) || 0;
 
   /** Oldest first, or only the invoice we came from. */
@@ -155,7 +159,7 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
 
   // First load with an invoice from the URL: amount = its balance, allocated to it.
   if (invoiceId && alloc === null && open.data) {
-    const doc = open.data.find((d) => d.id === invoiceId);
+    const doc = open.data.documents.find((d) => d.id === invoiceId);
     if (doc) {
       setAmount(String(doc.balance));
       setAlloc({ [doc.id]: doc.balance });
@@ -199,8 +203,14 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2 sm:col-span-2">
             <Label>{direction === 'In' ? t('customer') : t('supplier')}</Label>
-            <RemoteSelect endpoint={`/partners/${kind}`} value={partnerId} initialLabel={partner.data?.name} toLabel={(r) => `${r.name} · ${r.code}`}
-              onChange={(id) => { setPartnerId(id); setAlloc({}); }} />
+            {canPickPartner ? (
+              <RemoteSelect endpoint={`/partners/${kind}`} value={partnerId} initialLabel={partnerLabel} toLabel={(r) => `${r.name} · ${r.code}`}
+                onChange={(id) => { setPartnerId(id); setAlloc({}); }} />
+            ) : partnerId ? (
+              <Input readOnly value={partnerLabel ?? ''} aria-busy={open.isLoading} />
+            ) : (
+              <p className="text-muted-foreground text-sm">{t('partnerFromInvoice')}</p>
+            )}
           </div>
           <div className="flex flex-col gap-2">
             <Label>{t('method')}</Label>
