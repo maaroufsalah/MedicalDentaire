@@ -15,5 +15,6 @@ internal static class EndpointRegistry
         api.MapPayments();
         api.MapDocuments();
         api.MapFiles();
+        api.MapDashboard();
     }
 }

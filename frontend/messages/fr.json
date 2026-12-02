@@ -124,7 +124,92 @@
   },
   "dashboard": {
     "title": "Tableau de bord",
-    "welcome": "Bonjour {name}"
+    "welcome": "Bonjour {name}",
+    "money": "{amount} DH",
+    "updatedOn": "Données au {date}",
+    "kpi": {
+      "today": "CA du jour",
+      "month": "CA du mois",
+      "year": "CA de l'année",
+      "marginMonth": "Marge brute du mois",
+      "marginYear": "Marge brute de l'année",
+      "stockValue": "Valeur du stock (CUMP)"
+    },
+    "previous": {
+      "today": "Hier : {value}",
+      "month": "Mois précédent à date : {value}",
+      "year": "Année précédente à date : {value}"
+    },
+    "deltaNew": "Nouveau",
+    "deltaFlat": "Stable",
+    "ht": "Montants hors taxes",
+    "marginRate": "Taux de marge : {rate}",
+    "marginCost": "Coût des ventes : {value}",
+    "stockVariants": "Valorisé au coût moyen pondéré",
+    "chart": {
+      "daily": "CA des 30 derniers jours",
+      "channels": "CA par canal (mois)",
+      "revenue": "CA HT",
+      "noSales": "Aucune vente sur la période"
+    },
+    "channels": {
+      "Direct": "Direct",
+      "Pos": "Comptoir",
+      "WooCommerce": "WooCommerce"
+    },
+    "top": {
+      "title": "Top 10 produits du mois",
+      "product": "Produit",
+      "quantity": "Quantité",
+      "revenue": "CA HT",
+      "empty": "Aucun produit vendu ce mois-ci"
+    },
+    "stock": {
+      "title": "Alertes stock",
+      "out": "Ruptures",
+      "low": "Sous le seuil",
+      "available": "Disponible",
+      "min": "Seuil",
+      "outBadge": "Rupture",
+      "lowBadge": "Stock bas",
+      "empty": "Aucune alerte de stock"
+    },
+    "expiry": {
+      "title": "Lots proches de la péremption",
+      "d30": "≤ 30 jours",
+      "d60": "≤ 60 jours",
+      "d90": "≤ 90 jours",
+      "lot": "Lot {lot}",
+      "daysLeft": "{days, plural, =0 {expire aujourd’hui} one {# jour} other {# jours}}",
+      "expired": "Périmé",
+      "empty": "Aucun lot ne périme dans les 90 jours"
+    },
+    "receivables": {
+      "title": "Créances clients",
+      "open": "Encours",
+      "overdue": "Échu",
+      "invoices": "{count, plural, =0 {aucune facture} one {# facture} other {# factures}}"
+    },
+    "payables": {
+      "title": "Dettes fournisseurs",
+      "open": "Encours",
+      "overdue": "Échu",
+      "invoices": "{count, plural, =0 {aucune facture} one {# facture} other {# factures}}"
+    },
+    "receipts": {
+      "title": "Réceptions en attente",
+      "expected": "Prévue le {date}",
+      "noDate": "Sans date prévue",
+      "empty": "Aucune commande en attente de réception"
+    },
+    "cash": {
+      "title": "Sessions de caisse ouvertes",
+      "openedBy": "Ouverte par {name} le {date}",
+      "expected": "Espèces attendues",
+      "empty": "Aucune session ouverte"
+    },
+    "seeAll": "Voir tout",
+    "nothingVisible": "Aucun indicateur n'est disponible pour votre rôle."
   },
   "validation": {
     "required": "Champ obligatoire",

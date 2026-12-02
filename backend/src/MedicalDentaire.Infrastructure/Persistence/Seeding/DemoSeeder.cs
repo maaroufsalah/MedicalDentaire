@@ -97,7 +97,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         [AuthService.AdministratorRole] = [],
         ["Warehouse"] =
         [
-            Permissions.Catalog.View, Permissions.Catalog.PrintLabels, Permissions.Partners.View,
+            Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Catalog.PrintLabels, Permissions.Partners.View,
             Permissions.Stock.View, Permissions.Stock.Transfer, Permissions.Stock.Count, Permissions.Stock.Recall,
             Permissions.Purchasing.View, Permissions.Purchasing.Receive, Permissions.Sales.View, Permissions.Sales.Deliver,
         ],
@@ -116,7 +116,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         ],
         ["Cashier"] =
         [
-            Permissions.Catalog.View, Permissions.Partners.View, Permissions.Stock.View, Permissions.Sales.View,
+            Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Partners.View, Permissions.Stock.View, Permissions.Sales.View,
             Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Cash.View, Permissions.Cash.Operate, Permissions.Cash.Pos,
         ],
     };
