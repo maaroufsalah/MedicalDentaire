@@ -1,0 +1,178 @@
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import {
+  addStock, apiLogin, call, confirmDialog, defaultWarehouse, exact, firstPartner, gs1, localeOf, login, messages, onHand, scan, shelf, today,
+  unique, variantByCode, variantBySku, warehouse,
+} from './helpers';
+
+// Business journeys through the real screens. Setup goes through the API to stay fast; the steps a user
+// performs (scan, validate, issue, collect) go through the UI. Barcodes are the demo catalogue's.
+const SALE_CODES = ['6110000010009', '6110000010122'];
+const POS_CODES = ['6110000010122', '6110000010092'];
+const SERIAL_SKU = 'OMR-M3-TENS';
+
+test.describe('business journeys (fr)', () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'fr', 'Documents and the shared cash register: French run only.'));
+
+  let cashSession: { api: APIRequestContext; id: string | null } | null = null;
+  test.afterEach(async () => {
+    if (!cashSession?.id) return;
+    const { api, id } = cashSession;
+    cashSession = null;
+    const session = await call<{ status: string; expectedAmount: number }>(api, 'GET', `/cash/sessions/${id}`);
+    if (session.status === 'Open') await call(api, 'POST', `/cash/sessions/${id}/close`, { countedAmount: session.expectedAmount, notes: 'E2E' });
+  });
+
+  test('reception by GS1 scan raises the stock level', async ({ page }) => {
+    const m = messages('fr');
+    const api = await login(page);
+    const wh = await defaultWarehouse(api);
+    const supplier = await firstPartner(api, 'suppliers');
+    const variant = await variantBySku(api, 'MED-GNT-M');
+    expect(variant.trackLots && variant.barcode, 'demo product MED-GNT-M is lot-tracked with a barcode').toBeTruthy();
+
+    const order = await call<{ id: string }>(api, 'POST', '/purchasing/orders', {
+      supplierId: supplier.id, warehouseId: wh.id, documentDate: today(), expectedDate: null, notes: 'E2E reception',
+      lines: [{ id: null, variantId: variant.variantId, quantity: 1, unitPriceHt: 10, discountPercent: 0 }],
+    });
+    await call(api, 'POST', `/purchasing/orders/${order.id}/status`, { status: 'Confirmed' });
+    const before = await onHand(api, variant.variantId, wh.id);
+
+    await page.goto(`/fr/purchasing/orders/${order.id}`);
+    await page.getByRole('button', { name: exact(m('purchasing.orders.receive')) }).click();
+    await expect(page).toHaveURL(/\/purchasing\/receipts\/[0-9a-f-]{36}$/);
+
+    const lot = unique('E2E');
+    const scanned = page.waitForResponse((r) => r.url().endsWith('/scan') && r.request().method() === 'POST');
+    await scan(page, m('purchasing.receipts.scan'), gs1({ ean: variant.barcode!, expiry: '2028-06-30', lot }));
+    expect((await scanned).ok()).toBeTruthy();
+
+    const validate = page.getByRole('button', { name: exact(m('common.validate')) });
+    await expect(validate).toBeEnabled();
+    await validate.click();
+    await confirmDialog(page, m('common.confirm'));
+    await expect(page.getByText(m('purchasing.receipts.validated')).first()).toBeVisible();
+    await page.getByRole('button', { name: exact(m('purchasing.receipts.later')) }).click();
+
+    await expect.poll(() => onHand(api, variant.variantId, wh.id)).toBe(before + 1);
+    const levels = await call<{ lotNumber: string | null; expiryDate: string | null; onHand: number }[]>(api, 'GET', `/stock/levels/${variant.variantId}?warehouseId=${wh.id}`);
+    expect(levels.find((l) => l.lotNumber === lot)).toMatchObject({ onHand: 1, expiryDate: '2028-06-30' });
+  });
+
+  test('quote to paid invoice: convert, confirm, deliver by scan, invoice, issue, collect in cash', async ({ page }) => {
+    const m = messages('fr');
+    const api = await login(page);
+    const wh = await defaultWarehouse(api);
+    const customer = await firstPartner(api, 'customers', 'Ibn Rochd');
+    const variants = await Promise.all(SALE_CODES.map((code) => variantByCode(api, code)));
+    // Each run brings in what it sells, so the demo stock never runs dry.
+    for (const v of variants) await addStock(api, v, wh.id, shelf(wh).id, 1);
+
+    const quote = await call<{ id: string }>(api, 'POST', '/sales/quotes', {
+      customerId: customer.id, documentDate: today(), validUntil: null, notes: 'E2E sale',
+      lines: variants.map((v) => ({ id: null, variantId: v.variantId, quantity: 1, unitPriceHt: 100, discountPercent: 0 })),
+    });
+
+    await page.goto(`/fr/sales/quotes/${quote.id}`);
+    await page.getByRole('button', { name: exact(m('sales.quotes.convert')) }).click();
+    await page.getByRole('dialog').getByRole('button', { name: exact(m('sales.quotes.convert')) }).click();
+    await expect(page).toHaveURL(/\/sales\/orders\/[0-9a-f-]{36}$/);
+
+    await page.getByRole('button', { name: exact(m('sales.orders.confirm')) }).click();
+    await confirmDialog(page, m('common.confirm'));
+    await page.getByRole('button', { name: exact(m('sales.orders.deliver')) }).click();
+    await expect(page).toHaveURL(/\/sales\/deliveries\/[0-9a-f-]{36}$/);
+
+    for (const code of SALE_CODES) {
+      const picked = page.waitForResponse((r) => r.url().endsWith('/pick') && r.request().method() === 'POST');
+      await scan(page, m('sales.deliveries.scanHint'), code);
+      expect((await picked).ok()).toBeTruthy();
+    }
+    await page.getByRole('button', { name: exact(m('common.validate')) }).click();
+    await confirmDialog(page, m('common.confirm'));
+    await page.getByRole('button', { name: exact(m('sales.deliveries.invoice')) }).click();
+    await expect(page).toHaveURL(/\/sales\/invoices\/[0-9a-f-]{36}$/);
+    const invoiceId = page.url().split('/').pop()!;
+
+    await page.getByRole('button', { name: exact(m('sales.invoices.issue')) }).click();
+    await confirmDialog(page, m('common.confirm'));
+    await page.getByRole('link', { name: exact(m('sales.invoices.collect')) }).click();
+
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('combobox').filter({ hasText: m('payments.methods.Cheque') }).click();
+    await page.getByRole('option', { name: exact(m('payments.methods.Cash')) }).click();
+    const saved = page.waitForResponse((r) => r.url().endsWith('/api/payments/in') && r.request().method() === 'POST');
+    await dialog.getByRole('button', { name: exact(m('common.save')) }).click();
+    expect((await saved).ok()).toBeTruthy();
+
+    const invoice = await call<{ status: string; balance: number }>(api, 'GET', `/sales/invoices/${invoiceId}`);
+    expect(invoice).toMatchObject({ status: 'Paid', balance: 0 });
+  });
+
+  test('counter sale: open the register, scan, cash with change, close the register', async ({ page, request }) => {
+    const m = messages('fr');
+    const api = await login(page, 'caisse@demo.ma');
+    // Stock is brought in by an administrator: the cashier has no adjustment right.
+    const admin = await apiLogin(request);
+    type Register = { id: string; code: string; warehouseId: string; isActive: boolean; openSessionId: string | null };
+    const registers = (await call<Register[]>(api, 'GET', '/cash/registers')).filter((r) => r.isActive);
+    // The counter shows the register with an open session, else the first one.
+    const register = registers.find((r) => r.openSessionId) ?? registers[0]!;
+    const wh = await warehouse(api, register.warehouseId);
+    const variants = await Promise.all(POS_CODES.map((code) => variantByCode(api, code)));
+    for (const v of variants) await addStock(admin, v, wh.id, shelf(wh).id, 1);
+    const serialItem = await variantBySku(api, SERIAL_SKU);
+    const serial = serialItem.barcode ? unique('SN-E2E-') : null;
+    if (serial) await addStock(admin, serialItem, wh.id, shelf(wh).id, 1, [serial]);
+
+    // Closed after the test whatever happens (own hook timeout): the dev database is left without an open session.
+    cashSession = { api, id: register.openSessionId };
+    await page.goto('/fr/cash/pos');
+    if (!cashSession.id) {
+      await page.getByRole('button', { name: exact(m('cash.registers.openSession')) }).click();
+      await page.locator('#opening-float').fill('200');
+      const opened = page.waitForResponse((r) => r.url().endsWith('/api/cash/sessions') && r.request().method() === 'POST');
+      await page.getByRole('dialog').getByRole('button', { name: exact(m('cash.registers.openSession')) }).click();
+      const response = await opened;
+      expect(response.ok()).toBeTruthy();
+      cashSession.id = ((await response.json()) as { id: string }).id;
+    }
+
+    for (const code of POS_CODES) await scan(page, m('pos.scanHint'), code);
+    if (serial) {
+      await scan(page, m('pos.scanHint'), gs1({ ean: serialItem.barcode!, serial }));
+      await expect(page.getByRole('list', { name: m('pos.serials') }).getByText(serial)).toBeVisible();
+    }
+
+    await page.getByRole('textbox', { name: exact(m('pos.given')) }).fill('20000');
+    const sold = page.waitForResponse((r) => r.url().endsWith('/api/cash/pos') && r.request().method() === 'POST');
+    // The button also shows its keyboard shortcut ("Encaisser F9").
+    await page.getByRole('button', { name: new RegExp(`^\\s*${m('pos.checkout')}`) }).click();
+    const response = await sold;
+    expect(response.ok(), await response.text()).toBeTruthy();
+    const receipt = (await response.json()) as { invoiceNumber: string; totalTtc: number; change: number };
+    expect(receipt.change).toBeCloseTo(20000 - receipt.totalTtc, 2);
+
+    const dialog = page.getByRole('dialog', { name: m('pos.done') });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(receipt.invoiceNumber)).toBeVisible();
+    await expect(dialog.getByText(m('pos.change'))).toBeVisible();
+  });
+});
+
+test.describe('read-only screens', () => {
+  test('dashboard shows its KPI cards and a customer statement loads', async ({ page }, info) => {
+    const locale = localeOf(info);
+    const m = messages(locale);
+    const api = await login(page);
+
+    await page.goto(`/${locale}`);
+    await expect(page.locator('main h1')).toHaveText(m('dashboard.title'));
+    for (const kpi of ['today', 'month', 'year']) await expect(page.getByText(m(`dashboard.kpi.${kpi}`), { exact: true })).toBeVisible();
+
+    const customer = await firstPartner(api, 'customers', 'Ibn Rochd');
+    await page.goto(`/${locale}/partners/customers/${customer.id}/statement`);
+    await expect(page.locator('main h1')).toHaveText(m('partners.statement.title'));
+    await expect(page.getByText(customer.code).first()).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: m('partners.statement.debit') })).toBeVisible();
+  });
+});
