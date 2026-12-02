@@ -1,0 +1,253 @@
+using FluentValidation;
+using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Catalog;
+using MedicalDentaire.Application.Common;
+using MedicalDentaire.Application.Messaging;
+using MedicalDentaire.Application.Partners;
+using MedicalDentaire.Application.Purchasing;
+using MedicalDentaire.Application.Stock;
+using MedicalDentaire.Domain;
+using MedicalDentaire.Domain.Common;
+using MedicalDentaire.Domain.Sales;
+using MedicalDentaire.Domain.Settings;
+using Microsoft.EntityFrameworkCore;
+
+namespace MedicalDentaire.Application.Sales;
+
+public sealed record SalesDocumentDto(
+    Guid Id, string Number, Guid CustomerId, string CustomerName, DateOnly DocumentDate, string Status, string? Notes,
+    decimal TotalHt, decimal TotalTax, decimal TotalTtc, IReadOnlyList<DocLineDto> Lines,
+    DateOnly? ValidUntil = null, Guid? WarehouseId = null, Guid? SourceId = null, string? SourceNumber = null, DateOnly? DueDate = null,
+    decimal PaidAmount = 0, decimal CreditedAmount = 0, decimal Balance = 0, string? Reason = null, bool Restock = false, SalesChannel? Channel = null);
+
+public sealed record CustomerPrice(Guid VariantId, decimal UnitPriceHt, Guid? PriceListId);
+
+/// <summary>Unit HT price for a customer: its price list (own, type, default) with quantity breaks, else the base price.</summary>
+public sealed record GetCustomerPrice(Guid CustomerId, Guid VariantId, decimal Quantity) : IQuery<CustomerPrice>;
+
+public sealed record ListQuotes(PageRequest Page, QuoteStatus? Status, Guid? CustomerId) : IQuery<PagedResult<DocumentRow>>;
+public sealed record GetQuote(Guid Id) : IQuery<SalesDocumentDto>;
+public sealed record SaveQuote(Guid? Id, Guid CustomerId, DateOnly DocumentDate, DateOnly? ValidUntil, string? Notes, IReadOnlyList<LineInput> Lines) : ICommand<SalesDocumentDto>;
+public sealed record ChangeQuoteStatus(Guid Id, QuoteStatus Status) : ICommand<SalesDocumentDto>;
+public sealed record ConvertQuoteToOrder(Guid Id, Guid WarehouseId) : ICommand<SalesDocumentDto>;
+
+public sealed record ListSalesOrders(PageRequest Page, SalesOrderStatus? Status, Guid? CustomerId, SalesChannel? Channel) : IQuery<PagedResult<DocumentRow>>;
+public sealed record GetSalesOrder(Guid Id) : IQuery<SalesDocumentDto>;
+public sealed record SaveSalesOrder(Guid? Id, Guid CustomerId, Guid WarehouseId, DateOnly DocumentDate, string? Notes, IReadOnlyList<LineInput> Lines) : ICommand<SalesDocumentDto>;
+public sealed record ConfirmSalesOrder(Guid Id) : ICommand<SalesDocumentDto>;
+public sealed record CancelSalesOrder(Guid Id) : ICommand<SalesDocumentDto>;
+
+internal sealed class SalesLinesValidator : AbstractValidator<SaveSalesOrder>
+{
+    public SalesLinesValidator()
+    {
+        RuleFor(x => x.CustomerId).NotEmpty();
+        RuleFor(x => x.WarehouseId).NotEmpty();
+        RuleForEach(x => x.Lines).ChildRules(l =>
+        {
+            l.RuleFor(x => x.Quantity).GreaterThan(0);
+            l.RuleFor(x => x.UnitPriceHt).GreaterThanOrEqualTo(0);
+            l.RuleFor(x => x.DiscountPercent).InclusiveBetween(0, 100);
+        });
+    }
+}
+
+internal sealed class QuoteLinesValidator : AbstractValidator<SaveQuote>
+{
+    public QuoteLinesValidator()
+    {
+        RuleFor(x => x.CustomerId).NotEmpty();
+        RuleForEach(x => x.Lines).ChildRules(l =>
+        {
+            l.RuleFor(x => x.Quantity).GreaterThan(0);
+            l.RuleFor(x => x.UnitPriceHt).GreaterThanOrEqualTo(0);
+            l.RuleFor(x => x.DiscountPercent).InclusiveBetween(0, 100);
+        });
+    }
+}
+
+internal static class SalesMapping
+{
+    public static async Task<List<DocLineDto>> LinesAsync<T>(IAppDbContext db, IEnumerable<T> lines, Func<T, decimal> processed, CancellationToken ct) where T : PricedLine
+    {
+        var list = lines.OrderBy(l => l.Position).ToList();
+        var variants = await LineFiller.VariantsAsync(db, list.Select(l => l.VariantId), ct);
+        return list.Select(l => new DocLineDto(l.Id, l.VariantId, variants.GetValueOrDefault(l.VariantId).Sku ?? "", l.Description, l.Quantity, l.UnitPriceHt,
+            l.DiscountPercent, l.TaxRate, l.TotalHt, l.TotalTax, l.TotalTtc, processed(l))).ToList();
+    }
+
+    /// <summary>Replaces the lines of a draft from the input, filling description and VAT rate from the catalogue.</summary>
+    public static async Task FillAsync<T>(IAppDbContext db, List<T> target, IReadOnlyList<LineInput> input, Func<T> create, CancellationToken ct) where T : PricedLine
+    {
+        var variants = await LineFiller.VariantsAsync(db, input.Select(l => l.VariantId), ct);
+        target.Clear();
+        var position = 0;
+        foreach (var l in input)
+        {
+            var v = variants.GetValueOrDefault(l.VariantId);
+            if (v.Sku is null) throw new NotFoundException("Variant", l.VariantId);
+            var line = create();
+            line.VariantId = l.VariantId;
+            line.Description = string.IsNullOrWhiteSpace(l.Description) ? v.Name : l.Description.Trim();
+            line.Quantity = l.Quantity;
+            line.UnitPriceHt = l.UnitPriceHt;
+            line.DiscountPercent = l.DiscountPercent;
+            line.TaxRate = v.TaxRate;
+            line.Position = position++;
+            target.Add(line);
+        }
+    }
+}
+
+internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence numbers, IStockEngine stock, IAuditTrail audit, ICustomerPricing pricing, IPriceResolver prices)
+    : IQueryHandler<GetCustomerPrice, CustomerPrice>,
+        IQueryHandler<ListQuotes, PagedResult<DocumentRow>>, IQueryHandler<GetQuote, SalesDocumentDto>, ICommandHandler<SaveQuote, SalesDocumentDto>,
+        ICommandHandler<ChangeQuoteStatus, SalesDocumentDto>, ICommandHandler<ConvertQuoteToOrder, SalesDocumentDto>,
+        IQueryHandler<ListSalesOrders, PagedResult<DocumentRow>>, IQueryHandler<GetSalesOrder, SalesDocumentDto>, ICommandHandler<SaveSalesOrder, SalesDocumentDto>,
+        ICommandHandler<ConfirmSalesOrder, SalesDocumentDto>, ICommandHandler<CancelSalesOrder, SalesDocumentDto>
+{
+    public async Task<CustomerPrice> Handle(GetCustomerPrice q, CancellationToken ct)
+    {
+        var list = await pricing.PriceListForAsync(q.CustomerId, ct);
+        return new CustomerPrice(q.VariantId, await prices.ResolveAsync(q.VariantId, list, q.Quantity, ct), list);
+    }
+
+    // ----- Quotes -----
+
+    public Task<PagedResult<DocumentRow>> Handle(ListQuotes q, CancellationToken ct)
+    {
+        var src = db.Quotes.AsNoTracking();
+        if (q.Status is { } s) src = src.Where(x => x.Status == s);
+        if (q.CustomerId is { } c) src = src.Where(x => x.CustomerId == c);
+        if (q.Page.Like is { } like) src = src.Where(x => EF.Functions.ILike(x.Number, like) || EF.Functions.ILike(x.Customer!.Name, like));
+        return src.OrderByDescending(x => x.DocumentDate).ThenByDescending(x => x.Number)
+            .Select(x => new DocumentRow(x.Id, x.Number, x.DocumentDate, x.CustomerId, x.Customer!.Name, x.TotalTtc, x.Status.ToString(), 0, null, 0)).ToPageAsync(q.Page, ct);
+    }
+
+    public async Task<SalesDocumentDto> Handle(GetQuote q, CancellationToken ct)
+    {
+        var x = await db.Quotes.AsNoTracking().Include(d => d.Lines).Include(d => d.Customer).FirstOrDefaultAsync(d => d.Id == q.Id, ct) ?? throw new NotFoundException("Quote", q.Id);
+        return new SalesDocumentDto(x.Id, x.Number, x.CustomerId, x.Customer!.Name, x.DocumentDate, x.Status.ToString(), x.Notes, x.TotalHt, x.TotalTax, x.TotalTtc,
+            await SalesMapping.LinesAsync(db, x.Lines, _ => 0, ct), ValidUntil: x.ValidUntil);
+    }
+
+    public async Task<SalesDocumentDto> Handle(SaveQuote c, CancellationToken ct)
+    {
+        var x = c.Id is { } id
+            ? await db.Quotes.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == id, ct) ?? throw new NotFoundException("Quote", id)
+            : db.Quotes.Add(new Quote { Number = await numbers.NextAsync(DocumentType.Quote, c.DocumentDate, ct) }).Entity;
+        if (x.Status is not (QuoteStatus.Draft or QuoteStatus.Sent)) throw new DomainException("DOCUMENT_LOCKED", "This quote can no longer be edited.");
+        x.CustomerId = c.CustomerId;
+        x.DocumentDate = c.DocumentDate;
+        x.ValidUntil = c.ValidUntil ?? c.DocumentDate.AddDays(30);
+        x.Notes = c.Notes;
+        await SalesMapping.FillAsync(db, x.Lines, c.Lines, () => new QuoteLine(), ct);
+        x.Recalculate();
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetQuote(x.Id), ct);
+    }
+
+    public async Task<SalesDocumentDto> Handle(ChangeQuoteStatus c, CancellationToken ct)
+    {
+        var x = await db.Quotes.FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("Quote", c.Id);
+        x.MoveTo(c.Status);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetQuote(x.Id), ct);
+    }
+
+    public async Task<SalesDocumentDto> Handle(ConvertQuoteToOrder c, CancellationToken ct)
+    {
+        var quote = await db.Quotes.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("Quote", c.Id);
+        if (quote.Status is QuoteStatus.Draft or QuoteStatus.Sent) quote.MoveTo(QuoteStatus.Accepted);
+        quote.MoveTo(QuoteStatus.Converted);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var order = new SalesOrder
+        {
+            Number = await numbers.NextAsync(DocumentType.SalesOrder, today, ct), CustomerId = quote.CustomerId, QuoteId = quote.Id, WarehouseId = c.WarehouseId,
+            DocumentDate = today, Notes = quote.Notes, PriceListId = await pricing.PriceListForAsync(quote.CustomerId, ct),
+        };
+        order.Lines.AddRange(quote.Lines.OrderBy(l => l.Position).Select(l => new SalesOrderLine
+        {
+            QuoteLineId = l.Id, VariantId = l.VariantId, Description = l.Description, Quantity = l.Quantity, UnitPriceHt = l.UnitPriceHt,
+            DiscountPercent = l.DiscountPercent, TaxRate = l.TaxRate, Position = l.Position,
+        }));
+        order.Recalculate();
+        db.SalesOrders.Add(order);
+        audit.Record("QuoteConverted", nameof(Quote), quote.Id, new { quote.Number, Order = order.Number });
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetSalesOrder(order.Id), ct);
+    }
+
+    // ----- Orders -----
+
+    public Task<PagedResult<DocumentRow>> Handle(ListSalesOrders q, CancellationToken ct)
+    {
+        var src = db.SalesOrders.AsNoTracking();
+        if (q.Status is { } s) src = src.Where(x => x.Status == s);
+        if (q.CustomerId is { } c) src = src.Where(x => x.CustomerId == c);
+        if (q.Channel is { } ch) src = src.Where(x => x.Channel == ch);
+        if (q.Page.Like is { } like) src = src.Where(x => EF.Functions.ILike(x.Number, like) || EF.Functions.ILike(x.Customer!.Name, like));
+        return src.OrderByDescending(x => x.DocumentDate).ThenByDescending(x => x.Number)
+            .Select(x => new DocumentRow(x.Id, x.Number, x.DocumentDate, x.CustomerId, x.Customer!.Name, x.TotalTtc, x.Status.ToString(),
+                x.Lines.Sum(l => l.Quantity) == 0 ? 0 : x.Lines.Sum(l => l.DeliveredQuantity) / x.Lines.Sum(l => l.Quantity), x.Channel.ToString(), 0)).ToPageAsync(q.Page, ct);
+    }
+
+    public async Task<SalesDocumentDto> Handle(GetSalesOrder q, CancellationToken ct)
+    {
+        var x = await db.SalesOrders.AsNoTracking().Include(d => d.Lines).Include(d => d.Customer).FirstOrDefaultAsync(d => d.Id == q.Id, ct) ?? throw new NotFoundException("SalesOrder", q.Id);
+        var quoteNumber = x.QuoteId is { } qid ? await db.Quotes.Where(d => d.Id == qid).Select(d => d.Number).FirstOrDefaultAsync(ct) : null;
+        return new SalesDocumentDto(x.Id, x.Number, x.CustomerId, x.Customer!.Name, x.DocumentDate, x.Status.ToString(), x.Notes, x.TotalHt, x.TotalTax, x.TotalTtc,
+            await SalesMapping.LinesAsync(db, x.Lines, l => l.DeliveredQuantity, ct), WarehouseId: x.WarehouseId, SourceId: x.QuoteId, SourceNumber: quoteNumber, Channel: x.Channel);
+    }
+
+    public async Task<SalesDocumentDto> Handle(SaveSalesOrder c, CancellationToken ct)
+    {
+        var x = c.Id is { } id
+            ? await db.SalesOrders.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == id, ct) ?? throw new NotFoundException("SalesOrder", id)
+            : db.SalesOrders.Add(new SalesOrder { Number = await numbers.NextAsync(DocumentType.SalesOrder, c.DocumentDate, ct) }).Entity;
+        if (x.Status != SalesOrderStatus.Draft) throw new DomainException("DOCUMENT_LOCKED", "Only a draft order can be edited.");
+        x.CustomerId = c.CustomerId;
+        x.WarehouseId = c.WarehouseId;
+        x.DocumentDate = c.DocumentDate;
+        x.Notes = c.Notes;
+        x.PriceListId = await pricing.PriceListForAsync(c.CustomerId, ct);
+        await SalesMapping.FillAsync(db, x.Lines, c.Lines, () => new SalesOrderLine(), ct);
+        x.Recalculate();
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetSalesOrder(x.Id), ct);
+    }
+
+    public async Task<SalesDocumentDto> Handle(ConfirmSalesOrder c, CancellationToken ct)
+    {
+        var x = await db.SalesOrders.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("SalesOrder", c.Id);
+        Transitions.EnsureIn(x.Status, SalesOrderStatus.Draft);
+        if (x.Lines.Count == 0) throw new DomainException("EMPTY_DOCUMENT", "Add at least one line.");
+        // Reserve what is available (FEFO); a shortage stays visible as an unreserved quantity.
+        foreach (var line in x.Lines)
+        {
+            line.ReservedQuantity = await stock.ReserveAsync(line.Id, line.VariantId, x.WarehouseId, line.Quantity, ct);
+        }
+
+        x.Status = SalesOrderStatus.Confirmed;
+        audit.Record("SalesOrderConfirmed", nameof(SalesOrder), x.Id, new { x.Number, x.TotalTtc });
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetSalesOrder(x.Id), ct);
+    }
+
+    public async Task<SalesDocumentDto> Handle(CancelSalesOrder c, CancellationToken ct)
+    {
+        var x = await db.SalesOrders.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("SalesOrder", c.Id);
+        Transitions.EnsureIn(x.Status, SalesOrderStatus.Draft, SalesOrderStatus.Confirmed);
+        if (x.Lines.Any(l => l.DeliveredQuantity > 0)) throw new DomainException("ORDER_PARTIALLY_DELIVERED", "A partly delivered order cannot be cancelled.");
+        foreach (var line in x.Lines)
+        {
+            await stock.ReleaseAsync(line.Id, null, ct);
+            line.ReservedQuantity = 0;
+        }
+
+        x.Status = SalesOrderStatus.Cancelled;
+        audit.Record("SalesOrderCancelled", nameof(SalesOrder), x.Id, new { x.Number });
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetSalesOrder(x.Id), ct);
+    }
+}

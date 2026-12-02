@@ -1,0 +1,86 @@
+using MedicalDentaire.Domain.Common;
+
+namespace MedicalDentaire.Domain.Payments;
+
+public enum PaymentDirection { In, Out }
+
+public enum PaymentMethod { Cash, Transfer, Cheque, Card, CashOnDelivery }
+
+public enum PaymentStatus { Validated, Cancelled }
+
+/// <summary>Money received from a customer (In) or paid to a supplier (Out), allocated to invoices.</summary>
+public sealed class Payment : TenantEntity
+{
+    public string Number { get; set; } = "";
+    public PaymentDirection Direction { get; set; }
+    public Guid? CustomerId { get; set; }
+    public Guid? SupplierId { get; set; }
+    public PaymentMethod Method { get; set; }
+    public decimal Amount { get; set; }
+    public DateOnly PaymentDate { get; set; }
+    public string? Reference { get; set; }
+    public DateOnly? ChequeDueDate { get; set; }
+    public Guid? CashSessionId { get; set; }
+    public PaymentStatus Status { get; set; } = PaymentStatus.Validated;
+    public string? Notes { get; set; }
+    public uint Version { get; set; }
+    public List<PaymentAllocation> Allocations { get; } = [];
+
+    public decimal Unallocated => Amount - Allocations.Sum(a => a.Amount);
+}
+
+public sealed class PaymentAllocation : TenantEntity
+{
+    public Guid PaymentId { get; set; }
+    public Guid? InvoiceId { get; set; }
+    public Guid? SupplierInvoiceId { get; set; }
+    public decimal Amount { get; set; }
+}
+
+public sealed class CashRegister : ReferenceEntity
+{
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public Guid WarehouseId { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+public enum CashSessionStatus { Open, Closed }
+
+/// <summary>
+/// A cash drawer from opening to closing. Expected cash = opening float + cash movements; the
+/// counted amount entered at closing gives the difference, kept for the record.
+/// </summary>
+public sealed class CashSession : TenantEntity
+{
+    public string Number { get; set; } = "";
+    public Guid CashRegisterId { get; set; }
+    public CashRegister? CashRegister { get; set; }
+    public Guid OpenedBy { get; set; }
+    public DateTime OpenedAt { get; set; }
+    public decimal OpeningFloat { get; set; }
+    public Guid? ClosedBy { get; set; }
+    public DateTime? ClosedAt { get; set; }
+    public decimal ExpectedAmount { get; set; }
+    public decimal? CountedAmount { get; set; }
+    public decimal? Difference { get; set; }
+    public CashSessionStatus Status { get; set; } = CashSessionStatus.Open;
+    public string? Notes { get; set; }
+    public uint Version { get; set; }
+    public List<CashMovement> Movements { get; } = [];
+}
+
+public enum CashMovementType { Sale, Collection, Expense, CashIn, CashOut, Refund }
+
+public sealed class CashMovement : TenantEntity
+{
+    public Guid CashSessionId { get; set; }
+    public CashMovementType Type { get; set; }
+
+    /// <summary>Signed: positive into the drawer, negative out of it.</summary>
+    public decimal Amount { get; set; }
+    public Guid? PaymentId { get; set; }
+    public string? Reason { get; set; }
+    public DateTime At { get; set; }
+    public Guid? UserId { get; set; }
+}

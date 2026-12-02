@@ -1,0 +1,174 @@
+using MedicalDentaire.Domain.Common;
+using MedicalDentaire.Domain.Partners;
+
+namespace MedicalDentaire.Domain.Sales;
+
+public enum QuoteStatus { Draft, Sent, Accepted, Rejected, Expired, Converted }
+
+public sealed class Quote : PricedDocument
+{
+    private static readonly Dictionary<QuoteStatus, QuoteStatus[]> Flow = new()
+    {
+        [QuoteStatus.Draft] = [QuoteStatus.Sent, QuoteStatus.Accepted, QuoteStatus.Rejected],
+        [QuoteStatus.Sent] = [QuoteStatus.Accepted, QuoteStatus.Rejected, QuoteStatus.Expired, QuoteStatus.Draft],
+        [QuoteStatus.Accepted] = [QuoteStatus.Converted],
+    };
+
+    public Guid CustomerId { get; set; }
+    public Customer? Customer { get; set; }
+    public DateOnly? ValidUntil { get; set; }
+    public QuoteStatus Status { get; set; } = QuoteStatus.Draft;
+    public List<QuoteLine> Lines { get; } = [];
+
+    public void Recalculate() => SumLines(Lines);
+
+    public void MoveTo(QuoteStatus target)
+    {
+        if (target != Status) Transitions.Ensure(Status, target, Flow);
+        Status = target;
+    }
+}
+
+public sealed class QuoteLine : PricedLine
+{
+    public Guid QuoteId { get; set; }
+}
+
+public enum SalesChannel { Direct, Pos, WooCommerce }
+
+public enum SalesOrderStatus { Draft, Confirmed, PartiallyDelivered, Delivered, Invoiced, Cancelled }
+
+/// <summary>Customer order. Confirmation reserves stock (FEFO); cancellation releases it.</summary>
+public sealed class SalesOrder : PricedDocument
+{
+    public Guid CustomerId { get; set; }
+    public Customer? Customer { get; set; }
+    public Guid? QuoteId { get; set; }
+    public Guid WarehouseId { get; set; }
+    public SalesChannel Channel { get; set; } = SalesChannel.Direct;
+    public Guid? PriceListId { get; set; }
+    public string? ExternalReference { get; set; }
+    public SalesOrderStatus Status { get; set; } = SalesOrderStatus.Draft;
+    public List<SalesOrderLine> Lines { get; } = [];
+
+    public void Recalculate() => SumLines(Lines);
+
+    public void RefreshStatus()
+    {
+        if (Status is SalesOrderStatus.Draft or SalesOrderStatus.Cancelled) return;
+        var delivered = Lines.All(l => l.DeliveredQuantity >= l.Quantity);
+        var any = Lines.Any(l => l.DeliveredQuantity > 0);
+        var invoiced = delivered && Lines.All(l => l.InvoicedQuantity >= l.Quantity);
+        Status = invoiced ? SalesOrderStatus.Invoiced : delivered ? SalesOrderStatus.Delivered : any ? SalesOrderStatus.PartiallyDelivered : SalesOrderStatus.Confirmed;
+    }
+}
+
+public sealed class SalesOrderLine : PricedLine
+{
+    public Guid SalesOrderId { get; set; }
+    public Guid? QuoteLineId { get; set; }
+    public decimal ReservedQuantity { get; set; }
+    public decimal DeliveredQuantity { get; set; }
+    public decimal InvoicedQuantity { get; set; }
+}
+
+public enum DeliveryStatus { Draft, Validated, Cancelled }
+
+/// <summary>Delivery note. Each line records the lot and serials that physically left (recall traceability).</summary>
+public sealed class DeliveryNote : TenantEntity
+{
+    public string Number { get; set; } = "";
+    public Guid SalesOrderId { get; set; }
+    public SalesOrder? SalesOrder { get; set; }
+    public Guid CustomerId { get; set; }
+    public Guid WarehouseId { get; set; }
+    public DateOnly DeliveryDate { get; set; }
+    public DeliveryStatus Status { get; set; } = DeliveryStatus.Draft;
+    public string? Notes { get; set; }
+    public DateTime? ValidatedAt { get; set; }
+    public uint Version { get; set; }
+    public List<DeliveryNoteLine> Lines { get; } = [];
+}
+
+public sealed class DeliveryNoteLine : TenantEntity
+{
+    public Guid DeliveryNoteId { get; set; }
+    public Guid SalesOrderLineId { get; set; }
+    public Guid VariantId { get; set; }
+    public decimal Quantity { get; set; }
+
+    /// <summary>Quantity confirmed by scanning during picking (informative check before validation).</summary>
+    public decimal PickedQuantity { get; set; }
+    public Guid LocationId { get; set; }
+    public Guid? LotId { get; set; }
+    public List<string> Serials { get; set; } = [];
+    public decimal InvoicedQuantity { get; set; }
+}
+
+public enum InvoiceStatus { Draft, Issued, PartiallyPaid, Paid, Cancelled }
+
+/// <summary>
+/// Customer invoice. The legal number is assigned when it is issued (gapless sequence), and an issued
+/// invoice is immutable: it is corrected by a credit note. Fields for the DGI e-invoice are kept ready.
+/// </summary>
+public sealed class Invoice : PricedDocument
+{
+    public Guid CustomerId { get; set; }
+    public Customer? Customer { get; set; }
+    public Guid? SalesOrderId { get; set; }
+    public DateOnly? DueDate { get; set; }
+    public InvoiceStatus Status { get; set; } = InvoiceStatus.Draft;
+    public decimal PaidAmount { get; set; }
+    public decimal CreditedAmount { get; set; }
+    public DateTime? IssuedAt { get; set; }
+    public Guid Uuid { get; set; } = Guid.NewGuid();
+    public string? DgiStatus { get; set; }
+    public string? DgiReference { get; set; }
+    public List<InvoiceLine> Lines { get; } = [];
+
+    public decimal Balance => TotalTtc - PaidAmount - CreditedAmount;
+
+    public void Recalculate() => SumLines(Lines);
+
+    public void RefreshPaymentStatus()
+    {
+        if (Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled) return;
+        Status = Balance <= 0 ? InvoiceStatus.Paid : PaidAmount + CreditedAmount > 0 ? InvoiceStatus.PartiallyPaid : InvoiceStatus.Issued;
+    }
+}
+
+public sealed class InvoiceLine : PricedLine
+{
+    public Guid InvoiceId { get; set; }
+    public Guid? DeliveryNoteLineId { get; set; }
+    public Guid? SalesOrderLineId { get; set; }
+    public decimal CreditedQuantity { get; set; }
+}
+
+public enum CreditNoteStatus { Draft, Issued, Cancelled }
+
+public sealed class CreditNote : PricedDocument
+{
+    public Guid CustomerId { get; set; }
+    public Customer? Customer { get; set; }
+    public Guid InvoiceId { get; set; }
+    public string Reason { get; set; } = "";
+
+    /// <summary>Returned goods go back into stock (customer return movement) when true.</summary>
+    public bool Restock { get; set; }
+    public Guid? WarehouseId { get; set; }
+    public CreditNoteStatus Status { get; set; } = CreditNoteStatus.Draft;
+    public DateTime? IssuedAt { get; set; }
+    public decimal RefundedAmount { get; set; }
+    public List<CreditNoteLine> Lines { get; } = [];
+
+    public void Recalculate() => SumLines(Lines);
+}
+
+public sealed class CreditNoteLine : PricedLine
+{
+    public Guid CreditNoteId { get; set; }
+    public Guid InvoiceLineId { get; set; }
+    public Guid? LotId { get; set; }
+    public List<string> Serials { get; set; } = [];
+}
