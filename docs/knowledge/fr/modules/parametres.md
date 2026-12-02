@@ -1,0 +1,185 @@
+---
+module: parametres
+titre: Paramètres — société, TVA, conditions de paiement, numérotation, utilisateurs et rôles, langue et thème, journal d'audit, recherche globale
+rôles: [administrateur, comptable]
+mots-clés: [paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'audit, recherche globale, Ctrl+K]
+langue: fr
+mis_à_jour: 2026-12-02
+---
+
+# Paramètres
+
+## 1. À quoi il sert
+
+Le menu **Paramètres** regroupe ce qui se règle une fois pour toute l'entreprise :
+- **Société** : l'identité légale et les coordonnées imprimées sur les documents ;
+- **TVA & conditions** : les taux de TVA, les conditions de paiement et la numérotation des documents ;
+- **Utilisateurs & rôles** : qui se connecte et ce que chacun a le droit de faire ;
+- **Journal d'audit** : qui a fait quoi, quand.
+
+On y rattache aussi les réglages personnels disponibles partout (langue, thème) et la **recherche globale**.
+
+## 2. Concepts clés
+
+- **Mentions légales** : Raison sociale, ICE (15 chiffres), Identifiant fiscal (IF), Registre de commerce (RC), Patente, CNSS. Obligatoires au Maroc sur les factures.
+- **Préfixe des codes-barres internes** : un nombre de 20 à 29 utilisé pour fabriquer les codes-barres des articles qui n'en ont pas.
+- **Taux de TVA** : un code, un nom et un pourcentage. Un seul taux est **Par défaut** (proposé pour les nouveaux produits). Taux fournis : 20 % (par défaut), 14 %, 10 %, 7 %, 0 %.
+- **Condition de paiement** : un nombre de **Jours** et l'option **Fin de mois** ; elle calcule l'échéance des factures. Conditions fournies : Comptant, 30 jours, 60 jours, 30 jours fin de mois.
+- **Séquence (numérotation)** : un compteur par type de document et par année, au format `PRÉFIXE-ANNÉE-NUMÉRO` (ex. `FA-2026-00007`). Le compteur ne recule jamais.
+- **Utilisateur** : une personne qui se connecte avec son e-mail. Il a une langue préférée et un ou plusieurs rôles.
+- **Rôle** : un ensemble de **permissions** (ex. « Encaisser », « Valider une réception »). Le rôle **Administrator** a toutes les permissions et ne peut pas être modifié.
+- **Journal d'audit** : la liste horodatée des actions sensibles (validations, paiements, annulations, ouverture et clôture de caisse, changements de numérotation…).
+
+## 3. Procédures pas à pas
+
+### 3.1 Renseigner la société
+1. Menu **Paramètres › Société**.
+2. Bloc **Identité légale** : **Raison sociale** (obligatoire), **Nom commercial**, **ICE**, **Identifiant fiscal (IF)**, **Registre de commerce (RC)**, **Patente**, **CNSS**.
+3. Bloc **Coordonnées et banque** : **Adresse**, **Ville**, **Téléphone**, **E-mail**, **Site web**, **Banque**, **RIB**, **Préfixe des codes-barres internes (20-29)**.
+4. Cliquez **Enregistrer**.
+
+Sans le droit « Modifier les paramètres », la page est en lecture seule.
+
+### 3.2 Gérer les taux de TVA
+1. Menu **Paramètres › TVA & conditions** (page « TVA, conditions et numérotation »), onglet **TVA**.
+2. Cliquez **Ajouter**, ou l'icône crayon sur un taux existant.
+3. Dans la fenêtre **Taux de TVA** : **Code** (ex. `TVA7`), **Taux** (0 à 100), **Nom**, **Par défaut**, **Actif**.
+4. Enregistrez. Cocher **Par défaut** retire automatiquement ce rôle à l'ancien taux.
+5. Pour ne plus proposer un taux sans le supprimer, décochez **Actif**.
+
+### 3.3 Gérer les conditions de paiement
+1. Même page, onglet **Conditions de paiement**.
+2. **Ajouter** : **Nom** (ex. « 45 jours »), **Jours** (0 à 365), **Fin de mois**.
+3. Enregistrez. La condition s'affecte ensuite à chaque client sur sa fiche (voir [tiers.md](tiers.md)).
+
+### 3.4 Personnaliser la numérotation
+1. Même page, onglet **Numérotation**. Chaque ligne indique le **Document**, l'**Année** et le **Prochain numéro**.
+2. Cliquez l'icône crayon. Modifiez le **Préfixe** (majuscules et chiffres, 10 caractères maximum) et le **Nombre de chiffres** (3 à 10).
+3. Enregistrez. Une séquence n'apparaît qu'après le premier document de ce type dans l'année.
+
+### 3.5 Créer un utilisateur
+1. Menu **Paramètres › Utilisateurs & rôles**, onglet **Utilisateurs**.
+2. Cliquez **Ajouter** (fenêtre **Nouvel utilisateur**).
+3. Saisissez **E-mail**, **Nom**, **Mot de passe** (8 caractères minimum, une majuscule, un chiffre), **Langue**, et cochez un ou plusieurs **Rôles**.
+4. Enregistrez. Communiquez le mot de passe à la personne de vive voix.
+
+Pour modifier : icône crayon (l'e-mail ne se modifie pas ; décochez **Actif** pour bloquer l'accès sans supprimer l'historique). Pour un mot de passe oublié : icône clé **Réinitialiser le mot de passe**.
+
+### 3.6 Créer ou modifier un rôle
+1. Même page, onglet **Rôles**. La colonne **Permissions** indique le nombre de droits (ou **Toutes** pour l'administrateur) et **Utilisateurs** le nombre de personnes.
+2. Cliquez **Ajouter** (fenêtre **Nouveau rôle**) ou l'icône crayon.
+3. Saisissez le **Nom**, puis cochez les permissions, regroupées par module (Paramètres, Utilisateurs, Audit, Catalogue, Tiers, Stock, Achats, Ventes, Paiements, Caisse, Tableau de bord).
+4. Enregistrez. Les utilisateurs concernés reçoivent leurs nouveaux droits ; le menu n'affiche que les écrans autorisés.
+
+### 3.7 Consulter le journal d'audit
+1. Menu **Paramètres › Journal d'audit**.
+2. Filtrez par période (**Du** / **Au**).
+3. Colonnes : **Date**, **Utilisateur**, **Action**, **Élément**, **Détails** (valeurs enregistrées, ex. montant, motif, écart).
+
+### 3.8 Changer la langue et le thème
+- **Langue** : bouton de langue dans la barre du haut (Français, العربية, English). En arabe, l'écran passe de droite à gauche.
+- **Thème** : **Clair**, **Sombre** ou **Système**. Le choix est mémorisé pour votre compte.
+
+### 3.9 Utiliser la recherche globale
+1. Cliquez la zone « Produit, SKU, code-barres, client, document… » en haut de l'écran, ou appuyez sur **Ctrl+K** (⌘+K sur Mac).
+2. Tapez ou scannez : un code-barres ou un SKU exact sort en premier, puis les produits par nom, les clients et fournisseurs, les documents par numéro (ex. `FA-2026-00005`) et les **Écrans** du menu.
+3. Seuls les résultats autorisés par vos droits s'affichent.
+
+## 4. Règles métier et calculs
+
+### 4.1 TVA sur une facture
+La TVA se calcule ligne par ligne selon le taux du produit, puis s'additionne.
+
+**Exemple.** Facture pour Clinique Atlas :
+
+| Ligne | HT | Taux | TVA |
+|---|---|---|---|
+| 10 boîtes de gants nitrile × 45,00 | 450,00 DH | 20 % | 90,00 DH |
+| 2 cartons de compresses stériles × 60,00 | 120,00 DH | 7 % | 8,40 DH |
+| **Total** | **570,00 DH** | | **98,40 DH** |
+
+Total TTC = 570,00 + 98,40 = **668,40 DH**.
+
+### 4.2 Échéance selon la condition de paiement
+Échéance = date de facture + Jours ; avec **Fin de mois**, on va ensuite au dernier jour du mois obtenu.
+
+**Exemple.** Facture du 12/11/2026 :
+- **Comptant** (0 jour) → 12/11/2026 ;
+- **30 jours** → 12/12/2026 ;
+- **30 jours fin de mois** → 12/12/2026 → **31/12/2026**.
+
+Une facture dont l'échéance est dépassée apparaît avec le filtre « En retard uniquement » dans **Ventes › Factures**.
+
+### 4.3 Numérotation
+Exemple : séquence des factures 2026, préfixe `FA`, prochain numéro 7, nombre de chiffres 5 → prochaine facture **FA-2026-00007**. Passer le nombre de chiffres à 6 donne `FA-2026-000007`. Chaque année repart à 1 avec une nouvelle séquence. Le numéro légal d'une facture est attribué à l'émission, jamais au brouillon.
+
+Préfixes fournis : `FA` (facture), `FF` (facture fournisseur), `ENC` (encaissement), `DEC` (décaissement), `CS` (session de caisse), etc.
+
+### 4.4 Règles de contrôle
+- ICE : exactement 15 chiffres. Préfixe des codes-barres internes : 20 à 29. E-mail au bon format.
+- Un utilisateur ne peut pas se désactiver lui-même.
+- Le rôle administrateur ne peut être ni modifié ni supprimé.
+- Un rôle encore attribué à des utilisateurs ne peut pas être supprimé.
+- Deux utilisateurs ne peuvent pas avoir le même e-mail.
+
+## 5. Statuts et transitions
+
+- **Utilisateur** : **Actif** ↔ **Inactif** (case **Actif**). Un utilisateur inactif ne peut plus se connecter ; son historique reste dans le journal.
+- **Taux de TVA** : **Actif** ↔ **Inactif** ; un seul **Par défaut**.
+- **Séquence** : le compteur avance à chaque document ; il ne recule jamais, même si vous supprimez un brouillon.
+
+## 6. Permissions
+
+| Permission (libellé à l'écran) | Ce qu'elle permet |
+|---|---|
+| Voir les paramètres | Voir **Société** et **TVA & conditions** |
+| Modifier les paramètres | Modifier la société, les taux, les conditions, la numérotation |
+| Voir les utilisateurs | Voir **Utilisateurs & rôles** |
+| Gérer les utilisateurs | Créer, modifier, désactiver un utilisateur, réinitialiser son mot de passe |
+| Gérer les rôles | Créer, modifier, supprimer un rôle |
+| Voir le journal d'audit | Accéder au **Journal d'audit** |
+
+Rôles de démonstration : seul l'**Administrateur** a ces permissions. Les rôles Warehouse (magasinier), Sales (commercial), Purchasing (acheteur) et Cashier (caissier) n'ont pas accès au menu Paramètres. La langue, le thème et la recherche globale sont accessibles à tous.
+
+## 7. Erreurs fréquentes
+
+| Message | Cause | Solution |
+|---|---|---|
+| Vérifiez les champs en rouge. | ICE qui n'a pas 15 chiffres, préfixe hors 20-29, e-mail invalide, raison sociale vide, préfixe de séquence avec minuscules. | Corrigez le champ signalé. |
+| Cet e-mail est déjà utilisé. | Un autre utilisateur a cet e-mail. | Utilisez un autre e-mail ou réactivez l'ancien compte. |
+| Mot de passe trop faible (8 caractères, une majuscule, un chiffre). | Mot de passe non conforme. | Ex. `Atlas2026` (exemple fictif). |
+| Vous ne pouvez pas désactiver votre propre compte. | Décocher **Actif** sur son propre compte. | Demandez à un autre administrateur. |
+| Le rôle administrateur ne peut pas être modifié. | Modification ou suppression du rôle Administrator. | Créez un autre rôle avec les droits souhaités. |
+| Retirez d'abord ce rôle de ses utilisateurs. | Suppression d'un rôle encore attribué. | Modifiez les utilisateurs concernés, puis supprimez le rôle. |
+| Modifié entre-temps par quelqu'un d'autre. Rechargez la page. | Deux personnes modifient la même fiche. | Rechargez et refaites la modification. |
+| Vous n'avez pas accès à cette page. | Permission manquante. | Demandez le droit à l'administrateur. |
+
+## 8. Liens avec les autres modules
+
+- [Catalogue](catalogue.md) : taux de TVA des produits, préfixe des codes-barres internes.
+- [Tiers](tiers.md) : condition de paiement de chaque client.
+- [Ventes](ventes.md) : TVA et échéance des factures, numérotation des devis, commandes, livraisons, factures, avoirs.
+- [Achats et réception](achats-reception.md) : numérotation des commandes, réceptions et factures fournisseur.
+- [Paiements et sessions de caisse](tresorerie-paiements.md) et [Caisse comptoir](caisse-comptoir.md) : droits de caisse, nom de la société sur le ticket, audit des paiements et des clôtures.
+- [Stock](stock.md) et [Tableau de bord](tableau-de-bord.md) : droits « Voir la valorisation », « Voir le tableau de bord ».
+- Rôles : [administrateur](../roles/administrateur.md), [comptable](../roles/comptable.md).
+
+## 9. FAQ
+
+**Comment donner au magasinier le droit de valider un inventaire ?**
+**Paramètres › Utilisateurs & rôles**, onglet **Rôles**, modifiez son rôle et cochez « Valider un inventaire » dans le module Stock.
+
+**Pourquoi un collègue ne voit-il pas un menu ?**
+Le menu n'affiche que les écrans autorisés par ses rôles. Ajoutez la permission « Voir… » correspondante.
+
+**Puis-je remettre la numérotation des factures à zéro ?**
+Non. Le compteur ne recule jamais, pour garantir une numérotation légale continue. Vous pouvez changer le préfixe et le nombre de chiffres.
+
+**Un employé quitte l'entreprise.**
+Décochez **Actif** sur son compte : il ne peut plus se connecter, et ses actions restent dans le journal d'audit.
+
+**Comment savoir qui a annulé un paiement ?**
+**Paramètres › Journal d'audit** : l'action d'annulation indique l'utilisateur, la date et le motif dans **Détails**.
+
+**Les noms des rôles sont en anglais.**
+Les rôles de démonstration s'appellent Administrator, Warehouse, Sales, Purchasing et Cashier. Vous pouvez créer vos propres rôles avec des noms en français.

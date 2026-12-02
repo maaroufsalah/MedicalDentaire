@@ -1,0 +1,260 @@
+---
+module: achats-reception
+titre: Achats et réception — commandes fournisseur, réception par scan, factures et retours fournisseur
+rôles: [acheteur, magasinier, administrateur, comptable]
+mots-clés: [achat, commande fournisseur, bon de commande, réception, scan, GS1, DataMatrix, lot, DLC, péremption, numéro de série, réception partielle, reliquat, excédent, manquant, endommagé, non conforme, CUMP, coût moyen, facture fournisseur, retour fournisseur, règlement fournisseur, étiquettes]
+langue: fr
+mis_à_jour: 2026-12-02
+---
+
+# Achats et réception
+
+## 1. À quoi il sert
+
+Le module **Achats** couvre tout le circuit d'approvisionnement auprès de vos fournisseurs (par exemple Dentalis Maroc) :
+
+1. passer une **commande fournisseur** ;
+2. **réceptionner** la marchandise au scan, en totalité ou en plusieurs fois, avec lots, dates de péremption (DLC) et numéros de série ;
+3. **valider** la réception : le stock entre dans l'entrepôt et le **coût moyen (CUMP)** de chaque produit est recalculé ;
+4. enregistrer la **facture fournisseur** à partir de la réception, puis la **régler** ;
+5. renvoyer au fournisseur ce qui ne convient pas (**retour fournisseur**).
+
+Menu : **Achats** → **Commandes fournisseur**, **Réceptions**, **Factures fournisseur**, **Retours fournisseur**.
+
+## 2. Concepts clés
+
+- **Commande fournisseur** : ce que vous demandez au fournisseur (produits, quantités, prix d'achat HT, remise %, TVA). Elle porte l'entrepôt de destination et une date de **Livraison prévue**.
+- **Réception** : le document qui enregistre ce qui est réellement arrivé. Elle part d'une commande (cas normal) ou, exceptionnellement, se fait **sans commande**.
+- **Attendu / Reçu / Refusé** : sur chaque ligne de réception, *Attendu* = ce qui reste dû sur la commande, *Reçu* = ce que vous avez scanné ou saisi, *Refusé* = la partie reçue mais non acceptée (abîmée, non conforme). La quantité **acceptée** (Reçu − Refusé) est la seule qui entre en stock.
+- **Reliquat** : ce qui reste à recevoir sur une commande après une réception partielle.
+- **Écart** : Aucun, Manquant, Excédent, Endommagé, Non conforme. Manquant et Excédent sont recalculés automatiquement à la validation ; Endommagé et Non conforme sont déclarés par vous, avec un **Motif** (et une photo si besoin).
+- **Code GS1** (GS1-128 ou DataMatrix) : code-barres des emballages médicaux qui contient, en plus du code produit (GTIN), le **lot**, la **DLC** et parfois le **numéro de série**. Le logiciel les lit et remplit la ligne tout seul.
+- **Emplacement de rangement** : où la marchandise est posée (par défaut le quai de réception de l'entrepôt, par exemple « Quai de réception » au Dépôt Casablanca).
+- **CUMP** (coût unitaire moyen pondéré) : valeur moyenne d'achat d'un produit, recalculée à chaque réception validée, tous entrepôts confondus. Il sert à valoriser le stock et à calculer la marge.
+- **Facture fournisseur** : la dette envers le fournisseur. Elle a son numéro interne et la **Réf. fournisseur** (le numéro inscrit sur la facture papier du fournisseur).
+- **Retour fournisseur** : sortie de stock de marchandise déjà réceptionnée, renvoyée au fournisseur.
+
+## 3. Procédures pas à pas
+
+### 3.1 Créer et confirmer une commande fournisseur
+
+1. **Achats** → **Commandes fournisseur** → **Nouvelle commande**.
+2. Choisissez le **Fournisseur** (ex. Dentalis Maroc), l'**Entrepôt** de livraison, la **Date** et, si connue, la **Livraison prévue**. Ajoutez des **Notes** si utile.
+3. Ajoutez les produits : scannez-les dans le champ « Scannez un produit pour l'ajouter… » ou choisissez-les dans « Ou choisir un produit… ».
+4. Pour chaque ligne, vérifiez **Qté**, **P.U. HT** (proposé = prix d'achat de la fiche produit), **Remise %**. La **TVA** vient de la fiche produit ; le **Total HT** se calcule seul.
+5. Cliquez sur **Enregistrer** : la commande reste en **Brouillon** et reste modifiable.
+6. Cliquez sur **Confirmer** puis validez « Confirmer la commande ? ». La commande passe en **Confirmée** et n'est plus modifiable.
+
+> Une commande sans ligne ne peut pas être confirmée.
+
+### 3.2 Réceptionner une commande au scan
+
+1. Ouvrez la commande (**Achats** → **Commandes fournisseur** → cliquez sur la ligne, ex. BC-2026-00005).
+2. Cliquez sur **Réceptionner**. Une réception en **Brouillon** s'ouvre, avec une ligne par produit encore attendu.
+3. Si besoin, choisissez l'**Emplacement de rangement** (s'applique aux articles scannés ensuite).
+4. Scannez chaque article dans le champ « Scannez les articles reçus… » (douchette ou bouton **Caméra**). Chaque scan ajoute **1** à la quantité **Reçu**.
+   - Avec un code GS1, le **Lot**, la **DLC** et le **N° de série** sont remplis automatiquement.
+   - Un nouveau lot du même produit crée une ligne séparée.
+   - La barre **Progression (reçu / attendu)** avance ; la ligne devient verte quand elle est complète, orange si vous dépassez la quantité commandée.
+5. Vous pouvez aussi taper directement la quantité dans la case **Reçu** (utile pour un carton de 50 identiques).
+6. Complétez ce qui manque : **Lot** et **DLC** (obligatoires si le produit est suivi par lot ou par péremption — marqués *), **N° de série** (« Ajouter un n° de série… » puis Entrée, un par unité).
+7. Cliquez sur **Valider** puis confirmez « Valider la réception ? ».
+8. La fenêtre « Imprimer les étiquettes ? » propose une étiquette par article reçu, avec lot et DLC : **Imprimer** ou **Plus tard** (bouton **Étiquettes** disponible ensuite sur la réception).
+
+### 3.3 Déclarer un produit endommagé ou non conforme
+
+Sur la ligne concernée, dans la réception en brouillon :
+
+1. Choisissez l'**Écart** : **Endommagé** ou **Non conforme**.
+2. Saisissez le **Motif** (obligatoire pour ces deux écarts).
+3. Indiquez la quantité **Refusé** (elle ne peut pas dépasser la quantité reçue).
+4. Ajoutez une **Photo** si vous voulez garder une preuve (bouton **Voir la photo** ensuite).
+
+Les quantités refusées n'entrent pas en stock et restent dues sur la commande.
+
+### 3.4 Réception partielle et reliquat
+
+1. Validez la réception avec seulement ce qui est arrivé : la commande passe en **Partiellement reçue**.
+2. À la livraison suivante, rouvrez la commande et cliquez de nouveau sur **Réceptionner** : la nouvelle réception n'attend que le reliquat.
+3. Si le fournisseur ne livrera jamais le reste, cliquez sur **Clôturer** sur la commande (« Clôturer la commande ? Le reliquat ne sera plus attendu. »).
+
+> Une réception commencée et non validée reste en **Brouillon** : reprenez-la depuis **Achats** → **Réceptions** plutôt que de recliquer sur **Réceptionner**, ce qui créerait une deuxième réception.
+
+### 3.5 Réception sans commande (exceptionnelle)
+
+1. **Achats** → **Réceptions** → **Réception sans commande**.
+2. Choisissez le **Fournisseur**, l'**Entrepôt** et saisissez le **N° BL fournisseur**.
+3. Cliquez sur **Créer**, puis scannez et validez comme en 3.2.
+
+Toutes les lignes apparaissent en écart **Excédent** (rien n'était commandé). Cette action est réservée à un droit spécifique et tracée dans le journal d'audit.
+
+### 3.6 Annuler une réception
+
+Dans une réception en **Brouillon** : **Annuler** → « Annuler cette réception ? ». Rien n'entre en stock. Une réception **Validé** ne peut plus être annulée : utilisez un retour fournisseur.
+
+### 3.7 Créer la facture fournisseur depuis la réception
+
+1. Ouvrez la réception validée → **Facture fournisseur**.
+2. Une facture en **Brouillon** est créée avec les quantités acceptées (moins ce qui a déjà été retourné ou facturé), au prix de la réception. L'**Échéance** est calculée selon les conditions de paiement du fournisseur.
+3. Saisissez la **Réf. fournisseur** (numéro de la facture papier) et ajustez si besoin les prix pour coller exactement à la facture reçue.
+4. **Enregistrer**, puis **Valider** → « Valider la facture fournisseur ? ».
+
+On peut aussi saisir une facture à la main : **Achats** → **Factures fournisseur** → **Nouvelle facture**.
+
+### 3.8 Régler une facture fournisseur
+
+1. Ouvrez la facture (statut **Validé** ou **Partiellement payée**) → **Régler**.
+2. L'écran **Caisse & paiements** → **Paiements** s'ouvre en **Règlement fournisseur**, prérempli avec le fournisseur et la facture.
+3. Choisissez le **Mode** (Espèces, Chèque, Virement…), le **Montant**, puis enregistrez.
+
+La facture passe en **Partiellement payée** ou **Payée** ; **Payé** et **Reste dû** s'affichent sur la facture. Détails : [tresorerie-paiements.md](tresorerie-paiements.md).
+
+### 3.9 Faire un retour fournisseur
+
+1. Ouvrez la réception validée → **Retour fournisseur**.
+2. Indiquez la quantité à retourner sur chaque ligne et le **Motif**, puis **Créer**.
+3. Le retour s'ouvre en **Brouillon** (**Achats** → **Retours fournisseur**). Cliquez sur **Valider** → « Valider le retour et sortir le stock ? ».
+
+Le stock sort de l'emplacement et du lot d'origine de la réception.
+
+## 4. Règles métier et calculs
+
+### 4.1 Montants d'une ligne
+
+- Total HT = Qté × P.U. HT × (1 − Remise % / 100), arrondi au centime.
+- TVA = Total HT × taux, arrondie au centime. Total TTC = Total HT + TVA.
+- Les totaux du document sont la somme des lignes arrondies.
+
+### 4.2 Coût d'entrée en stock
+
+Le coût unitaire d'une ligne de réception = **prix net de la commande** = P.U. HT × (1 − Remise %). Pour un produit reçu sans être commandé, c'est le prix d'achat de la fiche produit.
+
+### 4.3 CUMP
+
+À la validation, pour chaque produit accepté :
+
+> Nouveau CUMP = (stock total avant × CUMP actuel + quantité acceptée × coût unitaire) / (stock total avant + quantité acceptée)
+
+- Le stock total est celui de **tous les entrepôts**.
+- Si le stock était nul (ou négatif), le nouveau CUMP = coût de la réception.
+- Le CUMP est conservé avec 4 décimales.
+- Les retours fournisseur et les factures ne modifient **pas** le CUMP.
+
+### 4.4 Exemple chiffré
+
+Commande BC-2026-00012 à Dentalis Maroc : 50 boîtes d'anesthésique à 120,00 DH HT, remise 10 %, TVA 20 %.
+
+- Total HT = 50 × 120,00 × 0,90 = **5 400,00 DH** ; TVA = **1 080,00 DH** ; Total TTC = **6 480,00 DH**.
+- Coût unitaire de réception = 120,00 × 0,90 = **108,00 DH**.
+- Avant réception : 30 boîtes en stock, CUMP 115,00 DH.
+- On reçoit 50 boîtes, dont 2 écrasées (Refusé = 2, écart Endommagé) → acceptées = 48.
+- Nouveau CUMP = (30 × 115,00 + 48 × 108,00) / (30 + 48) = (3 450,00 + 5 184,00) / 78 = 8 634,00 / 78 = **110,6923 DH**.
+- La commande passe en **Partiellement reçue** (48 / 50) : 2 boîtes restent dues. Si le fournisseur ne les renvoie pas, **Clôturer** la commande.
+- La facture créée depuis la réception porte 48 boîtes à 108,00 DH : Total HT **5 184,00 DH**, TVA **1 036,80 DH**, TTC **6 220,80 DH**.
+
+### 4.5 Règles de traçabilité
+
+- Produit suivi par lot : lot obligatoire. Produit suivi par péremption : DLC obligatoire.
+- Produit suivi par péremption **sans** numéro de lot sur la boîte : le lot est créé automatiquement avec la DLC comme nom (ex. DLC 31/12/2027 → lot « 20271231 »).
+- Un lot déjà connu doit garder la même DLC.
+- Produit suivi par numéro de série : autant de numéros que d'unités acceptées ; un numéro déjà en stock est refusé.
+- Dans un code GS1, le jour « 00 » de la DLC signifie le dernier jour du mois (ex. 270600 → 30/06/2027).
+
+### 4.6 Quantités sur la commande
+
+- Seules les quantités **acceptées** comptent comme reçues sur la commande. Les refusées restent dues.
+- Recevoir plus que commandé est accepté (alerte orange « quantité supérieure à la commande ») : tout ce qui est accepté entre en stock.
+- Un produit non commandé scanné est ajouté avec l'alerte « … n'était pas commandé (excédent) » ; il entre en stock mais ne compte pas sur la commande.
+
+## 5. Statuts et transitions
+
+### Commande fournisseur
+
+| Statut | Comment on y arrive | Suite possible |
+|---|---|---|
+| Brouillon | Création | Confirmée, Annulé |
+| Confirmée | **Confirmer** | Partiellement reçue, Reçue (par réception), Clôturée, Annulé |
+| Partiellement reçue | Réception validée incomplète | Reçue, Clôturée |
+| Reçue | Toutes les lignes reçues | Clôturée |
+| Clôturée | **Clôturer** : le reliquat n'est plus attendu | — |
+| Annulé | **Annuler** (seulement si rien n'a été reçu) | — |
+
+**Réceptionner** est possible en Confirmée ou Partiellement reçue. Seul un Brouillon est modifiable.
+
+### Réception
+
+Brouillon → **Validé** (stock, CUMP et commande mis à jour) ou → **Annulé** (rien n'entre en stock). Une réception validée est définitive.
+
+### Facture fournisseur
+
+Brouillon → **Validé** → **Partiellement payée** → **Payée** (automatique selon les règlements imputés). Seul un Brouillon est modifiable.
+
+### Retour fournisseur
+
+Brouillon → **Validé** (le stock sort).
+
+## 6. Permissions
+
+| Droit (Paramètres → Utilisateurs & rôles) | Permet | Rôles de démonstration |
+|---|---|---|
+| Voir les achats | Consulter commandes, réceptions, factures, retours | Acheteur, Magasinier, Administrateur |
+| Gérer les commandes fournisseur | Créer, confirmer, clôturer, annuler une commande | Acheteur, Administrateur |
+| Réceptionner | Démarrer une réception, scanner, corriger les lignes, annuler un brouillon | Acheteur, Magasinier, Administrateur |
+| Valider une réception | Bouton **Valider** de la réception | Acheteur, Administrateur |
+| Réception sans commande | Bouton **Réception sans commande** | Administrateur uniquement |
+| Factures fournisseur | Créer, modifier, valider une facture fournisseur | Acheteur, Administrateur |
+| Retours fournisseur | Créer et valider un retour | Acheteur, Administrateur |
+| Décaisser | Bouton **Régler** et règlement fournisseur | Acheteur, Administrateur |
+
+Organisation typique : le magasinier scanne la marchandise, l'acheteur contrôle les écarts et valide. Voir [../roles/acheteur.md](../roles/acheteur.md), [../roles/magasinier.md](../roles/magasinier.md), [../roles/administrateur.md](../roles/administrateur.md).
+
+## 7. Erreurs fréquentes
+
+| Message | Cause | Solution |
+|---|---|---|
+| Ajoutez au moins une ligne. | Commande ou facture sans ligne | Ajoutez un produit avant de confirmer ou valider. |
+| Document verrouillé : il n'est plus modifiable. | Commande confirmée, réception ou facture déjà validée | Une commande confirmée ne se modifie plus ; utilisez **Clôturer** puis une nouvelle commande. |
+| Seule une commande confirmée peut être réceptionnée. | Commande en Brouillon, Reçue, Clôturée ou Annulé | Confirmez d'abord la commande. |
+| Commande déjà en partie reçue : clôturez-la plutôt que l'annuler. | Annulation après une réception | Utilisez **Clôturer**. |
+| Code inconnu : … | Code-barres non rattaché à un produit | Vérifiez le code ou ajoutez-le sur la fiche produit ([catalogue.md](catalogue.md)). |
+| … ligne(s) sans lot, DLC ou n° de série obligatoires. | Lignes en rouge sans traçabilité | Saisissez le lot, la DLC ou les numéros de série manquants. |
+| Rien n'a encore été reçu. | Validation d'une réception vide | Scannez ou saisissez au moins une quantité. |
+| Numéro de lot obligatoire pour ce produit. / Date de péremption obligatoire. | Traçabilité manquante à la validation | Complétez la ligne. |
+| Ce lot existe déjà avec une autre date de péremption. | Même lot déjà en stock avec une autre DLC | Vérifiez l'étiquette ; corrigez le lot ou la DLC. |
+| Un numéro de série par unité est requis. | Nombre de numéros ≠ quantité acceptée | Ajoutez ou retirez des numéros. |
+| Numéro de série déjà en stock. | Numéro déjà présent dans le stock | Vérifiez l'appareil (doublon ou erreur de saisie). |
+| Vérifiez les champs en rouge. | Écart Endommagé / Non conforme sans **Motif**, ou Refusé > Reçu | Renseignez le motif ; le refusé ne peut pas dépasser le reçu. |
+| Fournisseur et entrepôt obligatoires. | Réception sans commande incomplète | Choisissez fournisseur et entrepôt. |
+| Action non autorisée. | Droit manquant (ex. réception sans commande) | Demandez le droit à l'administrateur. |
+| Rien à facturer. | Réception déjà entièrement facturée ou retournée | Ouvrez la facture existante dans **Factures fournisseur**. |
+| La réception doit être validée. | Retour sur une réception en brouillon | Validez d'abord la réception. |
+| Impossible de retourner plus que reçu. | Quantité retournée > acceptée − déjà retournée | Réduisez la quantité. |
+
+## 8. Liens avec les autres modules
+
+- [catalogue.md](catalogue.md) : codes-barres, prix d'achat proposé, TVA, suivi par lot / péremption / série, impression des étiquettes.
+- [tiers.md](tiers.md) : fiche fournisseur, conditions de paiement (échéance des factures), solde.
+- [stock.md](stock.md) : entrée en stock, emplacements, lots, CUMP et valorisation, mouvements, rappel de lot.
+- [tresorerie-paiements.md](tresorerie-paiements.md) : règlement fournisseur, imputation sur les factures, avances.
+- [ventes.md](ventes.md) : la marge des ventes est calculée sur le CUMP issu des réceptions ; les lots reçus sont servis en FEFO.
+- [tableau-de-bord.md](tableau-de-bord.md) : indicateurs d'achat et de stock.
+- [parametres.md](parametres.md) : rôles et droits, entrepôts, TVA.
+
+## 9. FAQ
+
+**Le magasinier ne voit pas le bouton Valider, est-ce normal ?**
+Oui. Le rôle Magasinier peut réceptionner et scanner, mais la validation (qui touche au stock et au coût) est réservée à l'acheteur ou à l'administrateur.
+
+**Je scanne un EAN-13 simple, sans GS1 : que se passe-t-il ?**
+La quantité augmente, mais le lot et la DLC ne sont pas remplis. Saisissez-les à la main sur la ligne avant de valider.
+
+**Peut-on modifier le prix d'achat sur la réception ?**
+Non. Le coût de la réception est le prix net de la commande. Un prix différent sur la facture du fournisseur se corrige sur la facture fournisseur (voir [../faq/achats.md](../faq/achats.md)).
+
+**Où trouver les réceptions d'une commande ?**
+**Achats** → **Réceptions** : la colonne **Commande** indique la commande d'origine ; la recherche fonctionne aussi sur le N° BL fournisseur.
+
+**Peut-on regrouper plusieurs réceptions sur une seule facture ?**
+À l'écran, une facture se crée depuis une seule réception. Si le fournisseur regroupe plusieurs livraisons sur une facture, créez une facture par réception (avec la même **Réf. fournisseur**) : chaque réception reste ainsi marquée comme facturée. N'ajoutez pas à la main les lignes d'une autre réception, sinon celle-ci apparaîtra toujours comme « à facturer ».
+
+Questions plus complexes avec calculs : [../faq/achats.md](../faq/achats.md).

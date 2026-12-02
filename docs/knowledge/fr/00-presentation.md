@@ -1,0 +1,79 @@
+---
+module: presentation
+titre: Présentation de Medical Dentaire
+rôles: [tous]
+mots-clés: [présentation, ERP, distribution médicale, dentaire, modules, circuit, traçabilité, CUMP, langues, thème, recherche]
+langue: fr
+mis_à_jour: 2026-12-02
+---
+
+# Présentation de Medical Dentaire
+
+## Qu'est-ce que Medical Dentaire ?
+Medical Dentaire est un logiciel de gestion (ERP) conçu pour les distributeurs de produits médicaux et dentaires au Maroc. Il couvre tout le parcours d'un article : de la commande au fournisseur jusqu'à l'encaissement du client, en passant par le stock, la livraison et la facture.
+
+Le logiciel est la référence unique de l'entreprise : prix, stock, clients et documents y sont tenus à jour. La boutique en ligne n'est qu'un canal de vente qui s'appuie sur ces données.
+
+## Pour qui ?
+- **Distributeurs B2B** qui vendent à des cabinets dentaires, médecins, cliniques, laboratoires et revendeurs (par exemple Dentalis Maroc qui livre la Clinique Atlas ou le Cabinet Dr Benali).
+- **Points de vente avec comptoir** qui servent aussi des particuliers ou des clients de passage (vente comptoir).
+- Chaque personne de l'équipe travaille avec un **rôle** : administrateur, magasinier, acheteur, commercial, caissier, comptable. Le menu n'affiche que ce que le rôle autorise.
+
+## Les modules
+Le menu latéral est organisé en sections :
+
+| Section | Contenu |
+|---|---|
+| **Vue d'ensemble** | Tableau de bord (page d'accueil) |
+| **Catalogue** | Produits, Catégories, Marques, Listes de prix, Étiquettes |
+| **Tiers** | Clients, Fournisseurs |
+| **Stock** | Niveaux de stock, Mouvements, Ajustements, Transferts, Inventaires, Alertes, Rappel de lot, Entrepôts |
+| **Achats** | Commandes fournisseur, Réceptions, Factures fournisseur, Retours fournisseur |
+| **Ventes** | Devis, Commandes client, Bons de livraison, Factures, Avoirs |
+| **Caisse & paiements** | Vente comptoir, Sessions de caisse, Paiements |
+| **Paramètres** | Société, TVA & conditions, Utilisateurs & rôles, Journal d'audit |
+
+## Comment les modules s'enchaînent
+Le circuit principal suit le trajet de la marchandise et de l'argent :
+
+1. **Achat** : l'acheteur crée une commande fournisseur (par exemple chez Dentalis Maroc) et la confirme.
+2. **Réception** : le magasinier réceptionne la marchandise au scan, avec lots, dates de péremption et numéros de série. À la validation, le stock augmente et le coût moyen (CUMP) est recalculé.
+3. **Stock** : les quantités sont suivies par entrepôt, emplacement et lot (physique, réservé, disponible).
+4. **Vente** : le commercial fait un devis pour la Clinique Atlas, le transforme en commande et la confirme. La confirmation réserve le stock, lots à péremption la plus proche en premier (FEFO).
+5. **Livraison** : le magasinier prépare le bon de livraison au scan, puis le valide : le stock sort.
+6. **Facture** : la livraison est facturée, puis la facture est émise et reçoit son numéro légal.
+7. **Encaissement** : le paiement du client (espèces, chèque, virement, carte…) est imputé sur la facture ; le reste dû tombe à zéro.
+
+Côté fournisseur, le même principe s'applique : réception → facture fournisseur → règlement fournisseur.
+
+### Le comptoir
+Pour les ventes immédiates, la **Vente comptoir** regroupe tout en une étape : on scanne les articles, on encaisse, le stock sort et la facture est créée automatiquement. Elle fonctionne avec une **session de caisse** : ouverture avec un fond de caisse, ventes, mouvements d'espèces, puis clôture avec comptage et calcul de l'écart.
+
+## Traçabilité lots, séries et péremption
+Chaque produit peut être suivi :
+- **par lot** (numéro de fabrication) ;
+- **par date de péremption (DLC)** ;
+- **par numéro de série** (une unité = un numéro, pour les équipements).
+
+Les codes-barres GS1 des fabricants sont lus directement : un seul scan renseigne le produit, le lot et la date de péremption. Les sorties de stock proposent toujours le lot qui périme le plus tôt (FEFO). Les lots périmés ou bloqués ne peuvent pas être vendus. Le **Rappel de lot** retrouve en quelques secondes le fournisseur, le stock restant et les clients livrés pour un lot ou un numéro de série.
+
+## Valorisation au CUMP
+Le stock est valorisé au **coût unitaire moyen pondéré (CUMP)**, recalculé à chaque réception.
+
+Exemple : 10 boîtes de gants en stock à 100 DH. On reçoit 20 boîtes à 115 DH.
+Nouveau CUMP = (10 × 100 + 20 × 115) ÷ 30 = 3 300 ÷ 30 = **110 DH**.
+
+## Langues et thème
+- L'interface est disponible en **français, arabe et anglais**. En arabe, l'écran passe de droite à gauche. Changement via le menu **Compte → Langue**.
+- Le **Thème** se choisit dans le même menu : **Clair**, **Sombre** ou **Système** (suit le réglage de l'ordinateur).
+
+## Recherche globale (Ctrl+K)
+Depuis n'importe quel écran, **Ctrl+K** (⌘+K sur Mac) ouvre la **Recherche globale**. On peut y taper ou scanner : un nom de produit, un SKU, un code-barres, un client, un numéro de document (par exemple FA-2026-00012) ou le nom d'un écran.
+
+## Documents et impression
+Les documents (commandes, bons de livraison, factures, avoirs…) portent un numéro automatique par type et par année (BC pour commande fournisseur, BL pour bon de livraison, FA pour facture, AV pour avoir…). Ils peuvent être imprimés avec le bouton **Imprimer**. Les mentions légales de la société (ICE, IF, RC, Patente, CNSS) sont reprises sur les documents.
+
+## Sécurité et contrôle
+- Chaque utilisateur se connecte avec son e-mail et son mot de passe.
+- Les actions sensibles sont enregistrées dans le **Journal d'audit** (qui a fait quoi, quand).
+- Une facture émise ne se modifie plus : on la corrige par un avoir.

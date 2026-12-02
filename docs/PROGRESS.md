@@ -54,6 +54,26 @@ Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → con
 | B5 | POS sale takes 3–5 s | One transaction chains order → delivery → invoice → payments through the dispatcher | Acceptable now; profile in NIGHT-03 |
 | B6 | Quantity breaks on quantity change | — | **Done** (`fa93aca`): re-priced after 400 ms unless the price was typed by hand (quotes, orders, invoices, POS) |
 | B7 | Payer name for cashiers without partner access | — | **Done** (`fa93aca`): open documents return the partner name. Gap: without Partners.View the POS sells only to walk-in customers (a light customer lookup under Cash.Pos would fix it) |
+| B8 | Receipt line with écart "Endommagé"/"Non conforme" probably fails ("Vérifiez les champs en rouge") | Motif required but its field appears only once an écart is set | FIX-01 (to verify) |
+| B9 | "Réceptionner" clicked twice creates two draft receipts for the same reliquat | No check for an existing draft | FIX-01 |
+| B10 | Supplier return of serial-tracked items likely fails ("Un numéro de série par unité est requis") | Return dialog sends no serials | FIX-01 |
+| B11 | CUMP slightly off when one receipt holds two lines (two lots) of the same product | Second line's average ignores the first line's quantity | FIX-01 (to verify with a test) |
+| B12 | Role names not translated ("Administrator", "Warehouse"…); "Ajouter" used for both new user and new role | — | Quality pass |
+| B13 | Backend validation messages (SKU, Excel import report) are English text, not translated | Messages built server-side | Quality pass: return codes, translate in the UI |
+| Q3 | Decision: customer credit limit is stored but not enforced (block or warn at order confirmation?) | — | **Your decision** |
+| B14 | Transfer refused within one warehouse (can't move to a quarantine location of the same warehouse) | Origin = destination check on warehouses, not locations | FIX-01 |
+| B15 | Full count freezes expected quantities at opening: a delivery during the count is counted as a loss again | Snapshot not adjusted for movements | FIX-01 (subtract movements after the snapshot) |
+| B16 | Stock CSV export button label hard-coded | — | Quality pass |
+| B17 | Partly delivered order cannot be cancelled or closed: reservations on the rest stay stuck; a draft delivery note survives its order's cancellation | No "Solder"/close action | FIX-01 (add "Solder la commande": releases remaining reservations, cancels draft deliveries) |
+| B18 | Invoice due date computed when the draft is created, but the invoice date is reset at issue → due date too early on old drafts | — | FIX-01 (recompute due date at issue) |
+| B19 | Quote status "Expiré" never set | — | FIX-01 (computed from "Valable jusqu'au") |
+| Q4 | Decision: credit-note excess "Excédent à rembourser" has no refund screen (outgoing customer payment) | — | **Your decision** (proposal: refund = customer payment out, allocated to the credit note) |
+| B20 | POS card/cheque/transfer payments seem not attached to the cash session (only cash) → "Ventes et encaissements par mode" shows only Espèces | — | FIX-01 (to verify) |
+| B21 | An existing advance cannot be applied to a later invoice (workaround: cancel and re-record the payment) | No re-allocation action | FIX-01 ("Affecter" on a payment with a remainder) |
+| B22 | No logo field on Paramètres → Société (needed by PDFs) | — | NIGHT-02 part B |
+| B23 | "Annuler le paiement" requires the Encaisser permission even for supplier payments; closed-session error says "ouvrez la caisse" | — | FIX-01 |
+| Q1 | Decision: supplier invoice price ≠ receipt price changes only the debt, not the CUMP; no supplier credit note | — | **Your decision** |
+| Q2 | Decision: demo role "Warehouse" cannot validate receipts/inventories; "Sales" cannot issue credit notes | Demo role templates | **Your decision** |
 | I1 | SSH tunnel still required | Port 5432 of the VPS is closed from outside (checked 2026-12-02); EduPro also uses `localhost` in dev. A direct connection would need a VPS change (`listen_addresses`, `pg_hba.conf`, firewall), which is out of bounds | Keep the tunnel with keep-alive (`-o ServerAliveInterval=30`). Your decision: open 5432 to your IP only (+ SSL) if you want a direct connection |
 | I3 | `dotnet build` fails with "file locked" while the API runs | Running API holds the DLLs | Stop the API before backend builds |
 | G1 | QuestPDF Community licence | — | Validate with the client |

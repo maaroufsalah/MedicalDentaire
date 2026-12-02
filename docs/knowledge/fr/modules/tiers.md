@@ -1,0 +1,176 @@
+---
+module: tiers
+titre: Tiers — clients et fournisseurs
+rôles: [administrateur, commercial, acheteur, comptable, magasinier, caissier]
+mots-clés: [tiers, client, fournisseur, fiche client, type de client, cabinet dentaire, clinique, laboratoire, revendeur, particulier, ICE, identifiant fiscal, IF, registre de commerce, RC, condition de paiement, échéance, fin de mois, liste de prix, plafond de crédit, solde, encours, avance, contacts, adresses]
+langue: fr
+mis_à_jour: 2026-12-02
+---
+
+# Tiers
+
+## À quoi il sert
+
+Le module Tiers regroupe les fiches de tous les partenaires commerciaux :
+- les **clients** : cabinets dentaires, médecins, cliniques, laboratoires de prothèse, revendeurs et particuliers ;
+- les **fournisseurs** : laboratoires, fabricants et distributeurs.
+
+Chaque fiche contient l'identification légale marocaine (ICE, identifiant fiscal, registre de commerce), les coordonnées, les contacts, les adresses et les conditions commerciales (condition de paiement, liste de prix, plafond de crédit). La liste affiche aussi le **solde** de chaque tiers : ce qu'il reste à encaisser auprès d'un client ou à payer à un fournisseur.
+
+Menu : **Tiers** → **Clients** et **Tiers** → **Fournisseurs**.
+
+## Concepts clés
+
+**Code tiers** — attribué automatiquement à la création : `CL00001`, `CL00002`… pour les clients, `FR00001`… pour les fournisseurs. Il ne se modifie pas et apparaît sous le nom dans la liste.
+
+**Type de client** (clients uniquement, obligatoire) — « Cabinet dentaire », « Médecin », « Clinique », « Laboratoire », « Revendeur » ou « Particulier ». Le type sert à filtrer la liste et à appliquer automatiquement une liste de prix (voir « Listes de prix par type »).
+
+**Identification** — « ICE » (Identifiant Commun de l'Entreprise, 15 chiffres), « Identifiant fiscal », « Registre de commerce ». Ces mentions sont reprises sur les documents. L'ICE est facultatif (un particulier n'en a pas), mais s'il est saisi il doit compter exactement 15 chiffres.
+
+**Condition de paiement** — par exemple « Comptant », « 30 jours », « 60 jours fin de mois ». Elle détermine la date d'échéance des factures du client. Les conditions se créent dans **Paramètres** → **TVA & conditions**, onglet « Conditions de paiement ».
+
+**Liste de prix** (clients) — le tarif négocié du client. Si le champ est vide (« Liste par défaut »), le client reçoit la liste de son type, sinon la liste par défaut du catalogue, sinon le prix de base des produits.
+
+**Plafond de crédit** (clients) — montant maximum d'encours accordé au client, renseigné sur la fiche (0 = aucun plafond saisi).
+
+**Solde** — pour un client : ce qu'il doit encore (factures émises non payées et non couvertes par un avoir) moins les paiements reçus non encore imputés à une facture (avances). Pour un fournisseur : ce que la société lui doit encore sur ses factures validées moins les paiements faits d'avance. Un solde positif s'affiche en couleur d'alerte.
+
+**Contacts** — les interlocuteurs du tiers : nom, « Fonction », « Téléphone », « E-mail ».
+
+**Adresses** — une ou plusieurs adresses avec un « Type d'adresse » : « Facturation », « Livraison » ou « Autre ».
+
+**Actif / Inactif** — un tiers inactif est conservé avec tout son historique.
+
+## Procédures pas à pas
+
+### Créer un client
+1. **Tiers** → **Clients** → **Nouveau client**.
+2. Carte « Identification » : saisissez le **Nom** (obligatoire), choisissez le **Type** (« Cabinet dentaire » par défaut), puis « ICE », « Identifiant fiscal », « Registre de commerce », « Téléphone », « E-mail », « Ville » et éventuellement des « Notes ».
+3. Carte « Conditions commerciales » : choisissez la « Condition de paiement », la « Liste de prix » (laissez « Liste par défaut » pour appliquer le tarif du type de client), le « Plafond de crédit », et laissez « Actif » coché.
+4. Carte « Contacts » : **Ajouter**, puis nom, fonction, téléphone et e-mail de chaque interlocuteur (ex. le Dr Benali et son assistante).
+5. Carte « Adresses » : **Ajouter**, choisissez le « Type d'adresse », saisissez l'« Adresse », la « Ville » (obligatoires) et le « Code postal ».
+6. **Enregistrer**. Le code client (`CL…`) s'affiche sous le nom.
+
+### Créer un fournisseur
+1. **Tiers** → **Fournisseurs** → **Nouveau fournisseur**.
+2. Même fiche qu'un client, sans type, sans liste de prix et sans plafond de crédit : nom, ICE, IF, RC, coordonnées, « Condition de paiement », contacts, adresses.
+3. **Enregistrer**. Le code fournisseur (`FR…`) est attribué.
+
+### Rechercher un tiers et consulter son solde
+1. **Tiers** → **Clients** (ou **Fournisseurs**).
+2. Tapez dans la recherche un nom, un code, un ICE, un téléphone ou un e-mail (téléphone et e-mail : clients uniquement).
+3. Pour les clients, filtrez par type avec la liste « Tous les types ».
+4. La colonne « Solde » donne l'encours de chaque tiers. Cliquez sur le nom pour ouvrir la fiche.
+
+### Associer une liste de prix à un type de client
+1. **Tiers** → **Clients** → **Listes de prix par type**.
+2. Pour chaque type (Cabinet dentaire, Clinique, Revendeur…), choisissez une liste de prix, ou « Liste par défaut ».
+3. **Enregistrer**. Tous les clients de ce type sans liste propre sur leur fiche reçoivent désormais ce tarif.
+
+### Modifier, désactiver ou supprimer un tiers
+1. Ouvrez la fiche, modifiez, puis **Enregistrer**.
+2. Pour ne plus travailler avec un tiers, décochez « Actif ».
+3. **Supprimer** (confirmation « Supprimer cet élément ? ») retire la fiche des listes ; les documents passés gardent le nom du tiers.
+
+## Règles métier et calculs
+
+### Calcul du solde client
+Solde = somme, sur les factures émises (ni brouillon, ni annulées), de (Total TTC − montant payé − montant des avoirs) − paiements validés non imputés à une facture.
+
+**Exemple chiffré — Clinique Atlas**
+- Facture FA-2026-00010 : 12 000,00 DH TTC, déjà payée 5 000,00 DH, avoir de 1 200,00 DH → reste 5 800,00 DH.
+- Facture FA-2026-00014 : 3 480,00 DH TTC, non payée → reste 3 480,00 DH.
+- Facture brouillon de 2 400,00 DH : ignorée tant qu'elle n'est pas émise.
+- Un chèque de 1 000,00 DH reçu et pas encore imputé à une facture (avance).
+
+Solde = 5 800,00 + 3 480,00 − 1 000,00 = **8 280,00 DH**.
+
+Si la Clinique Atlas a un plafond de crédit de 10 000,00 DH, il lui reste 1 720,00 DH avant d'atteindre son plafond.
+
+Un solde négatif signifie que le client a payé d'avance plus qu'il ne doit (crédit en sa faveur).
+
+### Calcul du solde fournisseur
+Solde = somme, sur les factures fournisseur validées (ni brouillon, ni annulées), de (Total TTC − montant payé) − règlements validés non imputés.
+Exemple — Dentalis Maroc : facture de 18 600,00 DH TTC réglée à hauteur de 10 000,00 DH, plus un virement d'avance de 2 000,00 DH non imputé → solde = 8 600,00 − 2 000,00 = **6 600,00 DH** à payer.
+
+### Date d'échéance selon la condition de paiement
+Échéance = date de la facture + nombre de jours ; si l'option « Fin de mois » est cochée, on va ensuite au dernier jour du mois obtenu. Sans condition, l'échéance est la date de la facture.
+- « 30 jours » : facture du 15/03/2026 → échéance 14/04/2026.
+- « 60 jours fin de mois » : facture du 15/03/2026 → 14/05/2026 → fin de mois → **31/05/2026**.
+Une facture non soldée après son échéance apparaît avec le filtre « En retard uniquement » des factures (voir [ventes.md](ventes.md)).
+
+### Quelle liste de prix s'applique ?
+Ordre de priorité : 1) la liste de la fiche client ; 2) la liste du type de client ; 3) la liste par défaut du catalogue ; 4) le prix de base de la variante.
+Exemple : Pharmacie Al Amal est de type « Revendeur », sans liste sur sa fiche ; le type Revendeur est associé à la liste « Revendeur » → elle paie les prix « Revendeur » (ex. 37,50 DH HT au lieu de 45,00 DH à partir de 10 boîtes). Si on lui attribue sur sa fiche la liste « Grossiste », c'est cette dernière qui s'applique. Détail des paliers : [catalogue.md](catalogue.md).
+
+### Contrôles à l'enregistrement
+- Nom obligatoire ; type obligatoire pour un client.
+- ICE : vide ou exactement 15 chiffres (ex. `001234567000089`).
+- E-mail : format valide s'il est saisi (enregistré en minuscules).
+- Plafond de crédit : 0 ou plus.
+- Contacts : nom obligatoire. Adresses : adresse et ville obligatoires ; pays Maroc par défaut.
+
+## Statuts et transitions
+
+| État | Effet |
+|---|---|
+| Actif | Le tiers est utilisable normalement. |
+| Inactif | La fiche et l'historique sont conservés ; à utiliser pour un client ou fournisseur avec qui on ne travaille plus. |
+| Supprimé | La fiche n'apparaît plus dans les listes ; les documents existants restent intacts. |
+
+Le passage Actif ↔ Inactif se fait avec l'interrupteur « Actif » de la carte « Conditions commerciales », puis **Enregistrer**.
+
+## Permissions
+
+| Action | Permission | Rôles de démonstration |
+|---|---|---|
+| Voir les listes et fiches Clients / Fournisseurs, le solde | Voir les tiers | Tous les rôles |
+| Créer, modifier, supprimer un client ou un fournisseur | Gérer les tiers | Administrateur, Commercial, Acheteur |
+| **Listes de prix par type** | Gérer les prix | Administrateur |
+
+Sans « Gérer les tiers », la fiche s'ouvre en lecture seule. Un caissier sans « Voir les tiers » ne peut vendre au comptoir qu'à un client de passage (voir [caisse-comptoir.md](caisse-comptoir.md)). Guides par rôle : [administrateur](../roles/administrateur.md), [commercial](../roles/commercial.md), [acheteur](../roles/acheteur.md), [comptable](../roles/comptable.md), [magasinier](../roles/magasinier.md), [caissier](../roles/caissier.md).
+
+## Erreurs fréquentes
+
+| Message | Cause | Solution |
+|---|---|---|
+| Valeur invalide (sous ICE) | L'ICE ne fait pas 15 chiffres ou contient des espaces / lettres. | Saisissez les 15 chiffres sans espace, ou laissez vide pour un particulier. |
+| Adresse e-mail invalide | Format d'e-mail incorrect. | Corrigez (ex. `contact@cabinet-benali.ma`). |
+| Champ obligatoire | Nom manquant, ou contact sans nom, ou adresse sans adresse / ville. | Complétez ou supprimez la ligne vide de contact / d'adresse. |
+| Vérifiez les champs en rouge. | Une valeur a été refusée à l'enregistrement. | Corrigez les champs signalés. |
+| Action non autorisée. | Votre rôle n'a pas « Gérer les tiers » (ou « Gérer les prix »). | Demandez la permission à l'administrateur. |
+| Le client ne reçoit pas le tarif attendu | Une liste est inscrite sur sa fiche (prioritaire sur celle du type), ou son type n'a pas de liste associée. | Vérifiez le champ « Liste de prix » de la fiche et **Listes de prix par type**. |
+| Le solde ne baisse pas après un encaissement | Le paiement a été annulé ou n'a pas été enregistré. (Un paiement validé fait toujours baisser le solde, qu'il soit imputé à une facture ou gardé comme avance.) | Vérifiez le paiement dans **Caisse & paiements** → **Paiements** (voir [tresorerie-paiements.md](tresorerie-paiements.md)). |
+
+## Liens avec les autres modules
+
+- **Ventes** ([ventes.md](ventes.md)) : devis, commandes, livraisons et factures sont établis pour un client ; la liste de prix et la condition de paiement de la fiche s'appliquent automatiquement.
+- **Achats et réception** ([achats-reception.md](achats-reception.md)) : commandes, réceptions et factures fournisseur sont rattachées à un fournisseur.
+- **Trésorerie et paiements** ([tresorerie-paiements.md](tresorerie-paiements.md)) : encaissements clients et règlements fournisseurs ; ils font baisser le solde.
+- **Caisse comptoir** ([caisse-comptoir.md](caisse-comptoir.md)) : client facultatif ; le choisir applique son tarif.
+- **Catalogue** ([catalogue.md](catalogue.md)) : listes de prix et paliers de quantité.
+- **Paramètres** ([parametres.md](parametres.md)) : conditions de paiement, numérotation des codes tiers, rôles.
+- **Tableau de bord** ([tableau-de-bord.md](tableau-de-bord.md)) : suivi global de l'activité.
+
+## FAQ
+
+**Un client particulier doit-il avoir un ICE ?**
+Non. Choisissez le type « Particulier » et laissez l'ICE vide. Pour un professionnel, l'ICE (15 chiffres) est attendu sur les factures.
+
+**Pourquoi le solde d'un client est négatif ?**
+Il a versé plus qu'il ne doit : par exemple une avance de 2 000,00 DH alors qu'aucune facture n'est ouverte → solde −2 000,00 DH. L'avance pourra être imputée sur ses prochaines factures.
+
+**Une facture en brouillon compte-t-elle dans le solde ?**
+Non. Seules les factures émises (avec leur numéro légal FA-…) comptent.
+
+**Un même laboratoire est à la fois client et fournisseur. Comment faire ?**
+Créez deux fiches : une dans **Clients**, une dans **Fournisseurs**. Leurs soldes sont suivis séparément.
+
+**Comment appliquer un tarif revendeur à tous les revendeurs d'un coup ?**
+**Tiers** → **Clients** → **Listes de prix par type**, associez « Revendeur » à la liste voulue, **Enregistrer**. Les fiches qui ont leur propre liste gardent la leur.
+
+**Le plafond de crédit bloque-t-il les ventes ?**
+Le plafond est enregistré sur la fiche pour que le commercial compare l'encours (colonne « Solde ») au montant autorisé avant de valider une nouvelle commande.
+
+**Que devient l'historique si je supprime un client ?**
+Les devis, factures et paiements existants restent intacts et gardent le nom du client ; seule la fiche disparaît des listes. Préférez « Inactif » si vous pourriez retravailler avec lui.

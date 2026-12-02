@@ -1,0 +1,233 @@
+---
+module: tresorerie-paiements
+titre: Paiements et sessions de caisse — encaissements, règlements fournisseurs, imputation, avances, fond de caisse, clôture et écart
+rôles: [administrateur, caissier, commercial, acheteur, comptable]
+mots-clés: [paiement, encaissement, règlement fournisseur, décaissement, espèces, chèque, virement, carte, contre-remboursement, numéro de chèque, échéance, imputation, facture ouverte, reste dû, avance, non imputé, annulation, chèque impayé, caisse, session de caisse, fond de caisse, dépense, apport, retrait, remboursement, clôture, espèces attendues, espèces comptées, écart]
+langue: fr
+mis_à_jour: 2026-12-02
+---
+
+# Paiements et sessions de caisse
+
+## 1. À quoi il sert
+
+Ce module enregistre l'argent qui entre et qui sort :
+- les **encaissements** des clients (chèque, virement, espèces, carte, contre-remboursement) ;
+- les **règlements fournisseurs** ;
+- le **tiroir-caisse** du comptoir, sous forme de **sessions de caisse** : ouverture avec un fond, mouvements de la journée, clôture avec comptage et calcul de l'écart.
+
+Chaque paiement est **imputé** sur les factures ouvertes du tiers. Ce qui n'est pas imputé reste une **avance** sur le compte. Tout se trouve dans le menu **Caisse & paiements** (entrées **Paiements** et **Sessions de caisse**). La vente au comptoir elle-même est décrite dans [caisse-comptoir.md](caisse-comptoir.md).
+
+## 2. Concepts clés
+
+- **Encaissement** : argent reçu d'un client. Numéro `ENC-2026-00001`, `ENC-2026-00002`…
+- **Règlement fournisseur** (affiché **Décaissement** dans la colonne **Sens**) : argent payé à un fournisseur. Numéro `DEC-2026-…`.
+- **Mode** : **Espèces**, **Chèque**, **Virement**, **Carte**, **Contre-remboursement**.
+- **Référence / N° de chèque** : obligatoire pour un chèque ou un virement. Un chèque peut aussi avoir une **Échéance du chèque**.
+- **Factures ouvertes** : factures client émises (ou factures fournisseur validées) dont le reste dû est supérieur à zéro.
+- **Imputation** : la part du paiement affectée à une facture précise. Un paiement peut couvrir plusieurs factures.
+- **Avance** (colonne **Non imputé**) : la part du paiement qui n'est affectée à aucune facture. Elle diminue le solde du tiers.
+- **Caisse** : un tiroir-caisse physique (ex. « Caisse comptoir Casablanca », code `CAISSE-1`), rattaché à un entrepôt.
+- **Session de caisse** : la période entre l'ouverture et la clôture d'une caisse. Numéro `CS-2026-00001`. Une seule session ouverte à la fois par caisse.
+- **Fond de caisse** : les espèces présentes dans le tiroir à l'ouverture.
+- **Mouvement de caisse** : toute entrée ou sortie d'espèces dans la session : **Vente**, **Encaissement**, **Dépense**, **Apport**, **Retrait**, **Remboursement**.
+- **Espèces attendues** : ce que le tiroir devrait contenir selon le logiciel.
+- **Espèces comptées** : ce que vous comptez réellement à la clôture.
+- **Écart** = Espèces comptées − Espèces attendues.
+
+## 3. Procédures pas à pas
+
+### 3.1 Enregistrer un encaissement client
+1. Menu **Caisse & paiements › Paiements**.
+2. Cliquez **Encaissement**.
+3. Choisissez le **Client** (ex. Clinique Atlas). La liste **Factures ouvertes** s'affiche, la plus ancienne échéance en premier.
+4. Choisissez le **Mode** (Chèque est proposé par défaut), saisissez le **Montant** et la **Date**.
+5. Pour un chèque, saisissez le **N° de chèque** (obligatoire) et, si besoin, l'**Échéance du chèque**. Pour un virement, saisissez la **Référence** (obligatoire).
+6. Le montant est réparti automatiquement sur les factures, les plus anciennes d'abord. Vous pouvez modifier chaque montant dans la colonne **Imputé**, ou cliquer **Imputer automatiquement** pour revenir à la répartition proposée.
+7. En bas, vérifiez **Imputé** et **Avance** (le reste non affecté). Si **Dépassement** s'affiche en rouge, vous avez imputé plus que le montant : corrigez.
+8. Cliquez **Enregistrer**. Le message « Paiement ENC-2026-… enregistré » confirme.
+
+Raccourci : depuis une facture client émise (**Ventes › Factures**), le bouton **Encaisser** ouvre ce formulaire déjà rempli avec le client, la facture et son reste dû.
+
+### 3.2 Enregistrer un règlement fournisseur
+1. Menu **Caisse & paiements › Paiements**, puis **Règlement fournisseur**.
+2. Choisissez le **Fournisseur** (ex. Dentalis Maroc). Ses factures fournisseur validées et non soldées apparaissent.
+3. Choisissez le **Mode** (Virement par défaut), le **Montant**, la **Référence**, puis ajustez l'imputation comme pour un encaissement.
+4. Cliquez **Enregistrer**.
+
+### 3.3 Consulter et filtrer les paiements
+1. Menu **Caisse & paiements › Paiements**.
+2. Filtrez par sens (**Tous les sens**, Encaissement, Décaissement), par mode (**Tous les modes**…) et par période (**Du** / **Au**). La recherche accepte le numéro, le nom du tiers ou la référence.
+3. Les colonnes affichent notamment le **Montant** et le **Non imputé** (en orange s'il reste une avance).
+4. Cliquez une ligne pour voir le détail : mode, référence, échéance, statut, notes et la liste des **Imputations** (ou « Non imputé (avance sur compte) »).
+
+### 3.4 Annuler un paiement
+1. Ouvrez le paiement depuis la liste.
+2. Cliquez **Annuler le paiement**.
+3. Saisissez le **Motif de l'annulation** (obligatoire), par exemple « Chèque impayé ».
+4. Cliquez **Confirmer l'annulation**.
+
+Effets : le paiement passe en **Annulé**, chaque facture imputée retrouve son reste dû, le motif est ajouté aux notes et l'action est inscrite au journal d'audit. Si le paiement était en espèces dans une session encore ouverte, un mouvement **Remboursement** retire le montant des espèces attendues.
+
+### 3.5 Créer une caisse
+1. Menu **Caisse & paiements › Sessions de caisse**.
+2. Cliquez **Nouvelle caisse**.
+3. Saisissez le **Code** (ex. `CAISSE-2`), le **Nom** et l'**Entrepôt** dont sortira le stock vendu au comptoir. Laissez **Actif** coché.
+4. Cliquez **Enregistrer**. Pour modifier une caisse, cliquez l'icône crayon sur sa carte.
+
+### 3.6 Ouvrir une session de caisse
+1. Menu **Caisse & paiements › Sessions de caisse**. Chaque caisse est une carte marquée **Ouverte** ou **Fermée**.
+2. Sur une caisse fermée, cliquez **Ouvrir la caisse** (le même bouton existe sur l'écran **Vente comptoir**).
+3. Comptez les espèces du tiroir et saisissez le **Fond de caisse** (0 est accepté).
+4. Cliquez **Ouvrir la caisse**. Le message « Session CS-2026-… ouverte » confirme.
+
+### 3.7 Saisir une dépense, un apport ou un retrait
+1. Ouvrez la session : sur la carte de la caisse, **Voir la session** (ou bouton **Session** depuis la Vente comptoir).
+2. Cliquez **Mouvement**.
+3. Choisissez le **Type** : **Dépense** (achat payé en espèces, ex. fournitures), **Apport** (espèces ajoutées, ex. monnaie), **Retrait** (espèces sorties, ex. dépôt à la banque).
+4. Saisissez le **Montant** et le **Motif** (tous deux obligatoires), puis **Enregistrer**.
+
+### 3.8 Clôturer la caisse
+1. Dans la session, cliquez **Clôturer la caisse**.
+2. Le logiciel affiche les **Espèces attendues**.
+3. Comptez le tiroir et saisissez les **Espèces comptées**. L'**Écart** se calcule en direct : vert à zéro, rouge si négatif (manque), orange si positif (excédent).
+4. Ajoutez une note si besoin (ex. « Pièce de 5 DH rendue en trop »), puis **Clôturer la caisse**.
+5. La session passe en **Clôturée** ; l'écart est enregistré et visible dans la liste des sessions.
+
+## 4. Règles métier et calculs
+
+### 4.1 Imputation automatique
+- Les factures ouvertes sont triées par **échéance** (date de la facture si elle n'a pas d'échéance), puis par numéro.
+- Le montant remplit chaque facture jusqu'à son reste dû, de la plus ancienne à la plus récente.
+- Ce qui dépasse le total des restes dus devient une **avance**.
+- On ne peut pas imputer sur une facture plus que son reste dû, ni imputer au total plus que le montant du paiement.
+- Seules les factures émises (client) ou validées (fournisseur) peuvent recevoir un paiement.
+
+**Exemple.** Clinique Atlas a trois factures ouvertes :
+
+| Facture | Échéance | Reste dû |
+|---|---|---|
+| FA-2026-00010 | 15/10/2026 | 3 600,00 DH |
+| FA-2026-00014 | 15/11/2026 | 2 400,00 DH |
+| FA-2026-00019 | 30/11/2026 | 1 800,00 DH |
+
+Elle remet un chèque de **5 000,00 DH** :
+- FA-2026-00010 : 3 600,00 → reste 0,00, statut **Payée** ;
+- FA-2026-00014 : 5 000,00 − 3 600,00 = **1 400,00** → reste 1 000,00, statut **Partiellement payée** ;
+- FA-2026-00019 : 0,00 → inchangée ;
+- Avance : 0,00 DH.
+
+Avec un chèque de **8 000,00 DH**, les trois factures (7 800,00 DH) sont soldées et **200,00 DH** restent en avance (colonne **Non imputé**).
+
+### 4.2 Solde d'un tiers
+Solde client = total des restes dus de ses factures émises − total de ses avances. Exemple : factures non payées 2 640,00 DH, avance 2 000,00 DH → solde **640,00 DH**.
+
+### 4.3 Paiements en espèces et tiroir
+- Un encaissement en **Espèces** saisi dans **Paiements** est rattaché à la session ouverte **par vous** (mouvement **Encaissement**). Si vous n'avez pas de session ouverte, il est enregistré sans toucher à un tiroir.
+- Un règlement fournisseur en espèces crée un mouvement **Dépense** dans votre session ouverte.
+- Les ventes en espèces du comptoir créent un mouvement **Vente** (montant dû seulement, la monnaie rendue n'est pas comptée).
+- Chèque, virement et carte ne changent pas les espèces attendues.
+
+### 4.4 Espèces attendues et écart
+Espèces attendues = Fond de caisse + Ventes + Encaissements + Apports − Dépenses − Retraits − Remboursements.
+
+**Exemple.** Session CS-2026-00012 sur `CAISSE-1` :
+
+| Ligne | Montant |
+|---|---|
+| Fond de caisse | 500,00 DH |
+| Ventes comptoir en espèces (3 ventes : 133,20 + 450,00 + 86,40) | + 669,60 DH |
+| Encaissement espèces de Cabinet Dr Benali | + 300,00 DH |
+| Dépense « fournitures de bureau » | − 45,00 DH |
+| Retrait « dépôt banque » | − 400,00 DH |
+| **Espèces attendues** | **1 024,60 DH** |
+
+Une vente de 1 200,00 DH payée par carte ce jour-là n'entre pas dans ce calcul.
+À la clôture, le caissier compte **1 021,40 DH** : Écart = 1 021,40 − 1 024,60 = **− 3,20 DH** (manque, affiché en rouge).
+
+### 4.5 Autres règles
+- Une seule session **Ouverte** par caisse ; plusieurs caisses peuvent être ouvertes en même temps.
+- Le fond de caisse ne peut pas être négatif.
+- Une **Dépense** ou un **Retrait** ne peut pas dépasser les espèces attendues du moment.
+- Seuls **Dépense**, **Apport** et **Retrait** se saisissent à la main ; Vente, Encaissement et Remboursement sont créés automatiquement.
+- Une session clôturée ne se rouvre pas et ne reçoit plus de mouvement.
+- Un paiement en espèces dont la session est déjà clôturée ne peut plus être annulé.
+- Le journal des paiements ne s'efface jamais : une erreur se corrige par une annulation avec motif.
+
+## 5. Statuts et transitions
+
+**Paiement**
+- **Validé** : à l'enregistrement.
+- **Validé → Annulé** : par **Annuler le paiement** (motif obligatoire). Irréversible.
+
+**Facture (côté paiement)**
+- **Émise → Partiellement payée → Payée** au fil des imputations.
+- L'annulation d'un paiement fait revenir la facture au statut correspondant à son nouveau reste dû.
+
+**Caisse** (carte) : **Ouverte** si une session est en cours, sinon **Fermée**.
+
+**Session de caisse**
+- **Ouverte** : à l'ouverture avec fond de caisse.
+- **Ouverte → Clôturée** : par **Clôturer la caisse** avec les espèces comptées. Irréversible.
+
+## 6. Permissions
+
+| Permission (libellé à l'écran) | Ce qu'elle permet | Rôles de démonstration |
+|---|---|---|
+| Voir les paiements | Accéder à **Paiements**, voir le détail et les factures ouvertes | Administrateur, Commercial (Sales), Acheteur (Purchasing), Caissier (Cashier) |
+| Encaisser | Bouton **Encaissement** ; **Annuler le paiement** | Administrateur, Commercial, Caissier |
+| Décaisser | Bouton **Règlement fournisseur** | Administrateur, Acheteur |
+| Voir la caisse | Accéder à **Sessions de caisse** et au détail d'une session | Administrateur, Caissier |
+| Ouvrir / fermer la caisse | **Ouvrir la caisse**, **Mouvement**, **Clôturer la caisse** | Administrateur, Caissier |
+| Gérer les caisses | **Nouvelle caisse**, modifier une caisse | Administrateur |
+| Voir les tiers | Choisir le client ou le fournisseur dans le formulaire de paiement | Tous les rôles de démonstration |
+
+Sans **Voir les tiers**, le formulaire affiche : « Encaissez depuis la facture (Ventes → Factures → Encaisser) : la liste des partenaires n'est pas accessible avec vos droits. » Le magasinier (Warehouse) n'a aucun droit sur les paiements ni la caisse.
+
+## 7. Erreurs fréquentes
+
+| Message | Cause | Solution |
+|---|---|---|
+| Bouton **Enregistrer** grisé | Chèque ou virement sans numéro, montant à zéro, tiers non choisi, ou **Dépassement**. | Saisissez le N° de chèque / la Référence, un montant, le tiers ; réduisez les imputations. |
+| Montant imputé supérieur au reste dû de la facture. | Une imputation dépasse le reste dû (souvent : la facture a été payée entre-temps). | Rechargez la page, cliquez **Imputer automatiquement**. |
+| Seule une facture émise peut faire l'objet d'un avoir. | Imputation sur une facture brouillon ou annulée (même message que pour les avoirs). | Émettez d'abord la facture dans **Ventes › Factures**. |
+| Choisissez un client ou un fournisseur. | Aucun tiers sélectionné. | Choisissez le tiers. |
+| Déjà annulé. | Le paiement est déjà en Annulé. | Rien à faire. |
+| La session de caisse est fermée : ouvrez la caisse. | Annulation d'un paiement en espèces d'une session clôturée, ou mouvement sur une session clôturée. | Le paiement ne peut plus être annulé ; enregistrez la correction dans la session du jour (Apport ou Retrait avec motif) et prévenez l'administrateur. |
+| Une session est déjà ouverte sur cette caisse. | Deux ouvertures de la même caisse (deux postes en même temps). | Utilisez la session existante (**Voir la session**) ou créez une deuxième caisse. |
+| Pas assez d'espèces dans la caisse. | Dépense ou retrait supérieur aux espèces attendues. | Vérifiez le montant ; faites d'abord un Apport si de l'argent a été ajouté. |
+| Le montant ne peut pas être négatif. | Fond de caisse négatif. | Saisissez 0 ou le montant réel. |
+
+## 8. Liens avec les autres modules
+
+- [Ventes](ventes.md) : le bouton **Encaisser** d'une facture émise ouvre l'encaissement prérempli ; les statuts Partiellement payée / Payée viennent des imputations.
+- [Achats et réception](achats-reception.md) : les factures fournisseur validées sont réglées par **Règlement fournisseur**.
+- [Tiers](tiers.md) : le solde client ou fournisseur tient compte des avances.
+- [Caisse comptoir](caisse-comptoir.md) : chaque vente au comptoir crée des paiements rattachés à la session ouverte.
+- [Paramètres](parametres.md) : droits des rôles, numérotation (ENC, DEC, CS), journal d'audit (paiements, annulations, ouvertures et clôtures de caisse, mouvements).
+- [Tableau de bord](tableau-de-bord.md) : chiffres d'encaissement.
+- Rôles : [caissier](../roles/caissier.md), [comptable](../roles/comptable.md), [commercial](../roles/commercial.md), [acheteur](../roles/acheteur.md), [administrateur](../roles/administrateur.md).
+- FAQ détaillée : [Caisse et paiements](../faq/caisse-et-paiements.md).
+
+## 9. FAQ
+
+**Un client paie deux factures avec un seul chèque : dois-je faire deux encaissements ?**
+Non. Un seul encaissement, réparti sur les deux factures dans la colonne **Imputé**.
+
+**Je veux payer la facture la plus récente en premier.**
+Videz les montants proposés et saisissez vous-même l'imputation facture par facture avant d'enregistrer.
+
+**Le client paie plus que ce qu'il doit.**
+Le surplus est enregistré comme **Avance** (colonne **Non imputé**) et diminue son solde.
+
+**Un chèque est revenu impayé.**
+Annulez le paiement avec le motif « Chèque impayé » : la facture retrouve son reste dû. Voir la FAQ détaillée.
+
+**Peut-on modifier un paiement ?**
+Non. Annulez-le avec un motif et ressaisissez-le correctement.
+
+**Pourquoi les espèces attendues n'incluent-elles pas mes ventes par carte ?**
+Les espèces attendues ne comptent que l'argent liquide du tiroir. La carte, le chèque et le virement n'y entrent pas.
+
+**Qui peut voir l'écart de caisse ?**
+Toute personne ayant **Voir la caisse** : il figure dans la liste des sessions et dans le détail de la session clôturée.

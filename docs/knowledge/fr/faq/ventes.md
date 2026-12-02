@@ -1,0 +1,134 @@
+---
+module: ventes
+titre: FAQ Ventes — questions complexes avec exemples chiffrés
+rôles: [commercial, magasinier, comptable, administrateur]
+mots-clés: [livraison partielle, reliquat, facturation partielle, avoir, paiement partiel, excédent à rembourser, palier de quantité, prix manuel, liste de prix, prix de base, annulation de commande, réservation, FEFO, échéance, facture en retard, conditions de paiement, TVA]
+langue: fr
+mis_à_jour: 2026-12-02
+---
+
+# FAQ Ventes
+
+Les montants sont fictifs. Le fonctionnement détaillé est dans [../modules/ventes.md](../modules/ventes.md).
+
+## 1. Je n'ai pu livrer qu'une partie de la commande : comment facturer ?
+
+**Situation.** Commande CMD-2026-00031 du Cabinet Dr Benali, confirmée :
+
+- 40 boîtes de gants nitrile M à 37,50 DH HT, TVA 20 % ;
+- 6 boîtes d'anesthésique à 85,00 DH HT, TVA 7 %.
+
+Total de la commande : HT 1 500,00 + 510,00 = **2 010,00 DH** ; TVA 300,00 + 35,70 = **335,70 DH** ; TTC **2 345,70 DH**.
+
+Il n'y avait que 25 boîtes de gants libres à la confirmation : 25 gants et 6 anesthésiques ont été réservés.
+
+1. **Première livraison.** Sur la commande, **Préparer la livraison** : le bon BL-2026-00020 propose 25 gants et 6 anesthésiques. Scannez, puis **Valider**. La commande passe en **Partiellement livrée**.
+2. **Première facture.** Sur le bon (ou la commande), **Facturer**. Le brouillon contient :
+   - gants : 25 × 37,50 = 937,50 DH HT, TVA 187,50 DH ;
+   - anesthésique : 6 × 85,00 = 510,00 DH HT, TVA 35,70 DH ;
+   - **Total HT 1 447,50 DH ; TVA 223,20 DH ; TTC 1 670,70 DH**.
+   **Émettre** → la facture reçoit son numéro FA-2026-00041.
+3. **Reliquat.** Quand les gants arrivent, rouvrez la commande → **Préparer la livraison** : le nouveau bon ne propose que les **15** boîtes restantes. Validez : la commande passe en **Livrée**.
+4. **Deuxième facture.** Sur la commande, **Facturer** : le brouillon ne reprend que ce qui n'est pas encore facturé, soit 15 × 37,50 = **562,50 DH HT**, TVA **112,50 DH**, TTC **675,00 DH**. Émettez-la : la commande passe en **Facturée**.
+
+Contrôle : 1 670,70 + 675,00 = **2 345,70 DH**, le total de la commande.
+
+> Attention : les 15 boîtes manquantes n'étaient pas réservées. À leur arrivée, elles ne sont pas mises de côté automatiquement : préparez la livraison rapidement pour qu'une autre commande ne les prenne pas.
+
+## 2. Le client a payé une partie de la facture puis renvoie des articles : que devient le reste dû ?
+
+**Situation.** Facture FA-2026-00041 (question 1) : **1 670,70 DH TTC**. Le Cabinet Dr Benali a payé **1 000,00 DH** par chèque → statut **Partiellement payée**, **Reste dû 670,70 DH**.
+
+Il renvoie 4 boîtes d'anesthésique intactes.
+
+1. Sur la facture, **Faire un avoir**. Ligne anesthésique : **Créditable** = 6, saisissez **4**.
+2. **Motif** : « Retour client — surplus de commande ». Cochez **Remettre les articles en stock (retour client)**. **Créer**.
+3. Avoir : 4 × 85,00 = **340,00 DH HT** ; TVA 7 % = **23,80 DH** ; **363,80 DH TTC**.
+4. **Émettre l'avoir**.
+
+**Résultat sur la facture :** Payé 1 000,00 DH ; Avoirs 363,80 DH ; **Reste dû = 1 670,70 − 1 000,00 − 363,80 = 306,90 DH**. Le statut reste **Partiellement payée**. Les 4 boîtes reviennent en stock, avec le lot qui avait été livré.
+
+**Variante — le client avait déjà payé 1 500,00 DH.** Reste dû avant l'avoir : 170,70 DH. L'avoir ne peut ramener le reste dû qu'à zéro : 170,70 DH sont imputés, la facture passe en **Payée**, et **363,80 − 170,70 = 193,10 DH** s'affichent sur l'avoir en **Excédent à rembourser**.
+
+## 3. Comment fonctionnent les paliers de quantité, et pourquoi mon prix ne bouge plus ?
+
+**Situation.** La Clinique Atlas est de type Clinique ; ce type est associé à la liste « Cliniques ». Gants nitrile M : prix de base 45,00 DH HT. Paliers de la liste :
+
+| À partir de | Prix HT |
+|---|---|
+| 1 | 40,00 |
+| 10 | 37,50 |
+| 50 | 35,00 |
+
+Sur un devis :
+
+1. Vous scannez les gants : Qté 1 → **40,00 DH**.
+2. Vous tapez Qté **12** : une demi-seconde plus tard, le prix passe à **37,50 DH** → Total HT 12 × 37,50 = **450,00 DH**.
+3. Vous tapez Qté **60** : prix **35,00 DH** → **2 100,00 DH HT**.
+4. Le commercial négocie et tape lui-même **34,00 DH** : Total HT 60 × 34,00 = **2 040,00 DH**.
+5. Le client réduit à **30** boîtes : le prix **reste 34,00 DH** (et non 37,50), car il a été saisi à la main → **1 020,00 DH HT**.
+
+Pour revenir au prix de la liste, supprimez la ligne et ajoutez de nouveau le produit.
+
+> À la réouverture d'un document enregistré, une ligne dont le prix est différent du prix de la liste pour sa quantité est considérée comme saisie à la main.
+
+## 4. Le client a une liste de prix, mais le prix proposé est le prix de base : pourquoi ?
+
+**Situation.** Composite dentaire A2 : prix de base **230,00 DH HT**.
+
+- La Pharmacie Al Amal a sur sa fiche la liste « Pharmacies partenaires », qui **ne contient pas** le composite.
+- Son type (Pharmacie) est associé à la liste « Revendeur », où le composite est à **205,00 DH**.
+
+Prix proposé : **230,00 DH**. Le logiciel retient **une seule** liste par client, dans l'ordre : liste de la fiche client → liste du type de client → liste **Par défaut**. Ici, c'est « Pharmacies partenaires ». Comme le produit n'y figure pas, c'est le prix de base qui s'applique : la liste du type n'est pas consultée.
+
+**Comparaison.** Le Cabinet Dr Benali n'a pas de liste sur sa fiche et son type n'est associé à aucune liste. La liste par défaut « Standard » contient le composite à 220,00 DH : prix proposé **220,00 DH**.
+
+**Solution :** ajoutez le composite à la liste « Pharmacies partenaires » (**Catalogue** → **Listes de prix**), ou retirez la liste de la fiche du client pour qu'il suive celle de son type. Voir [../modules/catalogue.md](../modules/catalogue.md) et [../modules/tiers.md](../modules/tiers.md).
+
+## 5. Le client annule une commande déjà confirmée : que devient le stock réservé ?
+
+**Situation.** Commande CMD-2026-00035 de la Clinique Atlas, **Confirmée** : 15 seringues de composite A2, réservées en FEFO :
+
+| Lot | DLC | En stock | Réservé (dont cette commande) | Libre |
+|---|---|---|---|---|
+| CMP-2401 | 31/03/2027 | 10 | 10 (8) | 0 |
+| CMP-2405 | 30/09/2027 | 20 | 7 (7) | 13 |
+
+1. Si un bon de livraison est en **Brouillon** pour cette commande, ouvrez-le et cliquez sur **Annuler** d'abord.
+2. Sur la commande, **Annuler la commande** → « Annuler cette commande ? — Les réservations de stock sont libérées. »
+3. La commande passe en **Annulé**. Nouveau stock libre : **8** sur CMP-2401 (10 − 2) et **20** sur CMP-2405. Rien n'est sorti de l'entrepôt.
+
+**Si une livraison a déjà été validée** (par exemple 5 seringues), l'annulation est refusée : « Commande déjà en partie livrée : annulation impossible. » Facturez ce qui a été livré ; si le client renvoie la marchandise, faites ensuite un avoir avec retour en stock.
+
+## 6. Comment savoir qu'une facture est en retard ?
+
+**Situation.** La Clinique Atlas a pour conditions de paiement « 30 jours ». Facture FA-2026-00018 émise le 10/09/2026 : **2 844,03 DH TTC** → **Échéance 10/10/2026**.
+
+- Le 05/10/2026, la clinique paie 1 000,00 DH → **Partiellement payée**, **Reste dû 1 844,03 DH**.
+- Le 02/12/2026, dans **Ventes** → **Factures**, activez **En retard uniquement** : FA-2026-00018 apparaît (échéance dépassée de 53 jours, reste dû 1 844,03 DH).
+- Quand la clinique paie les 1 844,03 DH (**Encaisser**), la facture passe en **Payée** et sort de la liste des retards.
+
+À retenir :
+
+- « En retard » n'est pas un statut : la facture reste **Émise** ou **Partiellement payée** ; c'est le filtre qui la repère.
+- Avec la condition « 60 jours fin de mois », une facture du 15/10/2026 a pour échéance 14/12/2026 ramené à la fin du mois, soit le **31/12/2026**.
+- Un client **sans** conditions de paiement a une échéance égale à la date de la facture : la facture apparaît en retard dès le lendemain.
+- L'échéance est calculée à la création du brouillon. Si un brouillon attend plusieurs jours avant d'être émis, vérifiez le champ **Échéance** avant de cliquer sur **Émettre**.
+
+## 7. J'ai cliqué deux fois sur « Facturer » : ai-je facturé deux fois ?
+
+Non, tant que les factures sont en **Brouillon** : les quantités ne sont comptées comme facturées qu'à l'**émission**.
+
+**Situation.** Bon BL-2026-00020 (25 gants + 6 anesthésiques, 1 670,70 DH TTC). Deux brouillons identiques ont été créés.
+
+1. Émettez le premier : il devient FA-2026-00041.
+2. Si vous tentez d'émettre le second : « Une partie de ces livraisons est déjà facturée. »
+3. Ouvrez le second brouillon → **Supprimer** → « Supprimer cette facture brouillon ? ».
+
+Le client ne doit donc que 1 670,70 DH, pas 3 341,40 DH.
+
+## 8. Une facture manuelle fait-elle sortir le stock ?
+
+Non. **Facture manuelle** sert aux frais, prestations ou régularisations. Exemple : frais de livraison urgente pour la Clinique Atlas, 150,00 DH HT, TVA 20 % = 30,00 DH, **180,00 DH TTC** : aucun mouvement de stock.
+
+Si vous facturez à la main 10 boîtes de gants sans bon de livraison, la facture est correcte mais le stock n'a pas bougé : l'inventaire affichera 10 boîtes de trop. Pour vendre de la marchandise, passez toujours par commande → livraison → facture (ou par la vente comptoir).
