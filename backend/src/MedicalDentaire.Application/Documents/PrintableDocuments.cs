@@ -149,6 +149,7 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
             .Select(d => new
             {
                 d.Number, d.CreatedAt, d.CreatedBy, d.TotalHt, d.TotalTax, d.TotalTtc,
+                Received = db.SalesOrders.Where(o => o.Id == d.SalesOrderId).Select(o => o.AmountReceived).FirstOrDefault(),
                 Customer = db.Customers.Where(c => c.Id == d.CustomerId).Select(c => new { c.Code, c.Name }).FirstOrDefault(),
             })
             .FirstOrDefaultAsync(ct) ?? throw new NotFoundException("PosTicket", invoiceId);
@@ -182,7 +183,7 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
             x.Customer is null || x.Customer.Code == "COMPTOIR" ? null : x.Customer.Name,
             lines, new PrintTotals(x.TotalHt, x.TotalTax, x.TotalTtc, taxes),
             payments.GroupBy(p => p.Method).Select(g => new TicketPayment(g.Key, g.Sum(p => p.Amount))).ToList(),
-            paid, tendered is { } t && t > paid ? t : paid);
+            paid, (tendered ?? x.Received) is { } t && t > paid ? t : paid);
     }
 
     /// <summary>Tickets show the shop's wall-clock time (Morocco), not UTC.</summary>

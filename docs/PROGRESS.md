@@ -48,7 +48,7 @@ Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → con
 | # | Item | Cause | Fix / plan |
 |---|---|---|---|
 | W1 | POS serials | — | **Done** (`ae771a1`): serial asked on scan (GS1 AI 21 used directly), checked server-side (variant, availability, duplicates), tests |
-| B1 | Print buttons | — | **Done** (NIGHT-02, `afb169b`, `e2f0823`): every document prints FR/AR/bilingual. Gaps: supplier invoices/returns have no print; POS reprint shows change 0 (cash handed not stored) |
+| B1 | Print buttons | — | **Done** (NIGHT-02, `afb169b`, `e2f0823`): every document prints FR/AR/bilingual. Gaps: supplier invoices/returns have no print |
 | B3 | Empty menu after API restart | Fixed (`dcc7fb0`) | Retest: restart the API with the app open |
 | B4 | Dashboard | — | **Done** (`5879c02`). Margin dated by stock exit vs revenue by invoice; "today" is UTC; top products ignore credit notes |
 | B5 | POS sale takes 3–5 s | One transaction chains order → delivery → invoice → payments through the dispatcher | Acceptable now; profile in NIGHT-03 |
@@ -64,14 +64,14 @@ Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → con
 | B14 | Transfer refused within one warehouse (can't move to a quarantine location of the same warehouse) | Origin = destination check on warehouses, not locations | **Fixed** (FIX-01) |
 | B15 | Full count freezes expected quantities at opening: a delivery during the count is counted as a loss again | Snapshot not adjusted for movements | **Fixed at validation; residual: a location counted before a movement on it would show a false gain → proper fix = per-line count timestamp** (FIX-01) |
 | B16 | Stock CSV export button label hard-coded | — | Quality pass |
-| B17 | Partly delivered order cannot be cancelled or closed: reservations on the rest stay stuck; a draft delivery note survives its order's cancellation | No "Solder"/close action | FIX-01 (add "Solder la commande": releases remaining reservations, cancels draft deliveries) |
-| B18 | Invoice due date computed when the draft is created, but the invoice date is reset at issue → due date too early on old drafts | — | FIX-01 (recompute due date at issue) |
-| B19 | Quote status "Expiré" never set | — | FIX-01 (computed from "Valable jusqu'au") |
+| B17 | Partly delivered order cannot be cancelled or closed: reservations on the rest stay stuck; a draft delivery note survives its order's cancellation | No "Solder"/close action | **Fixed: "Solder la commande" (status Clôturée)** (FIX-01) |
+| B18 | Invoice due date computed when the draft is created, but the invoice date is reset at issue → due date too early on old drafts | — | **Fixed** (FIX-01) |
+| B19 | Quote status "Expiré" never set | — | **Fixed (Expiré computed; accept/convert refused until the validity date is extended)** (FIX-01) |
 | Q4 | Decision: credit-note excess "Excédent à rembourser" has no refund screen (outgoing customer payment) | — | **Your decision** (proposal: refund = customer payment out, allocated to the credit note) |
-| B20 | POS card/cheque/transfer payments seem not attached to the cash session (only cash) → "Ventes et encaissements par mode" shows only Espèces | — | FIX-01 (to verify) |
-| B21 | An existing advance cannot be applied to a later invoice (workaround: cancel and re-record the payment) | No re-allocation action | FIX-01 ("Affecter" on a payment with a remainder) |
+| B20 | POS card/cheque/transfer payments seem not attached to the cash session (only cash) → "Ventes et encaissements par mode" shows only Espèces | — | **Fixed (all POS payments attached to the session)** (FIX-01) |
+| B21 | An existing advance cannot be applied to a later invoice (workaround: cancel and re-record the payment) | No re-allocation action | **Fixed ("Affecter" on a payment)** (FIX-01) |
 | B22 | No logo field on Paramètres → Société (needed by PDFs) | — | NIGHT-02 part B |
-| B23 | "Annuler le paiement" requires the Encaisser permission even for supplier payments; closed-session error says "ouvrez la caisse" | — | FIX-01 |
+| B23 | "Annuler le paiement" requires the Encaisser permission even for supplier payments; closed-session error says "ouvrez la caisse" | — | **Fixed** (FIX-01) |
 | Q1 | Decision: supplier invoice price ≠ receipt price changes only the debt, not the CUMP; no supplier credit note | — | **Your decision** |
 | Q2 | Decision: demo role "Warehouse" cannot validate receipts/inventories; "Sales" cannot issue credit notes | Demo role templates | **Your decision** |
 | I1 | SSH tunnel still required | Port 5432 of the VPS is closed from outside (checked 2026-12-02); EduPro also uses `localhost` in dev. A direct connection would need a VPS change (`listen_addresses`, `pg_hba.conf`, firewall), which is out of bounds | Keep the tunnel with keep-alive (`-o ServerAliveInterval=30`). Your decision: open 5432 to your IP only (+ SSL) if you want a direct connection |

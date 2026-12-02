@@ -21,7 +21,7 @@ export default function SalesOrdersPage() {
     <PermissionGate permission="Sales.View">
       <PageHeader title={t('orders.title')} description={t('orders.hint')} actions={can('Sales.ManageOrders') && <Button size="sm" asChild><Link href="/sales/orders/new"><Plus className="size-4" />{t('orders.new')}</Link></Button>} />
       <DocumentList endpoint="/sales/orders" href="/sales/orders" partnerLabel={t('customer')} showProgress progressLabel={t('delivered')} empty={t('orders.empty')}
-        statuses={['Draft', 'Confirmed', 'PartiallyDelivered', 'Delivered', 'Invoiced', 'Cancelled']}
+        statuses={['Draft', 'Confirmed', 'PartiallyDelivered', 'Delivered', 'Invoiced', 'Closed', 'Cancelled']}
         toolbar={
           <Select value={(params.channel as string) ?? 'all'} onValueChange={(v) => setParams({ channel: v === 'all' ? undefined : v })}>
             <SelectTrigger className="h-9 w-44"><SelectValue /></SelectTrigger>

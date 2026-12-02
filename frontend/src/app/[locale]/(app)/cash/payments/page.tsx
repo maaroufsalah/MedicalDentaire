@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowDownLeft, ArrowUpRight, Ban } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Ban, Link2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -37,6 +37,60 @@ type OpenDocument = { id: string; number: string; date: string; dueDate: string 
 type OpenDocuments = { partnerId: string; partnerCode: string; partnerName: string; documents: OpenDocument[] };
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+/** Spreads an amount over open documents, oldest first (the list comes sorted by due date). */
+function allocateOldestFirst(docs: OpenDocument[], total: number) {
+  let left = total;
+  const next: Record<string, number> = {};
+  for (const d of docs) {
+    const take = round2(Math.min(left, d.balance));
+    if (take > 0) next[d.id] = take;
+    left = round2(left - take);
+  }
+  return next;
+}
+
+const toAllocations = (direction: Direction, allocations: Record<string, number>) =>
+  Object.entries(allocations).filter(([, v]) => v > 0)
+    .map(([id, v]) => (direction === 'In' ? { invoiceId: id, supplierInvoiceId: null, amount: v } : { invoiceId: null, supplierInvoiceId: id, amount: v }));
+
+/** Open documents of a partner with an editable amount per document. */
+function AllocationTable({ docs, loading, allocations, onChange }: {
+  docs: OpenDocument[]; loading: boolean; allocations: Record<string, number>; onChange: (next: Record<string, number>) => void;
+}) {
+  const t = useTranslations('payments');
+  const td = useTranslations('documents');
+  const fmt = useFormat();
+  return (
+    <div className="max-h-56 overflow-y-auto rounded-md border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{td('number')}</TableHead>
+            <TableHead>{td('dueDate')}</TableHead>
+            <TableHead className="text-end">{td('balance')}</TableHead>
+            <TableHead className="w-32 text-end">{t('allocated')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading && <TableRow><TableCell colSpan={4}><Skeleton className="h-4 w-full" /></TableCell></TableRow>}
+          {docs.map((d) => (
+            <TableRow key={d.id}>
+              <TableCell className="font-mono text-sm" dir="ltr">{d.number}</TableCell>
+              <TableCell className={cn(d.dueDate && d.dueDate < todayIso() && 'text-destructive')}>{fmt.date(d.dueDate ?? d.date)}</TableCell>
+              <TableCell className="tabular text-end">{fmt.amount(d.balance)}</TableCell>
+              <TableCell>
+                <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" aria-label={t('allocated')} value={allocations[d.id] ?? ''} placeholder="0"
+                  onChange={(e) => onChange({ ...allocations, [d.id]: Math.min(d.balance, Number(e.target.value.replace(',', '.')) || 0) })} />
+              </TableCell>
+            </TableRow>
+          ))}
+          {!loading && docs.length === 0 && <TableRow><TableCell colSpan={4} className="text-muted-foreground h-14 text-center">{t('noOpenDocuments')}</TableCell></TableRow>}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
 
 /**
  * Customer receipts (In) and supplier payments (Out). A new payment is allocated to the partner's
@@ -144,18 +198,7 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
   const partnerLabel = open.data ? `${open.data.partnerName} · ${open.data.partnerCode}` : null;
   const value = Number(amount.replace(',', '.')) || 0;
 
-  /** Oldest first, or only the invoice we came from. */
-  const autoAllocate = (total: number, only?: string) => {
-    let left = total;
-    const next: Record<string, number> = {};
-    for (const d of docs) {
-      if (only && d.id !== only) continue;
-      const take = round2(Math.min(left, d.balance));
-      if (take > 0) next[d.id] = take;
-      left = round2(left - take);
-    }
-    return next;
-  };
+  const autoAllocate = (total: number) => allocateOldestFirst(docs, total);
 
   // First load with an invoice from the URL: amount = its balance, allocated to it.
   if (invoiceId && alloc === null && open.data) {
@@ -180,7 +223,7 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
       const body = {
         customerId: direction === 'In' ? partnerId : null, supplierId: direction === 'Out' ? partnerId : null, method, amount: value, paymentDate: date,
         reference: reference || null, chequeDueDate: method === 'Cheque' && chequeDue ? chequeDue : null, notes: notes || null, autoAllocate: false,
-        allocations: Object.entries(allocations).filter(([, v]) => v > 0).map(([id, v]) => (direction === 'In' ? { invoiceId: id, supplierInvoiceId: null, amount: v } : { invoiceId: null, supplierInvoiceId: id, amount: v })),
+        allocations: toAllocations(direction, allocations),
       };
       const created = await api.post<Payment>(direction === 'In' ? '/payments/in' : '/payments/out', body);
       await Promise.all(['/payments', '/sales/invoices', '/purchasing/invoices', '/partners/customers', '/partners/suppliers', '/cash/sessions'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
@@ -239,33 +282,7 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
               <Label>{t('openDocuments')}</Label>
               <Button type="button" variant="link" size="sm" className="h-auto p-0" disabled={value <= 0} onClick={() => setAlloc(autoAllocate(value))}>{t('autoAllocate')}</Button>
             </div>
-            <div className="max-h-56 overflow-y-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{td('number')}</TableHead>
-                    <TableHead>{td('dueDate')}</TableHead>
-                    <TableHead className="text-end">{td('balance')}</TableHead>
-                    <TableHead className="w-32 text-end">{t('allocated')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {open.isLoading && <TableRow><TableCell colSpan={4}><Skeleton className="h-4 w-full" /></TableCell></TableRow>}
-                  {docs.map((d) => (
-                    <TableRow key={d.id}>
-                      <TableCell className="font-mono text-sm" dir="ltr">{d.number}</TableCell>
-                      <TableCell className={cn(d.dueDate && d.dueDate < todayIso() && 'text-destructive')}>{fmt.date(d.dueDate ?? d.date)}</TableCell>
-                      <TableCell className="tabular text-end">{fmt.amount(d.balance)}</TableCell>
-                      <TableCell>
-                        <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" aria-label={t('allocated')} value={allocations[d.id] ?? ''} placeholder="0"
-                          onChange={(e) => setAlloc({ ...allocations, [d.id]: Math.min(d.balance, Number(e.target.value.replace(',', '.')) || 0) })} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {!open.isLoading && docs.length === 0 && <TableRow><TableCell colSpan={4} className="text-muted-foreground h-14 text-center">{t('noOpenDocuments')}</TableCell></TableRow>}
-                </TableBody>
-              </Table>
-            </div>
+            <AllocationTable docs={docs} loading={open.isLoading} allocations={allocations} onChange={setAlloc} />
             <div className="flex flex-wrap justify-end gap-x-6 text-sm">
               <span>{t('allocated')}: <span className="tabular font-medium">{fmt.amount(allocated)}</span></span>
               <span className={left < 0 ? 'text-destructive' : left > 0 ? 'text-warning' : ''}>{left < 0 ? t('overAllocated') : t('advance')}: <span className="tabular font-medium">{fmt.amount(Math.abs(left))}</span></span>
@@ -291,7 +308,10 @@ function PaymentDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const onError = useApiErrorHandler();
   const [reason, setReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [allocating, setAllocating] = useState(false);
   const { data: p, isError, refetch } = useQuery({ queryKey: ['/payments', id], queryFn: () => api.get<Payment>(`/payments/${id}`) });
+  // Collecting and paying are separate rights: a payment is handled with the right of its direction.
+  const canHandle = !!p && can(p.direction === 'In' ? 'Payments.Collect' : 'Payments.Disburse');
 
   const cancel = async () => {
     try {
@@ -303,6 +323,8 @@ function PaymentDialog({ id, onClose }: { id: string; onClose: () => void }) {
       onError(e);
     }
   };
+
+  if (allocating && p) return <AllocatePaymentDialog payment={p} onClose={() => setAllocating(false)} />;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -347,12 +369,70 @@ function PaymentDialog({ id, onClose }: { id: string; onClose: () => void }) {
           </div>
         )}
         <DialogFooter>
-          {p?.status === 'Validated' && can('Payments.Collect') && (
+          {p?.status === 'Validated' && canHandle && p.unallocated > 0 && !cancelling && (
+            <Button variant="outline" onClick={() => setAllocating(true)}><Link2 className="size-4" />{t('allocate')}</Button>
+          )}
+          {p?.status === 'Validated' && canHandle && (
             cancelling
               ? <Button variant="destructive" disabled={!reason.trim()} onClick={cancel}>{t('confirmCancel')}</Button>
               : <Button variant="outline" className="text-destructive" onClick={() => setCancelling(true)}><Ban className="size-4" />{t('cancel')}</Button>
           )}
           <Button variant="outline" onClick={onClose}>{tc('close')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Applies the unallocated rest of a payment (an advance) to the partner's open documents, oldest first by default. */
+function AllocatePaymentDialog({ payment, onClose }: { payment: Payment; onClose: () => void }) {
+  const t = useTranslations('payments');
+  const tc = useTranslations('common');
+  const fmt = useFormat();
+  const queryClient = useQueryClient();
+  const onError = useApiErrorHandler();
+  const [alloc, setAlloc] = useState<Record<string, number> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const partner = payment.direction === 'In' ? { customerId: payment.customerId } : { supplierId: payment.supplierId };
+  const open = useQuery({
+    queryKey: ['/payments/open-documents', payment.direction, payment.customerId ?? payment.supplierId],
+    queryFn: () => api.get<OpenDocuments>('/payments/open-documents', partner),
+  });
+  const docs = open.data?.documents ?? [];
+  if (alloc === null && open.data) setAlloc(allocateOldestFirst(open.data.documents, payment.unallocated));
+  const allocations = alloc ?? {};
+  const allocated = round2(Object.values(allocations).reduce((s, v) => s + v, 0));
+  const left = round2(payment.unallocated - allocated);
+
+  const submit = async () => {
+    setBusy(true);
+    try {
+      queryClient.setQueryData(['/payments', payment.id], await api.post<Payment>(`/payments/${payment.id}/allocate`, { allocations: toAllocations(payment.direction, allocations) }));
+      await Promise.all(['/payments', '/payments/open-documents', '/sales/invoices', '/purchasing/invoices', '/partners/customers', '/partners/suppliers'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+      toast.success(t('allocatedDone'));
+      onClose();
+    } catch (e) {
+      onError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{t('allocateTitle', { number: payment.number })}</DialogTitle>
+          <DialogDescription>{t('allocateHint', { amount: fmt.money(payment.unallocated) })}</DialogDescription>
+        </DialogHeader>
+        <AllocationTable docs={docs} loading={open.isLoading} allocations={allocations} onChange={setAlloc} />
+        <div className="flex flex-wrap justify-end gap-x-6 text-sm">
+          <span>{t('allocated')}: <span className="tabular font-medium">{fmt.amount(allocated)}</span></span>
+          <span className={left < 0 ? 'text-destructive' : left > 0 ? 'text-warning' : ''}>{left < 0 ? t('overAllocated') : t('advance')}: <span className="tabular font-medium">{fmt.amount(Math.abs(left))}</span></span>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>{tc('cancel')}</Button>
+          <Button disabled={busy || allocated <= 0 || left < 0} onClick={submit}>{t('allocate')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

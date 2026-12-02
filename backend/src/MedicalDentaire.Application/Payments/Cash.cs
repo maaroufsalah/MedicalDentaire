@@ -175,6 +175,7 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, ID
         var order = await dispatcher.Send(new SaveSalesOrder(null, customerId, warehouseId, today, "Vente comptoir", lines), ct);
         var orderEntity = await db.SalesOrders.FirstAsync(o => o.Id == order.Id, ct);
         orderEntity.Channel = Domain.Sales.SalesChannel.Pos;
+        orderEntity.AmountReceived = c.Payments.Sum(p => p.Amount);
         await dispatcher.Send(new ConfirmSalesOrder(order.Id), ct);
         var delivery = await dispatcher.Send(new CreateDelivery(order.Id), ct);
         if (delivery.Lines.Sum(l => l.Quantity) < lines.Sum(l => l.Quantity)) throw new DomainException("INSUFFICIENT_STOCK", "Not enough sellable stock for this sale.");

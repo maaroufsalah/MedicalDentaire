@@ -22,6 +22,14 @@ public sealed class Quote : PricedDocument
 
     public void Recalculate() => SumLines(Lines);
 
+    /// <summary>
+    /// A sent quote is expired once its validity date is past: computed, never stored by a job, so it is
+    /// always exact. Extending the validity date makes it valid again.
+    /// </summary>
+    public bool IsExpired(DateOnly today) => Status == QuoteStatus.Expired || (Status == QuoteStatus.Sent && ValidUntil < today);
+
+    public QuoteStatus EffectiveStatus(DateOnly today) => IsExpired(today) ? QuoteStatus.Expired : Status;
+
     public void MoveTo(QuoteStatus target)
     {
         if (target != Status) Transitions.Ensure(Status, target, Flow);
@@ -36,9 +44,10 @@ public sealed class QuoteLine : PricedLine
 
 public enum SalesChannel { Direct, Pos, WooCommerce }
 
-public enum SalesOrderStatus { Draft, Confirmed, PartiallyDelivered, Delivered, Invoiced, Cancelled }
+/// <summary>Closed: a partly delivered order settled ("soldée"): the undelivered rest is given up, its reservations released.</summary>
+public enum SalesOrderStatus { Draft, Confirmed, PartiallyDelivered, Delivered, Invoiced, Cancelled, Closed }
 
-/// <summary>Customer order. Confirmation reserves stock (FEFO); cancellation releases it.</summary>
+/// <summary>Customer order. Confirmation reserves stock (FEFO); cancellation or closing releases it.</summary>
 public sealed class SalesOrder : PricedDocument
 {
     public Guid CustomerId { get; set; }
@@ -48,6 +57,9 @@ public sealed class SalesOrder : PricedDocument
     public SalesChannel Channel { get; set; } = SalesChannel.Direct;
     public Guid? PriceListId { get; set; }
     public string? ExternalReference { get; set; }
+
+    /// <summary>Counter sale: what the customer handed over (all methods), so a reprinted ticket shows the change.</summary>
+    public decimal? AmountReceived { get; set; }
     public SalesOrderStatus Status { get; set; } = SalesOrderStatus.Draft;
     public List<SalesOrderLine> Lines { get; } = [];
 
@@ -55,7 +67,8 @@ public sealed class SalesOrder : PricedDocument
 
     public void RefreshStatus()
     {
-        if (Status is SalesOrderStatus.Draft or SalesOrderStatus.Cancelled) return;
+        // A closed order keeps its status: invoicing what was delivered afterwards does not reopen it.
+        if (Status is SalesOrderStatus.Draft or SalesOrderStatus.Cancelled or SalesOrderStatus.Closed) return;
         var delivered = Lines.All(l => l.DeliveredQuantity >= l.Quantity);
         var any = Lines.Any(l => l.DeliveredQuantity > 0);
         var invoiced = delivered && Lines.All(l => l.InvoicedQuantity >= l.Quantity);

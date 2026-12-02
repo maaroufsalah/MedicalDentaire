@@ -100,11 +100,11 @@ La facture est entièrement payée par deux paiements (carte 3 000,00 et espèce
 - Une commande client au canal **Comptoir** (filtrable dans **Ventes › Commandes client**).
 - Une sortie de stock de type **Vente comptoir** dans le journal des mouvements.
 - Une **facture émise** (numéro `FA-2026-…`) et **payée**.
-- Un ou plusieurs paiements, et pour les espèces un mouvement **Vente** dans la session.
+- Un ou plusieurs paiements, tous rattachés à la session (visibles par mode dans la session), et pour les espèces un mouvement **Vente** dans le tiroir.
 Tout est enregistré ensemble : si une étape échoue (stock, numéro de série…), rien n'est enregistré.
 
 ### 4.6 Ticket 80 mm
-Le ticket est un PDF de 80 mm de large (la longueur suit le contenu), en français ou en arabe. Il reprend le logo, le nom de la société, l'adresse, l'ICE, le numéro de facture, la date et l'heure, le caissier, la caisse, le client s'il est choisi, les lignes (quantité × prix TTC, numéros de série), le **Total HT**, la **TVA** par taux, le **Total TTC**, les paiements par mode, le **Montant reçu** et le **Rendu**, le montant en lettres, « Merci de votre visite » et les mentions légales. Une réimpression depuis la facture affiche un montant reçu égal au montant payé (la somme remise en espèces n'est pas conservée).
+Le ticket est un PDF de 80 mm de large (la longueur suit le contenu), en français ou en arabe. Il reprend le logo, le nom de la société, l'adresse, l'ICE, le numéro de facture, la date et l'heure, le caissier, la caisse, le client s'il est choisi, les lignes (quantité × prix TTC, numéros de série), le **Total HT**, la **TVA** par taux, le **Total TTC**, les paiements par mode, le **Montant reçu** et le **Rendu**, le montant en lettres, « Merci de votre visite » et les mentions légales. Le montant remis par le client est conservé avec la vente : une réimpression depuis la facture affiche le même **Montant reçu** et le même **Rendu**.
 
 ## 5. Statuts et transitions
 

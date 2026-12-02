@@ -150,9 +150,13 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         var x = await db.Invoices.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("Invoice", c.Id);
         Domain.Common.Transitions.EnsureIn(x.Status, InvoiceStatus.Draft);
         if (x.Lines.Count == 0) throw new DomainException("EMPTY_DOCUMENT", "Add at least one line.");
+        // The invoice is dated the day it is issued; a due date that came from the payment terms follows
+        // that date, while a due date typed by hand on the draft is kept.
+        var draftDate = x.DocumentDate;
+        var fromTerms = x.DueDate is null || x.DueDate == await DueDateAsync(x.CustomerId, draftDate, ct);
         x.DocumentDate = DateOnly.FromDateTime(DateTime.UtcNow);
         x.Number = await numbers.NextAsync(DocumentType.Invoice, x.DocumentDate, ct);
-        x.DueDate ??= await DueDateAsync(x.CustomerId, x.DocumentDate, ct);
+        if (fromTerms) x.DueDate = await DueDateAsync(x.CustomerId, x.DocumentDate, ct);
         x.Status = InvoiceStatus.Issued;
         x.IssuedAt = DateTime.UtcNow;
         x.Recalculate();

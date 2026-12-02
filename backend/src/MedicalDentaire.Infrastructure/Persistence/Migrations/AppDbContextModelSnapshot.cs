@@ -3527,6 +3527,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<decimal?>("AmountReceived")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("amount_received");
+
                     b.Property<string>("Channel")
                         .IsRequired()
                         .HasMaxLength(40)

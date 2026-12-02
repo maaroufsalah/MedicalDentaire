@@ -61,33 +61,40 @@ Raccourci : depuis une facture client émise (**Ventes › Factures**), le bouto
 3. Les colonnes affichent notamment le **Montant** et le **Non imputé** (en orange s'il reste une avance).
 4. Cliquez une ligne pour voir le détail : mode, référence, échéance, statut, notes et la liste des **Imputations** (ou « Non imputé (avance sur compte) »).
 
-### 3.4 Annuler un paiement
+### 3.4 Affecter une avance à une facture
+1. Ouvrez le paiement qui a un **Non imputé** (avance).
+2. Cliquez **Affecter** : les factures ouvertes du tiers s'affichent, la plus ancienne échéance en premier, avec l'avance déjà répartie.
+3. Ajustez les montants si besoin (le total ne peut pas dépasser le non imputé), puis **Affecter**.
+
+Effets : les imputations s'ajoutent au paiement, les factures passent en **Partiellement payée** ou **Payée**, le non imputé diminue. L'action est inscrite au journal d'audit.
+
+### 3.5 Annuler un paiement
 1. Ouvrez le paiement depuis la liste.
 2. Cliquez **Annuler le paiement**.
 3. Saisissez le **Motif de l'annulation** (obligatoire), par exemple « Chèque impayé ».
 4. Cliquez **Confirmer l'annulation**.
 
-Effets : le paiement passe en **Annulé**, chaque facture imputée retrouve son reste dû, le motif est ajouté aux notes et l'action est inscrite au journal d'audit. Si le paiement était en espèces dans une session encore ouverte, un mouvement **Remboursement** retire le montant des espèces attendues.
+Effets : le paiement passe en **Annulé**, chaque facture imputée retrouve son reste dû, le motif est ajouté aux notes et l'action est inscrite au journal d'audit. Si le paiement était en espèces dans une session encore ouverte, un mouvement **Remboursement** retire le montant des espèces attendues. Annuler un encaissement client demande le droit **Encaisser** ; annuler un règlement fournisseur demande le droit **Décaisser**.
 
-### 3.5 Créer une caisse
+### 3.6 Créer une caisse
 1. Menu **Caisse & paiements › Sessions de caisse**.
 2. Cliquez **Nouvelle caisse**.
 3. Saisissez le **Code** (ex. `CAISSE-2`), le **Nom** et l'**Entrepôt** dont sortira le stock vendu au comptoir. Laissez **Actif** coché.
 4. Cliquez **Enregistrer**. Pour modifier une caisse, cliquez l'icône crayon sur sa carte.
 
-### 3.6 Ouvrir une session de caisse
+### 3.7 Ouvrir une session de caisse
 1. Menu **Caisse & paiements › Sessions de caisse**. Chaque caisse est une carte marquée **Ouverte** ou **Fermée**.
 2. Sur une caisse fermée, cliquez **Ouvrir la caisse** (le même bouton existe sur l'écran **Vente comptoir**).
 3. Comptez les espèces du tiroir et saisissez le **Fond de caisse** (0 est accepté).
 4. Cliquez **Ouvrir la caisse**. Le message « Session CS-2026-… ouverte » confirme.
 
-### 3.7 Saisir une dépense, un apport ou un retrait
+### 3.8 Saisir une dépense, un apport ou un retrait
 1. Ouvrez la session : sur la carte de la caisse, **Voir la session** (ou bouton **Session** depuis la Vente comptoir).
 2. Cliquez **Mouvement**.
 3. Choisissez le **Type** : **Dépense** (achat payé en espèces, ex. fournitures), **Apport** (espèces ajoutées, ex. monnaie), **Retrait** (espèces sorties, ex. dépôt à la banque).
 4. Saisissez le **Montant** et le **Motif** (tous deux obligatoires), puis **Enregistrer**.
 
-### 3.8 Clôturer la caisse
+### 3.9 Clôturer la caisse
 1. Dans la session, cliquez **Clôturer la caisse**.
 2. Le logiciel affiche les **Espèces attendues**.
 3. Comptez le tiroir et saisissez les **Espèces comptées**. L'**Écart** se calcule en direct : vert à zéro, rouge si négatif (manque), orange si positif (excédent).
@@ -126,7 +133,7 @@ Solde client = total des restes dus de ses factures émises − total de ses ava
 - Un encaissement en **Espèces** saisi dans **Paiements** est rattaché à la session ouverte **par vous** (mouvement **Encaissement**). Si vous n'avez pas de session ouverte, il est enregistré sans toucher à un tiroir.
 - Un règlement fournisseur en espèces crée un mouvement **Dépense** dans votre session ouverte.
 - Les ventes en espèces du comptoir créent un mouvement **Vente** (montant dû seulement, la monnaie rendue n'est pas comptée).
-- Chèque, virement et carte ne changent pas les espèces attendues.
+- Chèque, virement et carte ne changent pas les espèces attendues. Payés au comptoir, ils sont tout de même rattachés à la session : le bloc **Ventes et encaissements par mode** de la session montre tous les modes.
 
 ### 4.4 Espèces attendues et écart
 Espèces attendues = Fond de caisse + Ventes + Encaissements + Apports − Dépenses − Retraits − Remboursements.
@@ -151,7 +158,7 @@ Une vente de 1 200,00 DH payée par carte ce jour-là n'entre pas dans ce calcul
 - Une **Dépense** ou un **Retrait** ne peut pas dépasser les espèces attendues du moment.
 - Seuls **Dépense**, **Apport** et **Retrait** se saisissent à la main ; Vente, Encaissement et Remboursement sont créés automatiquement.
 - Une session clôturée ne se rouvre pas et ne reçoit plus de mouvement.
-- Un paiement en espèces dont la session est déjà clôturée ne peut plus être annulé.
+- Un paiement en espèces dont la session est déjà clôturée ne peut plus être annulé (son annulation devrait sortir l'argent d'un tiroir déjà compté). Un paiement par carte, chèque ou virement rattaché à une session clôturée reste annulable.
 - Le journal des paiements ne s'efface jamais : une erreur se corrige par une annulation avec motif.
 
 ## 5. Statuts et transitions
@@ -175,8 +182,8 @@ Une vente de 1 200,00 DH payée par carte ce jour-là n'entre pas dans ce calcul
 | Permission (libellé à l'écran) | Ce qu'elle permet | Rôles de démonstration |
 |---|---|---|
 | Voir les paiements | Accéder à **Paiements**, voir le détail et les factures ouvertes | Administrateur, Commercial (Sales), Acheteur (Purchasing), Caissier (Cashier) |
-| Encaisser | Bouton **Encaissement** ; **Annuler le paiement** | Administrateur, Commercial, Caissier |
-| Décaisser | Bouton **Règlement fournisseur** | Administrateur, Acheteur |
+| Encaisser | Bouton **Encaissement** ; **Affecter** et **Annuler le paiement** d'un encaissement client | Administrateur, Commercial, Caissier |
+| Décaisser | Bouton **Règlement fournisseur** ; **Affecter** et **Annuler le paiement** d'un règlement fournisseur | Administrateur, Acheteur |
 | Voir la caisse | Accéder à **Sessions de caisse** et au détail d'une session | Administrateur, Caissier |
 | Ouvrir / fermer la caisse | **Ouvrir la caisse**, **Mouvement**, **Clôturer la caisse** | Administrateur, Caissier |
 | Gérer les caisses | **Nouvelle caisse**, modifier une caisse | Administrateur |
@@ -193,7 +200,9 @@ Sans **Voir les tiers**, le formulaire affiche : « Encaissez depuis la facture 
 | Seule une facture émise peut faire l'objet d'un avoir. | Imputation sur une facture brouillon ou annulée (même message que pour les avoirs). | Émettez d'abord la facture dans **Ventes › Factures**. |
 | Choisissez un client ou un fournisseur. | Aucun tiers sélectionné. | Choisissez le tiers. |
 | Déjà annulé. | Le paiement est déjà en Annulé. | Rien à faire. |
-| La session de caisse est fermée : ouvrez la caisse. | Annulation d'un paiement en espèces d'une session clôturée, ou mouvement sur une session clôturée. | Le paiement ne peut plus être annulé ; enregistrez la correction dans la session du jour (Apport ou Retrait avec motif) et prévenez l'administrateur. |
+| Ce paiement en espèces appartient à une session de caisse clôturée : il ne peut plus être annulé. Enregistrez une sortie de caisse dans la session en cours. | Annulation d'un paiement en espèces d'une session clôturée. | Enregistrez la correction dans la session du jour (**Retrait** avec motif) et prévenez l'administrateur. |
+| La session de caisse est fermée : ouvrez la caisse. | Mouvement ou vente sur une session clôturée. | Ouvrez une nouvelle session. |
+| Les montants affectés dépassent le reste non affecté du paiement. | **Affecter** plus que le non imputé. | Réduisez les montants. |
 | Une session est déjà ouverte sur cette caisse. | Deux ouvertures de la même caisse (deux postes en même temps). | Utilisez la session existante (**Voir la session**) ou créez une deuxième caisse. |
 | Pas assez d'espèces dans la caisse. | Dépense ou retrait supérieur aux espèces attendues. | Vérifiez le montant ; faites d'abord un Apport si de l'argent a été ajouté. |
 | Le montant ne peut pas être négatif. | Fond de caisse négatif. | Saisissez 0 ou le montant réel. |
@@ -223,11 +232,14 @@ Le surplus est enregistré comme **Avance** (colonne **Non imputé**) et diminue
 **Un chèque est revenu impayé.**
 Annulez le paiement avec le motif « Chèque impayé » : la facture retrouve son reste dû. Voir la FAQ détaillée.
 
+**Une avance peut-elle payer une facture émise plus tard ?**
+Oui : ouvrez le paiement, **Affecter**, choisissez la facture. Voir 3.4.
+
 **Peut-on modifier un paiement ?**
 Non. Annulez-le avec un motif et ressaisissez-le correctement.
 
 **Pourquoi les espèces attendues n'incluent-elles pas mes ventes par carte ?**
-Les espèces attendues ne comptent que l'argent liquide du tiroir. La carte, le chèque et le virement n'y entrent pas.
+Les espèces attendues ne comptent que l'argent liquide du tiroir. La carte, le chèque et le virement n'y entrent pas ; ils apparaissent dans **Ventes et encaissements par mode**.
 
 **Qui peut voir l'écart de caisse ?**
 Toute personne ayant **Voir la caisse** : il figure dans la liste des sessions et dans le détail de la session clôturée.

@@ -37,6 +37,9 @@ public sealed record SaveSalesOrder(Guid? Id, Guid CustomerId, Guid WarehouseId,
 public sealed record ConfirmSalesOrder(Guid Id) : ICommand<SalesDocumentDto>;
 public sealed record CancelSalesOrder(Guid Id) : ICommand<SalesDocumentDto>;
 
+/// <summary>Settles a partly delivered order: the rest is given up, its reservations released and its draft delivery notes cancelled.</summary>
+public sealed record CloseSalesOrder(Guid Id) : ICommand<SalesDocumentDto>;
+
 internal sealed class SalesLinesValidator : AbstractValidator<SaveSalesOrder>
 {
     public SalesLinesValidator()
@@ -104,7 +107,7 @@ internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence nu
         IQueryHandler<ListQuotes, PagedResult<DocumentRow>>, IQueryHandler<GetQuote, SalesDocumentDto>, ICommandHandler<SaveQuote, SalesDocumentDto>,
         ICommandHandler<ChangeQuoteStatus, SalesDocumentDto>, ICommandHandler<ConvertQuoteToOrder, SalesDocumentDto>,
         IQueryHandler<ListSalesOrders, PagedResult<DocumentRow>>, IQueryHandler<GetSalesOrder, SalesDocumentDto>, ICommandHandler<SaveSalesOrder, SalesDocumentDto>,
-        ICommandHandler<ConfirmSalesOrder, SalesDocumentDto>, ICommandHandler<CancelSalesOrder, SalesDocumentDto>
+        ICommandHandler<ConfirmSalesOrder, SalesDocumentDto>, ICommandHandler<CancelSalesOrder, SalesDocumentDto>, ICommandHandler<CloseSalesOrder, SalesDocumentDto>
 {
     public async Task<CustomerPrice> Handle(GetCustomerPrice q, CancellationToken ct)
     {
@@ -117,17 +120,22 @@ internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence nu
     public Task<PagedResult<DocumentRow>> Handle(ListQuotes q, CancellationToken ct)
     {
         var src = db.Quotes.AsNoTracking();
-        if (q.Status is { } s) src = src.Where(x => x.Status == s);
+        var today = Today;
+        // "Expired" and "Sent" are filtered on the computed status (a sent quote past its validity date is expired).
+        if (q.Status == QuoteStatus.Expired) src = src.Where(x => x.Status == QuoteStatus.Expired || (x.Status == QuoteStatus.Sent && x.ValidUntil < today));
+        else if (q.Status == QuoteStatus.Sent) src = src.Where(x => x.Status == QuoteStatus.Sent && !(x.ValidUntil < today));
+        else if (q.Status is { } s) src = src.Where(x => x.Status == s);
         if (q.CustomerId is { } c) src = src.Where(x => x.CustomerId == c);
         if (q.Page.Like is { } like) src = src.Where(x => EF.Functions.ILike(x.Number, like) || EF.Functions.ILike(x.Customer!.Name, like));
         return src.OrderByDescending(x => x.DocumentDate).ThenByDescending(x => x.Number)
-            .Select(x => new DocumentRow(x.Id, x.Number, x.DocumentDate, x.CustomerId, x.Customer!.Name, x.TotalTtc, x.Status.ToString(), 0, null, 0)).ToPageAsync(q.Page, ct);
+            .Select(x => new DocumentRow(x.Id, x.Number, x.DocumentDate, x.CustomerId, x.Customer!.Name, x.TotalTtc,
+                x.Status == QuoteStatus.Sent && x.ValidUntil < today ? nameof(QuoteStatus.Expired) : x.Status.ToString(), 0, null, 0)).ToPageAsync(q.Page, ct);
     }
 
     public async Task<SalesDocumentDto> Handle(GetQuote q, CancellationToken ct)
     {
         var x = await db.Quotes.AsNoTracking().Include(d => d.Lines).Include(d => d.Customer).FirstOrDefaultAsync(d => d.Id == q.Id, ct) ?? throw new NotFoundException("Quote", q.Id);
-        return new SalesDocumentDto(x.Id, x.Number, x.CustomerId, x.Customer!.Name, x.DocumentDate, x.Status.ToString(), x.Notes, x.TotalHt, x.TotalTax, x.TotalTtc,
+        return new SalesDocumentDto(x.Id, x.Number, x.CustomerId, x.Customer!.Name, x.DocumentDate, x.EffectiveStatus(Today).ToString(), x.Notes, x.TotalHt, x.TotalTax, x.TotalTtc,
             await SalesMapping.LinesAsync(db, x.Lines, _ => 0, ct), ValidUntil: x.ValidUntil);
     }
 
@@ -136,10 +144,12 @@ internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence nu
         var x = c.Id is { } id
             ? await db.Quotes.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == id, ct) ?? throw new NotFoundException("Quote", id)
             : db.Quotes.Add(new Quote { Number = await numbers.NextAsync(DocumentType.Quote, c.DocumentDate, ct) }).Entity;
-        if (x.Status is not (QuoteStatus.Draft or QuoteStatus.Sent)) throw new DomainException("DOCUMENT_LOCKED", "This quote can no longer be edited.");
+        if (x.Status is not (QuoteStatus.Draft or QuoteStatus.Sent or QuoteStatus.Expired)) throw new DomainException("DOCUMENT_LOCKED", "This quote can no longer be edited.");
         x.CustomerId = c.CustomerId;
         x.DocumentDate = c.DocumentDate;
         x.ValidUntil = c.ValidUntil ?? c.DocumentDate.AddDays(30);
+        // Extending an expired quote puts it back among the sent quotes.
+        if (x.Status == QuoteStatus.Expired && x.ValidUntil >= Today) x.Status = QuoteStatus.Sent;
         x.Notes = c.Notes;
         await SalesMapping.FillAsync(db, x.Lines, c.Lines, () => new QuoteLine(), ct);
         x.Recalculate();
@@ -150,6 +160,7 @@ internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence nu
     public async Task<SalesDocumentDto> Handle(ChangeQuoteStatus c, CancellationToken ct)
     {
         var x = await db.Quotes.FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("Quote", c.Id);
+        if (c.Status == QuoteStatus.Accepted) EnsureNotExpired(x);
         x.MoveTo(c.Status);
         await db.SaveChangesAsync(ct);
         return await Handle(new GetQuote(x.Id), ct);
@@ -158,6 +169,7 @@ internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence nu
     public async Task<SalesDocumentDto> Handle(ConvertQuoteToOrder c, CancellationToken ct)
     {
         var quote = await db.Quotes.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("Quote", c.Id);
+        EnsureNotExpired(quote);
         if (quote.Status is QuoteStatus.Draft or QuoteStatus.Sent) quote.MoveTo(QuoteStatus.Accepted);
         quote.MoveTo(QuoteStatus.Converted);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -176,6 +188,14 @@ internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence nu
         audit.Record("QuoteConverted", nameof(Quote), quote.Id, new { quote.Number, Order = order.Number });
         await db.SaveChangesAsync(ct);
         return await Handle(new GetSalesOrder(order.Id), ct);
+    }
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    /// <summary>An expired quote is not accepted or converted as is: prices may have changed, so its validity date is extended first.</summary>
+    private static void EnsureNotExpired(Quote quote)
+    {
+        if (quote.IsExpired(Today)) throw new DomainException("QUOTE_EXPIRED", "This quote has expired: extend its validity date before accepting or converting it.");
     }
 
     // ----- Orders -----
@@ -239,15 +259,42 @@ internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence nu
         var x = await db.SalesOrders.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("SalesOrder", c.Id);
         Transitions.EnsureIn(x.Status, SalesOrderStatus.Draft, SalesOrderStatus.Confirmed);
         if (x.Lines.Any(l => l.DeliveredQuantity > 0)) throw new DomainException("ORDER_PARTIALLY_DELIVERED", "A partly delivered order cannot be cancelled.");
+        var drafts = await ReleaseRestAsync(x, ct);
+        x.Status = SalesOrderStatus.Cancelled;
+        audit.Record("SalesOrderCancelled", nameof(SalesOrder), x.Id, new { x.Number, CancelledDeliveries = drafts });
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetSalesOrder(x.Id), ct);
+    }
+
+    public async Task<SalesDocumentDto> Handle(CloseSalesOrder c, CancellationToken ct)
+    {
+        var x = await db.SalesOrders.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("SalesOrder", c.Id);
+        Transitions.EnsureIn(x.Status, SalesOrderStatus.PartiallyDelivered);
+        var drafts = await ReleaseRestAsync(x, ct);
+        x.Status = SalesOrderStatus.Closed;
+        audit.Record("SalesOrderClosed", nameof(SalesOrder), x.Id, new
+        {
+            x.Number, CancelledDeliveries = drafts,
+            Undelivered = x.Lines.Where(l => l.Quantity > l.DeliveredQuantity).Select(l => new { l.VariantId, Quantity = l.Quantity - l.DeliveredQuantity }).ToList(),
+        });
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetSalesOrder(x.Id), ct);
+    }
+
+    /// <summary>
+    /// Releases what is still reserved for the order and cancels its draft delivery notes, so nothing
+    /// keeps stock promised (or serials held) for a rest that will never leave. Returns the cancelled note numbers.
+    /// </summary>
+    private async Task<List<string>> ReleaseRestAsync(SalesOrder x, CancellationToken ct)
+    {
         foreach (var line in x.Lines)
         {
             await stock.ReleaseAsync(line.Id, null, ct);
             line.ReservedQuantity = 0;
         }
 
-        x.Status = SalesOrderStatus.Cancelled;
-        audit.Record("SalesOrderCancelled", nameof(SalesOrder), x.Id, new { x.Number });
-        await db.SaveChangesAsync(ct);
-        return await Handle(new GetSalesOrder(x.Id), ct);
+        var drafts = await db.DeliveryNotes.Where(d => d.SalesOrderId == x.Id && d.Status == DeliveryStatus.Draft).ToListAsync(ct);
+        foreach (var d in drafts) d.Status = DeliveryStatus.Cancelled;
+        return drafts.Select(d => d.Number).ToList();
     }
 }

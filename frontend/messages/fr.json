@@ -365,7 +365,12 @@
     "ORDER_NOT_DELIVERABLE": "Seule une commande confirmée peut être livrée.",
     "ORDER_PARTIALLY_DELIVERED": "Commande déjà en partie livrée : annulation impossible.",
     "DISCREPANCY_REASON_REQUIRED": "Indiquez le motif des lignes endommagées ou non conformes.",
-    "SAME_LOCATION": "L'emplacement de destination doit être différent de l'origine."
+    "SAME_LOCATION": "L'emplacement de destination doit être différent de l'origine.",
+    "QUOTE_EXPIRED": "Devis expiré : prolongez sa date de validité avant de l'accepter ou de le transformer.",
+    "PAYMENT_SESSION_CLOSED": "Ce paiement en espèces appartient à une session de caisse clôturée : il ne peut plus être annulé. Enregistrez une sortie de caisse dans la session en cours.",
+    "ALLOCATION_EXCEEDS_REMAINDER": "Les montants affectés dépassent le reste non affecté du paiement.",
+    "ALLOCATION_DUPLICATE": "Une facture apparaît deux fois.",
+    "ALLOCATION_TARGET_REQUIRED": "Chaque affectation doit viser une facture."
   },
   "catalog": {
     "nameAr": "Nom en arabe",
@@ -905,7 +910,8 @@
       "convertHint": "Une commande brouillon est créée avec les lignes et les prix du devis.",
       "confirmSent": "Marquer ce devis comme envoyé ?",
       "confirmAccepted": "Le client a accepté ce devis ?",
-      "confirmRejected": "Le client a refusé ce devis ?"
+      "confirmRejected": "Le client a refusé ce devis ?",
+      "expiredHint": "Devis expiré : la date « Valable jusqu'au » est dépassée. Pour le prolonger, modifiez cette date puis enregistrez ; il pourra alors être accepté ou transformé."
     },
     "orders": {
       "title": "Commandes clients",
@@ -919,7 +925,10 @@
       "invoice": "Facturer",
       "cancel": "Annuler la commande",
       "confirmCancel": "Annuler cette commande ?",
-      "cancelHint": "Les réservations de stock sont libérées."
+      "cancelHint": "Les réservations de stock sont libérées et les bons de livraison brouillons annulés.",
+      "close": "Solder la commande",
+      "confirmClose": "Solder cette commande ?",
+      "closeHint": "Le reste non livré est abandonné : ses réservations de stock sont libérées et les bons de livraison brouillons annulés. Ce qui a été livré reste à facturer."
     },
     "deliveries": {
       "title": "Bons de livraison",
@@ -1013,7 +1022,11 @@
     "noAllocations": "Non imputé (avance sur compte).",
     "cancel": "Annuler le paiement",
     "cancelReason": "Motif de l'annulation",
-    "confirmCancel": "Confirmer l'annulation"
+    "confirmCancel": "Confirmer l'annulation",
+    "allocate": "Affecter",
+    "allocateTitle": "Affecter le paiement {number}",
+    "allocateHint": "Reste à affecter : {amount}. Répartissez-le sur les factures ouvertes (les plus anciennes d'abord).",
+    "allocatedDone": "Paiement affecté."
   },
   "cash": {
     "register": "Caisse",

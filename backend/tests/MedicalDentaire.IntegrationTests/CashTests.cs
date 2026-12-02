@@ -26,6 +26,9 @@ public sealed class CashTests(ApiFactory factory)
     internal sealed record OpenDocuments(Guid PartnerId, string PartnerCode, string PartnerName, List<OpenDocument> Documents);
     internal sealed record OpenDocument(Guid Id, string Number, decimal Balance);
     internal sealed record Created(Guid Id);
+    internal sealed record SessionTotals(Guid Id, decimal ExpectedAmount, Dictionary<string, decimal> TotalsByMethod);
+    internal sealed record Payment(Guid Id, string Status, decimal Unallocated, List<Allocation> Allocations);
+    internal sealed record Allocation(Guid? InvoiceId, decimal Amount);
 
     [Fact]
     public async Task Pos_sale_issues_an_invoice_takes_cash_and_closes_the_drawer()
@@ -147,6 +150,112 @@ public sealed class CashTests(ApiFactory factory)
         (await (await Sell(1, other)).Content.ReadAsStringAsync(Ct)).Should().Contain("SERIAL_OTHER_PRODUCT");
         (await (await Sell(2, other, other)).Content.ReadAsStringAsync(Ct)).Should().Contain("SERIAL_SCANNED_TWICE");
         (await (await Sell(1)).Content.ReadAsStringAsync(Ct)).Should().Contain("SERIALS_REQUIRED");
+    }
+
+    [Fact]
+    public async Task Pos_card_payments_belong_to_the_session_and_the_tendered_cash_is_kept_for_reprints()
+    {
+        var client = await factory.LoginAsync("caisse@demo.ma");
+        var (_, sessionId) = await OpenSessionAsync(client);
+        var before = await client.GetFromJsonAsync<SessionTotals>($"/api/cash/sessions/{sessionId}", Ct);
+        var variant = await StockTests.VariantAsync(client, "MED-GNT-M");
+        var sale = await client.PostAsJsonAsync("/api/cash/pos", new
+        {
+            sessionId, lines = new[] { new { variantId = variant.VariantId, quantity = 1m, discountPercent = 0m } },
+            payments = new object[] { new { method = "Card", amount = 10m, reference = "TPE-1" }, new { method = "Cash", amount = 500m } },
+        }, Ct);
+        sale.IsSuccessStatusCode.Should().BeTrue(await sale.Content.ReadAsStringAsync(Ct));
+        var receipt = (await sale.Content.ReadFromJsonAsync<Receipt>(Ct))!;
+        var cash = receipt.TotalTtc - 10m;
+
+        var after = await client.GetFromJsonAsync<SessionTotals>($"/api/cash/sessions/{sessionId}", Ct);
+        after!.TotalsByMethod.GetValueOrDefault("Card").Should().Be(before!.TotalsByMethod.GetValueOrDefault("Card") + 10m);
+        after.TotalsByMethod.GetValueOrDefault("Cash").Should().Be(before.TotalsByMethod.GetValueOrDefault("Cash") + cash);
+        after.ExpectedAmount.Should().Be(before.ExpectedAmount + cash); // the drawer only holds cash
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var tenantId = await db.Tenants.Where(t => t.Slug == "demo").Select(t => t.Id).FirstAsync(Ct);
+            using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>().Enter(tenantId);
+            (await db.SalesOrders.Where(o => o.Id == db.Invoices.Where(i => i.Id == receipt.InvoiceId).Select(i => i.SalesOrderId).First()).Select(o => o.AmountReceived).FirstAsync(Ct))
+                .Should().Be(510m);
+        }
+
+        (await client.GetAsync($"/api/documents/pos-ticket/{receipt.InvoiceId}/pdf", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task An_advance_is_applied_to_a_later_invoice()
+    {
+        var client = await factory.LoginAsync();
+        var customer = (await client.GetFromJsonAsync<Page<Customer>>("/api/partners/customers?pageSize=50", Ct))!.Items.First(c => c.Balance > 20);
+        var advance = await (await client.PostAsJsonAsync("/api/payments/in", new
+        {
+            customerId = customer.Id, method = "Transfer", amount = 20m, paymentDate = DateOnly.FromDateTime(DateTime.UtcNow), reference = "VIR-AVANCE", autoAllocate = false,
+        }, Ct)).Content.ReadFromJsonAsync<Payment>(Ct);
+        advance!.Unallocated.Should().Be(20m);
+        var invoice = (await client.GetFromJsonAsync<OpenDocuments>($"/api/payments/open-documents?customerId={customer.Id}", Ct))!.Documents.First(d => d.Balance >= 15);
+
+        var tooMuch = await client.PostAsJsonAsync($"/api/payments/{advance.Id}/allocate", new { allocations = new[] { new { invoiceId = invoice.Id, amount = 25m } } }, Ct);
+        (await tooMuch.Content.ReadAsStringAsync(Ct)).Should().Contain("ALLOCATION_EXCEEDS_REMAINDER");
+        var applied = await client.PostAsJsonAsync($"/api/payments/{advance.Id}/allocate", new { allocations = new[] { new { invoiceId = invoice.Id, amount = 15m } } }, Ct);
+        applied.IsSuccessStatusCode.Should().BeTrue(await applied.Content.ReadAsStringAsync(Ct));
+        var payment = await applied.Content.ReadFromJsonAsync<Payment>(Ct);
+        payment!.Unallocated.Should().Be(5m);
+        payment.Allocations.Should().ContainSingle(a => a.InvoiceId == invoice.Id && a.Amount == 15m);
+        (await client.GetFromJsonAsync<OpenDocuments>($"/api/payments/open-documents?customerId={customer.Id}", Ct))!.Documents
+            .Single(d => d.Id == invoice.Id).Balance.Should().Be(invoice.Balance - 15m);
+    }
+
+    [Fact]
+    public async Task Cancelling_a_payment_needs_the_right_of_its_direction()
+    {
+        var admin = await factory.LoginAsync();
+        var buyer = await factory.LoginAsync("achats@demo.ma"); // Disburse, not Collect
+        var supplier = (await admin.GetFromJsonAsync<Page<PartnerRow>>("/api/partners/suppliers?q=Septodont", Ct))!.Items[0];
+        var customer = (await admin.GetFromJsonAsync<Page<PartnerRow>>("/api/partners/customers?pageSize=1", Ct))!.Items[0];
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var paid = await (await buyer.PostAsJsonAsync("/api/payments/out", new
+        {
+            supplierId = supplier.Id, method = "Transfer", amount = 5m, paymentDate = today, reference = "VIR-FRS", autoAllocate = false,
+        }, Ct)).Content.ReadFromJsonAsync<Payment>(Ct);
+        var cancel = await buyer.PostAsJsonAsync($"/api/payments/{paid!.Id}/cancel", new { reason = "Erreur" }, Ct);
+        cancel.IsSuccessStatusCode.Should().BeTrue(await cancel.Content.ReadAsStringAsync(Ct));
+
+        var received = await (await admin.PostAsJsonAsync("/api/payments/in", new
+        {
+            customerId = customer.Id, method = "Transfer", amount = 5m, paymentDate = today, reference = "VIR-CLI", autoAllocate = false,
+        }, Ct)).Content.ReadFromJsonAsync<Payment>(Ct);
+        (await buyer.PostAsJsonAsync($"/api/payments/{received!.Id}/cancel", new { reason = "Erreur" }, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task A_cash_payment_of_a_closed_session_cannot_be_cancelled()
+    {
+        var client = await factory.LoginAsync("caisse@demo.ma");
+        var (_, sessionId) = await OpenSessionAsync(client);
+        var variant = await StockTests.VariantAsync(client, "MED-GNT-M");
+        var receipt = await (await client.PostAsJsonAsync("/api/cash/pos", new
+        {
+            sessionId, lines = new[] { new { variantId = variant.VariantId, quantity = 1m, discountPercent = 0m } },
+            payments = new[] { new { method = "Cash", amount = 500m } },
+        }, Ct)).Content.ReadFromJsonAsync<Receipt>(Ct);
+        var session = await client.GetFromJsonAsync<Session>($"/api/cash/sessions/{sessionId}", Ct);
+        (await client.PostAsJsonAsync($"/api/cash/sessions/{sessionId}/close", new { countedAmount = session!.ExpectedAmount }, Ct)).EnsureSuccessStatusCode();
+
+        Guid paymentId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var tenantId = await db.Tenants.Where(t => t.Slug == "demo").Select(t => t.Id).FirstAsync(Ct);
+            using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>().Enter(tenantId);
+            paymentId = await db.PaymentAllocations.Where(a => a.InvoiceId == receipt!.InvoiceId).Select(a => a.PaymentId).FirstAsync(Ct);
+        }
+
+        var cancel = await client.PostAsJsonAsync($"/api/payments/{paymentId}/cancel", new { reason = "Erreur" }, Ct);
+        cancel.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await cancel.Content.ReadAsStringAsync(Ct)).Should().Contain("PAYMENT_SESSION_CLOSED");
     }
 
     /// <summary>The open session of CAISSE-1, opened when there is none.</summary>

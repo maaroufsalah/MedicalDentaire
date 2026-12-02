@@ -37,6 +37,7 @@ internal static class SalesEndpoints
         g.MapPut("/orders/{id:guid}", (Guid id, OrderRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveSalesOrder(id, b.CustomerId, b.WarehouseId, b.DocumentDate, b.Notes, b.Lines), ct)).RequirePermission(Permissions.Sales.ManageOrders);
         g.MapPost("/orders/{id:guid}/confirm", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new ConfirmSalesOrder(id), ct)).RequirePermission(Permissions.Sales.ManageOrders);
         g.MapPost("/orders/{id:guid}/cancel", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new CancelSalesOrder(id), ct)).RequirePermission(Permissions.Sales.ManageOrders);
+        g.MapPost("/orders/{id:guid}/close", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new CloseSalesOrder(id), ct)).RequirePermission(Permissions.Sales.ManageOrders);
 
         g.MapGet("/deliveries", ([AsParameters] PageRequest page, DeliveryStatus? status, Guid? customerId, IDispatcher d, CancellationToken ct) => d.Query(new ListDeliveries(page, status, customerId), ct)).RequirePermission(Permissions.Sales.View);
         g.MapGet("/deliveries/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetDelivery(id), ct)).RequirePermission(Permissions.Sales.View);

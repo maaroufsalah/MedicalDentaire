@@ -41,6 +41,18 @@ public sealed record RecordPayment(PaymentDirection Direction, Guid? CustomerId,
 
 public sealed record CancelPayment(Guid Id, string Reason) : ICommand<PaymentDto>;
 
+/// <summary>Applies the unallocated rest of a payment (an advance) to open invoices of the same partner.</summary>
+public sealed record AllocatePayment(Guid Id, IReadOnlyList<AllocationInput> Allocations) : ICommand<PaymentDto>;
+
+internal sealed class AllocatePaymentValidator : AbstractValidator<AllocatePayment>
+{
+    public AllocatePaymentValidator()
+    {
+        RuleFor(x => x.Allocations).NotEmpty();
+        RuleForEach(x => x.Allocations).ChildRules(a => a.RuleFor(x => x.Amount).GreaterThan(0));
+    }
+}
+
 internal sealed class RecordPaymentValidator : AbstractValidator<RecordPayment>
 {
     public RecordPaymentValidator()
@@ -56,7 +68,7 @@ internal sealed class RecordPaymentValidator : AbstractValidator<RecordPayment>
 
 internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers, IAuditTrail audit, ICurrentUser user)
     : IQueryHandler<ListPayments, PagedResult<PaymentRow>>, IQueryHandler<GetPayment, PaymentDto>, IQueryHandler<ListOpenDocuments, OpenDocuments>,
-        ICommandHandler<RecordPayment, PaymentDto>, ICommandHandler<CancelPayment, PaymentDto>
+        ICommandHandler<RecordPayment, PaymentDto>, ICommandHandler<CancelPayment, PaymentDto>, ICommandHandler<AllocatePayment, PaymentDto>
 {
     public Task<PagedResult<PaymentRow>> Handle(ListPayments q, CancellationToken ct)
     {
@@ -135,36 +147,21 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
                 return (acc.Left - take, acc.List);
             }).List : [];
 
-        foreach (var a in allocations)
-        {
-            if (a.InvoiceId is { } invoiceId)
-            {
-                var invoice = await db.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId && i.CustomerId == c.CustomerId, ct) ?? throw new NotFoundException("Invoice", invoiceId);
-                if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only issued invoices can be paid.");
-                if (a.Amount > invoice.Balance) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.");
-                invoice.PaidAmount += a.Amount;
-                invoice.RefreshPaymentStatus();
-            }
-            else if (a.SupplierInvoiceId is { } supplierInvoiceId)
-            {
-                var invoice = await db.SupplierInvoices.FirstOrDefaultAsync(i => i.Id == supplierInvoiceId && i.SupplierId == c.SupplierId, ct) ?? throw new NotFoundException("SupplierInvoice", supplierInvoiceId);
-                if (invoice.Status is SupplierInvoiceStatus.Draft or SupplierInvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only validated invoices can be paid.");
-                if (a.Amount > invoice.Balance) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.");
-                invoice.ApplyPayment(a.Amount);
-            }
+        await ApplyAsync(payment, allocations, ct);
 
-            payment.Allocations.Add(new PaymentAllocation { InvoiceId = a.InvoiceId, SupplierInvoiceId = a.SupplierInvoiceId, Amount = a.Amount });
-        }
-
-        if (c.Method == PaymentMethod.Cash)
+        // A counter sale attaches every payment (card, cheque, transfer too) to its session, so the session shows
+        // all its takings by method; only cash goes through the drawer. A cash payment made elsewhere goes to the
+        // open session of the user's register when there is one.
+        var session = c.CashSessionId is { } sid
+            ? await db.CashSessions.FirstOrDefaultAsync(s => s.Id == sid && s.Status == CashSessionStatus.Open, ct) ?? throw new DomainException("CASH_SESSION_CLOSED", "This cash session is closed.")
+            : c.Method == PaymentMethod.Cash
+                ? await db.CashSessions.Where(s => s.Status == CashSessionStatus.Open && s.OpenedBy == user.UserId).OrderByDescending(s => s.OpenedAt).FirstOrDefaultAsync(ct)
+                : null;
+        if (session is not null)
         {
-            // Cash goes through the drawer: the given session, or the open session of the user's register.
-            var session = c.CashSessionId is { } sid
-                ? await db.CashSessions.FirstOrDefaultAsync(s => s.Id == sid && s.Status == CashSessionStatus.Open, ct) ?? throw new DomainException("CASH_SESSION_CLOSED", "This cash session is closed.")
-                : await db.CashSessions.Where(s => s.Status == CashSessionStatus.Open && s.OpenedBy == user.UserId).OrderByDescending(s => s.OpenedAt).FirstOrDefaultAsync(ct);
-            if (session is not null)
+            payment.CashSessionId = session.Id;
+            if (c.Method == PaymentMethod.Cash)
             {
-                payment.CashSessionId = session.Id;
                 db.CashMovements.Add(new CashMovement
                 {
                     CashSessionId = session.Id, PaymentId = payment.Id, At = DateTime.UtcNow, UserId = user.UserId,
@@ -180,13 +177,67 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         return await Handle(new GetPayment(payment.Id), ct);
     }
 
+    /// <summary>Collecting and paying are separate rights: acting on a payment needs the one of its direction.</summary>
+    private void EnsureCanHandle(Payment p)
+    {
+        var permission = p.Direction == PaymentDirection.In ? Security.Permissions.Payments.Collect : Security.Permissions.Payments.Disburse;
+        if (!user.Can(permission)) throw new ForbiddenException($"This action requires the {permission} permission.");
+    }
+
+    private async Task ApplyAsync(Payment payment, IEnumerable<AllocationInput> allocations, CancellationToken ct)
+    {
+        foreach (var a in allocations)
+        {
+            if (a.InvoiceId is { } invoiceId)
+            {
+                var invoice = await db.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId && i.CustomerId == payment.CustomerId, ct) ?? throw new NotFoundException("Invoice", invoiceId);
+                if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only issued invoices can be paid.");
+                if (a.Amount > invoice.Balance) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.");
+                invoice.PaidAmount += a.Amount;
+                invoice.RefreshPaymentStatus();
+            }
+            else if (a.SupplierInvoiceId is { } supplierInvoiceId)
+            {
+                var invoice = await db.SupplierInvoices.FirstOrDefaultAsync(i => i.Id == supplierInvoiceId && i.SupplierId == payment.SupplierId, ct) ?? throw new NotFoundException("SupplierInvoice", supplierInvoiceId);
+                if (invoice.Status is SupplierInvoiceStatus.Draft or SupplierInvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only validated invoices can be paid.");
+                if (a.Amount > invoice.Balance) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.");
+                invoice.ApplyPayment(a.Amount);
+            }
+            else
+            {
+                throw new DomainException("ALLOCATION_TARGET_REQUIRED", "Each allocation needs an invoice.");
+            }
+
+            payment.Allocations.Add(new PaymentAllocation { InvoiceId = a.InvoiceId, SupplierInvoiceId = a.SupplierInvoiceId, Amount = a.Amount });
+        }
+    }
+
+    public async Task<PaymentDto> Handle(AllocatePayment c, CancellationToken ct)
+    {
+        var p = await db.Payments.Include(x => x.Allocations).FirstOrDefaultAsync(x => x.Id == c.Id, ct) ?? throw new NotFoundException("Payment", c.Id);
+        EnsureCanHandle(p);
+        if (p.Status == PaymentStatus.Cancelled) throw new DomainException("ALREADY_CANCELLED", "This payment is cancelled.");
+        if (c.Allocations.Sum(a => a.Amount) > p.Unallocated) throw new DomainException("ALLOCATION_EXCEEDS_REMAINDER", "Allocations exceed the unallocated amount of the payment.");
+        var targets = c.Allocations.Select(a => a.InvoiceId ?? a.SupplierInvoiceId).ToList();
+        if (targets.Distinct().Count() != targets.Count) throw new DomainException("ALLOCATION_DUPLICATE", "An invoice appears twice.");
+        await ApplyAsync(p, c.Allocations, ct);
+        audit.Record("PaymentAllocated", nameof(Payment), p.Id, new { p.Number, Allocations = c.Allocations.Select(a => new { Invoice = a.InvoiceId ?? a.SupplierInvoiceId, a.Amount }).ToList() });
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetPayment(p.Id), ct);
+    }
+
     public async Task<PaymentDto> Handle(CancelPayment c, CancellationToken ct)
     {
         var p = await db.Payments.Include(x => x.Allocations).FirstOrDefaultAsync(x => x.Id == c.Id, ct) ?? throw new NotFoundException("Payment", c.Id);
+        EnsureCanHandle(p);
         if (p.Status == PaymentStatus.Cancelled) throw new DomainException("ALREADY_CANCELLED", "This payment is already cancelled.");
-        if (p.CashSessionId is { } sid && await db.CashSessions.AnyAsync(s => s.Id == sid && s.Status == CashSessionStatus.Closed, ct))
+
+        // Only cash went through the drawer: cancelling it needs a reverse movement in the same session, which a
+        // closed session (counted and settled) can no longer take.
+        var throughDrawer = p.Method == PaymentMethod.Cash && p.CashSessionId is not null;
+        if (throughDrawer && await db.CashSessions.AnyAsync(s => s.Id == p.CashSessionId && s.Status == CashSessionStatus.Closed, ct))
         {
-            throw new DomainException("CASH_SESSION_CLOSED", "The cash session of this payment is closed.");
+            throw new DomainException("PAYMENT_SESSION_CLOSED", "This cash payment belongs to a closed cash session and can no longer be cancelled: record a cash movement in the current session instead.");
         }
 
         foreach (var a in p.Allocations)
@@ -204,7 +255,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
             }
         }
 
-        if (p.CashSessionId is { } session)
+        if (throughDrawer && p.CashSessionId is { } session)
         {
             db.CashMovements.Add(new CashMovement
             {

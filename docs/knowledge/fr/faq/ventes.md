@@ -33,6 +33,8 @@ Il n'y avait que 25 boîtes de gants libres à la confirmation : 25 gants et 6 a
 
 Contrôle : 1 670,70 + 675,00 = **2 345,70 DH**, le total de la commande.
 
+Si les 15 boîtes restantes ne seront jamais livrées (client qui renonce, produit arrêté) : sur la commande, **Solder la commande**. Les réservations du reliquat sont libérées, un éventuel bon brouillon est annulé et la commande passe en **Clôturée** ; la facture FA-2026-00041 n'est pas touchée.
+
 > Attention : les 15 boîtes manquantes n'étaient pas réservées. À leur arrivée, elles ne sont pas mises de côté automatiquement : préparez la livraison rapidement pour qu'une autre commande ne les prenne pas.
 
 ## 2. Le client a payé une partie de la facture puis renvoie des articles : que devient le reste dû ?
@@ -94,11 +96,10 @@ Prix proposé : **230,00 DH**. Le logiciel retient **une seule** liste par clien
 | CMP-2401 | 31/03/2027 | 10 | 10 (8) | 0 |
 | CMP-2405 | 30/09/2027 | 20 | 7 (7) | 13 |
 
-1. Si un bon de livraison est en **Brouillon** pour cette commande, ouvrez-le et cliquez sur **Annuler** d'abord.
-2. Sur la commande, **Annuler la commande** → « Annuler cette commande ? — Les réservations de stock sont libérées. »
-3. La commande passe en **Annulé**. Nouveau stock libre : **8** sur CMP-2401 (10 − 2) et **20** sur CMP-2405. Rien n'est sorti de l'entrepôt.
+1. Sur la commande, **Annuler la commande** → « Annuler cette commande ? — Les réservations de stock sont libérées et les bons de livraison brouillons annulés. »
+2. La commande passe en **Annulé** ; un bon de livraison resté en **Brouillon** pour cette commande passe en **Annulé**. Nouveau stock libre : **8** sur CMP-2401 (10 − 2) et **20** sur CMP-2405. Rien n'est sorti de l'entrepôt.
 
-**Si une livraison a déjà été validée** (par exemple 5 seringues), l'annulation est refusée : « Commande déjà en partie livrée : annulation impossible. » Facturez ce qui a été livré ; si le client renvoie la marchandise, faites ensuite un avoir avec retour en stock.
+**Si une livraison a déjà été validée** (par exemple 5 seringues), l'annulation est refusée : « Commande déjà en partie livrée : annulation impossible. » Cliquez **Solder la commande** : le reste (10 seringues) est libéré et la commande passe en **Clôturée**. Facturez ce qui a été livré ; si le client renvoie la marchandise, faites ensuite un avoir avec retour en stock.
 
 ## 6. Comment savoir qu'une facture est en retard ?
 
@@ -113,7 +114,7 @@ Prix proposé : **230,00 DH**. Le logiciel retient **une seule** liste par clien
 - « En retard » n'est pas un statut : la facture reste **Émise** ou **Partiellement payée** ; c'est le filtre qui la repère.
 - Avec la condition « 60 jours fin de mois », une facture du 15/10/2026 a pour échéance 14/12/2026 ramené à la fin du mois, soit le **31/12/2026**.
 - Un client **sans** conditions de paiement a une échéance égale à la date de la facture : la facture apparaît en retard dès le lendemain.
-- L'échéance est calculée à la création du brouillon. Si un brouillon attend plusieurs jours avant d'être émis, vérifiez le champ **Échéance** avant de cliquer sur **Émettre**.
+- L'échéance suit la date d'émission : à l'**Émettre**, la facture prend la date du jour et l'échéance est recalculée avec les conditions de paiement. Seule une échéance saisie à la main sur le brouillon est conservée telle quelle.
 
 ## 7. J'ai cliqué deux fois sur « Facturer » : ai-je facturé deux fois ?
 

@@ -365,7 +365,12 @@
     "ORDER_NOT_DELIVERABLE": "Only a confirmed order can be delivered.",
     "ORDER_PARTIALLY_DELIVERED": "Order partly delivered: it cannot be cancelled.",
     "DISCREPANCY_REASON_REQUIRED": "Enter the reason for damaged or non-compliant lines.",
-    "SAME_LOCATION": "The destination location must differ from the origin."
+    "SAME_LOCATION": "The destination location must differ from the origin.",
+    "QUOTE_EXPIRED": "Expired quote: extend its validity date before accepting or converting it.",
+    "PAYMENT_SESSION_CLOSED": "This cash payment belongs to a closed cash session: it can no longer be cancelled. Record a cash-out in the current session instead.",
+    "ALLOCATION_EXCEEDS_REMAINDER": "The allocated amounts exceed the unallocated rest of the payment.",
+    "ALLOCATION_DUPLICATE": "An invoice appears twice.",
+    "ALLOCATION_TARGET_REQUIRED": "Each allocation must target an invoice."
   },
   "catalog": {
     "nameAr": "Arabic name",
@@ -905,7 +910,8 @@
       "convertHint": "A draft order is created with the quote's lines and prices.",
       "confirmSent": "Mark this quote as sent?",
       "confirmAccepted": "Did the customer accept this quote?",
-      "confirmRejected": "Did the customer reject this quote?"
+      "confirmRejected": "Did the customer reject this quote?",
+      "expiredHint": "Expired quote: the \"Valid until\" date has passed. To extend it, change that date and save; it can then be accepted or converted."
     },
     "orders": {
       "title": "Sales orders",
@@ -919,7 +925,10 @@
       "invoice": "Invoice",
       "cancel": "Cancel order",
       "confirmCancel": "Cancel this order?",
-      "cancelHint": "Stock reservations are released."
+      "cancelHint": "Stock reservations are released and draft delivery notes cancelled.",
+      "close": "Close the order",
+      "confirmClose": "Close this order?",
+      "closeHint": "The undelivered rest is given up: its stock reservations are released and draft delivery notes cancelled. What was delivered remains to be invoiced."
     },
     "deliveries": {
       "title": "Delivery notes",
@@ -1013,7 +1022,11 @@
     "noAllocations": "Unallocated (advance on account).",
     "cancel": "Cancel payment",
     "cancelReason": "Cancellation reason",
-    "confirmCancel": "Confirm cancellation"
+    "confirmCancel": "Confirm cancellation",
+    "allocate": "Allocate",
+    "allocateTitle": "Allocate payment {number}",
+    "allocateHint": "Left to allocate: {amount}. Spread it over the open invoices (oldest first).",
+    "allocatedDone": "Payment allocated."
   },
   "cash": {
     "register": "Register",

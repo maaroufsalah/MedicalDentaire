@@ -10,6 +10,7 @@ namespace MedicalDentaire.Api.Endpoints;
 internal static class PaymentEndpoints
 {
     public sealed record CancelRequest(string Reason);
+    public sealed record AllocateRequest(IReadOnlyList<AllocationInput> Allocations);
     public sealed record OpenRequest(Guid CashRegisterId, decimal OpeningFloat);
     public sealed record MovementRequest(CashMovementType Type, decimal Amount, string Reason);
     public sealed record CloseRequest(decimal CountedAmount, string? Notes);
@@ -23,7 +24,9 @@ internal static class PaymentEndpoints
         p.MapGet("/open-documents", (Guid? customerId, Guid? supplierId, IDispatcher d, CancellationToken ct) => d.Query(new ListOpenDocuments(customerId, supplierId), ct)).RequirePermission(Permissions.Payments.View);
         p.MapPost("/in", (RecordPayment b, IDispatcher d, CancellationToken ct) => d.Send(b with { Direction = PaymentDirection.In }, ct)).RequirePermission(Permissions.Payments.Collect);
         p.MapPost("/out", (RecordPayment b, IDispatcher d, CancellationToken ct) => d.Send(b with { Direction = PaymentDirection.Out }, ct)).RequirePermission(Permissions.Payments.Disburse);
-        p.MapPost("/{id:guid}/cancel", (Guid id, CancelRequest b, IDispatcher d, CancellationToken ct) => d.Send(new CancelPayment(id, b.Reason), ct)).RequirePermission(Permissions.Payments.Collect);
+        // Collect or Disburse is checked in the handler, from the direction of the payment.
+        p.MapPost("/{id:guid}/cancel", (Guid id, CancelRequest b, IDispatcher d, CancellationToken ct) => d.Send(new CancelPayment(id, b.Reason), ct)).RequirePermission(Permissions.Payments.View);
+        p.MapPost("/{id:guid}/allocate", (Guid id, AllocateRequest b, IDispatcher d, CancellationToken ct) => d.Send(new AllocatePayment(id, b.Allocations), ct)).RequirePermission(Permissions.Payments.View);
 
         var c = api.MapGroup("/cash").WithTags("Cash");
         c.MapGet("/registers", (IDispatcher d, CancellationToken ct) => d.Query(new ListCashRegisters(), ct)).RequirePermission(Permissions.Cash.View);

@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Infrastructure.Persistence;
 using MedicalDentaire.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace MedicalDentaire.IntegrationTests;
 
@@ -18,6 +22,9 @@ public sealed class SalesTests(ApiFactory factory)
     internal sealed record Page<T>(List<T> Items);
     internal sealed record Stock(decimal OnHand, decimal Reserved);
     internal sealed record Price(decimal UnitPriceHt);
+    internal sealed record Dated(Guid Id, string Status, DateOnly DocumentDate, DateOnly? DueDate, DateOnly? ValidUntil);
+    internal sealed record EditableDeliveryLine(Guid Id, Guid SalesOrderLineId, decimal Quantity, Guid LocationId, Guid? LotId, List<string> Serials);
+    internal sealed record EditableDelivery(Guid Id, string Status, List<EditableDeliveryLine> Lines);
 
     private static async Task<Stock> StockOf(HttpClient c, string sku) => (await c.GetFromJsonAsync<Page<Stock>>($"/api/stock/levels?q={sku}", Ct))!.Items.Single();
 
@@ -102,7 +109,114 @@ public sealed class SalesTests(ApiFactory factory)
         }, Ct)).Content.ReadFromJsonAsync<Doc>(Ct);
         (await client.PostAsync($"/api/sales/orders/{order!.Id}/confirm", null, Ct)).EnsureSuccessStatusCode();
         (await StockOf(client, "HUF-MIR5-12")).Reserved.Should().Be(before.Reserved + 5);
+        var draft = await (await client.PostAsync($"/api/sales/orders/{order.Id}/deliveries", null, Ct)).Content.ReadFromJsonAsync<Delivery>(Ct);
         (await client.PostAsync($"/api/sales/orders/{order.Id}/cancel", null, Ct)).EnsureSuccessStatusCode();
         (await StockOf(client, "HUF-MIR5-12")).Reserved.Should().Be(before.Reserved);
+        (await client.GetFromJsonAsync<Delivery>($"/api/sales/deliveries/{draft!.Id}", Ct))!.Status.Should().Be("Cancelled");
+    }
+
+    [Fact]
+    public async Task Closing_a_partly_delivered_order_releases_the_rest_and_cancels_its_draft_deliveries()
+    {
+        var client = await factory.LoginAsync();
+        var (main, _) = await StockTests.WarehousesAsync(client);
+        var customer = (await client.GetFromJsonAsync<Page<Customer>>("/api/partners/customers", Ct))!.Items[0];
+        var variant = await StockTests.VariantAsync(client, "HUF-MIR5-12");
+        var before = await StockOf(client, "HUF-MIR5-12");
+        var order = await (await client.PostAsJsonAsync("/api/sales/orders", new
+        {
+            customerId = customer.Id, warehouseId = main.Id, documentDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            lines = new[] { new { variantId = variant.VariantId, quantity = 4m, unitPriceHt = 220m, discountPercent = 0m } },
+        }, Ct)).Content.ReadFromJsonAsync<Doc>(Ct);
+        (await client.PostAsync($"/api/sales/orders/{order!.Id}/close", null, Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest); // draft: nothing to settle
+        (await client.PostAsync($"/api/sales/orders/{order.Id}/confirm", null, Ct)).EnsureSuccessStatusCode();
+
+        // Deliver one unit only.
+        var first = await (await client.PostAsync($"/api/sales/orders/{order.Id}/deliveries", null, Ct)).Content.ReadFromJsonAsync<EditableDelivery>(Ct);
+        var keep = first!.Lines[0];
+        (await client.PutAsJsonAsync($"/api/sales/deliveries/{first.Id}", new
+        {
+            deliveryDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            lines = new[] { new { id = keep.Id, salesOrderLineId = keep.SalesOrderLineId, quantity = 1m, locationId = keep.LocationId, lotId = keep.LotId, serials = keep.Serials } },
+        }, Ct)).EnsureSuccessStatusCode();
+        (await client.PostAsync($"/api/sales/deliveries/{first.Id}/validate", null, Ct)).EnsureSuccessStatusCode();
+        (await client.GetFromJsonAsync<Doc>($"/api/sales/orders/{order.Id}", Ct))!.Status.Should().Be("PartiallyDelivered");
+        (await StockOf(client, "HUF-MIR5-12")).Reserved.Should().Be(before.Reserved + 3);
+        (await client.PostAsync($"/api/sales/orders/{order.Id}/cancel", null, Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var rest = await (await client.PostAsync($"/api/sales/orders/{order.Id}/deliveries", null, Ct)).Content.ReadFromJsonAsync<Delivery>(Ct);
+        var closed = await client.PostAsync($"/api/sales/orders/{order.Id}/close", null, Ct);
+        closed.IsSuccessStatusCode.Should().BeTrue(await closed.Content.ReadAsStringAsync(Ct));
+        (await closed.Content.ReadFromJsonAsync<Doc>(Ct))!.Status.Should().Be("Closed");
+        var after = await StockOf(client, "HUF-MIR5-12");
+        after.Reserved.Should().Be(before.Reserved);
+        after.OnHand.Should().Be(before.OnHand - 1);
+        (await client.GetFromJsonAsync<Delivery>($"/api/sales/deliveries/{rest!.Id}", Ct))!.Status.Should().Be("Cancelled");
+        (await client.PostAsync($"/api/sales/orders/{order.Id}/deliveries", null, Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // Invoicing what was delivered keeps the order closed.
+        var invoice = await (await client.PostAsJsonAsync("/api/sales/invoices/from-deliveries", new { deliveryIds = new[] { first.Id } }, Ct)).Content.ReadFromJsonAsync<Doc>(Ct);
+        (await client.PostAsync($"/api/sales/invoices/{invoice!.Id}/issue", null, Ct)).EnsureSuccessStatusCode();
+        (await client.GetFromJsonAsync<Doc>($"/api/sales/orders/{order.Id}", Ct))!.Status.Should().Be("Closed");
+    }
+
+    [Fact]
+    public async Task Issuing_an_invoice_recomputes_a_due_date_taken_from_the_payment_terms()
+    {
+        var client = await factory.LoginAsync();
+        var customer = (await client.GetFromJsonAsync<Page<Customer>>("/api/partners/customers?type=Clinic", Ct))!.Items[0];
+        var variant = await StockTests.VariantAsync(client, "HAR-DES-1L");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var draftDate = today.AddDays(-20);
+        var lines = new[] { new { variantId = variant.VariantId, quantity = 1m, unitPriceHt = 100m, discountPercent = 0m } };
+
+        Domain.Settings.PaymentTerm? term;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var tenantId = await db.Tenants.Where(t => t.Slug == "demo").Select(t => t.Id).FirstAsync(Ct);
+            using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>().Enter(tenantId);
+            term = await db.Customers.Where(c => c.Id == customer.Id).Select(c => c.PaymentTerm).FirstOrDefaultAsync(Ct);
+        }
+
+        DateOnly Due(DateOnly from) => term?.DueDate(from) ?? from;
+
+        var fromTerms = await (await client.PostAsJsonAsync("/api/sales/invoices", new { customerId = customer.Id, documentDate = draftDate, lines }, Ct)).Content.ReadFromJsonAsync<Dated>(Ct);
+        fromTerms!.DueDate.Should().Be(Due(draftDate));
+        var issued = await (await client.PostAsync($"/api/sales/invoices/{fromTerms.Id}/issue", null, Ct)).Content.ReadFromJsonAsync<Dated>(Ct);
+        issued!.DocumentDate.Should().Be(today);
+        issued.DueDate.Should().Be(Due(today));
+
+        // A due date typed on the draft is the user's decision: it is kept.
+        var manual = await (await client.PostAsJsonAsync("/api/sales/invoices", new { customerId = customer.Id, documentDate = draftDate, dueDate = today.AddDays(3), lines }, Ct))
+            .Content.ReadFromJsonAsync<Dated>(Ct);
+        var issuedManual = await (await client.PostAsync($"/api/sales/invoices/{manual!.Id}/issue", null, Ct)).Content.ReadFromJsonAsync<Dated>(Ct);
+        issuedManual!.DueDate.Should().Be(today.AddDays(3));
+    }
+
+    [Fact]
+    public async Task A_sent_quote_past_its_validity_is_expired_until_extended()
+    {
+        var client = await factory.LoginAsync();
+        var (main, _) = await StockTests.WarehousesAsync(client);
+        var customer = (await client.GetFromJsonAsync<Page<Customer>>("/api/partners/customers", Ct))!.Items[0];
+        var variant = await StockTests.VariantAsync(client, "HAR-DES-1L");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var lines = new[] { new { variantId = variant.VariantId, quantity = 1m, unitPriceHt = 100m, discountPercent = 0m } };
+        var quote = await (await client.PostAsJsonAsync("/api/sales/quotes", new { customerId = customer.Id, documentDate = today.AddDays(-40), validUntil = today.AddDays(-10), lines }, Ct))
+            .Content.ReadFromJsonAsync<Dated>(Ct);
+        (await client.PostAsJsonAsync($"/api/sales/quotes/{quote!.Id}/status", new { status = "Sent" }, Ct)).EnsureSuccessStatusCode();
+
+        (await client.GetFromJsonAsync<Dated>($"/api/sales/quotes/{quote.Id}", Ct))!.Status.Should().Be("Expired");
+        (await client.GetFromJsonAsync<Page<Dated>>("/api/sales/quotes?status=Expired&pageSize=200", Ct))!.Items.Should().Contain(q => q.Id == quote.Id);
+        (await client.GetFromJsonAsync<Page<Dated>>("/api/sales/quotes?status=Sent&pageSize=200", Ct))!.Items.Should().NotContain(q => q.Id == quote.Id);
+        var convert = await client.PostAsJsonAsync($"/api/sales/quotes/{quote.Id}/convert", new { warehouseId = main.Id }, Ct);
+        (await convert.Content.ReadAsStringAsync(Ct)).Should().Contain("QUOTE_EXPIRED");
+        (await (await client.PostAsJsonAsync($"/api/sales/quotes/{quote.Id}/status", new { status = "Accepted" }, Ct)).Content.ReadAsStringAsync(Ct)).Should().Contain("QUOTE_EXPIRED");
+
+        var extended = await (await client.PutAsJsonAsync($"/api/sales/quotes/{quote.Id}", new { customerId = customer.Id, documentDate = today.AddDays(-40), validUntil = today.AddDays(10), lines }, Ct))
+            .Content.ReadFromJsonAsync<Dated>(Ct);
+        extended!.Status.Should().Be("Sent");
+        (await client.PostAsJsonAsync($"/api/sales/quotes/{quote.Id}/convert", new { warehouseId = main.Id }, Ct)).EnsureSuccessStatusCode();
     }
 }

@@ -55,6 +55,7 @@ Sur le devis :
 - **Marquer envoyé** → « Marquer ce devis comme envoyé ? » : statut **Envoyé**. Le devis reste modifiable.
 - **Accepter** → « Le client a accepté ce devis ? » : statut **Accepté** (plus modifiable).
 - **Refuser** → « Le client a refusé ce devis ? » : statut **Refusé** (définitif).
+- Un devis **Envoyé** dont la date **Valable jusqu'au** est dépassée s'affiche **Expiré** (liste, filtre et fiche). Il ne peut plus être accepté ni transformé. Pour le **prolonger** : changez la date **Valable jusqu'au**, puis **Enregistrer** ; il redevient **Envoyé**.
 
 ### 3.3 Transformer un devis en commande
 
@@ -62,7 +63,7 @@ Sur le devis :
 2. Choisissez l'**Entrepôt** qui livrera, puis **Transformer en commande**.
 3. Une commande **Brouillon** est créée avec les lignes et les prix du devis (les prix ne sont pas recalculés). Le devis passe en **Transformé** ; la commande affiche le **Devis d'origine**.
 
-Un devis en Brouillon ou Envoyé est automatiquement considéré comme accepté au moment de la transformation.
+Un devis en Brouillon ou Envoyé est automatiquement considéré comme accepté au moment de la transformation. Un devis **Expiré** doit d'abord être prolongé (voir 3.2).
 
 ### 3.4 Créer et confirmer une commande client
 
@@ -96,6 +97,7 @@ Pour abandonner un bon en brouillon : **Annuler** → « Annuler ce bon de livra
 - **Préparation incomplète** : si vous avez commencé à scanner sans tout préparer, **Valider** affiche « Préparation incomplète — X préparé(s) sur Y. Seules les quantités préparées seront livrées ; le reste restera à livrer sur la commande. » Confirmez : seul le scanné sort du stock.
 - Vous pouvez aussi baisser directement la quantité **À livrer** avant de valider.
 - Le reliquat reste dû sur la commande (**Partiellement livrée**). Pour le livrer, recliquez sur **Préparer la livraison** depuis la commande : le nouveau bon ne propose que le reste.
+- Si le reliquat ne sera jamais livré : **Solder la commande** → « Solder cette commande ? ». Les réservations du reste sont libérées, les bons de livraison brouillons de la commande sont annulés et la commande passe en **Clôturée**. Ce qui a été livré reste à facturer.
 
 > Si aucun article n'a été scanné, **Valider** livre toutes les quantités proposées : le scan est un contrôle, pas une obligation.
 
@@ -226,7 +228,7 @@ Si seulement 10 seringues avaient été libres, 10 seraient réservées et 5 res
 ### 4.5 Facturation
 
 - Une facture regroupe des bons **validés** d'un **même client**.
-- Le numéro légal FA-… est attribué à l'émission, sans trou dans la numérotation ; la date de facture devient la date d'émission.
+- Le numéro légal FA-… est attribué à l'émission, sans trou dans la numérotation ; la date de facture devient la date d'émission, et l'échéance issue des conditions de paiement est recalculée depuis cette date (une échéance saisie à la main sur le brouillon est conservée).
 - Les quantités livrées ne sont comptées comme facturées qu'à l'**émission** de la facture.
 - **Échéance** = date + nombre de jours des conditions de paiement, ramenée à la fin du mois si la condition est « Fin de mois ». Sans condition sur la fiche client, l'échéance est la date de la facture. Exemple : facture du 15/10/2026, condition 60 jours fin de mois → 15/10 + 60 jours = 14/12/2026 → échéance **31/12/2026**.
 - Une facture est **en retard** quand elle est Émise ou Partiellement payée et que son échéance est passée. Ce n'est pas un statut : c'est le filtre **En retard uniquement**.
@@ -252,7 +254,7 @@ Si seulement 10 seringues avaient été libres, 10 seraient réservées et 5 res
 | Refusé | **Refuser** | — |
 | Transformé | **Transformer en commande** | — |
 
-Modifiable en Brouillon et Envoyé. Le statut **Expiré** existe mais n'est pas appliqué automatiquement : la date **Valable jusqu'au** est indicative.
+Modifiable en Brouillon, Envoyé et Expiré. **Expiré** est calculé : un devis Envoyé dont la date **Valable jusqu'au** est passée. Il ne peut être ni accepté ni transformé ; reporter la date (et enregistrer) le remet en **Envoyé**.
 
 ### Commande client
 
@@ -260,10 +262,11 @@ Modifiable en Brouillon et Envoyé. Le statut **Expiré** existe mais n'est pas 
 |---|---|---|
 | Brouillon | Création ou transformation d'un devis | Confirmée, Annulé |
 | Confirmée | **Confirmer** (réservation du stock) | Partiellement livrée, Livrée, Annulé |
-| Partiellement livrée | Bon de livraison validé, reste à livrer | Livrée |
+| Partiellement livrée | Bon de livraison validé, reste à livrer | Livrée, Clôturée |
 | Livrée | Tout est livré | Facturée |
 | Facturée | Tout est livré et facturé | — |
-| Annulé | **Annuler la commande** (avant toute livraison) : réservations libérées | — |
+| Annulé | **Annuler la commande** (avant toute livraison) : réservations libérées, bons de livraison brouillons annulés | — |
+| Clôturée | **Solder la commande** (partiellement livrée) : reste abandonné, réservations libérées, bons brouillons annulés | — (la facturation du livré ne change plus le statut) |
 
 Seul un Brouillon est modifiable. **Préparer la livraison** : en Confirmée ou Partiellement livrée. **Facturer** : en Partiellement livrée ou Livrée.
 
@@ -313,7 +316,8 @@ Organisation typique : le commercial fait devis, commande et facture ; le magasi
 | Lot périmé : vente impossible. / Lot bloqué. | Lot périmé ou bloqué sur une ligne | Prenez un autre lot (scannez-le) ; voir [stock.md](stock.md). |
 | Un numéro de série par unité est requis. | Produit suivi par série sans numéro scanné pour chaque unité | Scannez chaque appareil (code avec numéro de série). |
 | Numéro de série indisponible : déjà vendu, réservé ou dans un autre dépôt. | Numéro déjà sorti ou ailleurs | Vérifiez l'appareil en main. |
-| Commande déjà en partie livrée : annulation impossible. | Annulation après un bon validé | Laissez le reliquat ou faites un avoir après facturation. |
+| Commande déjà en partie livrée : annulation impossible. | Annulation après un bon validé | **Solder la commande** pour abandonner le reliquat. |
+| Devis expiré : prolongez sa date de validité avant de l'accepter ou de le transformer. | Devis Envoyé dont la validité est dépassée | Reportez **Valable jusqu'au**, enregistrez, puis acceptez ou transformez. |
 | Rien à facturer. | Bons non validés ou déjà facturés | Validez le bon, ou ouvrez la facture existante. |
 | Les livraisons doivent concerner le même client. | Bons de clients différents | Une facture par client. |
 | Une partie de ces livraisons est déjà facturée. | Deux factures brouillon pour la même livraison ; la première a été émise | Supprimez le brouillon en double. |
@@ -343,7 +347,7 @@ Parce que le client a une liste de prix (la sienne, celle de son type ou celle p
 Oui. Un prix saisi à la main n'est jamais écrasé. Pour revenir au prix de la liste, supprimez la ligne et ajoutez de nouveau le produit.
 
 **Peut-on modifier une commande confirmée ?**
-Non. Si rien n'est livré, **Annuler la commande** (les réservations sont libérées) puis créez-en une nouvelle.
+Non. Si rien n'est livré, **Annuler la commande** (les réservations sont libérées) puis créez-en une nouvelle. Si une partie est déjà livrée, **Solder la commande** puis créez une nouvelle commande pour le complément.
 
 **Le magasinier peut-il facturer ?**
 Non. Il voit les ventes et peut préparer et valider les livraisons ; la facturation est réservée au commercial et à l'administrateur.

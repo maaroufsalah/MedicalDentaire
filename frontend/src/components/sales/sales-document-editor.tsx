@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, FileCheck2, FileText, Receipt, RotateCcw, Save, Send, ThumbsDown, ThumbsUp, Trash2, Truck, Wallet, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CircleSlash, FileCheck2, FileText, Receipt, RotateCcw, Save, Send, ThumbsDown, ThumbsUp, Trash2, Truck, Wallet, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -32,7 +32,8 @@ export type SalesKind = 'quote' | 'order' | 'invoice';
 const ENDPOINT: Record<SalesKind, string> = { quote: '/sales/quotes', order: '/sales/orders', invoice: '/sales/invoices' };
 const MANAGE: Record<SalesKind, string> = { quote: 'Sales.ManageQuotes', order: 'Sales.ManageOrders', invoice: 'Sales.Invoice' };
 const PRINTABLE: Record<SalesKind, PrintableType> = { quote: 'quote', order: 'sales-order', invoice: 'invoice' };
-const EDITABLE: Record<SalesKind, string[]> = { quote: ['Draft', 'Sent'], order: ['Draft'], invoice: ['Draft'] };
+// An expired quote stays editable so its validity date can be extended (it then counts as sent again).
+const EDITABLE: Record<SalesKind, string[]> = { quote: ['Draft', 'Sent', 'Expired'], order: ['Draft'], invoice: ['Draft'] };
 
 /**
  * Editor shared by quotes, orders and invoices: customer, dates, priced lines (customer price list)
@@ -148,7 +149,7 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
           {kind === 'quote' && editable && status === 'Draft' && (
             <Button variant="outline" size="sm" disabled={busy || !doc} onClick={() => transition(t('quotes.confirmSent'), 'status', { status: 'Sent' }, td('statuses.Sent'))}><Send className="size-4 rtl:-scale-x-100" />{t('quotes.markSent')}</Button>
           )}
-          {kind === 'quote' && editable && doc && (
+          {kind === 'quote' && editable && doc && status !== 'Expired' && (
             <>
               <Button variant="outline" size="sm" disabled={busy} onClick={() => transition(t('quotes.confirmAccepted'), 'status', { status: 'Accepted' }, td('statuses.Accepted'))}><ThumbsUp className="size-4" />{t('quotes.accept')}</Button>
               <Button variant="outline" size="sm" className="text-destructive" disabled={busy} onClick={() => transition(t('quotes.confirmRejected'), 'status', { status: 'Rejected' }, td('statuses.Rejected'), { destructive: true })}><ThumbsDown className="size-4" />{t('quotes.reject')}</Button>
@@ -166,6 +167,9 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
           )}
           {kind === 'order' && has('PartiallyDelivered', 'Delivered') && can('Sales.Invoice') && (
             <Button variant="outline" size="sm" disabled={busy} onClick={invoiceOrder}><Receipt className="size-4" />{t('orders.invoice')}</Button>
+          )}
+          {kind === 'order' && has('PartiallyDelivered') && can('Sales.ManageOrders') && (
+            <Button variant="outline" size="sm" className="text-destructive" disabled={busy} onClick={() => transition(t('orders.confirmClose'), 'close', undefined, td('statuses.Closed'), { destructive: true, description: t('orders.closeHint') })}><CircleSlash className="size-4" />{t('orders.close')}</Button>
           )}
           {kind === 'order' && has('Draft', 'Confirmed') && can('Sales.ManageOrders') && (
             <Button variant="outline" size="sm" className="text-destructive" disabled={busy} onClick={() => transition(t('orders.confirmCancel'), 'cancel', undefined, td('statuses.Cancelled'), { destructive: true, description: t('orders.cancelHint') })}><XCircle className="size-4" />{t('orders.cancel')}</Button>
@@ -220,6 +224,7 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
         </CardContent>
       </Card>
 
+      {kind === 'quote' && status === 'Expired' && <p className="text-warning mb-2 text-sm" role="status">{t('quotes.expiredHint')}</p>}
       {editable && !customerId && <p className="text-muted-foreground mb-2 text-sm">{t('pickCustomerFirst')}</p>}
       <LinesEditor lines={lines} onChange={setLines} readOnly={!editable} priceFor={(v, qty) => customerPrice(customerId, v, qty)} repriceFor={(variantId, qty) => customerPriceById(customerId, variantId, qty)} processedLabel={processedLabel} />
 

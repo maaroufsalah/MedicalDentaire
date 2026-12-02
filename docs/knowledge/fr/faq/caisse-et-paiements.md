@@ -25,7 +25,7 @@ Les montants sont fictifs. Le fonctionnement détaillé est dans [../modules/tre
 | Retrait « dépôt banque » | − 2 000,00 DH |
 | **Espèces attendues** | **935,60 DH** |
 
-Les ventes par carte (2 400,00 DH) ne sont pas dans le tiroir et n'entrent pas dans le calcul.
+Les ventes par carte (2 400,00 DH) ne sont pas dans le tiroir et n'entrent pas dans le calcul ; elles apparaissent dans **Ventes et encaissements par mode** de la session.
 
 Le caissier compte **925,60 DH** et saisit ce montant dans **Espèces comptées**.
 **Écart** = 925,60 − 935,60 = **− 10,00 DH** (manque, en rouge).
@@ -63,10 +63,8 @@ Si le client précise qu'il paie d'abord la facture la plus récente, saisissez 
 3. Une semaine plus tard, la facture FA-2026-00031 de **2 640,00 DH TTC** est émise.
    - La facture reste **Émise** avec 2 640,00 DH de reste dû : l'avance ne s'impute pas toute seule sur une facture créée après.
    - Le solde client est juste : 2 640,00 − 2 000,00 = **640,00 DH**.
-4. **Pour rattacher l'avance à la facture** (aucun écran de réimputation pour l'instant) :
-   - ouvrez le paiement de 2 000,00, **Annuler le paiement**, motif « Réimputation sur FA-2026-00031 », **Confirmer l'annulation** ;
-   - saisissez un nouvel **Encaissement** identique (Virement, VIR-88412, 2 000,00, date du virement) : il s'impute sur FA-2026-00031.
-   - Résultat : FA-2026-00031 **Partiellement payée**, reste dû **640,00 DH** ; avance 0,00.
+4. **Pour rattacher l'avance à la facture** : ouvrez le paiement de 2 000,00 → **Affecter**. FA-2026-00031 est proposée avec 2 000,00 ; cliquez **Affecter**.
+   - Résultat : FA-2026-00031 **Partiellement payée**, reste dû **640,00 DH** ; avance 0,00. Le paiement garde son numéro et sa date.
 5. Quand le client paie les 640,00 DH, la facture passe en **Payée**.
 
 ## 4. Un chèque revient impayé
@@ -82,7 +80,7 @@ Si le client précise qu'il paie d'abord la facture la plus récente, saisissez 
    - l'annulation est inscrite au **Journal d'audit**.
 4. Quand le client régularise (ex. virement de 4 200,00 DH), enregistrez un nouvel encaissement.
 
-Un chèque ne passe pas par le tiroir-caisse : son annulation ne change pas les espèces attendues. En revanche, un paiement en **espèces** dont la session est déjà clôturée ne peut plus être annulé (« La session de caisse est fermée : ouvrez la caisse. »).
+Un chèque ne passe pas par le tiroir-caisse : son annulation ne change pas les espèces attendues. En revanche, un paiement en **espèces** dont la session est déjà clôturée ne peut plus être annulé (« Ce paiement en espèces appartient à une session de caisse clôturée… ») : enregistrez un **Retrait** avec motif dans la session en cours.
 
 ## 5. Le caissier ne peut pas choisir le client
 
