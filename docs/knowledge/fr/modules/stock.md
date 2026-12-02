@@ -65,9 +65,9 @@ Pour une casse, un produit périmé détruit, un stock initial, une erreur const
 4. Pour chaque ligne : **Emplacement**, **Lot**, **DLC** (pour une entrée), **N° de série** si le produit en a, et la **Quantité**. Le bouton **Sortie** (−) ou **Entrée** (+) fixe le sens.
 5. **Enregistrer** garde un brouillon modifiable. **Valider** demande confirmation (« Valider et mouvementer le stock ? ») puis crée les mouvements, qui deviennent définitifs.
 
-### 3.5 Transférer du stock entre entrepôts
+### 3.5 Transférer du stock (entre entrepôts ou entre emplacements)
 1. Menu **Stock › Transferts**, puis **Nouveau transfert**.
-2. Choisissez **Depuis** (entrepôt d'origine), **Vers** (entrepôt de destination) et la **Date**. Les deux entrepôts doivent être différents.
+2. Choisissez **Depuis** (entrepôt d'origine), **Vers** (entrepôt de destination) et la **Date**. Les deux peuvent être le même entrepôt (ex. étagère `A-01` → quarantaine `QUAR`) : seul l'emplacement de destination doit différer de l'origine.
 3. Scannez ou ajoutez les produits. Pour chaque ligne, la **Source (emplacement · lot)** est proposée en **FEFO** (lot qui périme le plus tôt en premier) ; vous pouvez en choisir une autre. Choisissez la **Destination** et la **Quantité** (et les **N° de série** si besoin).
 4. Si le produit n'a aucun stock dans l'entrepôt d'origine, le message « Aucun stock de … dans cet entrepôt. » s'affiche.
 5. **Enregistrer** (brouillon) ou **Valider** : le stock sort de l'origine et entre à la destination en une seule opération.
@@ -141,7 +141,8 @@ Un seul inventaire peut être en cours par entrepôt.
 Valeur d'un article = Physique × CUMP. La **Valeur du stock (CUMP)** est la somme sur tous les articles en stock (ou sur un seul entrepôt si vous filtrez). Avec l'exemple ci-dessus : 150 × 48,00 = 7 200,00 DH.
 
 ### 4.5 Inventaire : quantités théoriques et écarts
-- **Inventaire total** : à l'ouverture, le logiciel fige la quantité théorique de chaque ligne (emplacement + produit + lot) en stock. À la validation, toute ligne non comptée est considérée comme comptée à 0.
+- **Inventaire total** : à l'ouverture, le logiciel liste les lignes à compter (emplacement + produit + lot en stock). À la validation, toute ligne non comptée est considérée comme comptée à 0.
+- À la validation, le théorique est **recalculé** : quantité à l'ouverture + mouvements passés pendant l'inventaire. Exemple : théorique 10 à l'ouverture, livraison de 3 pendant le comptage, 7 comptés → théorique 7, aucun écart (et non une perte de 3 en plus de la livraison). Comptez donc chaque emplacement après les mouvements qui le concernent.
 - **Inventaire tournant** : seules les lignes scannées sont prises en compte. La quantité théorique est le physique au moment du premier scan de la ligne.
 - Écart = Compté − Théorique. Un écart positif crée un mouvement **Inventaire +**, un écart négatif un mouvement **Inventaire −**.
 - Les écarts sont valorisés **au CUMP du moment**, qui reste inchangé.

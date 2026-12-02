@@ -363,7 +363,9 @@
     "NOT_IN_DELIVERY": "This product is not on this delivery note (or already fully picked).",
     "NO_STOCK_TO_DELIVER": "No sellable stock for this order.",
     "ORDER_NOT_DELIVERABLE": "Only a confirmed order can be delivered.",
-    "ORDER_PARTIALLY_DELIVERED": "Order partly delivered: it cannot be cancelled."
+    "ORDER_PARTIALLY_DELIVERED": "Order partly delivered: it cannot be cancelled.",
+    "DISCREPANCY_REASON_REQUIRED": "Enter the reason for damaged or non-compliant lines.",
+    "SAME_LOCATION": "The destination location must differ from the origin."
   },
   "catalog": {
     "nameAr": "Arabic name",
@@ -742,7 +744,9 @@
     "recallRemaining": "Remaining stock",
     "recallCustomers": "Customers delivered",
     "locationLabels": "Location labels",
-    "locationLabelsHint": "Code-128 barcode of the location code: scanning it in a count or a receipt selects the location."
+    "locationLabelsHint": "Code-128 barcode of the location code: scanning it in a count or a receipt selects the location.",
+    "sameLocation": "Pick a location other than the origin.",
+    "countRefreshHint": "Expected quantities are recalculated on validation: movements posted during the count are taken into account."
   },
   "documents": {
     "number": "Number",
@@ -842,7 +846,11 @@
       "later": "Later",
       "printNow": "Print",
       "return": "Return to supplier",
-      "invoice": "Supplier invoice"
+      "invoice": "Supplier invoice",
+      "missingReason": "{count} damaged or non-compliant line(s) without a reason.",
+      "reasonRequired": "Reason required",
+      "pickSerials": "Serial numbers to return:",
+      "noSerialInStock": "No serial number of this line is still in stock at this location."
     },
     "discrepancies": {
       "None": "None",

@@ -122,5 +122,64 @@ public sealed class StockTests(ApiFactory factory)
         await tamper.Should().ThrowAsync<Npgsql.PostgresException>();
     }
 
+    [Fact]
+    public async Task A_transfer_inside_one_warehouse_is_allowed_between_two_locations()
+    {
+        var client = await factory.LoginAsync();
+        var (main, _) = await WarehousesAsync(client);
+        var shelf = main.Locations.Single(l => l.Code == "A-01");
+        var quarantine = main.Locations.Single(l => l.Code == "QUAR");
+        var sku = "TST-QUAR-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var variant = await PurchasingTests.NewProductAsync(client, sku);
+        (await AdjustAsync(client, main.Id, shelf.Id, variant, 5, "LQ-1", new DateOnly(2030, 1, 31))).Status.Should().Be("Validated");
+        var lotId = (await client.GetFromJsonAsync<Page<LotRow>>($"/api/stock/lots?variantId={variant}", Ct))!.Items.Single().Id;
+
+        object Body(Guid to) => new
+        {
+            fromWarehouseId = main.Id, toWarehouseId = main.Id, date = DateOnly.FromDateTime(DateTime.UtcNow), status = "Draft",
+            lines = new[] { new { variantId = variant, fromLocationId = shelf.Id, toLocationId = to, lotId, quantity = 2m, serials = Array.Empty<string>() } },
+        };
+
+        var same = await client.PostAsJsonAsync("/api/stock/transfers", Body(shelf.Id), Ct);
+        (await same.Content.ReadAsStringAsync(Ct)).Should().Contain("SAME_LOCATION");
+
+        var draft = await (await client.PostAsJsonAsync("/api/stock/transfers", Body(quarantine.Id), Ct)).Content.ReadFromJsonAsync<Doc>(Ct);
+        var validated = await client.PostAsync($"/api/stock/transfers/{draft!.Id}/validate", null, Ct);
+        validated.StatusCode.Should().Be(HttpStatusCode.OK, await validated.Content.ReadAsStringAsync(Ct));
+        var details = (await client.GetFromJsonAsync<List<Detail>>($"/api/stock/levels/{variant}", Ct))!;
+        details.Should().Contain(d => d.Location == "A-01" && d.OnHand == 3).And.Contain(d => d.Location == "QUAR" && d.OnHand == 2);
+    }
+
+    internal sealed record CountLine(Guid VariantId, decimal ExpectedQty, decimal? CountedQty);
+    internal sealed record Count(Guid Id, string Status, List<CountLine> Lines);
+
+    [Fact]
+    public async Task A_movement_during_a_full_count_is_not_counted_twice_as_a_loss()
+    {
+        var client = await factory.LoginAsync();
+        var code = "IT" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var warehouse = await (await client.PostAsJsonAsync("/api/stock/warehouses", new
+        {
+            code, name = "Inventaire " + code, isDefault = false, locations = new[] { new { code = "S-01", kind = "Storage", isDefault = true } },
+        }, Ct)).Content.ReadFromJsonAsync<Warehouse>(Ct);
+        var location = warehouse!.Locations.Single().Id;
+        var variant = await PurchasingTests.NewProductAsync(client, "TST-CNT-" + code);
+
+        // Book: 10. The full count opens and freezes the lines to count.
+        (await AdjustAsync(client, warehouse.Id, location, variant, 10, "LC-1", new DateOnly(2030, 1, 31))).Status.Should().Be("Validated");
+        var count = await (await client.PostAsJsonAsync("/api/stock/counts", new { warehouseId = warehouse.Id, scope = "Full" }, Ct)).Content.ReadFromJsonAsync<Count>(Ct);
+        count!.Lines.Single().ExpectedQty.Should().Be(10);
+
+        // During the count 3 units leave (delivery, breakage...); the counter then finds the 7 left on the shelf.
+        (await AdjustAsync(client, warehouse.Id, location, variant, -3, "LC-1", null)).Status.Should().Be("Validated");
+        (await client.PostAsJsonAsync($"/api/stock/counts/{count.Id}/lines", new { variantId = variant, locationId = location, lotNumber = "LC-1", quantity = 7m, replace = true }, Ct)).EnsureSuccessStatusCode();
+        var validated = await (await client.PostAsync($"/api/stock/counts/{count.Id}/validate", null, Ct)).Content.ReadFromJsonAsync<Count>(Ct);
+
+        // Expected = 10 (snapshot) - 3 (posted during the count) = 7 = counted: no loss, stock stays at 7 (not 4).
+        validated!.Lines.Single().ExpectedQty.Should().Be(7);
+        var details = (await client.GetFromJsonAsync<List<Detail>>($"/api/stock/levels/{variant}", Ct))!;
+        details.Sum(d => d.OnHand).Should().Be(7);
+    }
+
     internal sealed record LotRow(Guid Id, string LotNumber);
 }

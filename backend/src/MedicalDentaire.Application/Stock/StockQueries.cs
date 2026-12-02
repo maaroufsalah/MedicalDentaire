@@ -37,10 +37,22 @@ public sealed record StockValuation(decimal Total, int VariantsInStock);
 
 public sealed record GetStockValuation(Guid? WarehouseId) : IQuery<StockValuation>;
 
+/// <summary>Serial numbers in stock for a variant, optionally at one location and of one lot (to pick the units leaving).</summary>
+public sealed record ListSerialsInStock(Guid VariantId, Guid? LocationId, Guid? LotId) : IQuery<IReadOnlyList<string>>;
+
 internal sealed class StockQueryHandlers(IAppDbContext db)
     : IQueryHandler<ListStock, PagedResult<StockRow>>, IQueryHandler<GetVariantStock, IReadOnlyList<StockDetail>>, IQueryHandler<ListMovements, PagedResult<MovementRow>>,
-        IQueryHandler<ListLots, PagedResult<LotRow>>, IQueryHandler<GetStockAlerts, StockAlerts>, IQueryHandler<GetStockValuation, StockValuation>
+        IQueryHandler<ListLots, PagedResult<LotRow>>, IQueryHandler<GetStockAlerts, StockAlerts>, IQueryHandler<GetStockValuation, StockValuation>,
+        IQueryHandler<ListSerialsInStock, IReadOnlyList<string>>
 {
+    public async Task<IReadOnlyList<string>> Handle(ListSerialsInStock q, CancellationToken ct)
+    {
+        var src = db.SerialNumbers.AsNoTracking().Where(s => s.VariantId == q.VariantId && s.Status == SerialStatus.InStock);
+        if (q.LocationId is { } location) src = src.Where(s => s.LocationId == location);
+        if (q.LotId is { } lot) src = src.Where(s => s.LotId == lot);
+        return await src.OrderBy(s => s.Serial).Select(s => s.Serial).Take(500).ToListAsync(ct);
+    }
+
     /// <summary>
     /// Member-initialised projection: EF can filter and sort on its members (it cannot on a record built
     /// through its constructor), so every filter runs in SQL before the final DTO mapping.

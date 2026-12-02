@@ -50,7 +50,7 @@ Menu : **Achats** → **Commandes fournisseur**, **Réceptions**, **Factures fou
 ### 3.2 Réceptionner une commande au scan
 
 1. Ouvrez la commande (**Achats** → **Commandes fournisseur** → cliquez sur la ligne, ex. BC-2026-00005).
-2. Cliquez sur **Réceptionner**. Une réception en **Brouillon** s'ouvre, avec une ligne par produit encore attendu.
+2. Cliquez sur **Réceptionner**. Une réception en **Brouillon** s'ouvre, avec une ligne par produit encore attendu. Si une réception en brouillon existe déjà pour cette commande, c'est elle qui s'ouvre (pas de doublon, même en cas de double clic).
 3. Si besoin, choisissez l'**Emplacement de rangement** (s'applique aux articles scannés ensuite).
 4. Scannez chaque article dans le champ « Scannez les articles reçus… » (douchette ou bouton **Caméra**). Chaque scan ajoute **1** à la quantité **Reçu**.
    - Avec un code GS1, le **Lot**, la **DLC** et le **N° de série** sont remplis automatiquement.
@@ -66,7 +66,7 @@ Menu : **Achats** → **Commandes fournisseur**, **Réceptions**, **Factures fou
 Sur la ligne concernée, dans la réception en brouillon :
 
 1. Choisissez l'**Écart** : **Endommagé** ou **Non conforme**.
-2. Saisissez le **Motif** (obligatoire pour ces deux écarts).
+2. Le champ **Motif** apparaît, marqué * et encadré en rouge tant qu'il est vide : saisissez-le (obligatoire pour ces deux écarts ; sans motif, la validation de la réception est refusée).
 3. Indiquez la quantité **Refusé** (elle ne peut pas dépasser la quantité reçue).
 4. Ajoutez une **Photo** si vous voulez garder une preuve (bouton **Voir la photo** ensuite).
 
@@ -112,7 +112,7 @@ La facture passe en **Partiellement payée** ou **Payée** ; **Payé** et **Rest
 ### 3.9 Faire un retour fournisseur
 
 1. Ouvrez la réception validée → **Retour fournisseur**.
-2. Indiquez la quantité à retourner sur chaque ligne et le **Motif**, puis **Créer**.
+2. Indiquez la quantité à retourner sur chaque ligne et le **Motif**, puis **Créer**. Pour un produit suivi par numéro de série, cliquez sur les numéros à retourner (ceux encore en stock à l'emplacement de la réception) : la quantité suit le nombre de numéros choisis.
 3. Le retour s'ouvre en **Brouillon** (**Achats** → **Retours fournisseur**). Cliquez sur **Valider** → « Valider le retour et sortir le stock ? ».
 
 Le stock sort de l'emplacement et du lot d'origine de la réception.
@@ -143,6 +143,7 @@ Le coût unitaire d'une ligne de réception = **prix net de la commande** = P.U.
 - Si le stock était nul (ou négatif), le nouveau CUMP = coût de la réception.
 - Le CUMP est conservé avec 4 décimales.
 - Les retours fournisseur et les factures ne modifient **pas** le CUMP.
+- Plusieurs lignes du même produit dans une réception (plusieurs lots) sont cumulées l'une après l'autre : stock 10 à 100,00 DH, lot A 10 à 120,00 DH, lot B 20 à 90,00 DH → (1 000 + 1 200 + 1 800) / 40 = **100,00 DH**.
 
 ### 4.4 Exemple chiffré
 
@@ -227,7 +228,8 @@ Organisation typique : le magasinier scanne la marchandise, l'acheteur contrôle
 | Ce lot existe déjà avec une autre date de péremption. | Même lot déjà en stock avec une autre DLC | Vérifiez l'étiquette ; corrigez le lot ou la DLC. |
 | Un numéro de série par unité est requis. | Nombre de numéros ≠ quantité acceptée | Ajoutez ou retirez des numéros. |
 | Numéro de série déjà en stock. | Numéro déjà présent dans le stock | Vérifiez l'appareil (doublon ou erreur de saisie). |
-| Vérifiez les champs en rouge. | Écart Endommagé / Non conforme sans **Motif**, ou Refusé > Reçu | Renseignez le motif ; le refusé ne peut pas dépasser le reçu. |
+| Indiquez le motif des lignes endommagées ou non conformes. | Écart Endommagé / Non conforme sans **Motif** à la validation | Renseignez le motif (champ encadré en rouge). |
+| Vérifiez les champs en rouge. | Refusé > Reçu | Le refusé ne peut pas dépasser le reçu. |
 | Fournisseur et entrepôt obligatoires. | Réception sans commande incomplète | Choisissez fournisseur et entrepôt. |
 | Action non autorisée. | Droit manquant (ex. réception sans commande) | Demandez le droit à l'administrateur. |
 | Rien à facturer. | Réception déjà entièrement facturée ou retournée | Ouvrez la facture existante dans **Factures fournisseur**. |

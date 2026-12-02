@@ -26,6 +26,7 @@ Points à retenir :
 - Le stock pris en compte est celui de **tous les entrepôts** : une réception à l'Agence Rabat change aussi le CUMP utilisé au Dépôt Casablanca.
 - Si le stock était à zéro avant la réception, le CUMP devient simplement le prix de la réception (ex. 0 boîte puis 100 à 52,00 DH → CUMP 52,00 DH).
 - Une vente, un transfert ou un ajustement ne change jamais le CUMP.
+- Une réception avec deux lots du même article cumule les deux lignes : stock 10 à 100,00 DH, lot A 10 à 120,00 DH, lot B 20 à 90,00 DH → (1 000 + 1 200 + 1 800) ÷ 40 = **100,00 DH**.
 
 ## 2. Pourquoi le disponible est-il différent du physique ?
 
@@ -93,7 +94,7 @@ Effet net sur la valeur du stock : −144,00 + 96,00 − 130,00 = **−178,00 DH
 Attention à la portée :
 - **Inventaire tournant** : seules les lignes comptées sont corrigées.
 - **Inventaire total** : toute ligne non comptée est mise à zéro. Si l'emplacement C-02 (théorique 25 boîtes à 48,00 DH) est oublié, la validation enregistre une perte de 1 200,00 DH.
-- Les quantités théoriques d'un inventaire total sont figées à l'ouverture : évitez toute livraison ou réception dans l'entrepôt tant qu'il est en cours.
+- Le théorique est recalculé à la validation (ouverture + mouvements passés pendant l'inventaire) : une livraison de 3 pendant le comptage, avec 7 comptés sur 10 au départ, ne crée aucun écart. Comptez un emplacement après ses mouvements, pas avant.
 
 ## 6. Un lot rappelé a déjà été livré à des clients : que faire ?
 

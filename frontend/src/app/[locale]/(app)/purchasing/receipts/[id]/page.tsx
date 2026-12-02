@@ -30,13 +30,16 @@ import { cn } from '@/lib/utils';
 type Line = {
   id: string; purchaseOrderLineId: string | null; variantId: string; sku: string; name: string; barcode: string | null; trackLots: boolean; trackExpiry: boolean; trackSerials: boolean;
   orderedQuantity: number; expectedQuantity: number; receivedQuantity: number; rejectedQuantity: number; acceptedQuantity: number; lotNumber: string | null; expiryDate: string | null;
-  locationId: string; unitCost: number; discrepancyType: string; discrepancyReason: string | null; photoFileId: string | null; serials: string[];
+  locationId: string; unitCost: number; discrepancyType: string; discrepancyReason: string | null; photoFileId: string | null; serials: string[]; lotId: string | null;
 };
 type Receipt = { id: string; number: string; supplierId: string; supplierName: string; warehouseId: string; purchaseOrderId: string | null; purchaseOrderNumber: string | null;
   status: string; receiptDate: string; supplierDeliveryRef: string | null; notes: string | null; expected: number; received: number; lines: Line[] };
 type Validated = { receipt: Receipt; labels: { variantId: string; quantity: number; lotNumber: string | null; expiryDate: string | null }[] };
 
 const DISCREPANCIES = ['None', 'Missing', 'Excess', 'Damaged', 'NonCompliant'] as const;
+
+/** Damaged / non-compliant goods need a reason before the receipt can be validated. */
+const needsReason = (l: Line) => ['Damaged', 'NonCompliant'].includes(l.discrepancyType) && !l.discrepancyReason?.trim();
 
 /**
  * Goods receipt by scanning. Each scan adds one unit (GS1 codes also bring lot, expiry and serial);
@@ -113,6 +116,13 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
     if (missingLots.length > 0) {
       beep('error');
       toast.error(t('receipts.missingTracking', { count: missingLots.length }));
+      return;
+    }
+    const missingReasons = receipt!.lines.filter(needsReason);
+    if (missingReasons.length > 0) {
+      beep('error');
+      toast.error(t('receipts.missingReason', { count: missingReasons.length }));
+      document.getElementById(`reason-${missingReasons[0]!.id}`)?.focus();
       return;
     }
     if (!(await confirm({ title: t('receipts.confirmValidate'), description: t('receipts.validateHint') }))) return;
@@ -220,11 +230,13 @@ function ReceiptLine({ line: l, warehouseId, draft, onSave, onPhoto, onDelete }:
   const done = l.expectedQuantity > 0 && l.receivedQuantity >= l.expectedQuantity;
   const over = l.expectedQuantity > 0 && l.receivedQuantity > l.expectedQuantity;
   const needsTracking = l.receivedQuantity > 0 && ((l.trackLots && !l.lotNumber) || (l.trackExpiry && !l.expiryDate));
+  const reasonRequired = ['Damaged', 'NonCompliant'].includes(l.discrepancyType);
+  const reasonMissing = needsReason(l);
   const blurSave = (patch: Partial<Line>) => void onSave(l, patch);
   const num = (v: string) => Number(v.replace(',', '.')) || 0;
 
   return (
-    <Card className={cn(over && 'border-warning', done && !over && 'border-success', needsTracking && 'border-destructive')}>
+    <Card className={cn(over && 'border-warning', done && !over && 'border-success', (needsTracking || (draft && reasonMissing)) && 'border-destructive')}>
       <CardContent className="flex flex-col gap-3 py-3">
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-56 flex-1">
@@ -267,8 +279,10 @@ function ReceiptLine({ line: l, warehouseId, draft, onSave, onPhoto, onDelete }:
               <SelectContent>{DISCREPANCIES.map((d) => <SelectItem key={d} value={d}>{t(`discrepancies.${d}`)}</SelectItem>)}</SelectContent>
             </Select></div>
           {l.discrepancyType !== 'None' && (
-            <div className="flex min-w-48 flex-1 flex-col gap-1"><Label className="text-xs">{t('receipts.reason')}</Label>
-              <Input key={l.discrepancyReason ?? ''} defaultValue={l.discrepancyReason ?? ''} className="h-9" disabled={!draft} onBlur={(e) => e.target.value !== (l.discrepancyReason ?? '') && blurSave({ discrepancyReason: e.target.value })} /></div>
+            <div className="flex min-w-48 flex-1 flex-col gap-1"><Label htmlFor={`reason-${l.id}`} className="text-xs">{t('receipts.reason')}{reasonRequired && ' *'}</Label>
+              <Input id={`reason-${l.id}`} key={l.discrepancyReason ?? ''} defaultValue={l.discrepancyReason ?? ''} className={cn('h-9', draft && reasonMissing && 'border-destructive')} disabled={!draft}
+                aria-invalid={draft && reasonMissing} placeholder={reasonRequired ? t('receipts.reasonRequired') : undefined}
+                onBlur={(e) => e.target.value !== (l.discrepancyReason ?? '') && blurSave({ discrepancyReason: e.target.value })} /></div>
           )}
           {draft && l.discrepancyType !== 'None' && (
             <label className="border-input hover:bg-muted inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm">
@@ -302,10 +316,14 @@ function ReturnDialog({ receipt, onClose }: { receipt: Receipt; onClose: () => v
   const onError = useApiErrorHandler();
   const [reason, setReason] = useState('');
   const [qty, setQty] = useState<Record<string, number>>({});
+  const [serials, setSerials] = useState<Record<string, string[]>>({});
+  const lines = receipt.lines.filter((l) => l.acceptedQuantity > 0);
+  // Serialised lines: the quantity is the number of serials picked, one per unit leaving.
+  const quantityOf = (l: Line) => (l.trackSerials ? (serials[l.id]?.length ?? 0) : (qty[l.id] ?? 0));
   const submit = async () => {
     try {
-      const lines = Object.entries(qty).filter(([, q]) => q > 0).map(([lineId, q]) => ({ goodsReceiptLineId: lineId, quantity: q, serials: [] }));
-      const ret = await api.post<{ id: string }>('/purchasing/returns', { goodsReceiptId: receipt.id, reason, lines });
+      const body = lines.filter((l) => quantityOf(l) > 0).map((l) => ({ goodsReceiptLineId: l.id, quantity: quantityOf(l), serials: l.trackSerials ? serials[l.id] : [] }));
+      const ret = await api.post<{ id: string }>('/purchasing/returns', { goodsReceiptId: receipt.id, reason, lines: body });
       router.push(`/purchasing/returns/${ret.id}`);
     } catch (e) {
       onError(e);
@@ -316,19 +334,51 @@ function ReturnDialog({ receipt, onClose }: { receipt: Receipt; onClose: () => v
       <DialogContent className="sm:max-w-xl">
         <DialogHeader><DialogTitle>{t('receipts.return')}</DialogTitle></DialogHeader>
         <div className="flex flex-col gap-3">
-          {receipt.lines.filter((l) => l.acceptedQuantity > 0).map((l) => (
-            <div key={l.id} className="flex items-center justify-between gap-3 text-sm">
-              <div className="min-w-0"><div className="truncate">{l.name}</div><div className="text-muted-foreground font-mono text-xs" dir="ltr">{l.lotNumber}</div></div>
-              <Input type="number" min={0} max={l.acceptedQuantity} className="tabular h-8 w-24 text-end" dir="ltr" value={qty[l.id] ?? 0} onChange={(e) => setQty({ ...qty, [l.id]: Number(e.target.value) })} />
+          {lines.map((l) => (
+            <div key={l.id} className="flex flex-col gap-2 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0"><div className="truncate">{l.name}</div><div className="text-muted-foreground font-mono text-xs" dir="ltr">{l.lotNumber}</div></div>
+                {l.trackSerials
+                  ? <span className="tabular text-muted-foreground">{quantityOf(l)}</span>
+                  : <Input type="number" min={0} max={l.acceptedQuantity} className="tabular h-8 w-24 text-end" dir="ltr" value={qty[l.id] ?? 0} onChange={(e) => setQty({ ...qty, [l.id]: Number(e.target.value) })} />}
+              </div>
+              {l.trackSerials && <ReturnSerials line={l} value={serials[l.id] ?? []} onChange={(v) => setSerials({ ...serials, [l.id]: v })} />}
             </div>
           ))}
           <div className="flex flex-col gap-2"><Label>{t('receipts.reason')}</Label><Input value={reason} onChange={(e) => setReason(e.target.value)} /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{tc('cancel')}</Button>
-          <Button disabled={!reason.trim() || !Object.values(qty).some((q) => q > 0)} onClick={submit}>{tc('create')}</Button>
+          <Button disabled={!reason.trim() || !lines.some((l) => quantityOf(l) > 0)} onClick={submit}>{tc('create')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Serials of this line still in stock where it was put away: the units that can go back to the supplier. */
+function ReturnSerials({ line, value, onChange }: { line: Line; value: string[]; onChange: (v: string[]) => void }) {
+  const t = useTranslations('purchasing');
+  const { data: available } = useQuery({
+    queryKey: ['/stock/serials', line.variantId, line.locationId, line.lotId],
+    queryFn: () => api.get<string[]>('/stock/serials', { variantId: line.variantId, locationId: line.locationId, ...(line.lotId ? { lotId: line.lotId } : {}) }),
+  });
+  if (!available) return null;
+  if (available.length === 0) return <p className="text-muted-foreground text-xs">{t('receipts.noSerialInStock')}</p>;
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-muted-foreground text-xs">{t('receipts.pickSerials')}</span>
+      <div className="flex flex-wrap gap-1.5">
+        {available.map((s) => {
+          const on = value.includes(s);
+          return (
+            <button key={s} type="button" aria-pressed={on} dir="ltr" onClick={() => onChange(on ? value.filter((x) => x !== s) : [...value, s])}
+              className={cn('rounded-md border px-2 py-0.5 font-mono text-xs', on ? 'border-primary bg-primary text-primary-foreground' : 'border-input hover:bg-muted')}>
+              {s}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

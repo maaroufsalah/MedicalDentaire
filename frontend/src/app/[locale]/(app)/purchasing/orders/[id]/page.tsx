@@ -90,12 +90,15 @@ function OrderEditor({ id, order }: { id: string; order?: Order }) {
     }
   };
 
+  // The API returns the order's open draft receipt when there is one, so a second click reopens it.
   const receive = async () => {
+    setBusy(true);
     try {
       const receipt = await api.post<{ id: string }>('/purchasing/receipts', { purchaseOrderId: id });
       router.push(`/purchasing/receipts/${receipt.id}`);
     } catch (e) {
       onError(e);
+      setBusy(false);
     }
   };
 
@@ -108,7 +111,7 @@ function OrderEditor({ id, order }: { id: string; order?: Order }) {
           {order && <PrintButton type="purchase-order" id={order.id} />}
           {editable && <Button variant="outline" size="sm" disabled={busy} onClick={save}><Save className="size-4" />{tc('save')}</Button>}
           {editable && <Button size="sm" disabled={busy || lines.length === 0 || !supplierId} onClick={() => changeStatus('Confirmed')}><CheckCircle2 className="size-4" />{t('orders.confirm')}</Button>}
-          {order && ['Confirmed', 'PartiallyReceived'].includes(order.status) && can('Purchasing.Receive') && <Button size="sm" onClick={receive}><PackageCheck className="size-4" />{t('orders.receive')}</Button>}
+          {order && ['Confirmed', 'PartiallyReceived'].includes(order.status) && can('Purchasing.Receive') && <Button size="sm" disabled={busy} onClick={receive}><PackageCheck className="size-4" />{t('orders.receive')}</Button>}
           {order && ['Confirmed', 'PartiallyReceived', 'Received'].includes(order.status) && can('Purchasing.ManageOrders') && <Button variant="outline" size="sm" onClick={() => changeStatus('Closed')}><Lock className="size-4" />{t('orders.close')}</Button>}
           {order && ['Draft', 'Confirmed'].includes(order.status) && can('Purchasing.ManageOrders') && <Button variant="outline" size="sm" className="text-destructive" onClick={() => changeStatus('Cancelled')}><XCircle className="size-4" />{tc('cancel')}</Button>}
         </>

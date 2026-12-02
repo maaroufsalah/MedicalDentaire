@@ -96,4 +96,128 @@ public sealed class PurchasingTests(ApiFactory factory)
         var validated = await client.PostAsync($"/api/purchasing/returns/{ret!.Id}/validate", null, Ct);
         validated.StatusCode.Should().Be(HttpStatusCode.OK, await validated.Content.ReadAsStringAsync(Ct));
     }
+
+    private static string Sku(string prefix) => prefix + "-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+
+    internal static async Task<Guid> NewProductAsync(HttpClient client, string sku, bool serials = false)
+    {
+        (await client.PostAsJsonAsync("/api/catalog/products", await ProductTests.NewProductBody(client, sku, serials: serials), Ct)).EnsureSuccessStatusCode();
+        return (await StockTests.VariantAsync(client, sku)).VariantId;
+    }
+
+    private static async Task<Receipt> ReceiptWithoutOrderAsync(HttpClient client, Guid warehouseId) =>
+        (await (await client.PostAsJsonAsync("/api/purchasing/receipts", new { supplierId = await SupplierAsync(client), warehouseId }, Ct)).Content.ReadFromJsonAsync<Receipt>(Ct))!;
+
+    private static async Task<Receipt> ScanAsync(HttpClient client, Guid receiptId, Guid variantId, decimal quantity, string? lot = null, string? serial = null) =>
+        (await (await client.PostAsJsonAsync($"/api/purchasing/receipts/{receiptId}/scan", new { variantId, quantity, lotNumber = lot, expiryDate = lot is null ? null : "2030-12-31", serial }, Ct))
+            .Content.ReadFromJsonAsync<Receipt>(Ct))!;
+
+    private static Task<HttpResponseMessage> UpdateLineAsync(HttpClient client, Guid receiptId, Line line, decimal unitCost, decimal rejected = 0, string discrepancy = "None", string? reason = null) =>
+        client.PutAsJsonAsync($"/api/purchasing/receipts/{receiptId}/lines/{line.Id}", new
+        {
+            receivedQuantity = line.ReceivedQuantity, rejectedQuantity = rejected, lotNumber = line.LotNumber, expiryDate = line.LotNumber is null ? null : "2030-12-31",
+            locationId = line.LocationId, discrepancyType = discrepancy, discrepancyReason = reason, unitCost,
+        }, Ct);
+
+    [Fact]
+    public async Task A_damaged_line_is_saved_without_reason_but_cannot_be_validated_without_one()
+    {
+        var client = await factory.LoginAsync();
+        var (main, _) = await StockTests.WarehousesAsync(client);
+        var variant = await NewProductAsync(client, Sku("TST-DMG"));
+        var receipt = await ReceiptWithoutOrderAsync(client, main.Id);
+        var line = (await ScanAsync(client, receipt.Id, variant, 3, "L-DMG")).Lines.Single();
+
+        // Saving the discrepancy first is what makes the reason field appear: it must not be refused.
+        var saved = await UpdateLineAsync(client, receipt.Id, line, 100m, rejected: 1, discrepancy: "Damaged");
+        saved.StatusCode.Should().Be(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync(Ct));
+
+        var refused = await client.PostAsync($"/api/purchasing/receipts/{receipt.Id}/validate", null, Ct);
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync(Ct)).Should().Contain("DISCREPANCY_REASON_REQUIRED");
+
+        (await UpdateLineAsync(client, receipt.Id, line, 100m, rejected: 1, discrepancy: "Damaged", reason: "Carton écrasé")).EnsureSuccessStatusCode();
+        var validated = await client.PostAsync($"/api/purchasing/receipts/{receipt.Id}/validate", null, Ct);
+        validated.StatusCode.Should().Be(HttpStatusCode.OK, await validated.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Receiving_the_same_order_twice_reopens_the_existing_draft()
+    {
+        var client = await factory.LoginAsync();
+        var (main, _) = await StockTests.WarehousesAsync(client);
+        var variant = await NewProductAsync(client, Sku("TST-PO"));
+        var order = await (await client.PostAsJsonAsync("/api/purchasing/orders", new
+        {
+            supplierId = await SupplierAsync(client), warehouseId = main.Id, documentDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            lines = new[] { new { variantId = variant, quantity = 5m, unitPriceHt = 100m, discountPercent = 0m } },
+        }, Ct)).Content.ReadFromJsonAsync<Order>(Ct);
+        (await client.PostAsJsonAsync($"/api/purchasing/orders/{order!.Id}/status", new { status = "Confirmed" }, Ct)).EnsureSuccessStatusCode();
+
+        var first = await (await client.PostAsJsonAsync("/api/purchasing/receipts", new { purchaseOrderId = order.Id }, Ct)).Content.ReadFromJsonAsync<Receipt>(Ct);
+        var second = await (await client.PostAsJsonAsync("/api/purchasing/receipts", new { purchaseOrderId = order.Id }, Ct)).Content.ReadFromJsonAsync<Receipt>(Ct);
+        second!.Id.Should().Be(first!.Id);
+        var drafts = (await client.GetFromJsonAsync<Page<Row>>($"/api/purchasing/receipts?purchaseOrderId={order.Id}&status=Draft", Ct))!.Items;
+        drafts.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Average_cost_of_a_receipt_with_two_lots_of_the_same_variant_includes_both_lines()
+    {
+        var client = await factory.LoginAsync();
+        var (main, _) = await StockTests.WarehousesAsync(client);
+        var sku = Sku("TST-CUMP");
+        var variant = await NewProductAsync(client, sku);
+
+        // Opening stock: 10 @ 100.
+        var opening = await ReceiptWithoutOrderAsync(client, main.Id);
+        var openingLine = (await ScanAsync(client, opening.Id, variant, 10, "L-0")).Lines.Single();
+        (await UpdateLineAsync(client, opening.Id, openingLine, 100m)).EnsureSuccessStatusCode();
+        (await client.PostAsync($"/api/purchasing/receipts/{opening.Id}/validate", null, Ct)).EnsureSuccessStatusCode();
+
+        // One receipt, two lots: A = 10 @ 120, B = 20 @ 90.
+        var receipt = await ReceiptWithoutOrderAsync(client, main.Id);
+        await ScanAsync(client, receipt.Id, variant, 10, "L-A");
+        var lines = (await ScanAsync(client, receipt.Id, variant, 20, "L-B")).Lines;
+        (await UpdateLineAsync(client, receipt.Id, lines.Single(l => l.LotNumber == "L-A"), 120m)).EnsureSuccessStatusCode();
+        (await UpdateLineAsync(client, receipt.Id, lines.Single(l => l.LotNumber == "L-B"), 90m)).EnsureSuccessStatusCode();
+        var validated = await client.PostAsync($"/api/purchasing/receipts/{receipt.Id}/validate", null, Ct);
+        validated.StatusCode.Should().Be(HttpStatusCode.OK, await validated.Content.ReadAsStringAsync(Ct));
+
+        // (10 × 100 + 10 × 120 + 20 × 90) / 40 = 4000 / 40 = 100.
+        var stock = (await client.GetFromJsonAsync<Page<Stock>>($"/api/stock/levels?q={sku}", Ct))!.Items.Single();
+        stock.OnHand.Should().Be(40);
+        stock.AverageCost.Should().Be(100m);
+    }
+
+    internal sealed record SerialReceiptLine(Guid Id, Guid VariantId, Guid LocationId, Guid? LotId, decimal AcceptedQuantity);
+    internal sealed record SerialReceipt(Guid Id, List<SerialReceiptLine> Lines);
+
+    [Fact]
+    public async Task Supplier_return_of_serialised_items_sends_the_selected_serials()
+    {
+        var client = await factory.LoginAsync();
+        var (main, _) = await StockTests.WarehousesAsync(client);
+        var variant = await NewProductAsync(client, Sku("TST-SN"), serials: true);
+        var s1 = "SN-" + Guid.NewGuid().ToString("N")[..8];
+        var s2 = "SN-" + Guid.NewGuid().ToString("N")[..8];
+
+        var receipt = await ReceiptWithoutOrderAsync(client, main.Id);
+        await ScanAsync(client, receipt.Id, variant, 1, serial: s1);
+        await ScanAsync(client, receipt.Id, variant, 1, serial: s2);
+        (await client.PostAsync($"/api/purchasing/receipts/{receipt.Id}/validate", null, Ct)).EnsureSuccessStatusCode();
+        var line = (await client.GetFromJsonAsync<SerialReceipt>($"/api/purchasing/receipts/{receipt.Id}", Ct))!.Lines.Single();
+
+        // The return dialog lists the serials still in stock where the line was put away.
+        var url = $"/api/stock/serials?variantId={line.VariantId}&locationId={line.LocationId}";
+        (await client.GetFromJsonAsync<List<string>>(url, Ct)).Should().BeEquivalentTo([s1, s2]);
+
+        var ret = await (await client.PostAsJsonAsync("/api/purchasing/returns", new
+        {
+            goodsReceiptId = receipt.Id, reason = "Défectueux", lines = new[] { new { goodsReceiptLineId = line.Id, quantity = 1m, serials = new[] { s2 } } },
+        }, Ct)).Content.ReadFromJsonAsync<Row>(Ct);
+        var validated = await client.PostAsync($"/api/purchasing/returns/{ret!.Id}/validate", null, Ct);
+        validated.StatusCode.Should().Be(HttpStatusCode.OK, await validated.Content.ReadAsStringAsync(Ct));
+        (await client.GetFromJsonAsync<List<string>>(url, Ct)).Should().BeEquivalentTo([s1]);
+    }
 }

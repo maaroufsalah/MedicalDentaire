@@ -61,8 +61,9 @@ public enum CountScope { Full, Partial }
 public enum CountStatus { Open, Validated, Cancelled }
 
 /// <summary>
-/// Physical inventory. Expected quantities are frozen when the count opens; counted quantities come
-/// from scans. Validation posts the differences as gain/loss movements. A full count also zeroes
+/// Physical inventory. The book quantities are captured when the count opens (lines to count) and
+/// refreshed at validation, so movements posted during the count are not counted twice; counted
+/// quantities come from scans. Validation posts the differences as gain/loss movements. A full count also zeroes
 /// what was expected but not found; a partial (cycle) count only touches what was counted.
 /// </summary>
 public sealed class InventoryCount : TenantEntity

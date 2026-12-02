@@ -203,7 +203,12 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
     /// <summary>CUMP: (quantity in stock × average cost + received quantity × unit cost) / new quantity, per variant across warehouses.</summary>
     private async Task UpdateAverageCostAsync(ProductVariant variant, decimal quantity, decimal unitCost, CancellationToken ct)
     {
-        var onHand = await db.StockLevels.Where(l => l.VariantId == variant.Id).SumAsync(l => (decimal?)l.OnHand, ct) ?? 0;
+        // Levels already touched in this unit of work (e.g. an earlier line of the same receipt for another lot) are not
+        // saved yet: take them from the change tracker, and only the others from the database.
+        var local = db.StockLevels.Local.Where(l => l.VariantId == variant.Id).ToList();
+        var localIds = local.Select(l => l.Id).ToList();
+        var onHand = (await db.StockLevels.Where(l => l.VariantId == variant.Id && !localIds.Contains(l.Id)).SumAsync(l => (decimal?)l.OnHand, ct) ?? 0)
+            + local.Sum(l => l.OnHand);
         variant.AverageCost = onHand <= 0
             ? unitCost
             : Math.Round(((onHand * variant.AverageCost) + (quantity * unitCost)) / (onHand + quantity), 4, MidpointRounding.AwayFromZero);

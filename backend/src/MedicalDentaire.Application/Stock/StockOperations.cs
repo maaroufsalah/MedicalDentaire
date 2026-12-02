@@ -149,6 +149,8 @@ internal sealed class TransferHandlers(IAppDbContext db, INumberSequence numbers
             ? await db.StockTransfers.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("StockTransfer", id)
             : db.StockTransfers.Add(new StockTransfer { Number = await numbers.NextAsync(DocumentType.StockTransfer, input.Date, ct) }).Entity;
         Transitions.EnsureIn(t.Status, OperationStatus.Draft);
+        // Same warehouse is allowed (e.g. shelf -> quarantine); only a move onto the very same location is meaningless.
+        if (input.Lines.Any(l => l.FromLocationId == l.ToLocationId)) throw new DomainException("SAME_LOCATION", "Origin and destination locations must differ.");
         t.FromWarehouseId = input.FromWarehouseId;
         t.ToWarehouseId = input.ToWarehouseId;
         t.Date = input.Date;
@@ -167,6 +169,7 @@ internal sealed class TransferHandlers(IAppDbContext db, INumberSequence numbers
         var t = await db.StockTransfers.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == c.Id, ct) ?? throw new NotFoundException("StockTransfer", c.Id);
         Transitions.EnsureIn(t.Status, OperationStatus.Draft);
         if (t.Lines.Count == 0) throw new DomainException("EMPTY_DOCUMENT", "Add at least one line.");
+        if (t.Lines.Any(l => l.FromLocationId == l.ToLocationId)) throw new DomainException("SAME_LOCATION", "Origin and destination locations must differ.");
         await stock.PostAsync(new StockPosting(MovementType.Transfer, nameof(StockTransfer), t.Id, t.Number,
             t.Lines.Select(l => new StockLine(l.VariantId, l.Quantity, l.FromLocationId, l.ToLocationId, l.LotId, Serials: l.Serials, SourceLineId: l.Id)).ToList()), ct);
         t.Status = OperationStatus.Validated;
@@ -232,7 +235,7 @@ internal sealed class CountHandlers(IAppDbContext db, INumberSequence numbers, I
             WarehouseId = c.WarehouseId, Scope = c.Scope, OpenedAt = DateTime.UtcNow, Notes = c.Notes,
         }).Entity;
 
-        // Freeze the book quantities now: movements during the count do not move the target.
+        // Snapshot of the book quantities: the lines to count. The expected quantity is refreshed at validation.
         if (c.Scope == CountScope.Full)
         {
             var levels = await (from l in db.StockLevels
@@ -287,6 +290,20 @@ internal sealed class CountHandlers(IAppDbContext db, INumberSequence numbers, I
 
         // Full count: anything expected and not counted was not found (counted = 0).
         var lines = count.Lines.Where(l => l.CountedQty is not null || count.Scope == CountScope.Full).ToList();
+
+        // Expected = book quantity now, i.e. the opening snapshot plus every movement posted during the count. A delivery
+        // made while counting has already left the book: comparing with the frozen snapshot would post it a second time as a loss.
+        var variantIds = lines.Select(l => l.VariantId).Distinct().ToList();
+        var locationIds = lines.Select(l => l.LocationId).Distinct().ToList();
+        var book = await db.StockLevels.AsNoTracking().Where(l => variantIds.Contains(l.VariantId) && locationIds.Contains(l.LocationId))
+            .Select(l => new { l.VariantId, l.LocationId, l.LotId, l.OnHand }).ToListAsync(ct);
+        foreach (var l in lines)
+        {
+            // A lot number unknown to the book (found during the count) has nothing expected.
+            l.ExpectedQty = l.LotId is null && l.LotNumber is not null ? 0
+                : book.Where(b => b.VariantId == l.VariantId && b.LocationId == l.LocationId && b.LotId == l.LotId).Sum(b => b.OnHand);
+        }
+
         var gains = new List<StockLine>();
         var losses = new List<StockLine>();
         foreach (var l in lines)

@@ -85,7 +85,7 @@ export default function CountPage({ params }: { params: Promise<{ id: string }> 
   };
 
   const finish = async (action: 'validate' | 'cancel') => {
-    if (!(await confirm({ title: t(action === 'validate' ? 'confirmCountValidate' : 'confirmCountCancel'), description: action === 'validate' ? t(`scopeHints.${count!.scope}`) : undefined, destructive: action === 'cancel' }))) return;
+    if (!(await confirm({ title: t(action === 'validate' ? 'confirmCountValidate' : 'confirmCountCancel'), description: action === 'validate' ? `${t(`scopeHints.${count!.scope}`)} ${t('countRefreshHint')}` : undefined, destructive: action === 'cancel' }))) return;
     try {
       await api.post(`/stock/counts/${id}/${action}`);
       await queryClient.invalidateQueries({ queryKey: ['/stock'] });

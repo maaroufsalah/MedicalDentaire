@@ -23,12 +23,16 @@ import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 import { todayIso, useFormat } from '@/lib/format';
 import type { VariantInfo } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 type Line = { variantId: string; sku: string; name: string; sources: StockDetail[]; levelId: string; toLocationId: string; quantity: number; serials: string; trackSerials: boolean };
 type Doc = { id: string; number: string; fromWarehouseId: string; toWarehouseId: string; date: string; notes: string | null; status: string;
   lines: { variantId: string; sku: string; name: string; fromLocationId: string; toLocationId: string; lotId: string | null; lotNumber: string | null; quantity: number; serials: string[] }[] };
 
-/** Transfer between warehouses. Source lots are proposed FEFO (earliest expiry first). */
+/**
+ * Transfer between warehouses, or between two locations of the same warehouse (e.g. shelf to quarantine).
+ * Source lots are proposed FEFO (earliest expiry first).
+ */
 export default function TransferPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: doc } = useQuery({ queryKey: ['/stock/transfers', id], queryFn: () => api.get<Doc>(`/stock/transfers/${id}`), enabled: id !== 'new' });
@@ -72,6 +76,7 @@ function TransferEditor({ id, doc }: { id: string; doc?: Doc }) {
     const toLocation = byId(to)?.locations.find((l) => l.isDefault)?.id ?? '';
     setLines((c) => [...c, { variantId: v.variantId, sku: v.sku, name: v.name, sources, levelId: pick.levelId, toLocationId: toLocation, quantity: 1, serials: '', trackSerials: v.trackSerials }]);
   };
+  const sameLocation = (l: Line) => l.levelId.split('|')[0] === l.toLocationId;
   const update = (i: number, patch: Partial<Line>) => setLines((c) => c.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   const body = () => ({
@@ -109,7 +114,7 @@ function TransferEditor({ id, doc }: { id: string; doc?: Doc }) {
           {!readOnly && (
             <>
               <Button variant="outline" size="sm" disabled={busy} onClick={() => save(false)}><Save className="size-4" />{tc('save')}</Button>
-              <Button size="sm" disabled={busy || lines.length === 0 || from === to} onClick={() => save(true)}>{busy ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}{tc('validate')}</Button>
+              <Button size="sm" disabled={busy || lines.length === 0 || lines.some(sameLocation)} onClick={() => save(true)}>{busy ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}{tc('validate')}</Button>
             </>
           )}
         </>
@@ -146,7 +151,9 @@ function TransferEditor({ id, doc }: { id: string; doc?: Doc }) {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex flex-col gap-1"><Label className="text-xs">{t('destination')}</Label><LocationSelect warehouseId={to} value={l.toLocationId} onChange={(v) => update(i, { toLocationId: v })} disabled={readOnly} /></div>
+              <div className="flex flex-col gap-1"><Label className="text-xs">{t('destination')}</Label>
+                <LocationSelect warehouseId={to} value={l.toLocationId} onChange={(v) => update(i, { toLocationId: v })} disabled={readOnly} className={cn(!readOnly && sameLocation(l) && 'border-destructive')} />
+                {!readOnly && sameLocation(l) && <span className="text-destructive text-xs">{t('sameLocation')}</span>}</div>
               {l.trackSerials && <div className="flex flex-col gap-1"><Label className="text-xs">{t('serials')}</Label><Input className="h-9 w-56" dir="ltr" value={l.serials} onChange={(e) => update(i, { serials: e.target.value })} disabled={readOnly} /></div>}
               <div className="flex flex-col gap-1"><Label className="text-xs">{t('quantity')}</Label>
                 <Input className="tabular h-9 w-24 text-end" dir="ltr" inputMode="decimal" value={l.quantity} disabled={readOnly} onChange={(e) => update(i, { quantity: Number(e.target.value.replace(',', '.')) || 0 })} /></div>

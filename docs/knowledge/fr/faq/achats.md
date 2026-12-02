@@ -81,7 +81,7 @@ Si le stock était à zéro avant la réception, le CUMP serait simplement **68,
 
 **Situation.** Commande de 30 boîtes de compresses à 25,00 DH HT. À l'ouverture, 3 boîtes sont mouillées.
 
-- Sur la ligne : écart **Endommagé**, **Motif** « Carton mouillé », **Refusé** = 3, et une **Photo** comme preuve.
+- Sur la ligne : écart **Endommagé**, **Motif** « Carton mouillé », **Refusé** = 3, et une **Photo** comme preuve. Le champ **Motif** apparaît en rouge dès que l'écart est choisi (ou dès qu'une quantité est refusée) ; tant qu'il est vide, la réception ne peut pas être validée.
 - À la validation : **27** boîtes entrent en stock (30 reçues − 3 refusées), au coût de 25,00 DH.
 - Sur la commande : 27 / 30 reçues → **Partiellement reçue**. Les 3 boîtes restent dues : le fournisseur peut les remplacer (nouvelle réception de 3) ou vous **Clôturez** la commande.
 - Facture créée depuis la réception : 27 × 25,00 = **675,00 DH HT** (et non 750,00).
@@ -90,6 +90,6 @@ Si le stock était à zéro avant la réception, le CUMP serait simplement **68,
 
 **Situation.** Réception de 30 unités à 40,00 DH HT, facture validée pour 1 200,00 DH HT. Vous retournez ensuite 5 unités défectueuses.
 
-- Le **Retour fournisseur** validé sort les 5 unités du stock (même lot, même emplacement). Le CUMP ne change pas.
+- Le **Retour fournisseur** validé sort les 5 unités du stock (même lot, même emplacement). Le CUMP ne change pas. Pour un appareil suivi par numéro de série, choisissez dans le retour les numéros renvoyés.
 - La facture déjà **Validé** n'est **pas** modifiée : elle reste à 1 200,00 DH HT. La différence (5 × 40,00 = **200,00 DH HT**) est à régler avec le fournisseur (avoir de sa part) ; tenez-en compte au moment du règlement.
 - Si le retour est fait **avant** de créer la facture, celle-ci ne propose plus que 25 unités : 25 × 40,00 = **1 000,00 DH HT**. C'est l'ordre conseillé : réception → contrôle → retour éventuel → facture.

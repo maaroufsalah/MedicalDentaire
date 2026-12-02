@@ -363,7 +363,9 @@
     "NOT_IN_DELIVERY": "Produit absent de ce bon de livraison (ou déjà entièrement préparé).",
     "NO_STOCK_TO_DELIVER": "Aucun stock vendable pour cette commande.",
     "ORDER_NOT_DELIVERABLE": "Seule une commande confirmée peut être livrée.",
-    "ORDER_PARTIALLY_DELIVERED": "Commande déjà en partie livrée : annulation impossible."
+    "ORDER_PARTIALLY_DELIVERED": "Commande déjà en partie livrée : annulation impossible.",
+    "DISCREPANCY_REASON_REQUIRED": "Indiquez le motif des lignes endommagées ou non conformes.",
+    "SAME_LOCATION": "L'emplacement de destination doit être différent de l'origine."
   },
   "catalog": {
     "nameAr": "Nom en arabe",
@@ -742,7 +744,9 @@
     "recallRemaining": "Stock restant",
     "recallCustomers": "Clients livrés",
     "locationLabels": "Étiquettes d'emplacement",
-    "locationLabelsHint": "Code-barres Code-128 du code d'emplacement : le scanner dans l'inventaire ou la réception sélectionne l'emplacement."
+    "locationLabelsHint": "Code-barres Code-128 du code d'emplacement : le scanner dans l'inventaire ou la réception sélectionne l'emplacement.",
+    "sameLocation": "Choisissez un autre emplacement que l'origine.",
+    "countRefreshHint": "Le théorique est recalculé à la validation : les mouvements passés pendant l'inventaire sont pris en compte."
   },
   "documents": {
     "number": "Numéro",
@@ -842,7 +846,11 @@
       "later": "Plus tard",
       "printNow": "Imprimer",
       "return": "Retour fournisseur",
-      "invoice": "Facture fournisseur"
+      "invoice": "Facture fournisseur",
+      "missingReason": "{count} ligne(s) endommagée(s) ou non conforme(s) sans motif.",
+      "reasonRequired": "Motif obligatoire",
+      "pickSerials": "Numéros de série à retourner :",
+      "noSerialInStock": "Aucun numéro de série de cette ligne n'est encore en stock à cet emplacement."
     },
     "discrepancies": {
       "None": "Aucun",

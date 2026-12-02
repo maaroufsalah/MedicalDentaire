@@ -15,7 +15,7 @@ public sealed record ReceiptLineDto(
     Guid Id, Guid? PurchaseOrderLineId, Guid VariantId, string Sku, string Name, string? Barcode, bool TrackLots, bool TrackExpiry, bool TrackSerials,
     decimal OrderedQuantity, decimal ExpectedQuantity, decimal ReceivedQuantity, decimal RejectedQuantity, decimal AcceptedQuantity,
     string? LotNumber, DateOnly? ExpiryDate, Guid LocationId, decimal UnitCost, DiscrepancyType DiscrepancyType, string? DiscrepancyReason,
-    Guid? PhotoFileId, IReadOnlyList<string> Serials);
+    Guid? PhotoFileId, IReadOnlyList<string> Serials, Guid? LotId = null);
 
 public sealed record ReceiptDto(
     Guid Id, string Number, Guid SupplierId, string SupplierName, Guid WarehouseId, Guid? PurchaseOrderId, string? PurchaseOrderNumber, ReceiptStatus Status,
@@ -51,8 +51,8 @@ internal sealed class UpdateReceiptLineValidator : AbstractValidator<UpdateRecei
     {
         RuleFor(x => x.ReceivedQuantity).GreaterThanOrEqualTo(0);
         RuleFor(x => x.RejectedQuantity).GreaterThanOrEqualTo(0).LessThanOrEqualTo(x => x.ReceivedQuantity);
-        RuleFor(x => x.DiscrepancyReason).NotEmpty().When(x => x.DiscrepancyType is DiscrepancyType.Damaged or DiscrepancyType.NonCompliant)
-            .WithMessage("A reason is required for damaged or non-compliant goods.");
+        // The reason of a damaged / non-compliant line is enforced at validation, not here: the draft must be able
+        // to store the discrepancy first so its reason field shows up and can be filled.
     }
 }
 
@@ -88,7 +88,7 @@ internal sealed class ReceiptHandlers(IAppDbContext db, INumberSequence numbers,
             var v = info[l.VariantId];
             return new ReceiptLineDto(l.Id, l.PurchaseOrderLineId, l.VariantId, v.Sku, v.Name, v.Barcode, v.TrackLots, v.TrackExpiry, v.TrackSerials,
                 l.PurchaseOrderLineId is { } pol ? ordered.GetValueOrDefault(pol) : 0, l.ExpectedQuantity, l.ReceivedQuantity, l.RejectedQuantity, l.AcceptedQuantity,
-                l.LotNumber, l.ExpiryDate, l.LocationId, l.UnitCost, l.DiscrepancyType, l.DiscrepancyReason, l.PhotoFileId, l.Serials);
+                l.LotNumber, l.ExpiryDate, l.LocationId, l.UnitCost, l.DiscrepancyType, l.DiscrepancyReason, l.PhotoFileId, l.Serials, l.LotId);
         }).ToList();
         return new ReceiptDto(r.Id, r.Number, r.SupplierId, r.Supplier!.Name, r.WarehouseId, r.PurchaseOrderId, r.PurchaseOrder?.Number, r.Status, r.ReceiptDate,
             r.SupplierDeliveryRef, r.Notes, r.ValidatedAt, lines.Sum(l => l.ExpectedQuantity), lines.Sum(l => l.ReceivedQuantity), lines);
@@ -100,7 +100,17 @@ internal sealed class ReceiptHandlers(IAppDbContext db, INumberSequence numbers,
         GoodsReceipt receipt;
         if (c.PurchaseOrderId is { } poId)
         {
-            var po = await db.PurchaseOrders.Include(p => p.Lines).FirstOrDefaultAsync(p => p.Id == poId, ct) ?? throw new NotFoundException("PurchaseOrder", poId);
+            // Row lock on the order: two clicks on "Receive" are serialised, so the second one finds the first draft.
+            _ = await db.PurchaseOrders.FromSqlInterpolated($"SELECT p.*, p.xmin FROM purchase_orders p WHERE p.id = {poId} FOR UPDATE").AsTracking().FirstOrDefaultAsync(ct)
+                ?? throw new NotFoundException("PurchaseOrder", poId);
+            var po = await db.PurchaseOrders.Include(p => p.Lines).FirstAsync(p => p.Id == poId, ct);
+            if (await db.GoodsReceipts.Where(r => r.PurchaseOrderId == poId && r.Status == ReceiptStatus.Draft).OrderBy(r => r.CreatedAt)
+                    .Select(r => (Guid?)r.Id).FirstOrDefaultAsync(ct) is { } draftId)
+            {
+                // A draft already covers what is still due: reopen it instead of expecting the same quantities twice.
+                return await Handle(new GetReceipt(draftId), ct);
+            }
+
             if (po.Status is not (PurchaseOrderStatus.Confirmed or PurchaseOrderStatus.PartiallyReceived))
             {
                 throw new DomainException("ORDER_NOT_RECEIVABLE", "Only a confirmed purchase order can be received.");
@@ -225,6 +235,11 @@ internal sealed class ReceiptHandlers(IAppDbContext db, INumberSequence numbers,
         var r = await LoadDraftAsync(c.Id, ct);
         var lines = r.Lines.Where(l => l.ReceivedQuantity > 0).ToList();
         if (lines.Count == 0) throw new DomainException("NOTHING_RECEIVED", "Nothing has been received yet.");
+        if (r.Lines.Any(l => l.DiscrepancyType is DiscrepancyType.Damaged or DiscrepancyType.NonCompliant && string.IsNullOrWhiteSpace(l.DiscrepancyReason)))
+        {
+            throw new DomainException("DISCREPANCY_REASON_REQUIRED", "A reason is required for damaged or non-compliant goods.");
+        }
+
         var supplier = await db.Suppliers.AsNoTracking().Where(s => s.Id == r.SupplierId).Select(s => s.Name).FirstAsync(ct);
 
         // Missing / excess are derived from the quantities so the report is always right.

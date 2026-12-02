@@ -36,6 +36,7 @@ internal static class StockEndpoints
         g.MapGet("/movements", ([AsParameters] PageRequest page, Guid? variantId, MovementType? type, Guid? lotId, DateOnly? from, DateOnly? to, IDispatcher d, CancellationToken ct) =>
             d.Query(new ListMovements(page, variantId, type, lotId, from, to), ct)).RequirePermission(Permissions.Stock.View);
         g.MapGet("/lots", ([AsParameters] PageRequest page, Guid? variantId, bool? inStock, IDispatcher d, CancellationToken ct) => d.Query(new ListLots(page, variantId, inStock ?? false), ct)).RequirePermission(Permissions.Stock.View);
+        g.MapGet("/serials", (Guid variantId, Guid? locationId, Guid? lotId, IDispatcher d, CancellationToken ct) => d.Query(new ListSerialsInStock(variantId, locationId, lotId), ct)).RequirePermission(Permissions.Stock.View);
         g.MapPut("/lots/{id:guid}/status", (Guid id, LotStatusRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SetLotStatus(id, b.Status), ct)).RequirePermission(Permissions.Stock.Recall);
         g.MapGet("/alerts", (int? days, IDispatcher d, CancellationToken ct) => d.Query(new GetStockAlerts(days ?? 90), ct)).RequirePermission(Permissions.Stock.View);
         g.MapGet("/valuation", (Guid? warehouseId, IDispatcher d, CancellationToken ct) => d.Query(new GetStockValuation(warehouseId), ct)).RequirePermission(Permissions.Stock.ViewValuation);
