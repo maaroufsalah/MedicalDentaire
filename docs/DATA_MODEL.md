@@ -1,0 +1,143 @@
+# Data model
+
+PostgreSQL, EF Core code-first. This file lists entities and relations; column details live in the EF configurations (`backend/src/MedicalDentaire.Infrastructure/Persistence/Configurations`).
+
+## 0. Conventions
+
+- **Keys**: `Guid` v7 generated in the app. Human-readable numbers (`FA-2026-00042`) are separate columns, unique per `(TenantId, DocumentType)`.
+- **Tenancy**: every business table has `tenant_id uuid NOT NULL`; every composite index and unique constraint starts with `tenant_id`; EF named query filter `Tenant`.
+- **Foreign keys**: all `ON DELETE RESTRICT`. Nothing cascades except owned child lines of a *draft* document (deleted through the aggregate, not the DB).
+- **Soft delete** (`is_deleted`, `deleted_at`, `deleted_by`) for reference data only (products, variants, partners, warehouses, categories…). Never for documents or stock movements.
+- **Validated documents are immutable**: they are cancelled by a credit note or an opposite stock movement, never edited or deleted.
+- **Audit columns**: `created_at`, `created_by`, `updated_at`, `updated_by`; documents are also written to `audit_logs`.
+- **Concurrency**: Postgres `xmin` on documents and `stock_levels`.
+- **Numbers**: amounts `numeric(18,4)`, quantities `numeric(18,3)`; C# `decimal`; rounding `AwayFromZero` to 2 decimals on line totals, document totals are sums of rounded lines.
+- **Dates**: `timestamptz` UTC; business dates (`document_date`, `expiry_date`) are `date`.
+- **Statuses**: C# enums stored as strings; transitions are checked by the aggregate (`EnsureCanTransition`).
+- snake_case names.
+
+## 1. Platform & settings
+
+| Entity | Fields / relations |
+|---|---|
+| `Tenant` (not filtered) | Name, Slug, Status, PlanCode? |
+| `CompanyProfile` (1:1 Tenant) | LegalName, TradeName, ICE, IF, RC, Patente, CNSS, Address, City, Phone, Email, Website, BankName, Rib, LogoFileId? |
+| `User` (Identity, Guid) | TenantId, Email (globally unique), FullName, PreferredLocale, PreferredTheme, IsActive |
+| `Role` (Identity) | TenantId, Name, IsSystem; `RolePermission` (RoleId, Permission `Module.Action`) |
+| `RefreshToken` | UserId, TokenHash, ExpiresAt, CreatedAt, UserAgent, Ip |
+| `TaxRate` | Code, Rate (20/14/10/7/0), Name, IsDefault, IsActive |
+| `PaymentTerm` | Name, Days, EndOfMonth |
+| `DocumentSequence` | TenantId, DocumentType, Year, Prefix, NextNumber, Padding — unique (tenant, type, year); incremented under row lock → gapless |
+| `AuditLog` | TenantId, UserId?, Action, EntityType, EntityId, Changes (jsonb), Ip, UserAgent, At |
+| `StoredFile` | Key, FileName, ContentType, Size |
+
+## 2. Catalogue
+
+```
+Category(tree) ┐
+Brand ─────────┼─< Product 1─< ProductVariant 1─< Barcode
+Unit ──────────┤                    │ 1─< Lot 1─< SerialNumber (Lot optional)
+TaxRate ───────┘                    └─< PriceListItem >─ PriceList
+```
+
+| Entity | Fields / relations |
+|---|---|
+| `Category` | Name, NameAr?, ParentId? → Category |
+| `Brand` | Name |
+| `Unit` | Code, Name |
+| `Product` | Name, NameAr?, Description, CategoryId → Category, BrandId? → Brand, UnitId → Unit, TaxRateId → TaxRate, Manufacturer?, ManufacturerRef?, DeviceClass?, RegistrationNumber?, TrackLots, TrackExpiry, TrackSerials (**true by default**), IsActive |
+| `ProductVariant` | ProductId → Product, **Sku unique (tenant, sku)**, Name (e.g. "Taille M"), Attributes (jsonb `{taille: "M"}`), PurchasePrice, SalePrice (default HT), AverageCost (CUMP), MinStock, MaxStock, IsActive |
+| `Barcode` | VariantId → ProductVariant, **Code unique (tenant, code)**, Symbology (Ean13, Ean8, UpcA, Code128, Gs1), Source (Supplier, Internal), IsPrimary |
+| `PriceList` | Code, Name, IsDefault |
+| `PriceListItem` | PriceListId → PriceList, VariantId → ProductVariant, PriceHt, MinQuantity — unique (tenant, list, variant, minQty) |
+
+Internal EAN-13: prefix `2` + digit 0–9 (configurable, default `21`) + 10-digit counter + check digit.
+
+## 3. Partners
+
+| Entity | Fields / relations |
+|---|---|
+| `Customer` | Code, Name, CustomerType (DentalOffice, Doctor, Clinic, Laboratory, Reseller, Individual), PriceListId? → PriceList (default from type), PaymentTermId? → PaymentTerm, ICE, IF, RC, Email, Phone, CreditLimit, IsActive |
+| `CustomerTypePriceList` | CustomerType, PriceListId → PriceList |
+| `Supplier` | Code, Name, PaymentTermId?, ICE, IF, RC, Email, Phone, IsActive |
+| `Contact` | CustomerId? / SupplierId? (exactly one, check constraint), Name, Role, Phone, Email |
+| `Address` | CustomerId? / SupplierId?, Kind (Billing, Shipping, Other), Line1, Line2, City, PostalCode, Country |
+
+Balances are computed (invoices − credit notes − allocations), never stored.
+
+## 4. Stock
+
+| Entity | Fields / relations |
+|---|---|
+| `Warehouse` | Code, Name, Address, IsDefault |
+| `Location` | WarehouseId → Warehouse, Code (unique per warehouse), Kind (Storage, Receiving, Quarantine, Shipping), IsDefault |
+| `Lot` | VariantId → ProductVariant, LotNumber, ExpiryDate?, Status (Active, Blocked) — **unique (tenant, variant, lot_number)** |
+| `SerialNumber` | VariantId → ProductVariant, LotId? → Lot, Serial, Status (InStock, Reserved, Delivered, Returned, Scrapped), LocationId? → Location (current) — **unique (tenant, variant, serial)** |
+| `StockMovement` (**immutable**) | VariantId, LotId?, SerialNumberId?, FromLocationId?, ToLocationId?, Quantity (> 0), UnitCost, Type (Receipt, Delivery, TransferOut/TransferIn → single row with From+To, Adjustment, InventoryGain, InventoryLoss, SupplierReturn, CustomerReturn, PosSale), SourceDocumentType, SourceDocumentId, SourceLineId?, OccurredAt, UserId, Reason? |
+| `StockLevel` | VariantId, LotId?, LocationId, OnHand, Reserved — unique (tenant, variant, location, lot); updated **in the same transaction** as each movement |
+| `StockAdjustment` + lines | WarehouseId, Reason, Status (Draft, Validated) |
+| `StockTransfer` + lines | FromWarehouseId, ToWarehouseId, Status |
+| `InventoryCount` + lines | WarehouseId, Scope (Full, Partial), Status (Open, Validated, Cancelled); line: VariantId, LotId?, LocationId, ExpectedQty (frozen), CountedQty |
+
+Rules: a movement row has `From` only (exit), `To` only (entry) or both (transfer). Available = OnHand − Reserved. FEFO ordering by expiry; expired lots cannot leave stock for a sale (domain rule). Triggers block UPDATE/DELETE on `stock_movements`.
+
+## 5. Purchasing & receipt
+
+```
+PurchaseOrder 1─< PurchaseOrderLine
+GoodsReceipt(→ Supplier, Warehouse, PurchaseOrder?) 1─< GoodsReceiptLine(→ PurchaseOrderLine?, Variant, Lot?, Location) >─< SerialNumber
+SupplierInvoice 1─< SupplierInvoiceLine(→ GoodsReceiptLine?)
+SupplierReturn(→ GoodsReceipt) 1─< SupplierReturnLine(→ GoodsReceiptLine)
+```
+
+| Entity | Fields |
+|---|---|
+| `PurchaseOrder` | Number, SupplierId, WarehouseId, Status (Draft, Confirmed, PartiallyReceived, Received, Closed, Cancelled), OrderDate, ExpectedDate, totals |
+| `PurchaseOrderLine` | VariantId, Quantity, ReceivedQuantity, UnitPriceHt, DiscountPercent, TaxRate, totals |
+| `GoodsReceipt` | Number, SupplierId, WarehouseId, PurchaseOrderId? (null = without order, permission `Purchasing.ReceiveWithoutOrder`), Status (Draft, Validated, Cancelled), ReceiptDate, SupplierDeliveryRef, Notes |
+| `GoodsReceiptLine` | PurchaseOrderLineId?, VariantId, ExpectedQuantity, ReceivedQuantity, AcceptedQuantity, LotNumber/ExpiryDate → LotId (resolved at validation), LocationId, UnitCost, DiscrepancyType (None, Missing, Excess, Damaged, NonCompliant), DiscrepancyReason?, PhotoFileId?; serials via join table `goods_receipt_line_serials` |
+| `SupplierInvoice` + lines | Number (internal), SupplierRef, InvoiceDate, DueDate, Status (Draft, Validated, PartiallyPaid, Paid, Cancelled); line → GoodsReceiptLine? |
+| `SupplierReturn` + lines | GoodsReceiptId, Reason, Status; line → GoodsReceiptLine, Quantity, LotId?, serials |
+
+Receipt validation (one transaction): lots/serials created → `StockMovement` (Receipt, To = location) → `StockLevel` → CUMP `(Q×C + q×c)/(Q+q)` on the variant → PO line `ReceivedQuantity` and PO status → audit → labels suggested.
+
+## 6. Sales
+
+```
+Quote 1─< QuoteLine
+SalesOrder(→ Quote?) 1─< SalesOrderLine(→ QuoteLine?)
+DeliveryNote(→ SalesOrder) 1─< DeliveryNoteLine(→ SalesOrderLine, Lot?, serials)
+Invoice 1─< InvoiceLine(→ DeliveryNoteLine?)
+CreditNote(→ Invoice) 1─< CreditNoteLine(→ InvoiceLine)
+```
+
+Every document line: VariantId, Description, Quantity, UnitPriceHt, DiscountPercent, TaxRate, TotalHt, TotalTax, TotalTtc. Every document header: Number, CustomerId, DocumentDate, Status, totals HT / TVA / TTC, Notes.
+
+| Document | Statuses | Notes |
+|---|---|---|
+| Quote | Draft, Sent, Accepted, Rejected, Expired, Converted | → order (full) |
+| SalesOrder | Draft, Confirmed, PartiallyDelivered, Delivered, Invoiced, Cancelled | Confirmation reserves stock; `Channel` (Direct, Pos, WooCommerce) |
+| DeliveryNote | Draft, Validated, Cancelled | Partial quantities; lot/serial per line; validation = movements + release reservation |
+| Invoice | Draft, Issued, PartiallyPaid, Paid, Cancelled | Number assigned at issue (gapless); immutable once issued; DGI fields: Uuid, DgiStatus, UblXml? |
+| CreditNote | Draft, Issued, Refunded | Optional restock (CustomerReturn movement) |
+
+## 7. Payments & cash
+
+| Entity | Fields / relations |
+|---|---|
+| `Payment` | Number, Direction (In, Out), CustomerId? / SupplierId?, Method (Cash, Transfer, Cheque, Card, CashOnDelivery), Amount, PaymentDate, Reference, ChequeDueDate?, CashSessionId? → CashSession, Status (Validated, Cancelled) |
+| `PaymentAllocation` | PaymentId, InvoiceId? / SupplierInvoiceId?, Amount |
+| `CashRegister` | Code, Name, WarehouseId → Warehouse, IsActive |
+| `CashSession` | CashRegisterId, OpenedBy, OpenedAt, OpeningFloat, ClosedBy?, ClosedAt?, ExpectedAmount, CountedAmount?, Difference?, Status (Open, Closed) — one open session per register |
+| `CashMovement` | CashSessionId, Type (Sale, Collection, Expense, CashIn, CashOut), Amount (signed), PaymentId?, Reason, At, UserId |
+
+POS sale = SalesOrder (Channel Pos) + Invoice + DeliveryNote validated immediately + Payment(s) + CashMovement, in one transaction.
+
+## 8. WooCommerce (Phase 2 — designed, not built)
+
+`WooStore` (encrypted keys, price mode TTC/HT, warehouses), `WooProductMap`, `WooCustomerMap`, `WooOrderMap`, `InboxMessage` (idempotency key), `OutboxMessage`, `SyncLog`. See ARCHITECTURE §5.
+
+## 9. Traceability
+
+Lot recall: from a lot number or serial → receipt(s) and supplier (movements type Receipt), remaining stock (`stock_levels`), customers delivered (movements type Delivery/PosSale → delivery note → customer), exportable to Excel.
+Expiry alerts at J-90 / J-30 / J-0.

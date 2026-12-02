@@ -1,0 +1,79 @@
+import {
+  ArrowLeftRight, Barcode, Boxes, Building2, ClipboardCheck, ClipboardList, FileText, FolderTree, Gauge, History,
+  Landmark, LayoutDashboard, type LucideIcon, Package, PackageCheck, PackageMinus, Percent, Receipt, ReceiptText,
+  RotateCcw, ScanLine, Settings, ShieldCheck, ShoppingCart, Siren, Store, Tags, Truck, Undo2, Users, Wallet, Warehouse,
+} from 'lucide-react';
+
+export type NavItem = { key: string; href: string; icon: LucideIcon; permission?: string };
+export type NavSection = { key: string; items: NavItem[] };
+
+/** Sidebar structure. Labels come from messages `nav.<key>`; items are hidden without their permission. */
+export const navigation: NavSection[] = [
+  { key: 'overview', items: [{ key: 'dashboard', href: '/', icon: LayoutDashboard, permission: 'Dashboard.View' }] },
+  {
+    key: 'catalog',
+    items: [
+      { key: 'products', href: '/catalog/products', icon: Package, permission: 'Catalog.View' },
+      { key: 'categories', href: '/catalog/categories', icon: FolderTree, permission: 'Catalog.View' },
+      { key: 'brands', href: '/catalog/brands', icon: Tags, permission: 'Catalog.View' },
+      { key: 'priceLists', href: '/catalog/price-lists', icon: Percent, permission: 'Catalog.View' },
+      { key: 'labels', href: '/catalog/labels', icon: Barcode, permission: 'Catalog.PrintLabels' },
+    ],
+  },
+  {
+    key: 'partners',
+    items: [
+      { key: 'customers', href: '/partners/customers', icon: Users, permission: 'Partners.View' },
+      { key: 'suppliers', href: '/partners/suppliers', icon: Building2, permission: 'Partners.View' },
+    ],
+  },
+  {
+    key: 'stock',
+    items: [
+      { key: 'stockLevels', href: '/stock/levels', icon: Boxes, permission: 'Stock.View' },
+      { key: 'movements', href: '/stock/movements', icon: History, permission: 'Stock.View' },
+      { key: 'adjustments', href: '/stock/adjustments', icon: PackageMinus, permission: 'Stock.Adjust' },
+      { key: 'transfers', href: '/stock/transfers', icon: ArrowLeftRight, permission: 'Stock.Transfer' },
+      { key: 'inventory', href: '/stock/inventory', icon: ClipboardCheck, permission: 'Stock.Count' },
+      { key: 'alerts', href: '/stock/alerts', icon: Siren, permission: 'Stock.View' },
+      { key: 'recall', href: '/stock/recall', icon: ScanLine, permission: 'Stock.Recall' },
+      { key: 'warehouses', href: '/stock/warehouses', icon: Warehouse, permission: 'Stock.View' },
+    ],
+  },
+  {
+    key: 'purchasing',
+    items: [
+      { key: 'purchaseOrders', href: '/purchasing/orders', icon: ClipboardList, permission: 'Purchasing.View' },
+      { key: 'receipts', href: '/purchasing/receipts', icon: PackageCheck, permission: 'Purchasing.View' },
+      { key: 'supplierInvoices', href: '/purchasing/invoices', icon: ReceiptText, permission: 'Purchasing.View' },
+      { key: 'supplierReturns', href: '/purchasing/returns', icon: Undo2, permission: 'Purchasing.View' },
+    ],
+  },
+  {
+    key: 'sales',
+    items: [
+      { key: 'quotes', href: '/sales/quotes', icon: FileText, permission: 'Sales.View' },
+      { key: 'salesOrders', href: '/sales/orders', icon: ShoppingCart, permission: 'Sales.View' },
+      { key: 'deliveries', href: '/sales/deliveries', icon: Truck, permission: 'Sales.View' },
+      { key: 'invoices', href: '/sales/invoices', icon: Receipt, permission: 'Sales.View' },
+      { key: 'creditNotes', href: '/sales/credit-notes', icon: RotateCcw, permission: 'Sales.View' },
+    ],
+  },
+  {
+    key: 'cash',
+    items: [
+      { key: 'pos', href: '/cash/pos', icon: Store, permission: 'Cash.Pos' },
+      { key: 'cashSessions', href: '/cash/sessions', icon: Landmark, permission: 'Cash.View' },
+      { key: 'payments', href: '/cash/payments', icon: Wallet, permission: 'Payments.View' },
+    ],
+  },
+  {
+    key: 'settings',
+    items: [
+      { key: 'company', href: '/settings/company', icon: Settings, permission: 'Settings.View' },
+      { key: 'taxes', href: '/settings/taxes', icon: Gauge, permission: 'Settings.View' },
+      { key: 'users', href: '/settings/users', icon: ShieldCheck, permission: 'Users.View' },
+      { key: 'audit', href: '/settings/audit', icon: History, permission: 'Audit.View' },
+    ],
+  },
+];

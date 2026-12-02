@@ -1,0 +1,28 @@
+using FluentValidation;
+using MedicalDentaire.Application.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace MedicalDentaire.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        var assembly = typeof(DependencyInjection).Assembly;
+        services.AddScoped<IDispatcher, Dispatcher>();
+        services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
+
+        // Register every command/query handler by convention.
+        var handlerInterfaces = new[] { typeof(ICommandHandler<,>), typeof(IQueryHandler<,>) };
+        foreach (var type in assembly.GetTypes().Where(t => t is { IsAbstract: false, IsInterface: false }))
+        {
+            foreach (var contract in type.GetInterfaces()
+                         .Where(i => i.IsGenericType && handlerInterfaces.Contains(i.GetGenericTypeDefinition())))
+            {
+                services.AddScoped(contract, type);
+            }
+        }
+
+        return services;
+    }
+}

@@ -1,0 +1,52 @@
+using MedicalDentaire.Api.Endpoints;
+using MedicalDentaire.Api.Hosting;
+using MedicalDentaire.Application;
+using MedicalDentaire.Infrastructure;
+using Scalar.AspNetCore;
+using Serilog;
+
+Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+    Setup.ThrowIfMisconfigured(builder.Configuration);
+
+    builder.Services.AddSerilog((services, logger) => Setup.ConfigureSerilog(logger, builder.Configuration, services));
+    builder.Services.AddApplication();
+    builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddApiServices(builder.Configuration);
+
+    var app = builder.Build();
+
+    app.UseExceptionHandler();
+    app.UseStatusCodePages();
+    app.UseSerilogRequestLogging();
+    app.UseRateLimiter();
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi();
+        app.MapScalarApiReference();
+    }
+
+    app.MapHealthChecks("/health").AllowAnonymous();
+    var api = app.MapGroup("/api");
+    api.MapModules();
+
+    await app.RunAsync();
+}
+catch (Exception ex) when (ex is not HostAbortedException)
+{
+    Log.Fatal(ex, "API terminated unexpectedly");
+    throw;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
+
+/// <summary>Entry point marker for WebApplicationFactory in integration tests.</summary>
+public partial class Program;

@@ -1,0 +1,44 @@
+# Assistant-specific files (never committed)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Secrets / local env
+.env
+.env.*
+!.env.example
+**/appsettings.*.local.json
+*.pfx
+*.key
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.coverage
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+blob-report/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs / runtime data
+logs/
+*.log
+storage/

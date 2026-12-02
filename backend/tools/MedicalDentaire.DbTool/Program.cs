@@ -1,0 +1,39 @@
+using MedicalDentaire.Application;
+using MedicalDentaire.Infrastructure;
+using MedicalDentaire.Infrastructure.Persistence;
+using MedicalDentaire.Infrastructure.Persistence.Seeding;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+// Database maintenance: `migrate` applies EF migrations, `seed` loads idempotent demo data.
+// Reads the same configuration as the API (user-secrets in development, env vars in production).
+var command = args.FirstOrDefault() ?? "migrate";
+var builder = Host.CreateApplicationBuilder(args);
+builder.Configuration.AddUserSecrets("medicaldentaire-api");
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddScoped<DemoSeeder>();
+
+using var host = builder.Build();
+using var scope = host.Services.CreateScope();
+var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+switch (command)
+{
+    case "migrate":
+        await db.Database.MigrateAsync();
+        Console.WriteLine("Migrations applied.");
+        break;
+    case "seed":
+        await db.Database.MigrateAsync();
+        var tenant = await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync(CancellationToken.None);
+        Console.WriteLine($"Demo data ready for tenant '{tenant.Slug}'.");
+        break;
+    default:
+        Console.Error.WriteLine("Usage: dbtool migrate|seed");
+        return 1;
+}
+
+return 0;

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: md_ci
+          POSTGRES_USER: md_ci
+          POSTGRES_PASSWORD: md_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U md_ci" --health-interval 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      MD_IT_DATABASE: Host=localhost;Database=md_ci;Username=md_ci;Password=md_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - run: dotnet build MedicalDentaire.slnx
+      - run: dotnet test --solution MedicalDentaire.slnx --no-build
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:messages
+      - run: node scripts/check-logical-css.mjs
+      - run: pnpm typecheck
+      - run: pnpm build

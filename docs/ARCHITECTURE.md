@@ -1,0 +1,198 @@
+# Architecture
+
+MedicalDentaire is a web ERP for B2B distribution of medical and dental products. The ERP is the single source of truth for products, prices, stock, sales and invoices; the WooCommerce shop is a sales channel that receives catalogue and stock from the ERP and sends its orders back.
+
+## 1. Overview
+
+```
+ Browser (Next.js app, /fr /ar /en)
+   │  same-origin /api/*  (httpOnly cookies)
+   ▼
+ Next.js 16 (App Router)  ── rewrite /api/* ──►  ASP.NET Core API (.NET 10)
+                                                   │
+                                                   ├─ PostgreSQL (EF Core, one DB, TenantId on every row)
+                                                   ├─ Background workers (outbox dispatcher, Woo polling, daily jobs)
+                                                   └─ WooCommerce REST v3  ◄── webhooks (order.created / order.updated)
+```
+
+## 2. Repository layout
+
+```
+MedicalDentaire/
+  backend/
+    MedicalDentaire.slnx
+    Directory.Build.props / Directory.Packages.props / global.json
+    src/
+      MedicalDentaire.Domain/          entities, value objects, domain rules, no dependencies
+      MedicalDentaire.Application/     commands, queries, handlers, validators, DTOs, abstractions
+      MedicalDentaire.Infrastructure/  EF Core, Identity, JWT, PDF, storage, WooCommerce client, jobs
+      MedicalDentaire.Api/             Minimal API endpoints, auth policies, error handling, hosting
+    tools/MedicalDentaire.DbTool/      migrations + demo seed (console)
+    tests/
+      MedicalDentaire.UnitTests/        domain + architecture tests
+      MedicalDentaire.IntegrationTests/ API + DB (WebApplicationFactory, Postgres)
+  frontend/                          Next.js app (pnpm)
+  docs/
+  docker-compose.yml
+  .env.example
+```
+
+## 3. Backend
+
+### Modular monolith
+Each business module (Catalog, Partners, Purchasing, Stock, Sales, Documents, WooCommerce, Settings, Identity) is a folder in each layer (`Domain/Stock`, `Application/Stock`, `Api/Endpoints/Stock`). Modules talk through application services or domain events, never by reaching into another module's tables from an endpoint. Splitting into separate projects later stays possible because folders follow the same boundaries.
+
+### Light CQRS without MediatR
+- `ICommand<TResult>` / `ICommandHandler<TCommand, TResult>` and `IQuery<TResult>` / `IQueryHandler<TQuery, TResult>`, resolved by a small `IDispatcher` (handlers registered by assembly scanning).
+- Cross-cutting concerns are **decorators** around handlers: logging → validation (FluentValidation) → transaction (commands only; joins an outer transaction).
+- Commands load aggregates through the write `DbContext`, call domain methods, save.
+- Queries use a read context where every set is `AsNoTracking()` and project straight to DTOs (`Select(...)`). Mapping is manual; Mapperly only if a mapping becomes repetitive.
+- Domain events raised by aggregates are dispatched in `SaveChangesAsync` (in-process) and can write outbox messages in the same transaction.
+
+### Multi-tenancy
+- Shared database, shared schema, `TenantId` column on every tenant-owned table (`ITenantOwned`).
+- EF Core 10 **named query filter** `"Tenant"` applied by reflection to every `ITenantOwned` entity; with no tenant the filter matches nothing (fail closed). Soft-delete uses a second named filter so each can be disabled independently.
+- `TenantId` is **stamped automatically** in `SaveChanges` for new entities, and a modified `TenantId` throws.
+- Resolution: the JWT `tenant_id` claim is authoritative for authenticated requests. The subdomain (`amine.medicaldentaire.ma`) is used at login to pick the tenant and later for SaaS routing; a mismatch between subdomain and claim is rejected. Background jobs enter a tenant explicitly (`ITenantScope.Enter(tenantId)`) and loop over tenants.
+- Architecture test forbids `IgnoreQueryFilters()` outside an allow-list.
+- Phase 3 (SaaS) adds plans/limits on top of `Tenant`; nothing else changes.
+
+### Auth and permissions
+- **ASP.NET Core Identity Core** (`AddIdentityCore<User>` with `Guid` keys, no cookie UI): password hashing (PBKDF2), lockout, password policy, security stamp.
+- JWT access token (15 min) + opaque refresh token (14 days) stored hashed, single-use with rotation and reuse detection (reuse → all sessions of the user revoked). Tokens travel in **httpOnly, Secure, SameSite=Lax cookies**; a `Bearer` header is also accepted (tests, future mobile).
+- Permissions are code constants `Module.Action` (`Stock.Adjust`, `Purchasing.ReceiveWithoutOrder`, `Sales.InvoiceIssue`…). Roles are tenant data (`RolePermission`). Permissions are put in the access token at login.
+- Every endpoint declares `.RequirePermission(Permissions.Stock.Adjust)`; a dynamic policy provider builds the policy, the handler reads claims only (no DB hit). An architecture test fails if an endpoint has no permission and isn't explicitly `AllowAnonymous`.
+- Users: email is globally unique and a user belongs to one tenant (simplest for SaaS sign-in; multi-tenant users can be added later).
+- Rate limiting on login/refresh.
+
+### Errors, validation, paging
+- Domain errors are exceptions (`DomainException`, `NotFoundException`, `ConflictException`); a global `IExceptionHandler` maps them (and Postgres unique/FK violations) to RFC 7807 ProblemDetails with a stable `code`, field errors and `traceId`.
+- Paging: `PagedResult<T>` with `page`, `pageSize` (max 200), whitelisted `sortBy`/`sortDir`, typed filters per list, plus a free-text `q`.
+
+### Audit
+SaveChanges interceptor writes one `AuditLog` row per changed entity (before/after JSON, secrets redacted, user, IP, user agent) in the same transaction. Sensitive actions (receipt validation, invoice issue, stock adjustment, permission change, connector change) also write explicit audit events.
+
+### Stock engine
+- `StockMovement` is insert-only; `StockBalance` is updated in the same transaction (`SELECT … FOR UPDATE` on the balance rows) so reads are fast and consistent. A rebuild job can recompute balances from movements.
+- **CUMP is per tenant and per variant** (not per warehouse): simpler and standard for a single legal entity; transfers don't change cost. Noted here as a decision.
+- FEFO and the expired-lot block are domain rules, not UI rules.
+
+### Documents (PDF)
+- **QuestPDF** with embedded IBM Plex Sans + IBM Plex Sans Arabic, `ContentFromRightToLeft()` for Arabic, bilingual layout option.
+- Amount in words in French and Arabic (own implementation, dirhams + centimes).
+- Licence note: QuestPDF Community licence is free under 1 M USD annual revenue; above that (the client, or the future SaaS operator) a Professional licence is required. To confirm with the client.
+- E-invoicing: invoices carry a UUID, totals by VAT rate, and buyer/seller identifiers so a UBL 2.1 XML can be produced for the DGI. Submission is out of scope for now.
+
+### Background work
+`BackgroundService` + Cronos (no Hangfire for now: one less dependency and DB schema; the outbox table already gives persistence and retries). Workers: outbox dispatcher (every few seconds), Woo inbox processor, Woo catch-up polling (every 10 min), daily expiry and stock alerts. Hangfire can replace this later if a dashboard is needed.
+
+### Other choices
+- Logging: Serilog, compact JSON to console (+ rolling file in dev), request logging with tenant and user enrichment.
+- Storage: `IFileStorage` with a local-disk adapter (S3-compatible later).
+- Secrets: `dotnet user-secrets` in dev, environment variables in prod. Woo keys are encrypted with ASP.NET Data Protection (keys persisted in DB).
+- IDs: `Guid.CreateVersion7()`. Naming: snake_case (EFCore.NamingConventions).
+- Tests: xUnit v3, FluentAssertions 7.x (v8 is commercial), NSubstitute; integration tests on a throwaway schema of the dev database (no Docker locally), Testcontainers when Docker is available (CI).
+
+## 4. Frontend
+
+- Next.js 16 App Router, TypeScript strict (`noUncheckedIndexedAccess`), pnpm.
+- Routing `src/app/[locale]/(auth|app)/…`; `proxy.ts` (Next 16 middleware) handles locale prefix and the session redirect.
+- **Data access**: the browser calls the API **same-origin** through a Next rewrite `/api/* → API_URL`, so httpOnly cookies flow without CORS. TanStack Query for all reads/writes on the client (query keys per module, `queryOptions` factories); a small `apiClient` (fetch) handles JSON, ProblemDetails → typed `ApiError`, and one silent refresh on 401. Server components may prefetch with the same query options and `HydrationBoundary`.
+- Tables: TanStack Table v9 wrapper with server-side pagination/sort/filter stored in the URL.
+- Forms: React Hook Form + Zod 4; Zod schemas mirror the API validators; server field errors are mapped back onto the form.
+- i18n: next-intl 4, typed messages, `fr` default, `localePrefix: 'always'`, key-parity check script in CI. User language saved in the profile and applied at login.
+- Theme: static OKLCH tokens (see DESIGN_SYSTEM.md), next-themes light/dark/system.
+- Scanning: `useScanner` (HID keyboard wedge: chars < 35 ms apart ending with Enter, ignores focused text inputs except the scan field), `useCameraScanner` (BarcodeDetector → zxing fallback), `parseGs1()` for (01) GTIN, (10) lot, (17) expiry, (21) serial.
+
+## 5. WooCommerce flows
+
+### ERP → Woo
+1. A business transaction (receipt validated, delivery, adjustment, price change, product edit) writes an `OutboxMessage` in the same DB transaction.
+2. The dispatcher coalesces messages per store and variant (only the latest stock value matters) and calls Woo REST v3 **batch** endpoints (`products/batch`, `products/{id}/variations/batch`, max 100 items).
+3. Stock pushed = Σ available (on hand − reserved) over the warehouses linked to that store. `manage_stock = true` on Woo; manual edits in Woo are overwritten on the next push.
+4. Prices: ERP price list of the store, HT → TTC if the store is in TTC mode (default), rounded to 2 decimals.
+5. Failures: exponential backoff (1 min → 2 → 4 … max 6 h), status `Failed` after N attempts, visible in the Sync log with a retry button.
+
+### Woo → ERP
+1. Webhook `order.created` / `order.updated` → signature checked (`X-WC-Webhook-Signature`, HMAC-SHA256 base64 of the raw body) → stored in `InboxMessage` with idempotency key `storeId:orderId:date_modified` (duplicate → 200, ignored) → 200 returned immediately.
+2. The inbox processor creates or updates the ERP sales order (channel WooCommerce), matches the customer by email then phone (creates an `Individual` customer otherwise), maps lines by SKU, converts TTC lines to HT + VAT and puts any rounding gap on a traced `RoundingAdjustment` so the ERP total equals the Woo total exactly.
+3. Confirmed order → stock reserved → outbox pushes the new available stock to **all** stores.
+4. Catch-up polling every 10 min (`orders?modified_after=LastPolledAt`) goes through the same inbox, so missed webhooks are recovered without duplicates.
+
+### Status mapping
+| Woo | ERP | Effect |
+|---|---|---|
+| pending, on-hold | Draft | no reservation |
+| processing | Confirmed | reserve stock |
+| (ERP) Preparing / Shipped | → Woo `processing` + note / `completed` on Delivered | |
+| completed | Delivered | |
+| cancelled, failed | Cancelled | release reservation |
+| refunded | Refunded | credit note proposed (not automatic) |
+
+## 6. Environments
+
+- **Dev**: API and web run locally; PostgreSQL is on the VPS (`medicaldentaire_dev`, dedicated owner without superuser rights), reached through an SSH tunnel (`localhost:15432 → VPS:5432`). Migrations and demo seed only ever target `medicaldentaire_dev`.
+- **Prod** (later): `docker-compose.yml` (postgres, api, web) deployed to `/opt/medicaldentaire` on the VPS, separate `medicaldentaire_prod` database.
+
+## 7. Reuse map
+
+The generic technical base is copied from two internal projects (backend base, frontend base), renamed to `MedicalDentaire`, with no business code, no origin names, no secrets and no git history.
+
+### Backend
+
+| Copied as is (renamed) | Adapted | New |
+|---|---|---|
+| `Directory.Build.props`, `Directory.Packages.props`, `global.json`, slnx layout | MediatR handlers/behaviours → own dispatcher + decorators | Tenant stamping on SaveChanges, soft-delete filter |
+| Tenant named filter + fail-closed + `IgnoreQueryFilters` architecture test | Custom BCrypt user store → **ASP.NET Identity Core** (JWT/refresh code kept) | Subdomain/claim consistency check |
+| JWT service, hashed single-use refresh tokens with atomic rotation, cookie + Bearer auth | String cuid IDs → `Guid` v7 | Endpoint-must-have-permission architecture test |
+| Permission policy provider, `.RequirePermission()`, ProblemDetails 401/403 | DB-stored permission catalogue → code constants (roles stay data) | QuestPDF templates (replaces SkiaSharp writer) |
+| Audit interceptor + `IAuditTrail` | Prisma naming / PG enums / baseline SQL → snake_case + string enums, fresh migrations | Outbox / inbox, WooCommerce client |
+| Global exception handler + Postgres violation mapping | Error envelope → plain ProblemDetails | Stock engine, barcodes, EAN-13/GS1 |
+| Paging helpers, Serilog setup, rate limiting, startup secret checks | Jobs base (BackgroundService + Cronos) without school jobs | Data Protection for connector secrets |
+| `IFileStorage` + local adapter, Dockerfile (multi-stage, non-root) | Integration test fixture → dev-DB throwaway schema or Testcontainers | |
+
+Not copied: all school modules and endpoints, school-specific access rules, SMS provider, cloud storage adapter, legacy migration code, seed data, origin domain names, email addresses, network settings.
+
+### Frontend
+
+| Copied as is (renamed) | Adapted | New |
+|---|---|---|
+| `components/ui` (22 shadcn components), `components.json`, strict tsconfig, ESLint config | App shell (sidebar rail + sheet + topbar) without the mobile floating action, origin brand removed | Global search (`Ctrl/⌘+K`), breadcrumbs |
+| Data table (server-side, URL state, debounce, TanStack Table v9) | `globals.css`: hex → static OKLCH tokens, real `.dark` palette; runtime per-tenant theming removed | Fonts (IBM Plex Sans / Arabic / Mono via `next/font`) |
+| next-intl setup (routing, navigation, per-route message namespaces, key-parity script), `dir` handling | `proxy.ts` and `http.ts` without the shared business package; server-only fetch → same-origin `apiClient` + **TanStack Query** (prompt requires client fetching) | Missing shadcn parts: alert-dialog, breadcrumb, date-picker, progress, pagination, chart, radio-group, accordion |
+| Theme provider, locale switcher, theme toggle, page header, form helpers, hooks | Remaining physical classes (ml-/pl-/left-…) → logical; theme `system` enabled | Scanner hooks, GS1 parser, Web Audio feedback, label printing |
+| Sidebar preferences in cookies, permission-filtered config-driven nav | Messages: only generic keys kept, rewritten for the ERP | Status badge map, KPI cards with Recharts |
+
+Not copied: every delivery feature, delivery route groups, actions/API modules, brand assets, sounds, example env/deploy files, notes files.
+
+## 8. Decisions log
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | No MediatR / AutoMapper: own dispatcher, manual mapping | Licensing, imposed by spec |
+| D2 | Identity Core + own JWT/refresh | Imposed Identity, reuse proven token code |
+| D3 | Tokens in httpOnly cookies, same-origin `/api` rewrite | No token in JS, no CORS |
+| D4 | Email globally unique, one tenant per user | Simple SaaS login |
+| D5 | Guid v7 keys + separate document numbers | Index-friendly, no enumeration |
+| D6 | Stock = immutable movements + transactional balance projection | Traceability + fast reads |
+| D7 | CUMP per tenant per variant | Single legal entity, standard practice |
+| D8 | BackgroundService + Cronos + outbox (no Hangfire yet) | Fewer moving parts |
+| D9 | Tracking (lots/expiry/serials) on by default | Medical traceability |
+| D10 | ERP prices HT; Woo display mode TTC (default) / HT per store; rounding gap traced | Client answer |
+| D11 | `primary-strong` (#0B7A5E) for text-bearing green surfaces | #0E8F6E + white text = 4.06:1 < AA |
+| D12 | Dev DB on VPS through SSH tunnel; docker-compose written for deployment only | No Docker on the dev machine |
+| D13 | Stock module built before Purchasing | Receipts need the movement engine |
+| D14 | Integration tests on a throwaway schema in the dev DB when Docker is absent | No local Docker |
+| D15 | WooCommerce integration moved to Phase 2 (designed here, not built) | Client scope change |
+| D16 | Customer and Supplier are separate tables; Contact/Address point to one of them (check constraint) | Client data model |
+| D17 | One `StockMovement` row per transfer with From/To locations | Client data model |
+| D18 | Phase 1 adds cash registers, sessions and a simple POS | Client scope change |
+| D19 | TanStack Table v8 (not v9) and an in-house data table instead of the copied one | v8 API is stable and documented; the copied table was tied to the origin project |
+| D20 | Refresh tokens are opaque, hashed, single-use (atomic delete); a replayed token simply fails | Simple and race-safe; no token-family tracking needed for now |
+| D21 | Non-secret `md_session` cookie marks "a refreshable session exists" | The proxy can tell an expired 15-min access token (refresh client-side) from no session (login page) |
+| D22 | `--primary` token = AA-safe #0B7A5E (buttons, links); `--brand` = #0E8F6E (accents, focus, charts) | Maps the contrast decision onto shadcn token names |
+| D23 | Login lands in the user's saved language; the language switcher saves the new choice | Preference per user, as required |
+
+### Open points
+- QuestPDF licence: Community licence used for now; **to validate with the client** (Professional licence required above 1 M USD revenue).
+- WooCommerce catalogue import (Phase 2) to confirm with the client.

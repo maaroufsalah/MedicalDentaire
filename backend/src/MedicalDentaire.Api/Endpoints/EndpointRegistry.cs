@@ -1,0 +1,10 @@
+namespace MedicalDentaire.Api.Endpoints;
+
+internal static class EndpointRegistry
+{
+    /// <summary>Every module registers its routes here, under /api.</summary>
+    public static void MapModules(this IEndpointRouteBuilder api)
+    {
+        api.MapAuth();
+    }
+}

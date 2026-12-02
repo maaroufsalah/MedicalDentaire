@@ -1,0 +1,163 @@
+using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Security;
+using MedicalDentaire.Domain.Identity;
+using MedicalDentaire.Domain.Settings;
+using MedicalDentaire.Domain.Tenancy;
+using MedicalDentaire.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace MedicalDentaire.Infrastructure.Persistence.Seeding;
+
+/// <summary>
+/// Idempotent demo data for the dev database: one tenant, its legal profile, Moroccan VAT rates,
+/// payment terms, the standard roles and one user per role. Safe to run repeatedly.
+/// </summary>
+public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users, ITenantContext tenantContext)
+{
+    public const string DemoTenantSlug = "demo";
+
+    /// <summary>Demo-only password shared by the seeded accounts (dev database only, never production).</summary>
+    public const string DemoPassword = "Demo@2026!";
+
+    public static readonly (string Email, string Name, string Role)[] DemoUsers =
+    [
+        ("admin@demo.ma", "Administrateur Démo", AuthService.AdministratorRole),
+        ("magasin@demo.ma", "Magasinier Démo", "Warehouse"),
+        ("ventes@demo.ma", "Commercial Démo", "Sales"),
+        ("achats@demo.ma", "Acheteur Démo", "Purchasing"),
+        ("caisse@demo.ma", "Caissier Démo", "Cashier"),
+    ];
+
+    public async Task<Tenant> SeedAsync(CancellationToken cancellationToken)
+    {
+        var tenant = await db.Tenants.FirstOrDefaultAsync(t => t.Slug == DemoTenantSlug, cancellationToken);
+        if (tenant is null)
+        {
+            tenant = new Tenant("Medical Dentaire Démo", DemoTenantSlug);
+            db.Tenants.Add(tenant);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        using var _ = tenantContext.Enter(tenant.Id);
+        await SeedSettingsAsync(cancellationToken);
+        await SeedRolesAndUsersAsync(tenant.Id, cancellationToken);
+        await SeedExtensions(tenant.Id, cancellationToken);
+        return tenant;
+    }
+
+    /// <summary>Module seeds (catalogue, partners, stock...) plug in here as they are built.</summary>
+    private partial Task SeedExtensions(Guid tenantId, CancellationToken cancellationToken);
+
+    private async Task SeedSettingsAsync(CancellationToken cancellationToken)
+    {
+        if (!await db.CompanyProfiles.AnyAsync(cancellationToken))
+        {
+            db.CompanyProfiles.Add(new CompanyProfile
+            {
+                LegalName = "MEDICAL DENTAIRE DEMO SARL",
+                TradeName = "Medical Dentaire",
+                Ice = "001234567000089",
+                IdentifiantFiscal = "12345678",
+                Rc = "123456",
+                Patente = "34567890",
+                Cnss = "9876543",
+                Address = "12, Rue des Orangers, Quartier Maârif",
+                City = "Casablanca",
+                Phone = "+212 522 00 00 00",
+                Email = "contact@demo.ma",
+                BankName = "Banque Démo",
+                Rib = "000 000 0000000000000000 00",
+            });
+        }
+
+        if (!await db.TaxRates.AnyAsync(cancellationToken))
+        {
+            foreach (var (rate, isDefault) in new[] { (20m, true), (14m, false), (10m, false), (7m, false), (0m, false) })
+            {
+                db.TaxRates.Add(new TaxRate { Code = $"TVA{rate:0}", Name = $"TVA {rate:0} %", Rate = rate, IsDefault = isDefault });
+            }
+        }
+
+        if (!await db.PaymentTerms.AnyAsync(cancellationToken))
+        {
+            db.PaymentTerms.AddRange(
+                new PaymentTerm { Name = "Comptant", Days = 0 },
+                new PaymentTerm { Name = "30 jours", Days = 30 },
+                new PaymentTerm { Name = "60 jours", Days = 60 },
+                new PaymentTerm { Name = "30 jours fin de mois", Days = 30, EndOfMonth = true });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Default role templates. Administrators get everything implicitly (see AuthService).</summary>
+    public static readonly Dictionary<string, string[]> RoleTemplates = new(StringComparer.Ordinal)
+    {
+        [AuthService.AdministratorRole] = [],
+        ["Warehouse"] =
+        [
+            Permissions.Catalog.View, Permissions.Catalog.PrintLabels, Permissions.Partners.View,
+            Permissions.Stock.View, Permissions.Stock.Transfer, Permissions.Stock.Count, Permissions.Stock.Recall,
+            Permissions.Purchasing.View, Permissions.Purchasing.Receive, Permissions.Sales.View, Permissions.Sales.Deliver,
+        ],
+        ["Sales"] =
+        [
+            Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Partners.View, Permissions.Partners.Manage,
+            Permissions.Stock.View, Permissions.Sales.View, Permissions.Sales.ManageQuotes, Permissions.Sales.ManageOrders,
+            Permissions.Sales.Deliver, Permissions.Sales.Invoice, Permissions.Payments.View, Permissions.Payments.Collect,
+        ],
+        ["Purchasing"] =
+        [
+            Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Catalog.Manage, Permissions.Partners.View,
+            Permissions.Partners.Manage, Permissions.Stock.View, Permissions.Purchasing.View, Permissions.Purchasing.ManageOrders,
+            Permissions.Purchasing.Receive, Permissions.Purchasing.ValidateReceipt, Permissions.Purchasing.ManageInvoices,
+            Permissions.Purchasing.ManageReturns, Permissions.Payments.View, Permissions.Payments.Disburse,
+        ],
+        ["Cashier"] =
+        [
+            Permissions.Catalog.View, Permissions.Partners.View, Permissions.Stock.View, Permissions.Sales.View,
+            Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Cash.View, Permissions.Cash.Operate, Permissions.Cash.Pos,
+        ],
+    };
+
+    private async Task SeedRolesAndUsersAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        foreach (var (name, permissions) in RoleTemplates)
+        {
+            var normalized = name.ToUpperInvariant();
+            var role = await db.Roles.Include(r => r.Permissions).FirstOrDefaultAsync(r => r.NormalizedName == normalized, cancellationToken);
+            if (role is null)
+            {
+                role = new Role { Name = name, NormalizedName = normalized, TenantId = tenantId, IsSystem = name == AuthService.AdministratorRole };
+                db.Roles.Add(role);
+            }
+
+            foreach (var permission in permissions.Where(p => role.Permissions.All(x => x.Permission != p)))
+            {
+                role.Permissions.Add(new RolePermission { RoleId = role.Id, Permission = permission, TenantId = tenantId });
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        foreach (var (email, fullName, roleName) in DemoUsers)
+        {
+            if (await db.Users.IgnoreQueryFilters([AppDbContext.TenantFilter]).AnyAsync(u => u.NormalizedEmail == email.ToUpperInvariant(), cancellationToken))
+            {
+                continue;
+            }
+
+            var user = new User { TenantId = tenantId, Email = email, UserName = email, FullName = fullName, EmailConfirmed = true };
+            var created = await users.CreateAsync(user, DemoPassword);
+            if (!created.Succeeded)
+            {
+                throw new InvalidOperationException(string.Join("; ", created.Errors.Select(e => e.Description)));
+            }
+
+            var role = await db.Roles.FirstAsync(r => r.NormalizedName == roleName.ToUpperInvariant(), cancellationToken);
+            db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = role.Id });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+    }
+}

@@ -1,0 +1,50 @@
+'use client';
+
+import { useQueryClient } from '@tanstack/react-query';
+import { LogOut } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { api } from '@/lib/api-client';
+import { useSession } from '@/lib/session';
+
+export function UserMenu() {
+  const t = useTranslations('shell');
+  const locale = useLocale();
+  const { data: user } = useSession();
+  const queryClient = useQueryClient();
+  const initials = (user?.fullName ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+
+  const logout = async () => {
+    await api.post('/auth/logout').catch(() => undefined);
+    queryClient.clear();
+    window.location.assign(`/${locale}/login`);
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="rounded-full" aria-label={t('account')}>
+          <Avatar className="size-8">
+            <AvatarFallback className="bg-primary-subtle text-accent-foreground text-xs font-semibold">{initials}</AvatarFallback>
+          </Avatar>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel>
+          <div className="truncate text-sm font-medium">{user?.fullName}</div>
+          <div className="text-muted-foreground truncate text-xs font-normal" dir="ltr">{user?.email}</div>
+          <div className="text-muted-foreground truncate text-xs font-normal">{user?.tenantName}</div>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={logout}>
+          <LogOut className="size-4 rtl:-scale-x-100" />
+          {t('logout')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

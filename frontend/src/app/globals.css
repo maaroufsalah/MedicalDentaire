@@ -1,0 +1,185 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Class-based dark mode (next-themes writes .dark on <html>). */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens. Components only use these names (bg-primary, text-muted-foreground...),
+ * never raw colours, so light and dark are two palettes and not an inversion.
+ * See docs/DESIGN_SYSTEM.md for the contrast figures behind every value.
+ */
+:root {
+  --radius: 0.5rem;
+
+  --background: oklch(98.3% 0.003 174.5);
+  --foreground: oklch(22.7% 0.024 172.2);
+  --card: oklch(100% 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(100% 0 0);
+  --popover-foreground: var(--foreground);
+  --muted: oklch(96% 0.006 170.4);
+  --muted-foreground: oklch(52.3% 0.026 172);
+  --border: oklch(91.6% 0.012 170.2);
+  --input: oklch(91.6% 0.012 170.2);
+
+  /* Brand green #0E8F6E for accents; text-bearing surfaces use the AA-safe #0B7A5E. */
+  --brand: oklch(57.9% 0.113 168.8);
+  --primary: oklch(51.6% 0.101 169.2);
+  --primary-hover: oklch(46.4% 0.091 169.4);
+  --primary-foreground: oklch(100% 0 0);
+  --primary-subtle: oklch(96% 0.018 170.1);
+  --ring: var(--brand);
+
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--primary-subtle);
+  --accent-foreground: oklch(36% 0.07 170);
+
+  --success: oklch(45.8% 0.115 150.5);
+  --success-subtle: oklch(95.8% 0.018 155.8);
+  --success-foreground: oklch(100% 0 0);
+  --warning: oklch(55.5% 0.146 49);
+  --warning-subtle: oklch(96.7% 0.025 81.1);
+  --warning-foreground: oklch(100% 0 0);
+  --destructive: oklch(53.9% 0.194 26.7);
+  --destructive-subtle: oklch(95.7% 0.018 17.5);
+  --destructive-foreground: oklch(100% 0 0);
+  --info: oklch(53.2% 0.137 250.4);
+  --info-subtle: oklch(95.4% 0.015 248);
+  --info-foreground: oklch(100% 0 0);
+
+  --overlay: oklch(22.7% 0.024 172.2 / 0.45);
+
+  --sidebar: oklch(100% 0 0);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+
+  --chart-1: oklch(57.9% 0.113 168.8);
+  --chart-2: oklch(55% 0.14 250);
+  --chart-3: oklch(70% 0.15 70);
+  --chart-4: oklch(55% 0.16 300);
+  --chart-5: oklch(62% 0.1 200);
+  --chart-6: oklch(60% 0.17 15);
+}
+
+.dark {
+  --background: oklch(18.2% 0.013 177.7);
+  --foreground: oklch(94.1% 0.011 167.8);
+  --card: oklch(21.6% 0.016 174.3);
+  --popover: oklch(24.7% 0.019 167.2);
+  --muted: oklch(25.6% 0.018 172.3);
+  --muted-foreground: oklch(73.8% 0.027 171.7);
+  --border: oklch(30.9% 0.024 169.6);
+  --input: oklch(30.9% 0.024 169.6);
+
+  --brand: oklch(74.3% 0.138 167.5);
+  --primary: oklch(74.3% 0.138 167.5);
+  --primary-hover: oklch(79.1% 0.133 168.3);
+  --primary-foreground: oklch(16.9% 0.02 171.3);
+  --primary-subtle: oklch(28.6% 0.041 171.8);
+  --accent-foreground: oklch(88% 0.08 168);
+
+  --success: oklch(80% 0.182 151.7);
+  --success-subtle: oklch(25.6% 0.042 154.7);
+  --success-foreground: oklch(16.9% 0.02 171.3);
+  --warning: oklch(83.7% 0.164 84.4);
+  --warning-subtle: oklch(26.7% 0.036 83.4);
+  --warning-foreground: oklch(16.9% 0.02 171.3);
+  --destructive: oklch(71.1% 0.166 22.2);
+  --destructive-subtle: oklch(24.3% 0.047 21.1);
+  --destructive-foreground: oklch(16.9% 0.02 171.3);
+  --info: oklch(71.4% 0.143 254.6);
+  --info-subtle: oklch(24.9% 0.044 254.7);
+  --info-foreground: oklch(16.9% 0.02 171.3);
+
+  --overlay: oklch(8% 0.01 175 / 0.6);
+  --sidebar: var(--card);
+
+  --chart-1: oklch(74.3% 0.138 167.5);
+  --chart-2: oklch(71.4% 0.143 254.6);
+  --chart-3: oklch(83.7% 0.164 84.4);
+  --chart-4: oklch(72% 0.14 300);
+  --chart-5: oklch(78% 0.1 200);
+  --chart-6: oklch(72% 0.15 15);
+}
+
+@theme inline {
+  --font-sans: var(--font-plex-sans), var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-info-foreground: var(--info-foreground);
+  --color-overlay: var(--overlay);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'tnum' 0;
+  }
+  /* Arabic glyphs need a little more leading; never letter-spaced or uppercased. */
+  :lang(ar) body {
+    font-family: var(--font-plex-arabic), var(--font-plex-sans), ui-sans-serif, sans-serif;
+    line-height: 1.65;
+  }
+  :lang(ar) .uppercase {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  /* Shadows read as dirt on dark surfaces: elevation comes from lightness + borders. */
+  .dark [class*='shadow'] {
+    --tw-shadow: 0 0 #0000;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
