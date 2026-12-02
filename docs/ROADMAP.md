@@ -44,5 +44,15 @@ P1-PDF-01 QuestPDF FR/AR templates for all documents (legal mentions, amount in 
 ## Phase 2
 WooCommerce integration (connectors, outbox, product/price/stock push, webhooks with idempotency, polling, status mapping, sync log, optional initial import) · Shipping & carriers · advanced customer returns · analytic reports · warehouse PWA · UBL export for DGI.
 
+### ASSISTANT-01 — In-app assistant (planned, not coded)
+- Goal: onboarding, training and business questions ("how do I receive a lot?", "why is my CUMP 12,40?", "which lots expire this month?").
+- Knowledge: `docs/knowledge/<lang>/` (product docs, one file per module + roles + FAQ) loaded as a cached system prompt; no RAG at first (the corpus fits in context), embeddings only if it outgrows it.
+- Live data: read-only tools mapped to existing GET endpoints (stock levels, expiring lots, open invoices, pending receipts…), called with the user's own token, so tenant scoping and `.RequirePermission` apply unchanged; the tool list is filtered by the user's permissions (from `/auth/me`). Never writes.
+- Language: answers in the user's UI language (FR / AR / EN), darija tolerated in input.
+- Delivery: reuse the separate assistant service already used by other projects (new "medicaldentaire" pack: prompt, guides from `docs/knowledge`, tools, evals) behind `/api/assistant/` on the same origin; front widget + `/assistant` page copied and adapted; flags `ASSISTANT_ENABLED`, `ASSISTANT_HOSTS`, `ASSISTANT_ALLOWED_EMAILS`.
+- Guardrails: per-user and per-tenant cost ceilings, persisted conversations and traces (cost, tools, feedback), sensitive fields excluded from tools, eval set per language before go-live.
+- Depends on: KNOWLEDGE-01 (FR), then AR/EN translations of the knowledge base.
+- Done when: evals ≥ 90 % in FR and AR on a fixed question set; a cashier never gets data outside their permissions.
+
 ## Phase 3 — SaaS
 Tenant sign-up, plans, limits, subscription billing, super-admin.

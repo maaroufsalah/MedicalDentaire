@@ -54,7 +54,7 @@ Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → con
 | B5 | POS sale takes 3–5 s | One transaction chains order → delivery → invoice → payments through the dispatcher | Acceptable now; profile in NIGHT-03 |
 | B6 | Line quantity change does not re-apply quantity-break prices in quotes/orders/POS (price taken when the line is added) | LinesEditor behaviour | DAY-05 |
 | B7 | Payment dialog fetches the partner name through `/partners/...` (needs Partners.View); a cashier without it sees "Choisir…" instead of the name | — | DAY-05: return the partner name with open documents |
-| I1 | SSH tunnel dies with the session | Background process | Replaced by a direct connection (see "À faire" in §5) |
+| I1 | SSH tunnel still required | Port 5432 of the VPS is closed from outside (checked 2026-12-02); EduPro also uses `localhost` in dev. A direct connection would need a VPS change (`listen_addresses`, `pg_hba.conf`, firewall), which is out of bounds | Keep the tunnel with keep-alive (`-o ServerAliveInterval=30`). Your decision: open 5432 to your IP only (+ SSL) if you want a direct connection |
 | I3 | `dotnet build` fails with "file locked" while the API runs | Running API holds the DLLs | Stop the API before backend builds |
 | G1 | QuestPDF Community licence | — | Validate with the client |
 | G2 | Playwright covers only login/theme/RTL | — | NIGHT-03 / DAY-06 |
@@ -105,16 +105,10 @@ WooCommerce integration (designed in ARCHITECTURE §5), shipping & carriers, adv
 
 ## 5. Resume
 
-### À FAIRE en tout début de prochaine session
-1. **Abandon the SSH tunnel**: connect directly to the VPS PostgreSQL the same way EduPro does (same method, dedicated user `medicaldentaire_dev`, **without changing the VPS Postgres configuration** — if EduPro's method needs a server-side change, stop and ask).
-2. Update the connection string in `dotnet user-secrets` (Api + DbTool), then `CLAUDE.md` (Database section), `.env.example` and this "Resume" section (remove the tunnel command).
-3. Run `dotnet test` to confirm, then finish W1.
-
-
 Commands (PowerShell, from the repository root):
 
 ```powershell
-ssh -N -L 15432:localhost:5432 nocido
+ssh -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -N -L 15432:localhost:5432 nocido
 ```
 (keep this window open — the tunnel to the VPS dev database)
 
