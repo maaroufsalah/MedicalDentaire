@@ -47,6 +47,8 @@ public static class DependencyInjection
         services.AddSingleton<JwtTokenService>();
         services.AddScoped<AuthService>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
+        services.AddSingleton<Application.Catalog.ILabelRenderer, Pdf.LabelRenderer>();
+        services.AddSingleton<Application.Catalog.IProductSpreadsheet, Excel.ProductSpreadsheet>();
 
         services.AddHealthChecks().AddNpgSql(connectionString, name: "postgres");
         return services;

@@ -20,6 +20,8 @@
     <PackageVersion Include="ClosedXML" Version="0.105.0" />
     <!-- PDF documents. Community licence (free under 1M USD revenue) - see docs/ARCHITECTURE.md open points. -->
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
+    <!-- Barcode rendering (EAN-13 / Code-128 as SVG) for labels and documents. Apache-2.0. -->
+    <PackageVersion Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
   <ItemGroup Label="Api">
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />

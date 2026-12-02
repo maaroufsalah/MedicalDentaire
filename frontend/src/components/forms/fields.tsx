@@ -113,7 +113,8 @@ export function SelectField<T extends FieldValues>({ control, name, label, class
   );
 }
 
-type RemoteRow = { id: string } & Record<string, unknown>;
+type RemoteRow = Record<string, unknown>;
+const rowId = (row: RemoteRow) => String(row.id ?? row.variantId);
 
 /**
  * Searchable select backed by a paged API list (customers, products, categories...).
@@ -126,15 +127,16 @@ export function RemoteSelect({ endpoint, value, onChange, toLabel, placeholder, 
   const t = useTranslations('common');
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  const [label, setLabel] = useState<string | null>(initialLabel ?? null);
+  const [label, setLabel] = useState<string | null>(null);
   const { data } = useQuery({
     queryKey: [endpoint, 'options', q, extraQuery],
     queryFn: () => api.get<Paged<RemoteRow> | RemoteRow[]>(endpoint, { q, pageSize: 30, ...extraQuery }),
     enabled: open,
   });
   const rows = Array.isArray(data) ? data : (data?.items ?? []);
-  const current = rows.find((r) => r.id === value);
-  const shown = current ? toLabel(current) : value ? label : null;
+  const current = rows.find((r) => rowId(r) === value);
+  // The label of the current value comes from the loaded options, the last pick, or the caller (edit forms).
+  const shown = current ? toLabel(current) : value ? (label ?? initialLabel ?? null) : null;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -156,8 +158,8 @@ export function RemoteSelect({ endpoint, value, onChange, toLabel, placeholder, 
                 </CommandItem>
               )}
               {rows.map((row) => (
-                <CommandItem key={row.id} value={row.id} onSelect={() => { onChange(row.id, row); setLabel(toLabel(row)); setOpen(false); }}>
-                  <Check className={cn('size-4', row.id === value ? 'opacity-100' : 'opacity-0')} />
+                <CommandItem key={rowId(row)} value={rowId(row)} onSelect={() => { onChange(rowId(row), row); setLabel(toLabel(row)); setOpen(false); }}>
+                  <Check className={cn('size-4', rowId(row) === value ? 'opacity-100' : 'opacity-0')} />
                   <span className="truncate">{toLabel(row)}</span>
                 </CommandItem>
               ))}

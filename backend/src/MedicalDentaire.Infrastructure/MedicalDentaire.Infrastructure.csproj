@@ -14,6 +14,7 @@
     <PackageReference Include="Cronos" />
     <PackageReference Include="ClosedXML" />
     <PackageReference Include="QuestPDF" />
+    <PackageReference Include="ZXing.Net" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Pdf\Fonts\*.ttf" />
