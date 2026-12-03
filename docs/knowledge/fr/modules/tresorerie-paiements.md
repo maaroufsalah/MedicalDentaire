@@ -176,7 +176,7 @@ Solde fournisseur = total des restes dus de ses factures validées − avances v
 - Chèque, virement et carte ne changent pas les espèces attendues. Payés au comptoir, ils sont tout de même rattachés à la session : le bloc **Ventes et encaissements par mode** de la session montre tous les modes.
 
 ### 4.5 bis Droit de timbre sur les espèces (à valider par le comptable)
-- Concerne uniquement les **encaissements clients en Espèces** (écrans Paiements et Vente comptoir). Pas de droit sur les chèques, virements, cartes, règlements fournisseurs, ni sur les espèces collectées par un livreur ou un transporteur (remises des fonds).
+- Concerne les **encaissements clients en Espèces** : écrans Paiements et Vente comptoir, et espèces collectées par un livreur ou un transporteur (contre-remboursement), à la validation de la remise des fonds (voir [livraisons.md](livraisons.md) §4.4). Pas de droit sur les chèques, virements, cartes ni règlements fournisseurs.
 - Droit = montant × taux (0,25 % par défaut), arrondi selon le paramètre.
 - Ajouté au montant payé par le client (par défaut) : la session de caisse reçoit montant + droit.
 

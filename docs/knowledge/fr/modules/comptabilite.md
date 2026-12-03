@@ -104,7 +104,7 @@ Avec « Ajouté au montant payé par le client » (défaut) :
 
 Si le droit est à la charge de la société : le client paie 1 230,00, la caisse reçoit 1 230,00 et le droit (3,08) est une charge de la société.
 
-Le droit de timbre ne s'applique qu'aux encaissements clients en **Espèces** (écrans Paiements et Vente comptoir). Il ne s'applique pas aux chèques, virements, cartes, ni aux fonds encaissés par un livreur ou un transporteur (remises des fonds) — à valider.
+Le droit de timbre s'applique aux encaissements clients en **Espèces** : écrans Paiements et Vente comptoir, et argent encaissé par un livreur (espèces) ou un transporteur (contre-remboursement), enregistré à la remise des fonds. Il ne s'applique pas aux chèques, virements ni cartes. Pour un livreur, le montant à encaisser comprend déjà le droit quand il est ajouté au montant payé par le client (voir [livraisons.md](livraisons.md) §4.1 et §4.4) — à valider.
 
 ### 4.2 Échéance de chaque facture (loi 69-21) — à valider
 - Échéance = date de la facture + condition de paiement du tiers (champ **Condition de paiement** de la fiche client ou fournisseur).
@@ -219,7 +219,7 @@ Facture **DI-778** de Dental Import SARL du 01/07/2026, échéance **30/08/2026*
 ## 9. FAQ
 
 **Le droit de timbre s'applique-t-il à un paiement par chèque ?**
-Non, seulement aux encaissements en **Espèces** (règle à valider par le comptable).
+Non, seulement aux encaissements en **Espèces**, y compris l'argent encaissé par un livreur ou un transporteur (règle à valider par le comptable).
 
 **Le client refuse de payer le droit de timbre en plus.**
 Le paramètre **Ajouté au montant payé par le client** décide pour toute la société. Désactivé, le droit est à la charge de la société (charge comptable 6167). Voir exemple 1.

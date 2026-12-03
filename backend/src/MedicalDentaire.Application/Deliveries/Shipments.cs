@@ -1,5 +1,6 @@
 using FluentValidation;
 using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Accounting;
 using MedicalDentaire.Application.Common;
 using MedicalDentaire.Application.Messaging;
 using MedicalDentaire.Application.Purchasing;
@@ -579,7 +580,8 @@ internal static class CodCalculator
     /// <summary>
     /// Open balance of the issued invoices behind the delivery notes, plus the not-yet-invoiced delivered quantities
     /// at their order price TTC (qty × order line TTC ÷ ordered qty), plus the billable fee TTC when it is not on an
-    /// issued invoice yet; rounded to 2 decimals. An invoice also covering other delivery notes counts in full.
+    /// issued invoice yet; rounded to 2 decimals, plus the stamp duty when it is charged to the customer.
+    /// An invoice also covering other delivery notes counts in full.
     /// </summary>
     public static async Task<decimal> SuggestedAsync(IAppDbContext db, IReadOnlyCollection<Guid> deliveryNoteIds, decimal fee, bool billable, Guid? shipmentId, CancellationToken ct)
     {
@@ -600,7 +602,10 @@ internal static class CodCalculator
             feeTtc = Money.ComputeLine(1, fee, 0, rate).TotalTtc;
         }
 
-        return Money.Round(uninvoiced + balance + feeTtc);
+        // Couriers collect in cash: the stamp duty charged to the customer (D71) is part of what they must bring back.
+        // A cheque carries no duty, so the driver then collects less than this amount.
+        var settings = await AccountingSettingsLoader.LoadAsync(db, ct);
+        return settings.CashToCollect(Money.Round(uninvoiced + balance + feeTtc));
     }
 }
 

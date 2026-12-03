@@ -178,7 +178,11 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
     }
 
     /// <summary>Records and allocates the payment in the change tracker; the caller validates the command and saves.</summary>
-    internal async Task<Payment> RecordAsync(RecordPayment c, CancellationToken ct)
+    /// <param name="stampDuty">
+    /// Duty already worked out by the caller from the cash received (courier remittances, D71): applied as is instead of
+    /// the rule on <see cref="RecordPayment.Amount"/>. Kept off the command so an API client can never set a duty.
+    /// </param>
+    internal async Task<Payment> RecordAsync(RecordPayment c, CancellationToken ct, (decimal Duty, bool ChargedToCustomer)? stampDuty = null)
     {
         var payment = new Payment
         {
@@ -199,7 +203,12 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         await ApplyAsync(payment, allocations, ct);
 
         // Droit de timbre (D71): customer cash collections only, kept apart from the allocated amount.
-        if (c is { Direction: PaymentDirection.In, Method: PaymentMethod.Cash, CustomerId: not null, WithoutStampDuty: false })
+        if (stampDuty is { Duty: > 0 } given)
+        {
+            payment.StampDuty = given.Duty;
+            payment.StampDutyChargedToCustomer = given.ChargedToCustomer;
+        }
+        else if (c is { Direction: PaymentDirection.In, Method: PaymentMethod.Cash, CustomerId: not null, WithoutStampDuty: false })
         {
             var settings = await AccountingSettingsLoader.LoadAsync(db, ct);
             if (settings.StampDutyEnabled)

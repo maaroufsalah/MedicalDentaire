@@ -2,7 +2,7 @@
 module: livraisons
 titre: Livraisons — expéditions, tournées, ma tournée, transporteurs et remises des fonds (contre-remboursement)
 rôles: [livreur, magasinier, commercial, caissier, comptable, administrateur]
-mots-clés: [livraison, expédition, EXP, bon de livraison, BL, expédier, tournée, feuille de route, ma tournée, livreur, transporteur, numéro de suivi, suivi, colis, poids, créneau, bordereau, bordereau d'expédition, frais de livraison, facturer les frais, montant à encaisser, contre-remboursement, COD, commission, remise des fonds, RDF, fonds à remettre, écart de remise, motif de l'écart, preuve de livraison, signature, photo, réceptionnaire, échec, reprogrammer, retour en stock, retournée, en retard, annuler l'expédition]
+mots-clés: [livraison, expédition, EXP, bon de livraison, BL, expédier, tournée, feuille de route, ma tournée, livreur, transporteur, numéro de suivi, suivi, colis, poids, créneau, bordereau, bordereau d'expédition, frais de livraison, facturer les frais, montant à encaisser, droit de timbre, contre-remboursement, COD, commission, remise des fonds, RDF, fonds à remettre, écart de remise, motif de l'écart, preuve de livraison, signature, photo, réceptionnaire, échec, reprogrammer, retour en stock, retournée, en retard, annuler l'expédition]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -105,7 +105,7 @@ Sur l'expédition, **Bordereau**, puis la langue : **FR**, **AR** ou **bilingue*
    - **Nom du réceptionnaire** ;
    - **Signature** dessinée à l'écran (**Effacer** pour recommencer) ou **Photo** ;
    - **Montant encaissé** (prérempli avec le montant à encaisser) ;
-   - **Mode : Espèces / Chèque** ; pour un chèque, le **N° de chèque** est obligatoire.
+   - **Mode : Espèces / Chèque** ; pour un chèque, le **N° de chèque** est obligatoire. Si le droit de timbre est ajouté au montant payé par le client, le montant à encaisser le comprend : il ne concerne que les espèces, donc pour un chèque saisissez le montant du chèque (sans le droit).
 4. Si la livraison est impossible : **Échec** avec le motif.
 5. **Imprimer ma feuille de route** pour avoir la version papier.
 
@@ -137,7 +137,10 @@ Montant proposé =
 - le **reste dû** des factures émises qui contiennent les BL de l'expédition ;
 - \+ les quantités livrées **pas encore facturées**, au prix TTC de la commande : quantité × prix TTC de la ligne de commande ÷ quantité commandée ;
 - \+ les **frais de livraison TTC** s'ils sont facturables et pas encore sur une facture émise ;
-- arrondi à 2 décimales. Le montant reste modifiable.
+- arrondi à 2 décimales ;
+- \+ le **droit de timbre** sur ce total, si le droit de timbre est activé et ajouté au montant payé par le client (**Paramètres → Comptabilité et conformité**) : le livreur ou le transporteur encaisse en espèces, comme à la caisse.
+
+Le montant reste modifiable.
 
 Une facture qui couvre aussi d'autres BL compte **en entier** (son reste dû complet).
 
@@ -146,6 +149,8 @@ Une facture qui couvre aussi d'autres BL compte **en entier** (son reste dû com
 Avec des frais facturés de 35,00 MAD HT (article « Frais de livraison » à 20 %) : 35,00 × 1,20 = 42,00 → **162,00 MAD**.
 
 **Exemple 2 (facture déjà émise et en partie payée).** Facture de 1 200,00 MAD TTC pour Clinique Atlas, déjà réglée de 400,00 MAD. Reste dû 800,00 MAD → **800,00 MAD** proposés.
+
+**Exemple 3 (droit de timbre ajouté, à valider par le comptable).** Facture de 4 531,20 MAD TTC pour Clinique Atlas, droit de timbre activé à 0,25 % : 4 531,20 × 0,25 % = 11,33 → **4 542,53 MAD** proposés.
 
 ### 4.2 Frais de livraison
 - **Facturer les frais au client** coché : à la facturation des BL de l'expédition, une ligne « Frais de livraison — EXP-… » est ajoutée (quantité 1, prix = frais HT, TVA de l'article « Frais de livraison »).
@@ -178,12 +183,15 @@ Par ligne :
 À **Valider la remise** :
 1. Un **encaissement client** est créé par expédition, pour **Remis + Frais transporteur** : c'est ce que le client a réellement payé (le transporteur a gardé ses frais).
 2. Mode du paiement : **Espèces** ou **Chèque** comme déclaré par le livreur ; **Contre-remboursement** pour un transporteur.
+   **Droit de timbre** (si activé, à valider par le comptable) : l'argent encaissé en espèces par un livreur, ou en contre-remboursement par un transporteur, supporte le droit de timbre comme un encaissement à la caisse ; pas de droit sur un chèque. S'il est ajouté au montant payé par le client, l'argent reçu comprend le droit : seule la part hors droit est imputée sur la facture, le droit est enregistré à part sur l'encaissement et figure dans **Comptabilité → Droit de timbre**. S'il est à la charge de la société, tout l'argent reçu est imputé et le droit est une charge.
 3. Le paiement est imputé sur les factures émises ouvertes de l'expédition, la plus ancienne d'abord. Le reste (ou tout, si les BL ne sont pas encore facturés) devient une **avance** du client, à imputer plus tard avec **Imputer** sur le paiement (**Caisse et paiements → Paiements**).
 4. Les paiements en espèces entrent dans la session de caisse choisie (mouvement **Encaissement**). Sans caisse choisie, la règle habituelle s'applique : la session ouverte de l'utilisateur qui valide, sinon la trésorerie seule.
 5. Un écart négatif reste **dû sur la facture du client** jusqu'à son règlement.
 6. Le total des frais transporteur est tracé sur la remise ; leur enregistrement comptable est **À valider par le comptable**.
 
 **Exemple (livreur interne).** Livreur Démo rend 2 expéditions : 120,00 MAD en espèces (Cabinet Dr Benali) et 162,00 MAD par chèque (Clinique Atlas). Frais 0 → Remis 120,00 et 162,00, écart 0. Caisse choisie : `CAISSE-1`. Résultat : un encaissement de 120,00 MAD en espèces (espèces attendues de la session + 120,00) et un encaissement de 162,00 MAD par chèque (n'entre pas dans les espèces attendues).
+
+**Exemple (droit de timbre ajouté).** Livreur Démo rapporte 4 542,53 MAD en espèces pour la facture de 4 531,20 MAD de Clinique Atlas (exemple 3 du 4.1). Attendu 4 542,53, Remis 4 542,53, écart 0. À la validation : encaissement de 4 531,20 MAD imputé sur la facture (soldée), droit de timbre 11,33 enregistré sur l'encaissement ; les espèces attendues de la session augmentent de 4 542,53.
 
 Exemple complet avec un transporteur, une commission et un écart : [../faq/livraisons.md](../faq/livraisons.md).
 
@@ -285,6 +293,9 @@ Oui, s'ils sont validés et du même client. Un BL ne peut pas être dans deux e
 
 **Le montant à encaisser proposé ne correspond pas à ce que le client doit payer.**
 Il additionne le reste dû des factures, le non-facturé au prix TTC de la commande et les frais facturables. Corrigez-le à la main si le client paie autrement (ex. virement à 30 jours → 0).
+
+**Le montant à encaisser est un peu plus élevé que la facture.**
+Le droit de timbre est activé et ajouté au montant payé par le client : le livreur encaisse la facture + le droit (ex. 4 531,20 + 11,33 = 4 542,53). À la remise des fonds, la facture est soldée et le droit est enregistré à part. Si le client paie par chèque, il n'y a pas de droit : le livreur saisit le montant du chèque.
 
 **Le livreur a oublié de faire signer le client.**
 Une photo du colis remis, avec le nom du réceptionnaire, suffit comme preuve.

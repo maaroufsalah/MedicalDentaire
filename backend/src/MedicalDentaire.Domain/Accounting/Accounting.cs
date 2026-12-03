@@ -54,6 +54,24 @@ public sealed class AccountingSettings : TenantEntity
     public uint Version { get; set; }
 
     public decimal StampDuty(decimal amount) => StampDutyRule.Compute(amount, StampDutyRate, StampDutyRounding, StampDutyMinimum);
+
+    /// <summary>Cash to ask the customer for an amount due: the duty comes on top only when it is charged to the customer.</summary>
+    public decimal CashToCollect(decimal due) =>
+        StampDutyEnabled && StampDutyChargedToCustomer ? due + StampDuty(due) : due;
+
+    /// <summary>
+    /// Splits cash handed over (collected on the road, remitted later) into the payment amount and its duty, so the
+    /// drawer total (amount + duty charged on top) always equals the cash received. Charged to the customer: the duty
+    /// is the one of the largest amount it covers (same rule as the counter); a centime left by rounding stays in the
+    /// amount rather than vanishing. Borne by the company: the whole cash settles invoices and the duty is an expense.
+    /// </summary>
+    public (decimal Amount, decimal Duty) SplitCash(decimal cash)
+    {
+        if (!StampDutyEnabled || cash <= 0) return (cash, 0);
+        if (!StampDutyChargedToCustomer) return (cash, StampDuty(cash));
+        var duty = StampDuty(StampDutyRule.CoverableAmount(cash, StampDuty));
+        return (cash - duty, duty);
+    }
 }
 
 public static class StampDutyRule

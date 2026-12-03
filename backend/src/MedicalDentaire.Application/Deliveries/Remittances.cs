@@ -1,5 +1,6 @@
 using FluentValidation;
 using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Accounting;
 using MedicalDentaire.Application.Common;
 using MedicalDentaire.Application.Messaging;
 using MedicalDentaire.Application.Payments;
@@ -220,15 +221,21 @@ internal sealed class RemittanceHandlers(IAppDbContext db, INumberSequence numbe
 
         var shipmentIds = r.Lines.Select(l => l.ShipmentId).ToList();
         var shipments = await db.Shipments.Include(s => s.DeliveryNotes).Where(s => shipmentIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
+        var settings = await AccountingSettingsLoader.LoadAsync(db, ct);
         foreach (var line in r.Lines)
         {
             // What the customer paid and we can trace: the money handed over plus what the carrier kept as its fee.
             // A shortfall (écart) stays on the customer's balance until it is explained and settled.
-            var amount = Money.Round(line.Remitted + line.CarrierFee);
-            if (amount <= 0) continue;
+            var cash = Money.Round(line.Remitted + line.CarrierFee);
+            if (cash <= 0) continue;
             var s = shipments[line.ShipmentId];
             var method = r.Mode == DeliveryMode.Carrier ? PaymentMethod.CashOnDelivery : s.CollectedMethod ?? PaymentMethod.Cash;
             var noteIds = s.DeliveryNotes.Select(n => n.DeliveryNoteId).ToList();
+
+            // Droit de timbre (D71): money a driver collects in cash, or a carrier collects at the door (contre-remboursement,
+            // paid in cash by the customer), is a cash payment exactly like one at the counter. When the duty is charged to the
+            // customer the cash includes it, so only the rest settles invoices; when the company bears it, all the cash does.
+            var (amount, duty) = method is PaymentMethod.Cash or PaymentMethod.CashOnDelivery ? settings.SplitCash(cash) : (cash, 0m);
 
             // Oldest open invoice of the shipment first; without an issued invoice the money is a customer advance (« Affecter » later).
             var open = await db.Invoices.Where(i => i.CustomerId == s.CustomerId && (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid)
@@ -246,7 +253,8 @@ internal sealed class RemittanceHandlers(IAppDbContext db, INumberSequence numbe
 
             var reference = method == PaymentMethod.Cheque ? s.CollectedReference : r.Mode == DeliveryMode.Carrier ? r.Reference ?? r.Number : r.Number;
             var payment = await payments.RecordAsync(new RecordPayment(PaymentDirection.In, s.CustomerId, null, method, amount, r.DocumentDate, reference, null,
-                $"{r.Number} — {s.Number}", allocations, method == PaymentMethod.Cash ? r.CashSessionId : null, AutoAllocate: false, WithoutStampDuty: true), ct);
+                $"{r.Number} — {s.Number}", allocations, method == PaymentMethod.Cash ? r.CashSessionId : null, AutoAllocate: false, WithoutStampDuty: true), ct,
+                (duty, settings.StampDutyChargedToCustomer));
 
             // Collected on the road, not a counter sale.
             foreach (var movement in db.CashMovements.Local.Where(m => m.PaymentId == payment.Id)) movement.Type = CashMovementType.Collection;
