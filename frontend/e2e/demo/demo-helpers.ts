@@ -112,7 +112,8 @@ export async function saveDialog(page: Page, label = m('common.save')) {
 }
 
 export async function expectSaved(page: Page) {
-  await expect(page.getByText(m('common.saved')).first()).toBeVisible();
+  // Exact match: other toasts (« Logo enregistré »…) contain the same word.
+  await expect(page.getByText(m('common.saved'), { exact: true }).first()).toBeVisible();
 }
 
 /** Table row of the current screen containing a text. */

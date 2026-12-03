@@ -305,6 +305,26 @@ test.describe('business journeys (fr)', () => {
   });
 });
 
+test.describe('forms (fr)', () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'fr', 'Behaviour test: French run only.'));
+
+  test('company profile: what is typed before the record arrives is kept', async ({ page }) => {
+    const m = messages('fr');
+    await login(page);
+    // Slow the profile down so the user types first, as on a cold server right after a deployment.
+    await page.route('**/api/settings/company', async (route) => {
+      if (route.request().method() === 'GET') await new Promise((done) => setTimeout(done, 3_000));
+      await route.continue();
+    });
+    const loaded = page.waitForResponse((r) => r.url().endsWith('/api/settings/company') && r.request().method() === 'GET');
+    await page.goto('/fr/settings/company');
+    const legalName = page.getByRole('main').getByLabel(new RegExp(`^\s*${m('settings.company.legalName')}\s*\*?\s*$`));
+    await legalName.fill('Saisie en cours SARL');
+    await loaded;
+    await expect(legalName).toHaveValue('Saisie en cours SARL');
+  });
+});
+
 test.describe('read-only screens', () => {
   test('dashboard shows its KPI cards and a customer statement loads', async ({ page }, info) => {
     const locale = localeOf(info);

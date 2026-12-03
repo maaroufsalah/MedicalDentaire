@@ -47,7 +47,10 @@ test('01 · Administrateur : société, TVA, droit de timbre, rôles et utilisat
     await expect(page.getByText(m('settings.company.logoSaved')).first()).toBeVisible();
     await expect(screen.getByRole('img', { name: m('settings.company.logoFileId') })).toBeVisible();
 
+    // Wait for the profile itself to be saved: the logo toast above must not be taken for it.
+    const profileSaved = page.waitForResponse((r) => r.url().endsWith('/api/settings/company') && r.request().method() === 'PUT');
     await screen.getByRole('button', { name: exact(m('common.save')) }).click();
+    expect((await profileSaved).ok(), 'company profile saved').toBeTruthy();
     await expectSaved(page);
     await page.reload();
     await expect(field(screen, m('settings.company.legalName'))).toHaveValue(company.legalName);
