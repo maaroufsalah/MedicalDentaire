@@ -2,18 +2,20 @@
 
 This file is the single source for resuming work. Read it first, then `ARCHITECTURE.md` §8 (decisions) and `DATA_MODEL.md`.
 
-## 1. Exact state (2026-12-03 evening, end of the business-modules session)
+## 1. Exact state (2026-12-03 night, end of the full acceptance-test session)
 
 | Item | Value |
 |---|---|
 | Branch | `develop` (pushed). No parked branch (`wip/pos-serials` merged and deleted) |
-| Phase | **Phase 1 complete + business modules finished** (DEC-01 Q1–Q4, LIV-01 Livraisons, COMPTA-MA-01, MAIL-01, FR-01). Next: MONEY-01 test campaign, native AR review, accountant validation, then Phase 2 |
-| Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived`, `SupplierCreditNotesAndCreditLimit` (DEC-01, data migration of credit notes + permission grants), `Deliveries` (LIV-01), `ComplianceAccounting` (COMPTA-MA-01: accounting settings, account mappings, period closures, payment stamp duty, backfill of missing due dates = date + 60 d), `MailAndDunning` (MAIL-01: mail settings, templates, outbound e-mail queue + attachments + document links) — all applied on `medicaldentaire_dev` |
-| Backend tests | 140/140 green (incl. endpoint-permission guard and no-5xx smoke test) |
-| Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1799 keys), build, E2E 7 passed / 3 skipped |
-| Servers | Local API and web stopped. **Recette online: https://medical.nocido.com** on `4d7d943` (healthy, E2E 7 passed / 3 skipped against it), see §5 |
+| Phase | **Phase 1 complete + business modules + full acceptance test (RECETTE-01)**: scenario 01→12 automated, 15 anomalies found, all blocking/major fixed and deployed. Next: TST-01/02 (two test-script fixes), MONEY-01, native AR review, accountant validation, then Phase 2 |
+| Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived`, `SupplierCreditNotesAndCreditLimit` (DEC-01, data migration of credit notes + permission grants), `Deliveries` (LIV-01), `ComplianceAccounting` (COMPTA-MA-01: accounting settings, account mappings, period closures, payment stamp duty, backfill of missing due dates = date + 60 d), `MailAndDunning` (MAIL-01: mail settings, templates, outbound e-mail queue + attachments + document links) — all applied on `medicaldentaire_dev`, `AccountingCatalogView` (REC-05: Catalog.View for the Accounting role) — applied on `_dev` and the recette |
+| Backend tests | 152/152 green (two full integration runs after the flaky-test fix) |
+| Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1802 keys). E2E journeys against the recette: green except the new REC-15 test (TST-02, regex typo in the test). Acceptance scenario `pnpm demo:check`: 11/12 (12 fails on stale expected data TST-01) |
+| Servers | Local API and web stopped. **Recette online: https://medical.nocido.com** on `9d278f9` (healthy) |
 | Database | Still through the SSH tunnel: VPS port 5432 is closed (I1, D54) |
-| Demo data | CAISSE-1 has no open session; E2E runs add +1 stock per run on the items they sell |
+| Demo data | Tenant « Démo Guide » (`@md-guide.test`) holds the end state of the last automated run; reset it before a manual run: `ssh nocido /opt/medicaldentaire/app/deploy/reset-demo.sh`. Tenant « Medical Dentaire Démo » (E2E) unchanged |
+
+Acceptance-test session (2026-12-03 night): reference scenario `docs/recette/SCENARIO.md`, anomalies `docs/recette/ANOMALIES.md` (REC-01…15, TST-01/02), user guide `docs/demo/00…12` (FR, OK/KO column), automated scenario `frontend/e2e/demo` (`pnpm demo:check`; videos opt-in with `pnpm demo:record`), resettable guide tenant (`dbtool reset-demo`, `deploy/reset-demo.sh`, D86). Fixes: courier stamp duty (D71), reception lots per order line and shortfalls per order line (D87), one supplier invoice for several receipts, Accounting role sees the catalogue, FEFO delivery proposal and per-lot reservation release (D88), dashboard top products net of credit notes, screens refreshed after validations/payments, typed values kept while a record loads.
 
 Business-modules session (2026-12-03): `b555bbe` recette fixes (uploads backed up daily, `docker-compose.dev.yml`) · `b2d8e43` DEC-01 · `37bb93b` sign-in throttle + recette admin · `2f5d5cd` LIV-01 · `72f0961` COMPTA-MA-01 · `7c58459` MAIL-01 · `4d7d943` FR-01. Not checked yet in a browser: the new screens in AR (RTL) and dark mode.
 
