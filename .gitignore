@@ -45,3 +45,6 @@ logs/
 /backend/src/MedicalDentaire.Api/storage/
 /backend/storage/
 /storage/
+
+# Demo recordings (videos, screenshots) — local only
+_demos/

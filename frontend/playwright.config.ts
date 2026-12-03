@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 // Generous timeouts: in dev the pages compile on first visit and the database sits behind an SSH tunnel.
 export default defineConfig({
   testDir: './e2e',
+  // The recorded demo has its own config (playwright.demo.config.ts) and runs against the recette only.
+  testIgnore: ['demo/**'],
   timeout: 120_000,
   expect: { timeout: 20_000 },
   use: { baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000', trace: 'retain-on-failure' },

@@ -10,7 +10,9 @@
     "lint": "eslint . && node scripts/check-logical-css.mjs",
     "typecheck": "tsc --noEmit",
     "check:messages": "node scripts/check-messages.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "demo:record": "node scripts/demo-collect.mjs --record",
+    "demo:collect": "node scripts/demo-collect.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
