@@ -99,14 +99,17 @@ test.describe('business journeys (fr)', () => {
     // Back to the order (well within the 30 s cache): it must already be partially received.
     await page.goBack();
     await expect(page.getByText(m('documents.statuses.PartiallyReceived')).first()).toBeVisible();
+    // The lines too, not just the status: the « Reçu » column (3rd) shows both lots.
+    await expect(page.getByRole('row').filter({ hasText: variant.sku }).getByRole('cell').nth(2)).toHaveText(/^\s*2\s*$/);
     await page.goBack();
     await page.goBack();
     await expect(page).toHaveURL(/\/stock\/levels/);
     const after = before + 2;
     expect(await levelOf()).toBe(after);
     const row = page.getByRole('row').filter({ hasText: variant.sku });
+    // The row's text concatenates its cells, so read the « Physique » cell (2nd column) on its own.
     // Thousands may be grouped with a (narrow) space in French.
-    await expect(row).toContainText(new RegExp(`(^|\\D)${String(after).replace(/\B(?=(\d{3})+(?!\d))/g, '\\s?')}(\\D|$)`));
+    await expect(row.getByRole('cell').nth(1)).toHaveText(new RegExp(`^\\s*${String(after).replace(/\B(?=(\d{3})+(?!\d))/g, '\\s?')}\\s*$`));
   });
 
   test('one supplier invoice from several receipts of the same supplier', async ({ page }) => {

@@ -258,7 +258,9 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
 
       {kind === 'quote' && status === 'Expired' && <p className="text-warning mb-2 text-sm" role="status">{t('quotes.expiredHint')}</p>}
       {editable && !customerId && <p className="text-muted-foreground mb-2 text-sm">{t('pickCustomerFirst')}</p>}
-      <LinesEditor lines={lines} onChange={setLines} readOnly={!editable} priceFor={(v, qty) => customerPrice(customerId, v, qty)} repriceFor={(variantId, qty) => customerPriceById(customerId, variantId, qty)} processedLabel={processedLabel} />
+      {/* Read-only lines come from the server copy: the local draft is seeded once at mount, so a cached document shown
+          before a delivery or a credit note would otherwise keep its old delivered / credited quantities after the refetch. */}
+      <LinesEditor lines={editable ? lines : (doc?.lines ?? lines)} onChange={setLines} readOnly={!editable} priceFor={(v, qty) => customerPrice(customerId, v, qty)} repriceFor={(variantId, qty) => customerPriceById(customerId, variantId, qty)} processedLabel={processedLabel} />
 
       {doc && (kind === 'quote' || kind === 'invoice') && <EmailHistory type={kind} id={doc.id} />}
       {doc && converting && <ConvertQuoteDialog quoteId={doc.id} onClose={() => setConverting(false)} />}

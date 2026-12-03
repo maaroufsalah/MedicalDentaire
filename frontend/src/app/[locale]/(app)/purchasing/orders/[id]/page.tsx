@@ -133,7 +133,9 @@ function OrderEditor({ id, order }: { id: string; order?: Order }) {
           <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-4"><Label>{tc('notes')}</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} disabled={!editable} /></div>
         </CardContent>
       </Card>
-      <LinesEditor lines={lines} onChange={setLines} readOnly={!editable} priceFor={(v) => v.purchasePrice} processedLabel={order && !draft ? t('received') : undefined} />
+      {/* Read-only lines come from the server copy: the local draft is seeded once at mount, so a cached order shown
+          before a receipt would otherwise keep its old received quantities after the refetch. */}
+      <LinesEditor lines={editable ? lines : (order?.lines ?? lines)} onChange={setLines} readOnly={!editable} priceFor={(v) => v.purchasePrice} processedLabel={order && !draft ? t('received') : undefined} />
       {order && <EmailHistory type="purchase-order" id={order.id} />}
     </>
   );
