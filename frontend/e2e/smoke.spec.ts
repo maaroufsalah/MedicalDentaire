@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { passwordFor } from './helpers';
 
 const lang = (projectName: string) => (projectName === 'ar' ? 'ar' : 'fr');
 
@@ -8,7 +9,7 @@ test('login, shell direction and theme switch', async ({ page }, info) => {
   await expect(page).toHaveURL(new RegExp(`/${locale}/login`));
 
   await page.locator('input[type=email]').fill('admin@demo.ma');
-  await page.locator('input[type=password]').fill(process.env.E2E_PASSWORD ?? 'Demo@2026!');
+  await page.locator('input[type=password]').fill(passwordFor('admin@demo.ma'));
   await page.locator('button[type=submit]').click();
 
   await expect(page.locator('main h1')).toBeVisible();

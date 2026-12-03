@@ -5,6 +5,9 @@ import { expect, type APIRequestContext, type Page, type TestInfo } from '@playw
 /** Journeys run against the dev stack with its demo data: they create their own documents and never rely on counts. */
 export const PASSWORD = process.env.E2E_PASSWORD ?? 'Demo@2026!';
 
+/** Shared environments give each account its own password: E2E_PASSWORD_ADMIN, E2E_PASSWORD_CAISSE... */
+export const passwordFor = (email: string) => process.env[`E2E_PASSWORD_${email.split('@')[0].toUpperCase()}`] ?? PASSWORD;
+
 export const localeOf = (info: TestInfo) => (info.project.name === 'ar' ? 'ar' : 'fr');
 
 type Messages = Record<string, unknown>;
@@ -28,7 +31,7 @@ export const login = (page: Page, email = 'admin@demo.ma') => apiLogin(page.requ
 
 /** Signs a standalone request context in (e.g. the `request` fixture, for setup as another user than the page's). */
 export async function apiLogin(api: APIRequestContext, email = 'admin@demo.ma') {
-  const response = await api.post('/api/auth/login', { data: { email, password: PASSWORD } });
+  const response = await api.post('/api/auth/login', { data: { email, password: passwordFor(email) } });
   expect(response.ok(), await response.text()).toBeTruthy();
   return api;
 }
