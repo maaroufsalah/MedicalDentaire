@@ -22,6 +22,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
+import { invalidateAreas } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { todayIso, useFormat } from '@/lib/format';
 import { useCan } from '@/lib/session';
@@ -79,8 +80,7 @@ function CreditNoteEditor({ id, note }: { id: string; note?: SupplierCreditNote 
 
   const refresh = async (saved: SupplierCreditNote) => {
     queryClient.setQueryData(['/purchasing/credit-notes', saved.id], saved);
-    await Promise.all(['/purchasing/credit-notes', '/purchasing/invoices', '/purchasing/returns', '/purchasing/price-variances', '/payments/open-documents', '/stock']
-      .map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+    await invalidateAreas(queryClient, '/purchasing', '/payments/open-documents', '/stock');
   };
 
   const save = async () => {

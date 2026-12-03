@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
+import { invalidateAreas } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
 import { beep } from '@/lib/scan/feedback';
@@ -260,7 +261,8 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
       beep('ok');
       setSold({ ...receipt, lines, payments: paid, at: new Date(), customerName });
       reset();
-      await Promise.all(['/cash/sessions', '/cash/registers', '/sales/invoices', '/sales/orders', '/payments', '/stock/levels'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+      await Promise.all(['/cash/sessions', '/cash/registers', '/sales/invoices', '/sales/orders', '/payments'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+      await invalidateAreas(queryClient, '/stock');
     } catch (e) {
       beep('error');
       onError(e);

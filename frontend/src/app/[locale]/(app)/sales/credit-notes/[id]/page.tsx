@@ -22,6 +22,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
+import { invalidateAreas } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
 import { useCan } from '@/lib/session';
@@ -68,8 +69,8 @@ function CreditNoteView({ note }: { note: SalesDoc }) {
     setBusy(true);
     try {
       queryClient.setQueryData(['/sales/credit-notes', note.id], await api.post<SalesDoc>(`/sales/credit-notes/${note.id}/issue`));
-      await queryClient.invalidateQueries({ queryKey: ['/sales/credit-notes'] });
-      await queryClient.invalidateQueries({ queryKey: ['/sales/invoices'] });
+      // A credit note with restocking puts the goods back on hand.
+      await invalidateAreas(queryClient, '/sales/credit-notes', '/sales/invoices', '/stock');
       toast.success(td('statuses.Issued'));
     } catch (e) {
       onError(e);

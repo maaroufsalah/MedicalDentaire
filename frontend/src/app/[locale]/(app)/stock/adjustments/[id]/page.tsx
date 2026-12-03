@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
+import { invalidateAreas } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useCan } from '@/lib/session';
 import { todayIso } from '@/lib/format';
@@ -74,8 +75,7 @@ function AdjustmentEditor({ id, doc }: { id: string; doc?: Doc }) {
     try {
       let saved = isNew ? await api.post<Doc>('/stock/adjustments', body()) : await api.put<Doc>(`/stock/adjustments/${id}`, body());
       if (validate) saved = await api.post<Doc>(`/stock/adjustments/${saved.id}/validate`);
-      await queryClient.invalidateQueries({ queryKey: ['/stock'] });
-      await queryClient.invalidateQueries({ queryKey: ['/stock/adjustments'] });
+      await invalidateAreas(queryClient, '/stock');
       toast.success(validate ? t('validated') : tc('saved'));
       if (isNew) router.replace(`/stock/adjustments/${saved.id}`);
       else await queryClient.invalidateQueries({ queryKey: ['/stock/adjustments', id] });

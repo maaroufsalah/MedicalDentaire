@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
+import { invalidateAreas } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { todayIso, useFormat } from '@/lib/format';
 import { useCan } from '@/lib/session';
@@ -83,7 +84,8 @@ function InvoiceEditor({ id, invoice }: { id: string; invoice?: Invoice }) {
     if (!savedId) return;
     try {
       await api.post(`/purchasing/invoices/${savedId}/validate`);
-      await queryClient.invalidateQueries({ queryKey: ['/purchasing/invoices'] });
+      // A price difference revalues the average cost (stock valuation) and books price variances; receipts become invoiced.
+      await invalidateAreas(queryClient, '/purchasing', '/stock', '/payments/open-documents', '/partners/suppliers');
       toast.success(td('statuses.Validated'));
     } catch (e) {
       onError(e);

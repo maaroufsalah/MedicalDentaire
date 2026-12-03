@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
+import { invalidateAreas } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
 import { beep } from '@/lib/scan/feedback';
@@ -88,8 +89,7 @@ export default function CountPage({ params }: { params: Promise<{ id: string }> 
     if (!(await confirm({ title: t(action === 'validate' ? 'confirmCountValidate' : 'confirmCountCancel'), description: action === 'validate' ? `${t(`scopeHints.${count!.scope}`)} ${t('countRefreshHint')}` : undefined, destructive: action === 'cancel' }))) return;
     try {
       await api.post(`/stock/counts/${id}/${action}`);
-      await queryClient.invalidateQueries({ queryKey: ['/stock'] });
-      await queryClient.invalidateQueries({ queryKey: key });
+      await invalidateAreas(queryClient, '/stock');
       toast.success(t(action === 'validate' ? 'validated' : 'cancelled'));
     } catch (e) {
       onError(e);

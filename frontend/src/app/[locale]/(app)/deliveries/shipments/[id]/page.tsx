@@ -21,6 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
+import { invalidateAreas } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
 import { useCan } from '@/lib/session';
@@ -79,8 +80,7 @@ function ShipmentView({ shipment: s }: { shipment: Shipment }) {
   const returnToStock = async () => {
     if (!(await confirm({ title: t('actions.returnTitle'), description: t('actions.returnHint'), confirmLabel: t('actions.return') }))) return;
     await run(() => api.post<Shipment>(`/deliveries/shipments/${s.id}/return`, { note: null }), t('statuses.Returned'));
-    await queryClient.invalidateQueries({ queryKey: ['/sales/deliveries'] });
-    await queryClient.invalidateQueries({ queryKey: ['/sales/credit-notes'] });
+    await invalidateAreas(queryClient, '/sales/deliveries', '/sales/credit-notes', '/stock');
   };
 
   const invoiceFee = () => run(async () => {

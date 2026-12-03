@@ -13,6 +13,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
+import { invalidateAreas } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
 import { useCan } from '@/lib/session';
@@ -39,8 +40,7 @@ export default function SupplierReturnPage({ params }: { params: Promise<{ id: s
     if (!(await confirm({ title: t('returns.confirmValidate') }))) return;
     try {
       await api.post(`/purchasing/returns/${id}/validate`);
-      await queryClient.invalidateQueries({ queryKey: ['/purchasing/returns'] });
-      await queryClient.invalidateQueries({ queryKey: ['/stock'] });
+      await invalidateAreas(queryClient, '/purchasing', '/stock');
       toast.success(td('statuses.Validated'));
     } catch (e) {
       onError(e);

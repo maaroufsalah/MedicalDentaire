@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
+import { invalidateAreas } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { todayIso, useFormat } from '@/lib/format';
 import type { VariantInfo } from '@/lib/types';
@@ -93,8 +94,7 @@ function TransferEditor({ id, doc }: { id: string; doc?: Doc }) {
     try {
       let saved = isNew ? await api.post<Doc>('/stock/transfers', body()) : await api.put<Doc>(`/stock/transfers/${id}`, body());
       if (validate) saved = await api.post<Doc>(`/stock/transfers/${saved.id}/validate`);
-      await queryClient.invalidateQueries({ queryKey: ['/stock'] });
-      await queryClient.invalidateQueries({ queryKey: ['/stock/transfers'] });
+      await invalidateAreas(queryClient, '/stock');
       toast.success(validate ? t('validated') : tc('saved'));
       if (isNew) router.replace(`/stock/transfers/${saved.id}`);
       else await queryClient.invalidateQueries({ queryKey: ['/stock/transfers', id] });

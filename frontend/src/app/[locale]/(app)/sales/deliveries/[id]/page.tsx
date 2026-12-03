@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
+import { invalidateAreas } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
 import { beep } from '@/lib/scan/feedback';
@@ -109,8 +110,8 @@ function DeliveryView({ delivery }: { delivery: Delivery }) {
       const validated = await guard((reason) => api.post<Delivery>(`/sales/deliveries/${delivery.id}/validate`, reason ? { creditOverrideReason: reason } : undefined));
       if (!validated) return;
       set(validated);
-      await queryClient.invalidateQueries({ queryKey: ['/sales/deliveries'] });
-      await queryClient.invalidateQueries({ queryKey: ['/sales/orders'] });
+      // Stock went out and reservations were released.
+      await invalidateAreas(queryClient, '/sales/deliveries', '/sales/orders', '/stock');
       beep('ok');
       toast.success(td('statuses.Validated'));
     } catch (e) {
