@@ -2,11 +2,13 @@
 
 This file is the single source for resuming work. Read it first, then `ARCHITECTURE.md` §8 (decisions) and `DATA_MODEL.md`.
 
-## ⏸ PAUSE — reprise du lot A (2026-12-03, soir)
+## ⏸ PAUSE — reprise du lot A (2026-12-03, 2e pause)
 
 Pause demandée (rendu vidéo, RAM). Rien ne tourne : API, web, tests et tunnel SSH arrêtés.
 
-**Arrêt exact** : fin de l'étape « validation des lignes vides » (backend : chiffres / marques vides ignorés au lieu d'être refusés) + ses tests. Dernier commit de code : `c0af9c3` sur `develop` (poussé). Pas de branche wip.
+**2e pause — arrêt exact** : étape 1 en cours. Migration `PublicSite` **appliquée sur `medicaldentaire_dev`** (OK). Build backend 0 erreur. Suite backend complète **lancée puis interrompue** par la pause (> 10 min, aucun résultat) : à relancer. Aucun changement de code depuis `c0af9c3` ; dernier commit = cette note. Tunnel, tests et serveurs de build arrêtés.
+
+**Arrêt précédent** : fin de l'étape « validation des lignes vides » (backend : chiffres / marques vides ignorés au lieu d'être refusés) + ses tests. Dernier commit de code : `c0af9c3` sur `develop` (poussé). Pas de branche wip.
 
 **Fait et vérifié** (tests `ShowcaseTests` + `FoundationTests` 9/9, `pnpm typecheck`, `pnpm lint` 0 erreur, `pnpm build` OK) :
 - Principes SaaS multi-secteurs dans `ARCHITECTURE.md` §0 (et `CLAUDE.md`, local).
@@ -14,7 +16,7 @@ Pause demandée (rendu vidéo, RAM). Rien ne tourne : API, web, tests et tunnel 
 - Frontend : page d'accueil publique `/[locale]` (SSR, cache 5 min + tag `showcase` invalidé à l'enregistrement), tableau de bord déplacé sur `/dashboard`, écran Paramètres → Site vitrine + aperçu `/site-preview`, Ventes → Demandes de contact, carte « Identité visuelle et secteur » dans Société, en-tête ERP / connexion / titre / favicon depuis le tenant, messages FR/AR/EN.
 
 **Étapes restantes du lot A, dans l'ordre** :
-1. Appliquer la migration sur `medicaldentaire_dev` (`dbtool migrate`) et lancer **toute** la suite backend (`dotnet test`).
+1. ~~Appliquer la migration sur `medicaldentaire_dev`~~ (fait) ; lancer **toute** la suite backend (`dotnet test`, en arrière-plan : > 10 min).
 2. Vérifier par le texte des pages (pas d'E2E) : `/fr`, `/ar`, `/fr/login`, Paramètres → Site vitrine, Demandes de contact ; contrôle RTL et mode sombre (sous-agent unique).
 3. Vérification « nom et logo partout » : PDF (DocumentRenderer lit déjà la société — à confirmer), e-mails (`{societe}` = société), en-tête, connexion.
 4. `docs/SAAS_AUDIT.md` : inventaire (sans correction) de tout ce qui est en dur / spécifique au médical ou au client + manques du point 3 ; découpage `SAAS-xx` dans `ROADMAP.md`.
