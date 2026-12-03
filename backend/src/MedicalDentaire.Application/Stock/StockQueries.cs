@@ -86,8 +86,10 @@ internal sealed class StockQueryHandlers(IAppDbContext db)
         return from v in db.Variants.AsNoTracking()
                join t in totals on v.Id equals t.VariantId into tt
                from t in tt.DefaultIfEmpty()
-               let onHand = t == null ? 0 : t.OnHand
-               let reserved = t == null ? 0 : t.Reserved
+               // COALESCE rather than "t == null ? 0 : ...": EF cannot translate the null test on the grouped
+               // subquery once callers filter or aggregate on these columns (valuation, alerts).
+               let onHand = (decimal?)t.OnHand ?? 0
+               let reserved = (decimal?)t.Reserved ?? 0
                select new StockData
                {
                    VariantId = v.Id, ProductId = v.ProductId, Sku = v.Sku, Name = v.Name == null ? v.Product!.Name : v.Product!.Name + " — " + v.Name,
