@@ -2,17 +2,20 @@
 
 This file is the single source for resuming work. Read it first, then `ARCHITECTURE.md` §8 (decisions) and `DATA_MODEL.md`.
 
-## 1. Exact state (2026-12-02, end of NIGHT-01 session — stopped early at the user's request)
+## 1. Exact state (2026-12-03, end of the long autonomous session)
 
 | Item | Value |
 |---|---|
-| Branch | `develop` (pushed). No parked branch |
-| Last code commit on `develop` | `dfccdf5` feat(pos): counter sale screen |
-| Migrations | unchanged (Foundations … Payments), all applied on `medicaldentaire_dev` |
-| Backend tests | 34/34 green at the start of the session; no backend change on `develop` this session |
-| Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), message parity (838 keys), RTL lint — green |
+| Branch | `develop` (pushed). No parked branch (`wip/pos-serials` merged and deleted) |
+| Phase | **Phase 1 complete** — waiting for your validation before Phase 2 (D53) |
+| Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived` — all applied on `medicaldentaire_dev` |
+| Backend tests | 130/130 green (incl. endpoint-permission guard and no-5xx smoke test) |
+| Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1088 keys), build, E2E 7 passed / 3 skipped |
 | Servers | API, web and SSH tunnel stopped |
-| Demo data added while testing | quote DV-2026-00002 → order CMD-2026-00007 → delivery BL-2026-00006 → invoice FA-2026-00005 paid by cheque ENC-2026-00003; cash session CS-2026-00001 (closed, difference −3,20); POS sale FA-2026-00006; second session CS-2026-00002 on CAISSE-1 closed (counted 0); one open session per register enforced (D41) |
+| Database | Still through the SSH tunnel: VPS port 5432 is closed (I1, D54) |
+| Demo data | CAISSE-1 has no open session; E2E runs add +1 stock per run on the items they sell |
+
+Session commits: POS serials · tier prices + payer name · PDF sales · PDF purchasing/POS/labels/logo · knowledge base FR · dashboard · FIX-01 ×2 · statements + scan focus/mute · E2E · POS perf · backend hardening · UI quality · stock 500 fix.
 
 Demo accounts: see `backend/src/MedicalDentaire.Infrastructure/Persistence/Seeding/DemoSeeder.cs` (admin, magasin, ventes, achats, caisse @demo.ma; dev password in the same file).
 
@@ -96,7 +99,9 @@ FIX-01 — DONE (`bea7e2a`, `cae5ada`) · DAY-02 statements + DAY-03 robustness 
 
 NIGHT-03 E2E + DAY-06 + B5 — DONE
 
-### Next: quality pass (RTL/dark, translations, endpoint permissions, form validation)
+Quality pass — DONE (`cb777f7`, `ff3f940`, stock 500 regression fixed)
+
+### Next: your decisions Q1–Q4 + I1, your test of the priority screens, then Phase 2 (pick the first lot) or ASSISTANT-01 (needs `docs/knowledge` in AR/EN)
 
 ### NIGHT-02 — PDF documents FR/AR + amount in words
 - Tickets: QuestPDF base template (company header with ICE/IF/RC/Patente/CNSS, logo, footer with legal mentions), amount in words FR and AR (dirhams/centimes), quote, purchase order, receipt, delivery note, invoice, credit note; FR, AR (RTL) and bilingual; endpoints `/api/documents/{type}/{id}/pdf?lang=`; print buttons wired.
