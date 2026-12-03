@@ -166,7 +166,8 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         // Matches the permissions recommended in the accountant guide of the knowledge base.
         ["Accounting"] =
         [
-            Permissions.Dashboard.View, Permissions.Partners.View, Permissions.Stock.View, Permissions.Stock.ViewValuation,
+            // Catalog.View: supplier invoices and credit notes are entered by scanning or picking products.
+            Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Partners.View, Permissions.Stock.View, Permissions.Stock.ViewValuation,
             Permissions.Purchasing.View, Permissions.Purchasing.ManageInvoices, Permissions.Sales.View, Permissions.Sales.Invoice,
             Permissions.Sales.CreditNote, Permissions.Sales.ValidateCreditNote, Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Payments.Disburse,
             Permissions.Cash.View, Permissions.Audit.View, Permissions.Settings.View, Permissions.Deliveries.View, Permissions.Deliveries.Remit,

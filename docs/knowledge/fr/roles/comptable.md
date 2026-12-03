@@ -19,6 +19,7 @@ Le rôle de démonstration **Comptable** (nom technique Accounting) est fourni a
 |---|---|
 | Tableau de bord | Voir le tableau de bord |
 | Tiers | Voir les tiers |
+| Catalogue | Voir le catalogue (pour scanner ou choisir les produits des factures et avoirs fournisseur) |
 | Stock | Voir le stock, Voir la valorisation du stock |
 | Achats | Voir les achats, Gérer les factures fournisseur |
 | Ventes | Voir les ventes, Facturer, Préparer des avoirs, Émettre et imputer des avoirs, Relancer les clients (factures échues) |
