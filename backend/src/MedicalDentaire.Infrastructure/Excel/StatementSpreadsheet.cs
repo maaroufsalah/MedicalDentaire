@@ -98,7 +98,7 @@ internal sealed class StatementSpreadsheet : IStatementSpreadsheet
             PaymentMethod.Card => ("Carte bancaire", "بطاقة بنكية"),
             PaymentMethod.Cheque => ("Chèque", "شيك"),
             PaymentMethod.Transfer => ("Virement", "تحويل بنكي"),
-            _ => ("Contre remboursement", "الدفع عند التسليم"),
+            _ => ("Contre-remboursement", "الدفع عند التسليم"),
         };
         return language == DocumentLanguage.Ar ? ar : fr;
     }

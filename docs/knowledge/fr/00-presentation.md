@@ -31,8 +31,8 @@ Le menu latéral est organisé en sections :
 | **Achats** | Commandes fournisseur, Réceptions, Factures fournisseur, Retours fournisseur, Avoirs fournisseur, Écarts de prix d'achat |
 | **Ventes** | Devis, Commandes client, Bons de livraison, Factures, Avoirs, Relances |
 | **Livraisons** | Expéditions, Tournées, Ma tournée (livreur), Remises des fonds, Transporteurs |
-| **Caisse & paiements** | Vente comptoir, Sessions de caisse, Paiements |
-| **Paramètres** | Société, TVA & conditions, Comptabilité & conformité, E-mail, Utilisateurs & rôles, Journal d'audit |
+| **Caisse et paiements** | Vente comptoir, Sessions de caisse, Paiements |
+| **Paramètres** | Société, TVA et conditions, Comptabilité et conformité, E-mail, Utilisateurs et rôles, Journal d'audit |
 
 ## Comment les modules s'enchaînent
 Le circuit principal suit le trajet de la marchandise et de l'argent :
@@ -63,8 +63,8 @@ Les codes-barres GS1 des fabricants sont lus directement : un seul scan renseign
 ## Valorisation au CUMP
 Le stock est valorisé au **coût unitaire moyen pondéré (CUMP)**, recalculé à chaque réception.
 
-Exemple : 10 boîtes de gants en stock à 100 DH. On reçoit 20 boîtes à 115 DH.
-Nouveau CUMP = (10 × 100 + 20 × 115) ÷ 30 = 3 300 ÷ 30 = **110 DH**.
+Exemple : 10 boîtes de gants en stock à 100 MAD. On reçoit 20 boîtes à 115 MAD.
+Nouveau CUMP = (10 × 100 + 20 × 115) ÷ 30 = 3 300 ÷ 30 = **110 MAD**.
 
 ## Langues et thème
 - L'interface est disponible en **français, arabe et anglais**. En arabe, l'écran passe de droite à gauche. Changement via le menu **Compte → Langue**.

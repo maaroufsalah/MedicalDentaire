@@ -19,7 +19,7 @@ Le stock n'est jamais modifié « à la main » dans une case : toute variation 
 
 ## 2. Concepts clés
 
-- **Entrepôt** : un dépôt physique (par exemple « Dépôt Casablanca », « Agence Rabat »). Un seul entrepôt est l'**entrepôt par défaut**.
+- **Entrepôt** : un lieu de stockage physique (par exemple « Dépôt Casablanca », « Agence Rabat »). Un seul entrepôt est l'**entrepôt par défaut**.
 - **Emplacement** : une zone ou un rayonnage dans un entrepôt, identifié par un code court (ex. `A-01`, `QUAI`, `QUAR`). Quatre types : **Stockage**, **Réception**, **Quarantaine**, **Expédition**. Chaque entrepôt a un emplacement par défaut (`STOCK` à la création). Le code peut être imprimé en étiquette et scanné.
 - **Physique** : la quantité réellement présente sur les étagères.
 - **Réservé** : la part du physique déjà promise à des commandes client confirmées.
@@ -29,7 +29,7 @@ Le stock n'est jamais modifié « à la main » dans une case : toute variation 
 - **Mouvement** : une ligne du **Journal des mouvements** (entrée, sortie ou transfert), avec son document d'origine, le tiers ou le motif, l'utilisateur et le coût unitaire. Le journal est **immuable** : une erreur se corrige par un mouvement inverse.
 - **Réservation** : à la confirmation d'une commande client, le disponible est réservé lot par lot, **le lot qui périme le plus tôt en premier (FEFO)**.
 - **CUMP** (coût unitaire moyen pondéré) : le coût moyen d'achat d'un article, recalculé à chaque réception fournisseur. Il sert à valoriser le stock et à calculer la marge.
-- **Seuil minimum** (« Stock min » sur la fiche produit) : en dessous, l'article passe en **Stock bas** ; à zéro disponible, en **Rupture**.
+- **Seuil minimum** (« Stock minimum » sur la fiche produit) : en dessous, l'article passe en **Stock bas** ; à zéro disponible, en **Rupture**.
 
 ## 3. Procédures pas à pas
 
@@ -37,7 +37,7 @@ Le stock n'est jamais modifié « à la main » dans une case : toute variation 
 1. Menu **Stock › Entrepôts** (page « Entrepôts et emplacements »).
 2. Cliquez **Nouvel entrepôt**.
 3. Saisissez le **Code** (ex. `RBT`), le **Nom** (ex. « Agence Rabat ») et l'**Adresse**.
-4. Cochez **Entrepôt par défaut** si c'est le dépôt principal (l'ancien perd automatiquement ce rôle).
+4. Cochez **Entrepôt par défaut** si c'est l'entrepôt principal (l'ancien perd automatiquement ce rôle).
 5. Dans **Emplacements**, cliquez **Ajouter** pour chaque zone : **Code** (lettres, chiffres, `.`, `_`, `-` uniquement), **Nom**, **Type** (Stockage, Réception, Quarantaine, Expédition).
 6. Enregistrez. Pour modifier un entrepôt existant, cliquez l'icône crayon sur sa carte.
 
@@ -47,7 +47,7 @@ Un emplacement qui contient encore du stock ne peut pas être supprimé : videz-
 
 ### 3.2 Consulter les niveaux de stock
 1. Menu **Stock › Niveaux de stock**.
-2. Le tableau affiche, par produit : **Physique**, **Réservé**, **Disponible**, **Min**, et le statut (**OK**, **Stock bas**, **Rupture**). Si vous avez le droit de voir la valorisation, vous voyez aussi **CUMP**, **Valeur** et, en haut, la **Valeur du stock (CUMP)** et le nombre de **Références en stock**.
+2. Le tableau affiche, par produit : **Physique**, **Réservé**, **Disponible**, **Min**, et le statut (**En stock**, **Stock bas**, **Rupture**). Si vous avez le droit de voir la valorisation, vous voyez aussi **CUMP**, **Valeur** et, en haut, la **Valeur du stock (CUMP)** et le nombre de **Références en stock**.
 3. Filtrez par entrepôt (« Tous les entrepôts » par défaut) et par statut. La recherche accepte le nom, la référence ou un code-barres scanné.
 4. Cliquez une ligne : le détail s'ouvre par **Entrepôt**, **Emplacement**, **Lot**, **DLC** (en rouge si périmée), **Physique** et **Réservé**, trié du lot qui périme le plus tôt au plus tard.
 5. Le lien **Voir les mouvements** ouvre le journal filtré sur ce produit.
@@ -111,11 +111,11 @@ Un seul inventaire peut être en cours par entrepôt.
 
 ### 4.1 Physique, réservé, disponible et statut
 - Disponible = Physique − Réservé.
-- Statut : **Rupture** si disponible ≤ 0 ; **Stock bas** si disponible ≤ Stock min ; sinon **OK**.
+- Statut : **Rupture** si disponible ≤ 0 ; **Stock bas** si disponible ≤ Stock minimum ; sinon **En stock**.
 - Toute sortie (livraison, vente comptoir, ajustement −, transfert, inventaire −, retour fournisseur) est refusée si elle dépasse le **disponible** de l'emplacement et du lot concernés. Une livraison peut toutefois utiliser les unités réservées pour sa propre commande.
 - Deux sorties simultanées ne peuvent jamais prendre la même dernière unité.
 
-*Exemple* : gants nitrile M, Stock min 50. Physique 150 boîtes. La Clinique Atlas confirme une commande de 40 boîtes, le Cabinet Dr Benali une de 70. Réservé = 110, Disponible = 40 → statut **Stock bas** (40 ≤ 50).
+*Exemple* : gants nitrile M, Stock minimum 50. Physique 150 boîtes. La Clinique Atlas confirme une commande de 40 boîtes, le Cabinet Dr Benali une de 70. Réservé = 110, Disponible = 40 → statut **Stock bas** (40 ≤ 50).
 
 ### 4.2 Réservation FEFO à la confirmation d'une commande
 - Quand une commande client est confirmée, le logiciel réserve, dans l'entrepôt de la commande, le disponible **lot par lot, la DLC la plus proche d'abord**. Les articles sans lot passent après les lots datés.
@@ -132,17 +132,17 @@ Un seul inventaire peut être en cours par entrepôt.
 - La quantité en stock est celle de **tous les entrepôts** réunis : le CUMP est unique par article.
 - Si le stock était à zéro (ou négatif), le nouveau CUMP est simplement le prix de la réception.
 - Les sorties (ventes, transferts, ajustements −) **ne modifient pas** le CUMP. Les entrées hors réception (ajustement +, inventaire +, retour client) entrent au CUMP du moment et **ne le modifient pas** non plus. Un retour fournisseur sort au prix de la réception d'origine, sans modifier le CUMP.
-- Le CUMP est arrondi à 4 décimales. Pour un nouvel article sans historique, le CUMP de départ est le prix **Achat HT** de la fiche produit.
+- Le CUMP est arrondi à 4 décimales. Pour un nouvel article sans historique, le CUMP de départ est le **Prix d'achat HT** de la fiche produit.
 
 *Exemple sur deux réceptions à prix différents* (empreinte silicone, boîte) :
 | Étape | Quantité en stock | CUMP | Valeur du stock |
 |---|---|---|---|
-| Réception 1 : 100 boîtes à 45,00 DH | 100 | 45,00 DH | 4 500,00 DH |
-| Ventes : 40 boîtes sorties | 60 | 45,00 DH | 2 700,00 DH |
-| Réception 2 : 90 boîtes à 50,00 DH | 150 | (60 × 45,00 + 90 × 50,00) ÷ 150 = 7 200,00 ÷ 150 = **48,00 DH** | 7 200,00 DH |
+| Réception 1 : 100 boîtes à 45,00 MAD | 100 | 45,00 MAD | 4 500,00 MAD |
+| Ventes : 40 boîtes sorties | 60 | 45,00 MAD | 2 700,00 MAD |
+| Réception 2 : 90 boîtes à 50,00 MAD | 150 | (60 × 45,00 + 90 × 50,00) ÷ 150 = 7 200,00 ÷ 150 = **48,00 MAD** | 7 200,00 MAD |
 
 ### 4.4 Valorisation du stock
-Valeur d'un article = Physique × CUMP. La **Valeur du stock (CUMP)** est la somme sur tous les articles en stock (ou sur un seul entrepôt si vous filtrez). Avec l'exemple ci-dessus : 150 × 48,00 = 7 200,00 DH.
+Valeur d'un article = Physique × CUMP. La **Valeur du stock (CUMP)** est la somme sur tous les articles en stock (ou sur un seul entrepôt si vous filtrez). Avec l'exemple ci-dessus : 150 × 48,00 = 7 200,00 MAD.
 
 ### 4.5 Inventaire : quantités théoriques et écarts
 - **Inventaire total** : à l'ouverture, le logiciel liste les lignes à compter (emplacement + produit + lot en stock). À la validation, toute ligne non comptée est considérée comme comptée à 0.
@@ -152,13 +152,13 @@ Valeur d'un article = Physique × CUMP. La **Valeur du stock (CUMP)** est la som
 - Les écarts sont valorisés **au CUMP du moment**, qui reste inchangé.
 - Un article trouvé mais absent du stock théorique crée une nouvelle ligne (théorique 0).
 
-*Exemple* : CUMP des gants nitrile M = 48,00 DH. Emplacement A-01 : théorique 120, compté 117 → écart −3, perte de 3 × 48,00 = **144,00 DH**. Emplacement A-02 : théorique 40, compté 42 → écart +2, gain de 96,00 DH. Effet net sur la valeur du stock : −48,00 DH.
+*Exemple* : CUMP des gants nitrile M = 48,00 MAD. Emplacement A-01 : théorique 120, compté 117 → écart −3, perte de 3 × 48,00 = **144,00 MAD**. Emplacement A-02 : théorique 40, compté 42 → écart +2, gain de 96,00 MAD. Effet net sur la valeur du stock : −48,00 MAD.
 
 ### 4.6 Lots, DLC et numéros de série
 - Produit suivi par lot : chaque entrée exige un numéro de lot ; produit suivi par DLC : la date est obligatoire à la création du lot.
 - Un même numéro de lot ne peut pas avoir deux DLC différentes.
 - Une sortie (ajustement −, transfert) doit porter sur un lot existant.
-- Un lot **périmé** ou **Bloqué** ne peut jamais être livré ni vendu au comptoir. Il peut en revanche être transféré vers un autre entrepôt (par exemple un dépôt de quarantaine) ou sorti par ajustement (destruction).
+- Un lot **périmé** ou **Bloqué** ne peut jamais être livré ni vendu au comptoir. Il peut en revanche être transféré vers un autre entrepôt (par exemple un entrepôt de quarantaine) ou sorti par ajustement (destruction).
 - Produit suivi par n° de série : il faut exactement un numéro par unité ; un numéro déjà en stock ne peut pas rentrer une seconde fois ; un numéro ne peut sortir que de l'emplacement où il se trouve.
 
 ### 4.7 Alertes de péremption
@@ -172,25 +172,25 @@ Fenêtre fixe de 90 jours. Paliers : J-90 à J-31 (information), J-30 à J-0 (or
 | Transfert | Brouillon → Validé | Idem. |
 | Inventaire | En cours → Validé ou Annulé | Les comptages ne sont possibles qu'En cours. Annulé = aucun effet sur le stock. |
 | Lot | Actif ⇄ Bloqué | Bloquer / Débloquer depuis Rappel de lot. |
-| Statut de stock d'un article | OK / Stock bas / Rupture | Calculé en permanence à partir du disponible et du Stock min. |
+| Statut de stock d'un article | En stock / Stock bas / Rupture | Calculé en permanence à partir du disponible et du Stock minimum. |
 
 Un mouvement validé ne se supprime pas : pour corriger, faites un ajustement ou un transfert inverse.
 
 ## 6. Permissions
 
-| Droit (écran Utilisateurs & rôles) | Ce qu'il permet | Rôles de démonstration |
+| Droit (écran Utilisateurs et rôles) | Ce qu'il permet | Rôles de démonstration |
 |---|---|---|
 | Voir le stock | Niveaux de stock, Mouvements, Alertes, Entrepôts (consultation) | Administrateur, Responsable stock, Magasinier, Acheteur, Commercial, Caissier, Comptable |
 | Gérer les entrepôts | Créer / modifier entrepôts et emplacements | Administrateur |
 | Ajuster le stock | Menu Ajustements : créer et modifier un ajustement en brouillon | Administrateur, Responsable stock |
 | Valider un ajustement | Bouton **Valider** d'un ajustement | Administrateur, Responsable stock |
 | Transférer du stock | Menu Transferts | Administrateur, Responsable stock, Magasinier |
-| Compter (inventaire) | Menu Inventaires, ouvrir un inventaire et scanner | Administrateur, Responsable stock, Magasinier |
+| Compter le stock (inventaire) | Menu Inventaires, ouvrir un inventaire et scanner | Administrateur, Responsable stock, Magasinier |
 | Valider un inventaire | Boutons Valider / Annuler d'un inventaire | Administrateur, Responsable stock |
-| Voir la valorisation | Colonnes CUMP et Valeur, total Valeur du stock | Administrateur, Responsable stock, Comptable |
-| Rappel de lot | Recherche de lot, Bloquer / Débloquer, export CSV | Administrateur, Responsable stock, Magasinier |
+| Voir la valorisation du stock | Colonnes CUMP et Valeur, total Valeur du stock | Administrateur, Responsable stock, Comptable |
+| Gérer les rappels de lot | Recherche de lot, Bloquer / Débloquer, export CSV | Administrateur, Responsable stock, Magasinier |
 
-Le menu n'affiche que les écrans autorisés. Un administrateur peut accorder un droit supplémentaire à un rôle (par exemple « Ajuster le stock » au magasinier en chef, pour qu'il prépare les ajustements que le responsable stock validera) depuis **Paramètres › Utilisateurs & rôles**.
+Le menu n'affiche que les écrans autorisés. Un administrateur peut accorder un droit supplémentaire à un rôle (par exemple « Ajuster le stock » au magasinier en chef, pour qu'il prépare les ajustements que le responsable stock validera) depuis **Paramètres › Utilisateurs et rôles**.
 
 ## 7. Erreurs fréquentes
 
@@ -214,7 +214,7 @@ Le menu n'affiche que les écrans autorisés. Un administrateur peut accorder un
 
 ## 8. Liens avec les autres modules
 
-- [Catalogue](catalogue.md) : suivi par lot, DLC et n° de série, Stock min / Stock max, prix Achat HT (CUMP de départ), codes-barres.
+- [Catalogue](catalogue.md) : suivi par lot, DLC et n° de série, Stock minimum / Stock maximum, Prix d'achat HT (CUMP de départ), codes-barres.
 - [Achats et réception](achats-reception.md) : la réception validée fait entrer le stock, crée les lots et recalcule le CUMP ; la facture fournisseur et l'avoir de remise corrigent le CUMP au prorata du stock restant (écarts de prix d'achat) ; le retour fournisseur fait sortir le stock.
 - [Ventes](ventes.md) : la confirmation de commande réserve (FEFO), le bon de livraison sort le stock, l'avoir avec « Retour en stock » le fait revenir.
 - [Caisse et comptoir](caisse-comptoir.md) : chaque vente comptoir sort le stock immédiatement.
@@ -232,7 +232,7 @@ Parce qu'une partie du stock est réservée pour des commandes confirmées et pa
 Non, il est unique par article, calculé sur le stock de tous les entrepôts. Un transfert ne le change pas.
 
 **Puis-je saisir mon stock de départ ?**
-Oui, par un ajustement d'entrée (motif « Stock initial »). Il est valorisé au CUMP de la fiche (le prix Achat HT si l'article n'a jamais été reçu).
+Oui, par un ajustement d'entrée (motif « Stock initial »). Il est valorisé au CUMP de la fiche (le Prix d'achat HT si l'article n'a jamais été reçu).
 
 **Le magasinier peut-il valider un inventaire ?**
 Pas avec le rôle de démonstration : il compte, le responsable stock (ou un administrateur) valide. Le droit « Valider un inventaire » peut lui être accordé.
@@ -247,7 +247,7 @@ Une facture fournisseur à un prix différent de la réception, ou un avoir de r
 Les quantités théoriques sont figées à l'ouverture. Si 10 boîtes sont livrées pendant le comptage, le compté sera inférieur de 10 au théorique et la validation enregistrera un manque de 10 en plus de la livraison. Bloquez les sorties de l'entrepôt pendant un inventaire total, ou utilisez un inventaire tournant par zone.
 
 **Pourquoi un article à zéro n'apparaît-il pas dans les ruptures ?**
-La liste des ruptures ne montre que les articles actifs ayant un Stock min renseigné. Renseignez le seuil sur la fiche produit.
+La liste des ruptures ne montre que les articles actifs ayant un Stock minimum renseigné. Renseignez le seuil sur la fiche produit.
 
 **Comment isoler un lot douteux sans le détruire ?**
 Bloquez-le dans Rappel de lot : il ne sera plus ni réservé ni livré. Si vous voulez aussi le séparer physiquement, transférez-le vers un entrepôt dédié à la quarantaine (un transfert se fait toujours entre deux entrepôts différents).

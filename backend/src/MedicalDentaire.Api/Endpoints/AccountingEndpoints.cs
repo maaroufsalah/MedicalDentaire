@@ -20,7 +20,7 @@ internal static class AccountingEndpoints
     {
         var g = api.MapGroup("/accounting").WithTags("Accounting");
 
-        // Settings (Paramètres → Comptabilité & conformité).
+        // Settings (Paramètres → Comptabilité et conformité).
         g.MapGet("/settings", (IDispatcher d, CancellationToken ct) => d.Query(new GetAccountingSettings(), ct)).RequirePermission(Permissions.Settings.View);
         g.MapPut("/settings", (SaveAccountingSettings b, IDispatcher d, CancellationToken ct) => d.Send(b, ct)).RequirePermission(Permissions.Settings.Manage);
         g.MapGet("/accounts", (IDispatcher d, CancellationToken ct) => d.Query(new ListAccountMappings(), ct)).RequirePermission(Permissions.Settings.View);

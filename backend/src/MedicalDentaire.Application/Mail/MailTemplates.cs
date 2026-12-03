@@ -69,10 +69,10 @@ public static class MailTemplateCatalog
 
     private static (string, string) DunningFr(int level) => level switch
     {
-        1 => ("Rappel : facture(s) échue(s) — {societe}",
+        1 => ("Première relance : factures échues — {societe}",
             "Bonjour {client},\n\nSauf erreur de notre part, les factures suivantes restent impayées à ce jour :\n\n{factures}\n\nTotal restant dû : {total}.\n\nNous vous remercions de bien vouloir procéder à leur règlement dans les meilleurs délais. Si votre paiement a été effectué entre-temps, merci de ne pas tenir compte de ce message.\n\nCordialement,\n{societe}"),
         2 => ("Deuxième relance : factures impayées — {societe}",
-            "Bonjour {client},\n\nMalgré notre précédent rappel, les factures suivantes restent impayées :\n\n{factures}\n\nTotal restant dû : {total}.\n\nNous vous prions de régulariser cette situation sous 8 jours. Pour toute difficulté, n'hésitez pas à nous contacter.\n\nCordialement,\n{societe}"),
+            "Bonjour {client},\n\nMalgré notre première relance, les factures suivantes restent impayées :\n\n{factures}\n\nTotal restant dû : {total}.\n\nNous vous prions de régulariser cette situation sous 8 jours. Pour toute difficulté, n'hésitez pas à nous contacter.\n\nCordialement,\n{societe}"),
         _ => ("Dernière relance avant mise en demeure — {societe}",
             "Bonjour {client},\n\nNos précédentes relances sont restées sans réponse. Les factures suivantes sont toujours impayées :\n\n{factures}\n\nTotal restant dû : {total}.\n\nSans règlement de votre part sous 8 jours, nous serons contraints de suspendre vos livraisons et d'engager une procédure de recouvrement.\n\nCordialement,\n{societe}"),
     };

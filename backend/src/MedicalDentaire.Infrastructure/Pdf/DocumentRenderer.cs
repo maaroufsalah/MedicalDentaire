@@ -578,7 +578,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
 
     }
 
-    /// <summary>"Capital : 100 000,00 DH": the share capital as Moroccan commercial documents state it.</summary>
+    /// <summary>"Capital : 100 000,00 MAD": the share capital as Moroccan commercial documents state it.</summary>
     private static string? Capital(Labels l, CompanyBlock c) =>
         c.ShareCapital is { } capital ? Labelled(l.Get(Key.Capital), $"{Format.Money(capital)}\u00A0{(c.Currency == "MAD" ? l.Get(Key.Dirham) : c.Currency)}") : null;
 
@@ -638,7 +638,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [Key.Date] = ("Date", "التاريخ"),
             [Key.Draft] = ("BROUILLON", "مسودة"),
             [Key.Customer] = ("Client", "الزبون"),
-            [Key.Phone] = ("Tél", "الهاتف"),
+            [Key.Phone] = ("Tél.", "الهاتف"),
             [Key.Ice] = ("ICE", "ICE"),
             [Key.If] = ("IF", "IF"),
             [Key.Rc] = ("RC", "RC"),
@@ -653,10 +653,10 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [Key.Designation] = ("Désignation", "البيان"),
             [Key.LotSerial] = ("Lot / N° de série", "الحصة / الرقم التسلسلي"),
             [Key.Lot] = ("Lot", "الحصة"),
-            [Key.Expiry] = ("Exp.", "الصلاحية"),
-            [Key.Serials] = ("N° série", "الأرقام التسلسلية"),
+            [Key.Expiry] = ("DLC", "الصلاحية"),
+            [Key.Serials] = ("N° de série", "الأرقام التسلسلية"),
             [Key.Quantity] = ("Qté", "الكمية"),
-            [Key.UnitPrice] = ("PU HT", "ث.و دون رسوم"),
+            [Key.UnitPrice] = ("P.U. HT", "ث.و دون رسوم"),
             [Key.Discount] = ("Remise", "الخصم"),
             [Key.Vat] = ("TVA", "ض.ق.م"),
             [Key.LineTotal] = ("Total HT", "المجموع دون رسوم"),
@@ -668,7 +668,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [Key.CustomerSignature] = ("Reçu par (nom, date, signature)", "تسلمه (الاسم، التاريخ، التوقيع)"),
             [Key.Supplier] = ("Fournisseur", "المورد"),
             [Key.Capital] = ("Capital", "رأس المال"),
-            [Key.Dirham] = ("DH", "درهم"),
+            [Key.Dirham] = ("MAD", "درهم"),
             [Key.Ordered] = ("Commandé", "المطلوب"),
             [Key.Received] = ("Reçu", "المستلم"),
             [Key.Rejected] = ("Refusé", "المرفوض"),
@@ -678,7 +678,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [Key.Cashier] = ("Caissier", "أمين الصندوق"),
             [Key.Register] = ("Caisse", "الصندوق"),
             [Key.AmountReceived] = ("Montant reçu", "المبلغ المستلم"),
-            [Key.Change] = ("Rendu", "الباقي"),
+            [Key.Change] = ("Monnaie rendue", "الباقي"),
             [Key.StampDuty] = ("Droit de timbre", "واجب التنبر"),
             [Key.StampDutyBorne] = ("à la charge de la société", "على حساب الشركة"),
             [Key.TotalPaid] = ("Total payé", "المجموع المؤدى"),
@@ -700,7 +700,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [Key.ParcelsShort] = ("Colis", "الطرود"),
             [Key.ToCollect] = ("À encaisser", "المبلغ المستحق"),
             [Key.Signature] = ("Nom et signature du client", "اسم وتوقيع الزبون"),
-            [Key.ReturnCheck] = ("Retour dépôt : fonds et colis remis (visa)", "العودة إلى المستودع: تسليم الأموال والطرود (تأشيرة)"),
+            [Key.ReturnCheck] = ("Retour à l'entrepôt : fonds et colis remis (visa)", "العودة إلى المستودع: تسليم الأموال والطرود (تأشيرة)"),
         };
 
         private static readonly Dictionary<DiscrepancyType, (string Fr, string Ar)> Discrepancies = new()
@@ -717,17 +717,17 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [PaymentMethod.Card] = ("Carte bancaire", "بطاقة بنكية"),
             [PaymentMethod.Cheque] = ("Chèque", "شيك"),
             [PaymentMethod.Transfer] = ("Virement", "تحويل بنكي"),
-            [PaymentMethod.CashOnDelivery] = ("Contre remboursement", "الدفع عند التسليم"),
+            [PaymentMethod.CashOnDelivery] = ("Contre-remboursement", "الدفع عند التسليم"),
         };
 
         private static readonly Dictionary<PrintableType, (string Fr, string Ar)> Titles = new()
         {
             [PrintableType.Quote] = ("Devis", "عرض أسعار"),
-            [PrintableType.SalesOrder] = ("Bon de commande", "طلبية"),
+            [PrintableType.SalesOrder] = ("Commande client", "طلبية"),
             [PrintableType.DeliveryNote] = ("Bon de livraison", "سند التسليم"),
             [PrintableType.Invoice] = ("Facture", "فاتورة"),
             [PrintableType.CreditNote] = ("Avoir", "إشعار دائن"),
-            [PrintableType.PurchaseOrder] = ("Bon de commande fournisseur", "طلبية شراء"),
+            [PrintableType.PurchaseOrder] = ("Bon de commande", "طلبية شراء"),
             [PrintableType.GoodsReceipt] = ("Bon de réception", "سند الاستلام"),
             [PrintableType.PosTicket] = ("Ticket de caisse", "تذكرة الصندوق"),
             [PrintableType.CustomerStatement] = ("Relevé de compte client", "كشف حساب الزبون"),
@@ -760,7 +760,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [DocumentFieldKey.Reason] = ("Motif", "السبب"),
             [DocumentFieldKey.ExpectedDate] = ("Livraison prévue", "التسليم المرتقب"),
             [DocumentFieldKey.Warehouse] = ("Entrepôt", "المستودع"),
-            [DocumentFieldKey.SupplierDeliveryReference] = ("BL fournisseur", "سند تسليم المورد"),
+            [DocumentFieldKey.SupplierDeliveryReference] = ("N° BL fournisseur", "سند تسليم المورد"),
             [DocumentFieldKey.Period] = ("Période", "الفترة"),
             [DocumentFieldKey.SupplierReference] = ("Réf. fournisseur", "مرجع المورد"),
             [DocumentFieldKey.ReturnNumber] = ("Retour fournisseur", "إرجاع إلى المورد"),

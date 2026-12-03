@@ -27,7 +27,7 @@ Menu : **Tiers** → **Clients** et **Tiers** → **Fournisseurs**.
 
 **Identification** — « ICE » (Identifiant Commun de l'Entreprise, 15 chiffres), « Identifiant fiscal », « Registre de commerce ». Ces mentions sont reprises sur les documents. L'ICE est facultatif (un particulier n'en a pas), mais s'il est saisi il doit compter exactement 15 chiffres.
 
-**Condition de paiement** — par exemple « Comptant », « 30 jours », « 60 jours fin de mois ». Elle détermine la date d'échéance des factures du client. Les conditions se créent dans **Paramètres** → **TVA & conditions**, onglet « Conditions de paiement ».
+**Condition de paiement** — par exemple « Comptant », « 30 jours », « 60 jours fin de mois ». Elle détermine la date d'échéance des factures du client. Les conditions se créent dans **Paramètres** → **TVA et conditions**, onglet « Conditions de paiement ».
 
 **Liste de prix** (clients) — le tarif négocié du client. Si le champ est vide (« Liste par défaut »), le client reçoit la liste de son type, sinon la liste par défaut du catalogue, sinon le prix de base des produits.
 
@@ -70,7 +70,7 @@ Menu : **Tiers** → **Clients** et **Tiers** → **Fournisseurs**.
    - première ligne « Solde initial au … » : ce qui était dû avant le début de la période ;
    - une ligne par mouvement, du plus ancien au plus récent, avec le solde courant ; cliquez sur le N° pour ouvrir le document ;
    - en bas, « Totaux de la période » (débit, crédit) et « Solde final au … ».
-5. **Exporter Excel** télécharge le relevé (`releve-<code>-<du>-<au>.xlsx`, en arabe si l'interface est en arabe).
+5. **Exporter en Excel** télécharge le relevé (`releve-<code>-<du>-<au>.xlsx`, en arabe si l'interface est en arabe).
 6. **Imprimer** ouvre le PDF (français par défaut ; la flèche propose Français, العربية ou bilingue) avec l'en-tête de la société, prêt à envoyer au tiers.
 7. **Envoyer par e-mail** (clients uniquement, si l'envoi est activé dans **Paramètres → E-mail**) : le relevé de la période affichée part en PDF au client, en français ou en arabe ; le bloc **E-mails envoyés** apparaît sous le relevé. Voir [emails-relances.md](emails-relances.md).
 
@@ -93,7 +93,7 @@ Le « Solde final » d'un relevé arrêté à aujourd'hui est exactement le sold
 | | Totaux de la période | 1 200,00 | 700,00 | |
 | | **Solde final au 02/12/2026** | | | **500,00** |
 
-Solde final = 0,00 + 1 200,00 − 700,00 = **500,00 DH**, le même montant que la colonne « Solde » de la liste des clients.
+Solde final = 0,00 + 1 200,00 − 700,00 = **500,00 MAD**, le même montant que la colonne « Solde » de la liste des clients.
 
 ### Voir les relances envoyées à un client
 1. **Tiers** → **Clients** → ouvrez le client.
@@ -115,23 +115,23 @@ L'**E-mail** de la fiche et les e-mails des **Contacts** sont proposés comme de
 ## Règles métier et calculs
 
 ### Calcul du solde client
-Solde = somme, sur les factures émises (ni brouillon, ni annulées), de (Total TTC − montant payé − montant des avoirs) − paiements validés non imputés à une facture − crédit disponible des avoirs (avoirs émis non affectés et non remboursés).
+Solde = somme, sur les factures émises (ni brouillon, ni annulées), de (Total TTC − montant payé − montant des avoirs) − paiements validés non imputés à une facture − crédit disponible des avoirs (avoirs émis non imputés et non remboursés).
 
 **Exemple chiffré — Clinique Atlas**
-- Facture FA-2026-00010 : 12 000,00 DH TTC, déjà payée 5 000,00 DH, avoir de 1 200,00 DH → reste 5 800,00 DH.
-- Facture FA-2026-00014 : 3 480,00 DH TTC, non payée → reste 3 480,00 DH.
-- Facture brouillon de 2 400,00 DH : ignorée tant qu'elle n'est pas émise.
-- Un chèque de 1 000,00 DH reçu et pas encore imputé à une facture (avance).
+- Facture FA-2026-00010 : 12 000,00 MAD TTC, déjà payée 5 000,00 MAD, avoir de 1 200,00 MAD → reste 5 800,00 MAD.
+- Facture FA-2026-00014 : 3 480,00 MAD TTC, non payée → reste 3 480,00 MAD.
+- Facture brouillon de 2 400,00 MAD : ignorée tant qu'elle n'est pas émise.
+- Un chèque de 1 000,00 MAD reçu et pas encore imputé à une facture (avance).
 
-Solde = 5 800,00 + 3 480,00 − 1 000,00 = **8 280,00 DH**.
+Solde = 5 800,00 + 3 480,00 − 1 000,00 = **8 280,00 MAD**.
 
-Si la Clinique Atlas a un plafond de crédit de 10 000,00 DH et aucune commande confirmée non facturée, son encours est de 8 280,00 DH et il lui reste 1 720,00 DH **Disponible**. Une commande confirmée non facturée de 2 000,00 DH TTC s'ajouterait à l'encours (voir [ventes.md](ventes.md), § 4.7).
+Si la Clinique Atlas a un plafond de crédit de 10 000,00 MAD et aucune commande confirmée non facturée, son encours est de 8 280,00 MAD et il lui reste 1 720,00 MAD **Disponible**. Une commande confirmée non facturée de 2 000,00 MAD TTC s'ajouterait à l'encours (voir [ventes.md](ventes.md), § 4.7).
 
 Un solde négatif signifie que le client a payé d'avance plus qu'il ne doit (crédit en sa faveur).
 
 ### Calcul du solde fournisseur
 Solde = somme, sur les factures fournisseur validées (ni brouillon, ni annulées), de (Total TTC − montant payé − avoirs imputés) − règlements validés non imputés − crédit disponible des avoirs fournisseur. Le relevé fournisseur affiche les lignes « Avoir fournisseur ».
-Exemple — Dentalis Maroc : facture de 18 600,00 DH TTC réglée à hauteur de 10 000,00 DH, plus un virement d'avance de 2 000,00 DH non imputé → solde = 8 600,00 − 2 000,00 = **6 600,00 DH** à payer.
+Exemple — Dentalis Maroc : facture de 18 600,00 MAD TTC réglée à hauteur de 10 000,00 MAD, plus un virement d'avance de 2 000,00 MAD non imputé → solde = 8 600,00 − 2 000,00 = **6 600,00 MAD** à payer.
 
 ### Date d'échéance selon la condition de paiement
 Échéance = date de la facture + nombre de jours ; si l'option « Fin de mois » est cochée, on va ensuite au dernier jour du mois obtenu. Sans condition, l'échéance est la date de la facture.
@@ -141,7 +141,7 @@ Une facture non soldée après son échéance apparaît avec le filtre « En ret
 
 ### Quelle liste de prix s'applique ?
 Ordre de priorité : 1) la liste de la fiche client ; 2) la liste du type de client ; 3) la liste par défaut du catalogue ; 4) le prix de base de la variante.
-Exemple : Pharmacie Al Amal est de type « Revendeur », sans liste sur sa fiche ; le type Revendeur est associé à la liste « Revendeur » → elle paie les prix « Revendeur » (ex. 37,50 DH HT au lieu de 45,00 DH à partir de 10 boîtes). Si on lui attribue sur sa fiche la liste « Grossiste », c'est cette dernière qui s'applique. Détail des paliers : [catalogue.md](catalogue.md).
+Exemple : Pharmacie Al Amal est de type « Revendeur », sans liste sur sa fiche ; le type Revendeur est associé à la liste « Revendeur » → elle paie les prix « Revendeur » (ex. 37,50 MAD HT au lieu de 45,00 MAD à partir de 10 boîtes). Si on lui attribue sur sa fiche la liste « Grossiste », c'est cette dernière qui s'applique. Détail des paliers : [catalogue.md](catalogue.md).
 
 ### Contrôles à l'enregistrement
 - Nom obligatoire ; type obligatoire pour un client.
@@ -183,14 +183,14 @@ Sans « Gérer les tiers », la fiche s'ouvre en lecture seule. Un caissier sans
 | Vérifiez les champs en rouge. | Une valeur a été refusée à l'enregistrement. | Corrigez les champs signalés. |
 | Action non autorisée. | Votre rôle n'a pas « Gérer les tiers » (ou « Gérer les prix »). | Demandez la permission à l'administrateur. |
 | Le client ne reçoit pas le tarif attendu | Une liste est inscrite sur sa fiche (prioritaire sur celle du type), ou son type n'a pas de liste associée. | Vérifiez le champ « Liste de prix » de la fiche et **Listes de prix par type**. |
-| Le solde ne baisse pas après un encaissement | Le paiement a été annulé ou n'a pas été enregistré. (Un paiement validé fait toujours baisser le solde, qu'il soit imputé à une facture ou gardé comme avance.) | Vérifiez le paiement dans **Caisse & paiements** → **Paiements** (voir [tresorerie-paiements.md](tresorerie-paiements.md)). |
+| Le solde ne baisse pas après un encaissement | Le paiement a été annulé ou n'a pas été enregistré. (Un paiement validé fait toujours baisser le solde, qu'il soit imputé à une facture ou gardé comme avance.) | Vérifiez le paiement dans **Caisse et paiements** → **Paiements** (voir [tresorerie-paiements.md](tresorerie-paiements.md)). |
 
 ## Liens avec les autres modules
 
 - **Ventes** ([ventes.md](ventes.md)) : devis, commandes, livraisons et factures sont établis pour un client ; la liste de prix et la condition de paiement de la fiche s'appliquent automatiquement.
 - **Achats et réception** ([achats-reception.md](achats-reception.md)) : commandes, réceptions et factures fournisseur sont rattachées à un fournisseur.
 - **Trésorerie et paiements** ([tresorerie-paiements.md](tresorerie-paiements.md)) : encaissements clients et règlements fournisseurs ; ils font baisser le solde.
-- **Caisse comptoir** ([caisse-comptoir.md](caisse-comptoir.md)) : client facultatif ; le choisir applique son tarif.
+- **Vente comptoir** ([caisse-comptoir.md](caisse-comptoir.md)) : client facultatif ; le choisir applique son tarif.
 - **Catalogue** ([catalogue.md](catalogue.md)) : listes de prix et paliers de quantité.
 - **Paramètres** ([parametres.md](parametres.md)) : conditions de paiement, numérotation des codes tiers, rôles.
 - **Tableau de bord** ([tableau-de-bord.md](tableau-de-bord.md)) : suivi global de l'activité.
@@ -202,7 +202,7 @@ Sans « Gérer les tiers », la fiche s'ouvre en lecture seule. Un caissier sans
 Non. Choisissez le type « Particulier » et laissez l'ICE vide. Pour un professionnel, l'ICE (15 chiffres) est attendu sur les factures.
 
 **Pourquoi le solde d'un client est négatif ?**
-Il a versé plus qu'il ne doit : par exemple une avance de 2 000,00 DH alors qu'aucune facture n'est ouverte → solde −2 000,00 DH. L'avance pourra être imputée sur ses prochaines factures.
+Il a versé plus qu'il ne doit : par exemple une avance de 2 000,00 MAD alors qu'aucune facture n'est ouverte → solde −2 000,00 MAD. L'avance pourra être imputée sur ses prochaines factures.
 
 **Une facture en brouillon compte-t-elle dans le solde ?**
 Non. Seules les factures émises (avec leur numéro légal FA-…) comptent.
@@ -214,7 +214,7 @@ Créez deux fiches : une dans **Clients**, une dans **Fournisseurs**. Leurs sold
 **Tiers** → **Clients** → **Listes de prix par type**, associez « Revendeur » à la liste voulue, **Enregistrer**. Les fiches qui ont leur propre liste gardent la leur.
 
 **Le plafond de crédit bloque-t-il les ventes ?**
-Oui. Une commande dont la confirmation ferait dépasser le plafond est refusée (fenêtre « Plafond de crédit dépassé »), sauf dérogation par un utilisateur ayant « Dérogation plafond ». Le contrôle s'applique aussi aux bons de livraison et aux factures, pas aux ventes comptoir. Un plafond de 0 = aucun contrôle. Exemple chiffré : [../faq/ventes.md](../faq/ventes.md), question 9.
+Oui. Une commande dont la confirmation ferait dépasser le plafond est refusée (fenêtre « Plafond de crédit dépassé »), sauf dérogation par un utilisateur ayant « Déroger au plafond de crédit ». Le contrôle s'applique aussi aux bons de livraison et aux factures, pas aux ventes comptoir. Un plafond de 0 = aucun contrôle. Exemple chiffré : [../faq/ventes.md](../faq/ventes.md), question 9.
 
 **Que devient l'historique si je supprime un client ?**
 Les devis, factures et paiements existants restent intacts et gardent le nom du client ; seule la fiche disparaît des listes. Préférez « Inactif » si vous pourriez retravailler avec lui.

@@ -30,7 +30,7 @@ public static class ReportFormat
         PaymentMethod.Card => "Carte bancaire",
         PaymentMethod.Cheque => "Chèque",
         PaymentMethod.Transfer => "Virement",
-        _ => "Contre remboursement",
+        _ => "Contre-remboursement",
     };
 
     /// <summary>

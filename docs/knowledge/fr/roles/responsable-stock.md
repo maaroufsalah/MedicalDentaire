@@ -20,11 +20,11 @@ Permissions du rôle **Responsable stock** :
 - **Voir le stock** : Niveaux de stock, Mouvements, Alertes, Entrepôts.
 - **Ajuster le stock** et **Valider un ajustement** (Stock → Ajustements).
 - **Transférer du stock** (Stock → Transferts).
-- **Compter (inventaire)** et **Valider un inventaire** (Stock → Inventaires).
-- **Voir la valorisation** : colonnes **CUMP** et **Valeur**, total **Valeur du stock (CUMP)**.
-- **Rappel de lot** (Stock → Rappel de lot) : rechercher un lot, le **Bloquer** ou le **Débloquer**.
-- **Voir les achats**, **Réceptionner** et **Valider une réception** (Achats → Réceptions).
-- **Voir les ventes** et **Livrer** (Ventes → Bons de livraison).
+- **Compter le stock (inventaire)** et **Valider un inventaire** (Stock → Inventaires).
+- **Voir la valorisation du stock** : colonnes **CUMP** et **Valeur**, total **Valeur du stock (CUMP)**.
+- **Gérer les rappels de lot** (Stock → Rappel de lot) : rechercher un lot, le **Bloquer** ou le **Débloquer**.
+- **Voir les achats**, **Réceptionner la marchandise** et **Valider une réception** (Achats → Réceptions).
+- **Voir les ventes** et **Livrer (bons de livraison)** (Ventes → Bons de livraison).
 
 Ce que ce rôle **ne fait pas** par défaut : gérer les entrepôts, passer des commandes fournisseur, saisir les factures fournisseur, vendre, facturer, encaisser. L'administrateur, l'acheteur ou le commercial s'en chargent.
 

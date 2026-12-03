@@ -18,10 +18,10 @@ Permissions du rôle **Magasinier** :
 - **Voir les tiers** (clients et fournisseurs, en lecture).
 - **Voir le stock** : Niveaux de stock, Mouvements, Alertes, Entrepôts.
 - **Transférer du stock** (Stock → Transferts).
-- **Compter (inventaire)** (Stock → Inventaires).
-- **Rappel de lot** (Stock → Rappel de lot).
-- **Voir les achats**, **Réceptionner** et **Valider une réception** (Achats → Réceptions).
-- **Voir les ventes** et **Livrer** (Ventes → Bons de livraison).
+- **Compter le stock (inventaire)** (Stock → Inventaires).
+- **Gérer les rappels de lot** (Stock → Rappel de lot).
+- **Voir les achats**, **Réceptionner la marchandise** et **Valider une réception** (Achats → Réceptions).
+- **Voir les ventes** et **Livrer (bons de livraison)** (Ventes → Bons de livraison).
 - **Voir les livraisons** et **Gérer les expéditions et transporteurs** : bouton **Expédier** sur un bon validé, expéditions, tournées et feuilles de route (Livraisons). Voir [Livraisons](../modules/livraisons.md).
 
 Ce que ce rôle **ne fait pas** par défaut : valider un inventaire, préparer ou valider un ajustement de stock, voir la valeur du stock. Le **responsable stock** (ou l'administrateur) s'en charge : voir [Guide du responsable stock](responsable-stock.md).

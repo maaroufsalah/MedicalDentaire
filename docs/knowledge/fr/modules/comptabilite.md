@@ -9,7 +9,7 @@ mis_à_jour: 2026-12-03
 
 # Comptabilité et conformité
 
-> **Important.** Tous les taux, délais, tranches et comptes de ce module sont des **paramètres** proposés par défaut. Chaque règle ci-dessous est **à valider par le comptable** avant usage réel (Paramètres → Comptabilité & conformité).
+> **Important.** Tous les taux, délais, tranches et comptes de ce module sont des **paramètres** proposés par défaut. Chaque règle ci-dessous est **à valider par le comptable** avant usage réel (Paramètres → Comptabilité et conformité).
 
 ## 1. À quoi il sert
 
@@ -35,53 +35,53 @@ mis_à_jour: 2026-12-03
 ## 3. Procédures pas à pas
 
 ### 3.1 Régler les paramètres de conformité (administrateur)
-1. Menu **Paramètres → Comptabilité & conformité**, onglet **Conformité**.
+1. Menu **Paramètres → Comptabilité et conformité**, onglet **Conformité**.
 2. Carte **Droit de timbre** : cochez **Appliquer le droit de timbre**, vérifiez **Taux (%)**, **Arrondi**, **Minimum (MAD)** et **Ajouté au montant payé par le client**. L'exemple sous la carte montre le droit sur 1 230,00 MAD.
 3. Carte **Délais de paiement (loi 69-21)** : **Délai par défaut (jours)**, **Tranches de la balance âgée (jours)** (ex. `30, 60, 90`), taux de l'amende indicative.
 4. Carte **TVA** : **Régime de TVA** (Débits ou Encaissements) et **Déduction au mois du paiement**.
 5. Cliquez **Enregistrer**.
 
 ### 3.2 Vérifier les comptes comptables (administrateur, avec le comptable)
-1. **Paramètres → Comptabilité & conformité**, onglet **Comptes comptables**.
+1. **Paramètres → Comptabilité et conformité**, onglet **Comptes comptables**.
 2. Chaque ligne indique l'**Utilisation** (ex. « Clients », « TVA facturée 20 % », « Trésorerie — Espèces »), le **Compte** et la valeur **Par défaut**.
 3. Modifiez un compte dans la colonne **Compte** (un badge **Modifié** apparaît), puis **Enregistrer**. **Valeurs par défaut** remet toutes les valeurs proposées.
 
 ### 3.3 Encaisser en espèces avec droit de timbre
-- **Écran Paiements** : **Caisse & paiements → Paiements → Encaissement**, mode **Espèces**. Sous le montant s'affiche « Droit de timbre : … à ajouter — total à recevoir … ». Enregistrez : le détail du paiement montre la ligne **Droit de timbre**.
-- **Caisse comptoir** : en espèces, les lignes **Droit de timbre** et **Total à payer** apparaissent au-dessus de **Monnaie à rendre** ; le ticket imprime le droit de timbre (voir [caisse-comptoir.md](caisse-comptoir.md)).
+- **Écran Paiements** : **Caisse et paiements → Paiements → Encaissement**, mode **Espèces**. Sous le montant s'affiche « Droit de timbre : … à ajouter — total à recevoir … ». Enregistrez : le détail du paiement montre la ligne **Droit de timbre**.
+- **Vente comptoir** : en espèces, les lignes **Droit de timbre** et **Total à payer** apparaissent au-dessus de **Monnaie à rendre** ; le ticket imprime le droit de timbre (voir [caisse-comptoir.md](caisse-comptoir.md)).
 
 ### 3.4 Sortir l'état du droit de timbre
 1. **Comptabilité → Droit de timbre**.
 2. Choisissez le **Mois** et l'**Année**.
-3. Lisez les totaux (**Encaissements**, **Montant encaissé**, **Total du droit de timbre**) puis **Exporter Excel**.
+3. Lisez les totaux (**Encaissements**, **Montant encaissé**, **Total du droit de timbre**) puis **Exporter en Excel**.
 
 ### 3.5 Consulter la balance âgée
 1. **Comptabilité → Balance âgée**.
 2. Onglet **Clients** ou **Fournisseurs**, date **À la date du**.
 3. Chaque ligne donne, par tiers, le **Non échu**, chaque tranche et le **Total**. Cliquez le nom pour ouvrir la fiche.
-4. **Exporter Excel** : onglet « Synthèse » (par tiers) et onglet « Détail » (par facture, avec les jours de retard).
+4. **Exporter en Excel** : onglet « Synthèse » (par tiers) et onglet « Détail » (par facture, avec les jours de retard).
 
 ### 3.6 Préparer l'état trimestriel des retards de paiement
 1. **Comptabilité → Retards de paiement**.
 2. Choisissez le **Trimestre** et l'**Année** (par défaut le trimestre précédent).
 3. Chaque ligne : fournisseur, ICE, facture, **Échéance**, **Date(s) de paiement**, **Jours de retard**, **Payé en retard**, **Non payé**, **Amende indicative**, **Situation**.
-4. **Exporter Excel**.
+4. **Exporter en Excel**.
 
 ### 3.7 Préparer la déclaration de TVA
 1. **Comptabilité → TVA**.
 2. Choisissez la période (**Période** : Ce mois, Mois dernier, Ce trimestre, Trimestre dernier… ou les dates **Du** / **Au**).
 3. Onglet **TVA collectée** : totaux par taux puis **Exporter la TVA collectée**.
-4. Onglet **TVA déductible** : totaux par taux puis **Relevé des déductions** (fichier Excel au format de la DGI).
+4. Onglet **TVA déductible** : totaux par taux puis **Exporter le relevé des déductions** (fichier Excel au format de la DGI).
 5. Le badge en haut rappelle le régime et la base de calcul (« base : factures de la période » ou « base : paiements de la période »).
 
 ### 3.8 Exporter les écritures pour le comptable
 1. **Comptabilité → Journaux comptables**.
 2. Choisissez la période, puis l'onglet **Tous**, **Ventes**, **Achats**, **Caisse**, **Banque** ou **Opérations diverses**.
 3. Vérifiez les tuiles **Débit**, **Crédit** et **Écart débit − crédit** (toujours 0,00).
-4. **Exporter CSV** (logiciel comptable) ou **Exporter Excel**. L'export suit l'onglet choisi.
+4. **Exporter en CSV** (logiciel comptable) ou **Exporter en Excel**. L'export suit l'onglet choisi.
 
 ### 3.9 Clôturer un mois
-1. **Paramètres → Comptabilité & conformité**, onglet **Clôture de période**.
+1. **Paramètres → Comptabilité et conformité**, onglet **Clôture de période**.
 2. **Clôturer** → **Clôturer jusqu'au (inclus)** (par défaut le dernier jour du mois précédent), **Motif** facultatif → **Clôturer**.
 3. Le badge affiche « Clôturé jusqu'au … » ; la ligne apparaît dans l'historique.
 
@@ -100,11 +100,11 @@ Encaissement en espèces de **1 230,00 MAD** par la Clinique Atlas, taux 0,25 % 
 
 Avec « Ajouté au montant payé par le client » (défaut) :
 - facture imputée : 1 230,00 ; droit de timbre : 3,08 ; **le client remet 1 233,08** ; la caisse reçoit 1 233,08.
-- À la caisse comptoir : ticket de 1 230,00, le client donne 1 300,00 → **Total à payer** 1 233,08 → **Monnaie à rendre 66,92**.
+- En vente comptoir : ticket de 1 230,00, le client donne 1 300,00 → **Total à payer** 1 233,08 → **Monnaie à rendre 66,92**.
 
 Si le droit est à la charge de la société : le client paie 1 230,00, la caisse reçoit 1 230,00 et le droit (3,08) est une charge de la société.
 
-Le droit de timbre ne s'applique qu'aux encaissements clients en **Espèces** (écran Paiements et caisse comptoir). Il ne s'applique pas aux chèques, virements, cartes, ni aux fonds encaissés par un livreur ou un transporteur (remises des fonds) — à valider.
+Le droit de timbre ne s'applique qu'aux encaissements clients en **Espèces** (écrans Paiements et Vente comptoir). Il ne s'applique pas aux chèques, virements, cartes, ni aux fonds encaissés par un livreur ou un transporteur (remises des fonds) — à valider.
 
 ### 4.2 Échéance de chaque facture (loi 69-21) — à valider
 - Échéance = date de la facture + condition de paiement du tiers (champ **Condition de paiement** de la fiche client ou fournisseur).
@@ -185,7 +185,7 @@ Facture **DI-778** de Dental Import SARL du 01/07/2026, échéance **30/08/2026*
 
 | Action | Permission | Rôles de démonstration |
 |---|---|---|
-| Voir et exporter les états (Journaux comptables, TVA, Balance âgée, Retards de paiement, Droit de timbre) | Voir les états comptables et exporter | Comptable, Administrateur |
+| Voir et exporter les états (Journaux comptables, TVA, Balance âgée, Retards de paiement, Droit de timbre) | Voir et exporter les états comptables | Comptable, Administrateur |
 | Voir les paramètres de conformité, les comptes et l'historique des clôtures | Voir les paramètres | Comptable, Administrateur |
 | Modifier les paramètres et les comptes | Modifier les paramètres | Administrateur |
 | Clôturer une période | Clôturer une période | Comptable, Administrateur |
@@ -198,7 +198,7 @@ Facture **DI-778** de Dental Import SARL du 01/07/2026, échéance **30/08/2026*
 |---|---|---|
 | « Période clôturée jusqu'au … : … ne peut plus être créé, modifié, validé ou annulé. » | Le document est daté dans une période clôturée | Datez le document dans la période ouverte, ou demandez à l'administrateur de **Rouvrir** |
 | « Cette date est déjà clôturée » | La date choisie est avant ou égale à la clôture actuelle | Choisissez une date plus récente |
-| « On ne peut clôturer que jusqu'à aujourd'hui. » | Date de clôture dans le futur | Choisissez aujourd'hui ou avant |
+| « La clôture ne peut pas dépasser la date du jour. » | Date de clôture dans le futur | Choisissez aujourd'hui ou avant |
 | « Cette date n'est pas dans une période clôturée. » | Réouverture après la date de clôture | Choisissez une date ≤ la date de clôture |
 | « Export refusé : la pièce … n'est pas équilibrée » | Écriture incohérente (cas anormal) | Signalez le numéro de pièce au support |
 | « Tranches invalides… » | Tranches non croissantes ou mal saisies | Saisissez par ex. `30, 60, 90` |
@@ -211,7 +211,7 @@ Facture **DI-778** de Dental Import SARL du 01/07/2026, échéance **30/08/2026*
 - [caisse-comptoir.md](caisse-comptoir.md) : droit de timbre à la caisse et sur le ticket.
 - [ventes.md](ventes.md) et [achats-reception.md](achats-reception.md) : factures, avoirs, échéances, écarts de prix d'achat.
 - [tiers.md](tiers.md) : condition de paiement, ICE, IF, codes clients et fournisseurs (comptes auxiliaires).
-- [parametres.md](parametres.md) : page **Comptabilité & conformité**, conditions de paiement, taux de TVA.
+- [parametres.md](parametres.md) : page **Comptabilité et conformité**, conditions de paiement, taux de TVA.
 - [livraisons.md](livraisons.md) : frais de livraison facturés, remises des fonds et frais des transporteurs.
 
 **Facture électronique DGI** : le modèle de facture contient déjà l'essentiel (ICE / IF / RC du vendeur et de l'acheteur, numéro, dates, échéance, lignes, TVA par taux, totaux, lien avoir → facture). La transmission électronique (UBL) n'est pas encore faite.
@@ -231,7 +231,7 @@ Le droit de timbre est ajouté : il faut **Total à payer** (ticket + droit). Av
 Non : seuls les encaissements valides du mois sont listés.
 
 **Ma balance âgée fournisseurs ne montre pas une avance que j'ai versée.**
-La balance âgée liste les factures ouvertes. Les avances et avoirs non affectés se voient dans le relevé du tiers ; affectez-les pour réduire les soldes.
+La balance âgée liste les factures ouvertes. Les avances et avoirs non imputés se voient dans le relevé du tiers ; imputez-les pour réduire les soldes.
 
 **Je change le régime de TVA en cours d'année : que se passe-t-il ?**
 Les journaux de TVA sont recalculés selon le nouveau régime pour toutes les périodes consultées. Exportez et archivez les relevés de chaque période déclarée avant de changer.

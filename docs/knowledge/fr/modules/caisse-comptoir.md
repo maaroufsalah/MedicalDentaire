@@ -11,9 +11,9 @@ mis_à_jour: 2026-12-03
 
 ## 1. À quoi il sert
 
-L'écran **Caisse comptoir** permet de vendre rapidement à un client qui se présente au dépôt : on scanne les articles, on encaisse, on rend la monnaie et on imprime un ticket. En un seul clic sur **Encaisser**, le logiciel crée la commande (canal **Comptoir**), sort le stock, émet la **facture** avec son numéro légal et enregistre les paiements dans la session de caisse.
+L'écran **Vente comptoir** permet de vendre rapidement à un client qui se présente à l'entrepôt : on scanne les articles, on encaisse, on rend la monnaie et on imprime un ticket. En un seul clic sur **Encaisser**, le logiciel crée la commande (canal **Comptoir**), sort le stock, émet la **facture** avec son numéro légal et enregistre les paiements dans la session de caisse.
 
-Menu : **Caisse & paiements › Vente comptoir**. L'ouverture, les mouvements et la clôture de la caisse sont décrits dans [tresorerie-paiements.md](tresorerie-paiements.md).
+Menu : **Caisse et paiements › Vente comptoir**. L'ouverture, les mouvements et la clôture de la caisse sont décrits dans [tresorerie-paiements.md](tresorerie-paiements.md).
 
 ## 2. Concepts clés
 
@@ -32,7 +32,7 @@ Menu : **Caisse & paiements › Vente comptoir**. L'ouverture, les mouvements et
 ## 3. Procédures pas à pas
 
 ### 3.1 Ouvrir la caisse depuis l'écran de vente
-1. Menu **Caisse & paiements › Vente comptoir**.
+1. Menu **Caisse et paiements › Vente comptoir**.
 2. Si plusieurs caisses sont actives, choisissez la vôtre dans la liste en haut à droite.
 3. Si l'écran affiche **Caisse fermée**, cliquez **Ouvrir la caisse**, saisissez le **Fond de caisse** compté dans le tiroir, puis **Ouvrir la caisse**.
 4. Sans le droit d'ouvrir la caisse, le message « Demandez à un responsable d'ouvrir la caisse. » s'affiche.
@@ -58,8 +58,8 @@ Menu : **Caisse & paiements › Vente comptoir**. L'ouverture, les mouvements et
 
 ### 3.4 Payer avec plusieurs modes
 1. Dans le bloc de paiement, la première ligne est **Espèces**.
-2. Cliquez **+ Payer le reste avec un autre mode** : une ligne **Carte** apparaît avec le reste à payer.
-3. Changez le mode si besoin (Espèces, Carte, Chèque, Virement). Pour un chèque ou un virement, saisissez le **N° de chèque** ou la **Référence**.
+2. Cliquez **+ Payer le reste avec un autre mode** : une ligne **Carte bancaire** apparaît avec le reste à payer.
+3. Changez le mode si besoin (Espèces, Carte bancaire, Chèque, Virement). Pour un chèque ou un virement, saisissez le **N° de chèque** ou la **Référence**.
 4. Tant que le total n'est pas couvert, **Reste à payer** s'affiche en orange et **Encaisser** reste grisé.
 5. Cliquez **Encaisser** (ou **F9**).
 
@@ -74,19 +74,19 @@ Menu : **Caisse & paiements › Vente comptoir**. L'ouverture, les mouvements et
 
 | Article | Calcul | TTC |
 |---|---|---|
-| Gants nitrile, boîte de 100 | 2 × 45,00 HT × 1,20 | 108,00 DH |
-| Bain de bouche 500 ml | 1 × 22,00 HT × 1,20 | 26,40 DH |
-| **À payer** | | **134,40 DH** |
+| Gants nitrile, boîte de 100 | 2 × 45,00 HT × 1,20 | 108,00 MAD |
+| Bain de bouche 500 ml | 1 × 22,00 HT × 1,20 | 26,40 MAD |
+| **À payer** | | **134,40 MAD** |
 
-Le client donne un billet de 200,00 DH → **Monnaie à rendre** = 200,00 − 134,40 = **65,60 DH**. La caisse enregistre une vente en espèces de 134,40 DH.
+Le client donne un billet de 200,00 MAD → **Monnaie à rendre** = 200,00 − 134,40 = **65,60 MAD**. La caisse enregistre une vente en espèces de 134,40 MAD.
 
-**Exemple avec droit de timbre (à valider par le comptable).** Ticket de 1 230,00 DH payé en espèces, droit de timbre activé à 0,25 % et ajouté au montant : **Droit de timbre** 3,08 → **Total à payer** 1 233,08. Le client donne 1 300,00 → **Monnaie à rendre** = 1 300,00 − 1 233,08 = **66,92 DH**. La facture est payée (1 230,00) et la caisse enregistre 1 233,08. Si le client ne remet que 1 230,00, la facture n'est réglée que de la part que l'argent remis peut couvrir avec le droit (1 226,93 + 3,07 de droit) et reste **Partiellement payée**. Sur une vente mixte, seul le montant payé en espèces supporte le droit.
+**Exemple avec droit de timbre (à valider par le comptable).** Ticket de 1 230,00 MAD payé en espèces, droit de timbre activé à 0,25 % et ajouté au montant : **Droit de timbre** 3,08 → **Total à payer** 1 233,08. Le client donne 1 300,00 → **Monnaie à rendre** = 1 300,00 − 1 233,08 = **66,92 MAD**. La facture est payée (1 230,00) et la caisse enregistre 1 233,08. Si le client ne remet que 1 230,00, la facture n'est réglée que de la part que l'argent remis peut couvrir avec le droit (1 226,93 + 3,07 de droit) et reste **Partiellement payée**. Sur une vente mixte, seul le montant payé en espèces supporte le droit.
 
 ### 4.2 Paiement mixte
-**Exemple.** Cabinet Dr Benali achète un détartreur à 2 500,00 DH HT (3 000,00 DH TTC) et une boîte de gants (54,00 DH TTC) : **À payer 3 054,00 DH**.
-- Carte : 3 000,00 DH.
-- Espèces reçues : 100,00 DH.
-- Encaissé en espèces = 3 054,00 − 3 000,00 = **54,00 DH** ; **Monnaie à rendre** = 100,00 − 54,00 = **46,00 DH**.
+**Exemple.** Cabinet Dr Benali achète un détartreur à 2 500,00 MAD HT (3 000,00 MAD TTC) et une boîte de gants (54,00 MAD TTC) : **À payer 3 054,00 MAD**.
+- Carte : 3 000,00 MAD.
+- Espèces reçues : 100,00 MAD.
+- Encaissé en espèces = 3 054,00 − 3 000,00 = **54,00 MAD** ; **Monnaie à rendre** = 100,00 − 54,00 = **46,00 MAD**.
 
 La facture est entièrement payée par deux paiements (carte 3 000,00 et espèces 54,00).
 
@@ -113,7 +113,7 @@ Quand un client récupère en espèces le crédit d'un avoir (**Rembourser**, mo
 *Exemple* : fond de caisse 500,00 MAD, ventes en espèces 669,60 MAD, remboursement de 100,00 MAD à Clinique Atlas → espèces attendues = 500,00 + 669,60 − 100,00 = **1 069,60 MAD**.
 
 ### 4.6 Ticket 80 mm
-Le ticket est un PDF de 80 mm de large (la longueur suit le contenu), en français ou en arabe. Il reprend le logo, le nom de la société, l'adresse, l'ICE, le numéro de facture, la date et l'heure, le caissier, la caisse, le client s'il est choisi, les lignes (quantité × prix TTC, numéros de série), le **Total HT**, la **TVA** par taux, le **Total TTC**, les paiements par mode, le **Montant reçu** et le **Rendu**, le droit de timbre s'il y en a (« Droit de timbre (0,25 %) », puis « Total payé », ou la mention « à la charge de la société »), le montant en lettres, « Merci de votre visite » et les mentions légales. Le montant remis par le client est conservé avec la vente : une réimpression depuis la facture affiche le même **Montant reçu** et le même **Rendu**.
+Le ticket est un PDF de 80 mm de large (la longueur suit le contenu), en français ou en arabe. Il reprend le logo, le nom de la société, l'adresse, l'ICE, le numéro de facture, la date et l'heure, le caissier, la caisse, le client s'il est choisi, les lignes (quantité × prix TTC, numéros de série), le **Total HT**, la **TVA** par taux, le **Total TTC**, les paiements par mode, le **Montant reçu** et le **Monnaie rendue**, le droit de timbre s'il y en a (« Droit de timbre (0,25 %) », puis « Total payé », ou la mention « à la charge de la société »), le montant en lettres, « Merci de votre visite » et les mentions légales. Le montant remis par le client est conservé avec la vente : une réimpression depuis la facture affiche le même **Montant reçu** et le même **Monnaie rendue**.
 
 ## 5. Statuts et transitions
 
@@ -126,7 +126,7 @@ Le ticket est un PDF de 80 mm de large (la longueur suit le contenu), en frança
 
 | Permission (libellé à l'écran) | Ce qu'elle permet | Rôles de démonstration |
 |---|---|---|
-| Vente comptoir | Accéder à l'écran et encaisser une vente | Administrateur, Caissier (Cashier) |
+| Vendre au comptoir | Accéder à l'écran et encaisser une vente | Administrateur, Caissier (Cashier) |
 | Ouvrir / fermer la caisse | Bouton **Ouvrir la caisse** | Administrateur, Caissier |
 | Voir les tiers | Choisir un **Client** dans la vente | Administrateur, Caissier et les autres rôles de démonstration |
 
@@ -143,7 +143,7 @@ Sans **Voir les tiers**, le champ Client reste figé sur **Client comptoir (anon
 | Le numéro de série {N/S} est déjà dans le panier. | Même numéro scanné deux fois. | Scannez l'unité suivante. |
 | Numéro de série inconnu. | Numéro jamais entré en stock. | Vérifiez l'étiquette ; contrôlez la réception. |
 | Ce numéro de série appartient à un autre produit. | Mauvais appareil scanné. | Scannez le bon article. |
-| Numéro de série indisponible : déjà vendu, réservé ou dans un autre dépôt. | Unité vendue, réservée pour une commande ou dans un autre entrepôt. | Prenez une autre unité ; recherchez le numéro dans **Stock › Rappel de lot**. |
+| Numéro de série indisponible : déjà vendu, réservé ou dans un autre entrepôt. | Unité vendue, réservée pour une commande ou dans un autre entrepôt. | Prenez une autre unité ; recherchez le numéro dans **Stock › Rappel de lot**. |
 | Un numéro de série par unité est requis. | Quantité et nombre de numéros différents. | Ajoutez les numéros manquants. |
 | Carte, chèque ou virement ne peuvent pas dépasser le total. | Montant carte/chèque/virement trop élevé. | Réduisez-le ; seule l'espèce donne lieu à monnaie. |
 | **Encaisser** grisé | Panier vide, total non couvert, ou chèque/virement sans numéro. | Complétez le paiement ou la référence. |
@@ -175,7 +175,7 @@ Oui. Le panier est recalculé avec la liste de prix du nouveau client.
 Il est inactif pendant la saisie d'un numéro de série, et tant que le paiement ne couvre pas le total.
 
 **Le client rapporte un article vendu au comptoir.**
-Faites un avoir sur la facture de la vente (**Ventes › Factures**, **Faire un avoir**, en cochant « Remettre les articles en stock (retour client) »).
+Faites un avoir sur la facture de la vente (**Ventes › Factures**, **Créer un avoir**, en cochant « Remettre les articles en stock (retour client) »).
 
 **Le client rapporte un article et veut être remboursé en espèces.**
 1) Faites l'avoir sur la facture de la vente (avec retour en stock) ; 2) un utilisateur habilité l'émet : la facture étant déjà payée, l'avoir devient du **Crédit disponible** ; 3) sur l'avoir, **Rembourser**, mode **Espèces**, avec votre session de caisse ouverte. Le caissier de démonstration n'a pas le droit « Décaisser » : le remboursement est fait par le comptable ou l'administrateur.

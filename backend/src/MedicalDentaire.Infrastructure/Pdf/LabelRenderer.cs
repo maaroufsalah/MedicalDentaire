@@ -10,6 +10,10 @@ namespace MedicalDentaire.Infrastructure.Pdf;
 
 internal sealed class LabelRenderer : ILabelRenderer
 {
+    /// <summary>"1 234,50 MAD": the French number format used on every document (ZPL gets a plain space: printer fonts may lack the no-break space).</summary>
+    private static string Price(decimal value, string groupSeparator) =>
+        value.ToString("#,##0.00", new NumberFormatInfo { NumberDecimalSeparator = ",", NumberGroupSeparator = groupSeparator }) + groupSeparator + "MAD";
+
     public byte[] RenderPdf(IReadOnlyList<LabelData> labels, LabelFormat format)
     {
         PdfSetup.EnsureInitialised();
@@ -64,7 +68,7 @@ internal sealed class LabelRenderer : ILabelRenderer
             col.Item().Row(row =>
             {
                 row.RelativeItem().Text(label.Sku).FontSize(6);
-                if (label.PriceTtc is { } price) row.AutoItem().Text($"{price.ToString("N2", CultureInfo.InvariantCulture)} MAD").Bold();
+                if (label.PriceTtc is { } price) row.AutoItem().Text(Price(price, " ")).Bold();
             });
             if (label.LotNumber is not null || label.ExpiryDate is not null)
             {
@@ -155,7 +159,7 @@ internal sealed class LabelRenderer : ILabelRenderer
               .Append(CultureInfo.InvariantCulture, $"^FO12,60^A0N,18,18^FD{Escape(l.Sku)}^FS");
             if (l.PriceTtc is { } price)
             {
-                sb.Append(CultureInfo.InvariantCulture, $"^FO{w - 150},60^A0N,22,22^FD{price.ToString("N2", CultureInfo.InvariantCulture)} MAD^FS");
+                sb.Append(CultureInfo.InvariantCulture, $"^FO{w - 150},60^A0N,22,22^FD{Price(price, " ")}^FS");
             }
 
             if (l.LotNumber is not null || l.ExpiryDate is not null)

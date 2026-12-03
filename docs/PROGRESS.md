@@ -46,6 +46,7 @@ Menu after an API restart: the sidebar shows a skeleton while the API boots, the
 | **COMPTA-MA-01 — Moroccan compliance** | Paramètres → Comptabilité & conformité (« Conformité »: stamp duty, default 60 days, aging buckets, fine, VAT regime · « Comptes comptables »: CGNC mapping, « Valeurs par défaut » · « Clôture de période »: « Clôturer » / « Rouvrir » admin + reason, audited) · Paiements → « Encaissement » in Espèces shows the stamp duty; POS shows « Droit de timbre » + « Total à payer », ticket prints it · Comptabilité → Journaux comptables (VTE/ACH/CAI/BQ/OD, « Exporter CSV » / « Exporter Excel », every piece balanced) · TVA (collected / deductible, débits or encaissements, « Relevé des déductions » DGI layout) · Balance âgée (customers/suppliers, Excel synthèse + détail) · Retards de paiement (quarter, indicative fine) · Droit de timbre (month, Excel). A document dated in a closed period → `PERIOD_CLOSED` (FR/AR/EN). All values « à valider par le comptable » (D71–D77). |
 
 | **MAIL-01 — e-mails and customer dunning** | Paramètres → E-mail (« Serveur SMTP »: disabled by default, password write-only/encrypted, « Envoyer un e-mail de test » · « Modèles » FR/AR per document and reminder level, « Rétablir le modèle par défaut » · « Niveaux de relance » 0/15/30) · « Envoyer par e-mail » on quotes, issued invoices, issued credit notes, customer statements (Tiers → client → Relevé) and purchase orders: language FR/AR, recipients from the partner + contacts, PDF attached, block « E-mails envoyés » (En attente → Envoyé / Échec, 5 attempts) · Ventes → Relances: overdue invoices, days overdue, last reminder, suggested level, « Envoyer les relances » (one e-mail per customer, optional statement PDF) · Tiers → client → onglet « Relances ». Nothing is sent automatically (D82). Without SMTP settings every send is refused with `MAIL_DISABLED` |
+| **FR-01 — French wording pass** | 107 fr.json strings + PDF/e-mail/export labels harmonised (one term per concept: « Imputer » instead of « Affecter », « MAD » everywhere, « Vente comptoir », « Nouvel encaissement » / « Nouveau décaissement », permission labels as verbs); glossary « Termes retenus » table in `docs/knowledge/fr/01-glossaire.md`; knowledge labels re-aligned; deliveries added to the dashboard, settings and commercial/comptable/administrateur guides (D84–D85) |
 
 Every new screen: FR/AR (RTL)/EN, light/dark, permission gate on the page, loading skeleton, error state with Réessayer, empty state. Checked in the browser: FR dark for the whole chain, AR light for the POS.
 
@@ -94,7 +95,7 @@ Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → con
 Money rules to cover with dedicated tests (one numeric case each, rounding included):
 - CUMP pro rata on a supplier invoice price ≠ receipt cost: units still in stock = min(qty, accepted − returned, lot/variant on hand); new CUMP = (Q×C + s×d)/Q (≥ 0, 4 decimals); revaluation = (C' − C) × Q (2 decimals) — D56.
 - Purchase price variance = round2(qty × d) − revaluation; invoice line without receipt → all variance; return credited at another price → variance without CUMP change — D56/D57.
-- Supplier credit note allocation: auto to the origin invoice = min(available, balance); manual « Affecter » ≤ available and ≤ each balance; supplier invoice balance = TTC − paid − credited; supplier balance and statement signs — D57.
+- Supplier credit note allocation: auto to the origin invoice = min(available, balance); manual « Imputer » ≤ available and ≤ each balance; supplier invoice balance = TTC − paid − credited; supplier balance and statement signs — D57.
 - Customer outstanding: issued invoices balance + uninvoiced confirmed order lines (closed orders: delivered − invoiced) − unallocated advances − available credit notes, floored at 0 — D58.
 - Credit limit check: confirm (order TTC), delivery (0, skipped if overridden order), invoice (uncovered part); limit 0 = none; override needs permission + reason — D59.
 - Customer credit balance and refund: available = TTC − allocated − refunded; refund ≤ available, oldest credit notes first; cash refund → cash session −amount; cancelling the refund restores the credit; statement signs (credit note −TTC, refund +amount) — D61/D62.
@@ -117,6 +118,34 @@ MAIL-01 known gaps: partners have no preferred language (FR by default in the di
 COMPTA-MA-01 known gaps: no payment receipt PDF (duty shown on payment detail, POS receipt and ticket); no stamp duty on driver/carrier COD; cancelled payments and cash-session differences produce no entry; aged balance ignores unallocated advances and credit notes; exports are FR only; DGI e-invoice transmission (UBL) only analysed (D76); new screens not checked in a browser (AR/dark) and AR texts to proofread; no dedicated MONEY-01 tests yet.
 
 LIV-01 known gaps: shipments list has a fixed sort (date, route order, number); carrier fees have no accounting entry (Phase 2 export); a returned shipment does not credit its delivery fee; real carrier APIs, outbox publisher and WooCommerce sync are Phase 2; AR texts of the new screens need proofreading; new screens not yet checked in a browser (AR/dark).
+
+### Termes AR à faire relire par un natif
+FR term → current AR → why (UI = `frontend/messages/ar.json`, PDF = `Infrastructure/Pdf/DocumentRenderer.cs`, e-mail = `Application/Mail/MailTemplates.cs`). Not rewritten in FR-01.
+- **Documents** — Bon de livraison → UI « وصل تسليم » / PDF « سند التسليم » → two terms for one document.
+- Bon de réception → UI « وصل استلام » / PDF « سند الاستلام » → same inconsistency.
+- Commande fournisseur / bon de commande → UI « طلبيات الشراء », PDF « طلبية شراء », e-mail « طلب شراء » → three forms.
+- Avoir → « إشعار دائن » ; « Avoirs imputés » → « الإشعارات المخصومة » → « مخصومة » (deducted) is doubtful for « imputé ».
+- HT / TTC → UI « دون ضريبة / مع الضريبة », PDF « دون احتساب الرسوم / مع احتساب الرسوم » → pick one.
+- **Paiements** — Imputer / imputation → « تخصيص / التخصيصات » → generic « allocation »; check the usual Moroccan accounting verb.
+- Encours → dashboard « المستحق », plafond block « المستحقات الجارية » → inconsistent.
+- Échu → « المتأخر » (late) → a due-date term (« الحال أجله ») may be expected.
+- Reste dû → « المتبقي » → probably « المبلغ المتبقي المستحق ».
+- Contre-remboursement → payment mode « الدفع عند التسليم », carrier commission « عند الاستلام » → inconsistent.
+- **Stock** — Lot → PDF « الحصة » (share), Rappel de lot → « استرجاع الحصة » → « الدفعة / رقم الدفعة » usually used for batches.
+- CUMP → « التكلفة المتوسطة » → « المرجحة » (weighted) missing.
+- Inventaire tournant → « جرد دوري » (periodic) → not the same notion as a rotating count.
+- **Ventes** — Solder la commande → « تصفية الطلبية » → « تصفية » also means liquidation.
+- « Clôturer la commande ? Le reliquat ne sera plus attendu. » → AR only « إغلاق الطلبية؟ » → reliquat sentence missing.
+- Relance / relances clients → « التذكيرات / تذكيرات الزبناء » → check whether « تذكير بالأداء » is expected on dunning e-mails.
+- **Livraisons** — Livreur → UI « سائق داخلي », PDF « السائق » (driver) → « عامل التوصيل » / « الموزع » may fit better.
+- Expédition → UI « شحنة », PDF « الإرسالية » → inconsistent.
+- Remise des fonds → « تسليم الأموال » → check the usual term for a cash-on-delivery settlement.
+- **Comptabilité** — Régime des débits / des encaissements → « نظام الفوترة / نظام التحصيل » → check the wording of the Moroccan tax code (CGI).
+- TVA déductible → « الضريبة القابلة للاسترجاع » (recoverable) while TVA collectée → « الضريبة المحصلة » → check the pair used by the DGI.
+- Relevé des déductions → « كشف الخصومات » → check the DGI form name.
+- N° pièce → « رقم القيد » (entry) → pièce and écriture are separate notions in the CGNC.
+- Patente → « الضريبة المهنية » → now « الرسم المهني » (taxe professionnelle)?
+- Droit de timbre → « واجب التنبر » → confirm singular vs « واجبات التنبر ».
 
 ## 4. Remaining work
 

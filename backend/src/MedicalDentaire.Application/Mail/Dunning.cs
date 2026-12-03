@@ -227,7 +227,7 @@ internal sealed class DunningHandlers(IAppDbContext db, ICurrentUser user, IAudi
         var total = rows.Sum(r => r.Balance);
         var lines = rows.Select(r => language == MailLanguage.Ar
             ? $"- {r.Number} بتاريخ {MailText.Date(r.DocumentDate)}، تاريخ الاستحقاق {MailText.Date(r.DueDate)}: الباقي {MailText.Money(r.Balance, company.Currency)} ({r.DaysOverdue} يوم تأخير)"
-            : $"- {r.Number} du {MailText.Date(r.DocumentDate)}, échéance {MailText.Date(r.DueDate)} : reste {MailText.Money(r.Balance, company.Currency)} ({r.DaysOverdue} jours de retard)");
+            : $"- {r.Number} du {MailText.Date(r.DocumentDate)}, échéance {MailText.Date(r.DueDate)} : reste dû {MailText.Money(r.Balance, company.Currency)} ({r.DaysOverdue} jours de retard)");
         var values = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["client"] = rows[0].CustomerName, ["niveau"] = level.ToString(CultureInfo.InvariantCulture), ["factures"] = string.Join("\n", lines),

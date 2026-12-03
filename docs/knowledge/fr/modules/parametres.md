@@ -2,7 +2,7 @@
 module: parametres
 titre: Paramètres — société, TVA, conditions de paiement, numérotation, utilisateurs et rôles, langue et thème, journal d'audit, recherche globale
 rôles: [administrateur, comptable]
-mots-clés: [comptabilité & conformité, droit de timbre, délai par défaut, 60 jours, loi 69-21, balance âgée, tranches, régime de TVA, débits, encaissements, comptes comptables, CGNC, clôture de période, rouvrir une période, paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'audit, recherche globale, Ctrl+K, avoir fournisseur, AVF, responsable stock, valider un ajustement, préparer des avoirs, émettre et affecter des avoirs, dérogation plafond, e-mail, SMTP, serveur d'envoi, activer l'envoi d'e-mails, e-mail de test, modèles d'e-mail, niveaux de relance, envoyer des documents par e-mail, relancer les clients]
+mots-clés: [comptabilité et conformité, droit de timbre, délai par défaut, 60 jours, loi 69-21, balance âgée, tranches, régime de TVA, débits, encaissements, comptes comptables, CGNC, clôture de période, rouvrir une période, paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'audit, recherche globale, Ctrl+K, avoir fournisseur, AVF, responsable stock, valider un ajustement, préparer des avoirs, émettre et imputer des avoirs, déroger au plafond de crédit, e-mail, SMTP, serveur d'envoi, activer l'envoi d'e-mails, e-mail de test, modèles d'e-mail, niveaux de relance, envoyer des documents par e-mail, relancer les clients]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -13,11 +13,13 @@ mis_à_jour: 2026-12-03
 
 Le menu **Paramètres** regroupe ce qui se règle une fois pour toute l'entreprise :
 - **Société** : l'identité légale et les coordonnées imprimées sur les documents ;
-- **TVA & conditions** : les taux de TVA, les conditions de paiement et la numérotation des documents ;
-- **Utilisateurs & rôles** : qui se connecte et ce que chacun a le droit de faire ;
+- **TVA et conditions** : les taux de TVA, les conditions de paiement et la numérotation des documents ;
+- **Utilisateurs et rôles** : qui se connecte et ce que chacun a le droit de faire ;
 - **Journal d'audit** : qui a fait quoi, quand ;
-- **Comptabilité & conformité** : droit de timbre, délais de paiement (loi 69-21), régime de TVA, comptes comptables et clôture de période (détail dans [comptabilite.md](comptabilite.md)) ;
+- **Comptabilité et conformité** : droit de timbre, délais de paiement (loi 69-21), régime de TVA, comptes comptables et clôture de période (détail dans [comptabilite.md](comptabilite.md)) ;
 - **E-mail** : le serveur d'envoi des e-mails (désactivé par défaut), les modèles de messages FR/AR et les niveaux de relance (détail dans [emails-relances.md](emails-relances.md)).
+
+Les réglages des livraisons ne sont pas dans ce menu : les transporteurs (frais par défaut HT, commission contre-remboursement, modèle d'URL de suivi) et l'article « Frais de livraison » ajouté sur les factures se règlent dans **Livraisons › Transporteurs** (bouton **Paramètres de livraison** pour l'article), avec le droit « Gérer les expéditions et transporteurs ». Détail dans [livraisons.md](livraisons.md).
 
 On y rattache aussi les réglages personnels disponibles partout (langue, thème) et la **recherche globale**.
 
@@ -36,15 +38,15 @@ On y rattache aussi les réglages personnels disponibles partout (langue, thème
 
 ### 3.1 Renseigner la société
 1. Menu **Paramètres › Société**.
-2. Bloc **Identité légale** : **Raison sociale** (obligatoire), **Nom commercial**, **ICE**, **Identifiant fiscal (IF)**, **Registre de commerce (RC)**, **Patente**, **CNSS**, **Capital social (DH)** (facultatif, imprimé « Capital : 100 000,00 DH » dans le pied de page des documents).
-3. Bloc **Coordonnées et banque** : **Adresse**, **Ville**, **Téléphone**, **E-mail**, **Site web**, **Banque**, **RIB**, **Préfixe des codes-barres internes (20-29)**.
+2. Bloc **Identité légale** : **Raison sociale** (obligatoire), **Nom commercial**, **ICE**, **Identifiant fiscal (IF)**, **Registre de commerce (RC)**, **Patente**, **CNSS**, **Capital social (MAD)** (facultatif, imprimé « Capital : 100 000,00 MAD » dans le pied de page des documents).
+3. Bloc **Coordonnées et banque** : **Adresse**, **Ville**, **Téléphone**, **E-mail**, **Site web**, **Banque**, **RIB**, **Préfixe des codes-barres internes (20 à 29)**.
 4. Cliquez **Enregistrer**.
 5. Bloc **Logo** : **Ajouter un logo** (PNG ou JPEG, 500 Ko maximum), **Remplacer** ou **Retirer**. Le logo est enregistré tout de suite (sans **Enregistrer**) et s'imprime en haut des documents et des tickets.
 
 Sans le droit « Modifier les paramètres », la page est en lecture seule.
 
 ### 3.1 bis Régler la comptabilité et la conformité
-1. Menu **Paramètres → Comptabilité & conformité**.
+1. Menu **Paramètres → Comptabilité et conformité**.
 2. Onglet **Conformité** : droit de timbre, **Délai par défaut (jours)**, **Tranches de la balance âgée (jours)**, amende indicative, **Régime de TVA**, **Déduction au mois du paiement** → **Enregistrer**.
 3. Onglet **Comptes comptables** : comptes du plan CGNC utilisés par les exports (**Valeurs par défaut** pour revenir aux comptes proposés) → **Enregistrer**.
 4. Onglet **Clôture de période** : **Clôturer** / **Rouvrir** (voir [comptabilite.md](comptabilite.md) §3.9 et §3.10).
@@ -61,7 +63,7 @@ Toutes les valeurs proposées (taux 0,25 %, 60 jours, tranches 30/60/90, taux de
 L'envoi est **désactivé** à l'installation : aucun e-mail ne part tant que la case n'est pas cochée. Le mot de passe est enregistré chiffré et n'est jamais réaffiché. Les délais de relance sont **à valider par le comptable** et la direction. Détails : [emails-relances.md](emails-relances.md).
 
 ### 3.2 Gérer les taux de TVA
-1. Menu **Paramètres › TVA & conditions** (page « TVA, conditions et numérotation »), onglet **TVA**.
+1. Menu **Paramètres › TVA et conditions** (page « TVA, conditions et numérotation »), onglet **TVA**.
 2. Cliquez **Ajouter**, ou l'icône crayon sur un taux existant.
 3. Dans la fenêtre **Taux de TVA** : **Code** (ex. `TVA7`), **Taux** (0 à 100), **Nom**, **Par défaut**, **Actif**.
 4. Enregistrez. Cocher **Par défaut** retire automatiquement ce rôle à l'ancien taux.
@@ -78,7 +80,7 @@ L'envoi est **désactivé** à l'installation : aucun e-mail ne part tant que la
 3. Enregistrez. Une séquence n'apparaît qu'après le premier document de ce type dans l'année.
 
 ### 3.5 Créer un utilisateur
-1. Menu **Paramètres › Utilisateurs & rôles**, onglet **Utilisateurs**.
+1. Menu **Paramètres › Utilisateurs et rôles**, onglet **Utilisateurs**.
 2. Cliquez **Ajouter** (fenêtre **Nouvel utilisateur**).
 3. Saisissez **E-mail**, **Nom**, **Mot de passe** (8 caractères minimum, une majuscule, un chiffre), **Langue**, et cochez un ou plusieurs **Rôles**.
 4. Enregistrez. Communiquez le mot de passe à la personne de vive voix.
@@ -88,7 +90,7 @@ Pour modifier : icône crayon (l'e-mail ne se modifie pas ; décochez **Actif** 
 ### 3.6 Créer ou modifier un rôle
 1. Même page, onglet **Rôles**. La colonne **Permissions** indique le nombre de droits (ou **Toutes** pour l'administrateur) et **Utilisateurs** le nombre de personnes.
 2. Cliquez **Ajouter** (fenêtre **Nouveau rôle**) ou l'icône crayon.
-3. Saisissez le **Nom**, puis cochez les permissions, regroupées par module (Paramètres, Utilisateurs, Audit, Catalogue, Tiers, Stock, Achats, Ventes, Paiements, Caisse, Tableau de bord).
+3. Saisissez le **Nom**, puis cochez les permissions, regroupées par module (Paramètres, Utilisateurs, Audit, Catalogue, Tiers, Stock, Achats, Ventes, Paiements, Caisse, Tableau de bord, Livraisons, Comptabilité, E-mail).
 4. Enregistrez. Les utilisateurs concernés reçoivent leurs nouveaux droits ; le menu n'affiche que les écrans autorisés.
 
 ### 3.7 Consulter le journal d'audit
@@ -115,11 +117,11 @@ La TVA se calcule ligne par ligne selon le taux du produit, puis s'additionne.
 
 | Ligne | HT | Taux | TVA |
 |---|---|---|---|
-| 10 boîtes de gants nitrile × 45,00 | 450,00 DH | 20 % | 90,00 DH |
-| 2 cartons de compresses stériles × 60,00 | 120,00 DH | 7 % | 8,40 DH |
-| **Total** | **570,00 DH** | | **98,40 DH** |
+| 10 boîtes de gants nitrile × 45,00 | 450,00 MAD | 20 % | 90,00 MAD |
+| 2 cartons de compresses stériles × 60,00 | 120,00 MAD | 7 % | 8,40 MAD |
+| **Total** | **570,00 MAD** | | **98,40 MAD** |
 
-Total TTC = 570,00 + 98,40 = **668,40 DH**.
+Total TTC = 570,00 + 98,40 = **668,40 MAD**.
 
 ### 4.2 Échéance selon la condition de paiement
 Échéance = date de facture + Jours ; avec **Fin de mois**, on va ensuite au dernier jour du mois obtenu.
@@ -157,38 +159,42 @@ Préfixes fournis : `FA` (facture), `FF` (facture fournisseur), `ENC` (encaissem
 
 | Permission (libellé à l'écran) | Ce qu'elle permet |
 |---|---|
-| Voir les paramètres | Voir **Société** et **TVA & conditions** |
+| Voir les paramètres | Voir **Société** et **TVA et conditions** |
 | Modifier les paramètres | Modifier la société, les taux, les conditions, la numérotation |
-| Voir les utilisateurs | Voir **Utilisateurs & rôles** |
+| Voir les utilisateurs | Voir **Utilisateurs et rôles** |
 | Gérer les utilisateurs | Créer, modifier, désactiver un utilisateur, réinitialiser son mot de passe |
 | Gérer les rôles | Créer, modifier, supprimer un rôle |
 | Voir le journal d'audit | Accéder au **Journal d'audit** |
-| Rouvrir une période clôturée | **Rouvrir** une période dans **Comptabilité & conformité** (motif obligatoire, administrateur uniquement) |
+| Rouvrir une période clôturée | **Rouvrir** une période dans **Comptabilité et conformité** (motif obligatoire, administrateur uniquement) |
 
 Rôles de démonstration : seul l'**Administrateur** a ces permissions. Les rôles Magasinier, Responsable stock, Commercial, Acheteur et Caissier n'ont pas accès au menu Paramètres ; le Comptable peut le consulter sans le modifier.
 
-Permissions ajoutées dans les autres modules (à cocher dans **Paramètres › Utilisateurs & rôles**, onglet **Rôles**) :
+Permissions ajoutées dans les autres modules (à cocher dans **Paramètres › Utilisateurs et rôles**, onglet **Rôles**) :
 
 | Permission | Module | Ce qu'elle permet | Rôles de démonstration |
 |---|---|---|---|
 | Valider un ajustement | Stock | Valider un ajustement préparé en brouillon | Responsable stock, Administrateur |
-| Préparer des avoirs | Ventes | Créer un avoir client en brouillon (**Faire un avoir**) | Commercial, Comptable, Administrateur |
-| Émettre et affecter des avoirs | Ventes | **Émettre l'avoir**, **Affecter** le crédit client | Comptable, Administrateur |
-| Dérogation plafond | Ventes | **Forcer avec dérogation** quand le plafond de crédit est dépassé | Administrateur |
-| Voir les états comptables et exporter | Comptabilité | Menu **Comptabilité** (journaux, TVA, balance âgée, retards, droit de timbre) | Comptable, Administrateur |
+| Préparer des avoirs | Ventes | Créer un avoir client en brouillon (**Créer un avoir**) | Commercial, Comptable, Administrateur |
+| Émettre et imputer des avoirs | Ventes | **Émettre l'avoir**, **Imputer** le crédit client | Comptable, Administrateur |
+| Déroger au plafond de crédit | Ventes | **Valider avec dérogation** quand le plafond de crédit est dépassé | Administrateur |
+| Voir et exporter les états comptables | Comptabilité | Menu **Comptabilité** (journaux, TVA, balance âgée, retards, droit de timbre) | Comptable, Administrateur |
 | Clôturer une période | Comptabilité | **Clôturer** dans l'onglet **Clôture de période** | Comptable, Administrateur |
 | Envoyer des documents par e-mail | E-mail | **Envoyer par e-mail** sur devis, factures, avoirs, relevés et commandes fournisseur (avec le droit de voir le document) | Commercial, Acheteur, Comptable, Administrateur |
 | Relancer les clients (factures échues) | Ventes | Menu **Ventes → Relances**, onglet **Relances** du client | Commercial, Comptable, Administrateur |
+| Voir les livraisons | Livraisons | Menu **Livraisons** (expéditions, tournées, remises des fonds, transporteurs) et bloc **Livraisons** du tableau de bord | Commercial, Magasinier, Caissier, Comptable, Administrateur |
+| Gérer les expéditions et transporteurs | Livraisons | Créer et faire avancer les expéditions, ordonner les tournées, gérer les transporteurs et les **Paramètres de livraison** | Commercial, Magasinier, Administrateur |
+| Livrer (ma tournée) | Livraisons | Écran **Ma tournée** : démarrer, confirmer la livraison, signaler un échec sur ses propres expéditions | Livreur |
+| Gérer les remises des fonds | Livraisons | Créer, enregistrer et annuler une remise des fonds ; **Valider la remise** demande aussi « Encaisser » | Caissier, Comptable, Administrateur |
 
-Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock Démo », stock@demo.ma) : Tableau de bord ; Catalogue (voir, imprimer les étiquettes) ; Voir les tiers ; Stock (voir, ajuster, valider un ajustement, transférer, compter, valider un inventaire, voir la valorisation, rappel de lot) ; Achats (voir, réceptionner, valider une réception) ; Ventes (voir, livrer). Le **Magasinier** a désormais aussi « Valider une réception ». La langue, le thème et la recherche globale sont accessibles à tous.
+Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock Démo », stock@demo.ma) : Tableau de bord ; Catalogue (voir, imprimer les étiquettes) ; Voir les tiers ; Stock (voir, ajuster, valider un ajustement, transférer, compter, valider un inventaire, voir la valorisation, rappel de lot) ; Achats (voir, réceptionner, valider une réception) ; Ventes (voir, livrer). Le **Magasinier** a désormais aussi « Valider une réception ». Rôle de démonstration **Livreur** (utilisateur « Livreur Démo », livreur@demo.ma) : uniquement « Livrer (ma tournée) » ; il ne voit que le menu **Livraisons › Ma tournée** et ses propres expéditions. La langue, le thème et la recherche globale sont accessibles à tous.
 
 ## 7. Erreurs fréquentes
 
 | Message | Cause | Solution |
 |---|---|---|
-| Vérifiez les champs en rouge. | ICE qui n'a pas 15 chiffres, préfixe hors 20-29, e-mail invalide, raison sociale vide, préfixe de séquence avec minuscules. | Corrigez le champ signalé. |
+| Vérifiez les champs en rouge. | ICE qui n'a pas 15 chiffres, préfixe hors 20 à 29, e-mail invalide, raison sociale vide, préfixe de séquence avec minuscules. | Corrigez le champ signalé. |
 | Cet e-mail est déjà utilisé. | Un autre utilisateur a cet e-mail. | Utilisez un autre e-mail ou réactivez l'ancien compte. |
-| Mot de passe trop faible (8 caractères, une majuscule, un chiffre). | Mot de passe non conforme. | Ex. `Atlas2026` (exemple fictif). |
+| Mot de passe trop faible (8 caractères minimum, dont une majuscule et un chiffre). | Mot de passe non conforme. | Ex. `Atlas2026` (exemple fictif). |
 | Trop de tentatives échouées. Réessayez dans 15 minutes. | 5 mots de passe erronés de suite sur le même compte, ou 5 échecs depuis le même poste (adresse IP), tous comptes confondus. | Patientez 15 minutes. Un administrateur peut aussi réinitialiser le mot de passe de l'utilisateur ; le blocage par poste se lève seul. |
 | Vous ne pouvez pas désactiver votre propre compte. | Décocher **Actif** sur son propre compte. | Demandez à un autre administrateur. |
 | Le rôle administrateur ne peut pas être modifié. | Modification ou suppression du rôle Administrator. | Créez un autre rôle avec les droits souhaités. |
@@ -204,19 +210,20 @@ Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock 
 - [Tiers](tiers.md) : condition de paiement de chaque client.
 - [Ventes](ventes.md) : TVA et échéance des factures, numérotation des devis, commandes, livraisons, factures, avoirs.
 - [Achats et réception](achats-reception.md) : numérotation des commandes, réceptions et factures fournisseur.
-- [Paiements et sessions de caisse](tresorerie-paiements.md) et [Caisse comptoir](caisse-comptoir.md) : droits de caisse, nom de la société sur le ticket, audit des paiements et des clôtures.
-- [Stock](stock.md) et [Tableau de bord](tableau-de-bord.md) : droits « Voir la valorisation », « Voir le tableau de bord ».
+- [Paiements et sessions de caisse](tresorerie-paiements.md) et [Vente comptoir](caisse-comptoir.md) : droits de caisse, nom de la société sur le ticket, audit des paiements et des clôtures.
+- [Stock](stock.md) et [Tableau de bord](tableau-de-bord.md) : droits « Voir la valorisation du stock », « Voir le tableau de bord ».
 - [Comptabilité et conformité](comptabilite.md) : droit de timbre, échéances 69-21, TVA, comptes, clôture.
 - [E-mails et relances](emails-relances.md) : serveur d'envoi, modèles, niveaux de relance.
-- Rôles : [administrateur](../roles/administrateur.md), [comptable](../roles/comptable.md).
+- [Livraisons](livraisons.md) : transporteurs, article « Frais de livraison », droits des livraisons et rôle Livreur.
+- Rôles : [administrateur](../roles/administrateur.md), [comptable](../roles/comptable.md), [livreur](../roles/livreur.md).
 
 ## 9. FAQ
 
 **Comment donner au magasinier le droit de valider un inventaire ?**
-**Paramètres › Utilisateurs & rôles**, onglet **Rôles**, modifiez son rôle et cochez « Valider un inventaire » dans le module Stock. Vous pouvez aussi lui attribuer en plus le rôle **Responsable stock**, qui valide inventaires et ajustements.
+**Paramètres › Utilisateurs et rôles**, onglet **Rôles**, modifiez son rôle et cochez « Valider un inventaire » dans le module Stock. Vous pouvez aussi lui attribuer en plus le rôle **Responsable stock**, qui valide inventaires et ajustements.
 
 **Qui peut forcer une commande au-delà du plafond de crédit ?**
-Seuls les utilisateurs ayant « Dérogation plafond » (l'Administrateur dans la démonstration). Réservez ce droit à la direction : chaque dérogation est inscrite au journal d'audit avec son motif.
+Seuls les utilisateurs ayant « Déroger au plafond de crédit » (l'Administrateur dans la démonstration). Réservez ce droit à la direction : chaque dérogation est inscrite au journal d'audit avec son motif.
 
 **Comment activer l'envoi des factures par e-mail ?**
 **Paramètres → E-mail** : renseignez le serveur SMTP fourni par votre hébergeur (ex. port 587, **STARTTLS**), l'**Adresse de l'expéditeur**, **Enregistrer**, faites **Envoyer un e-mail de test**, puis cochez **Activer l'envoi d'e-mails** et **Enregistrer**. Donnez ensuite le droit « Envoyer des documents par e-mail » aux rôles concernés.
@@ -234,4 +241,7 @@ Décochez **Actif** sur son compte : il ne peut plus se connecter, et ses action
 **Paramètres › Journal d'audit** : l'action d'annulation indique l'utilisateur, la date et le motif dans **Détails**.
 
 **Quels sont les rôles de démonstration ?**
-Administrateur, Magasinier, Responsable stock, Commercial, Acheteur, Caissier et Comptable (noms affichés dans la langue de l'interface). Vous pouvez créer vos propres rôles.
+Administrateur, Magasinier, Responsable stock, Commercial, Acheteur, Caissier, Comptable et Livreur (noms affichés dans la langue de l'interface). Vous pouvez créer vos propres rôles.
+
+**Où régler les frais de livraison facturés aux clients ?**
+Pas dans **Paramètres** : dans **Livraisons › Transporteurs**. Chaque transporteur a ses **Frais par défaut HT** (ex. 40,00 MAD) ; le bouton **Paramètres de livraison** choisit l'article « Frais de livraison » ajouté sur la facture quand **Facturer les frais au client** est coché. Avec une TVA de 20 % sur cet article, le client paie 40,00 + 8,00 = **48,00 MAD TTC**. Taux de TVA de l'article à valider par le comptable.

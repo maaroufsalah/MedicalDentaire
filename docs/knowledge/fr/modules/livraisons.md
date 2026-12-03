@@ -38,7 +38,7 @@ Menu **Livraisons** : **Expéditions**, **Tournées**, **Ma tournée** (livreur 
 - **Preuve de livraison** : le **Nom du réceptionnaire** et une **Signature** dessinée à l'écran ou une **Photo**.
 - **Remise des fonds** : le moment où le livreur ou le transporteur rend à l'entreprise l'argent encaissé chez les clients. Numéro `RDF-2026-00001`.
 - **Écart de remise** : différence entre ce qui est rendu (plus les frais du transporteur) et ce qui a été encaissé. Un écart négatif = de l'argent manque.
-- **En retard** : une expédition encore **À préparer**, **Prête** ou **En cours** alors que sa **Date prévue** est passée. Ce n'est pas un statut mais un repère.
+- **En retard** : une expédition encore **À préparer**, **Prête** ou **En cours de livraison** alors que sa **Date prévue** est passée. Ce n'est pas un statut mais un repère.
 
 ## 3. Procédures pas à pas
 
@@ -46,8 +46,8 @@ Menu **Livraisons** : **Expéditions**, **Tournées**, **Ma tournée** (livreur 
 1. Menu **Livraisons → Transporteurs** → nouveau transporteur.
 2. Saisissez le **Nom** (ex. Atlas Express) et le **Téléphone**.
 3. **Modèle d'URL de suivi** : l'adresse de suivi du transporteur avec `{tracking}` à la place du numéro (ex. `https://suivi.atlas-express.ma/colis/{tracking}`). Le numéro de suivi devient alors un lien.
-4. **Frais par défaut HT** (ex. 35,00 DH) : proposés dans chaque nouvelle expédition confiée à ce transporteur.
-5. **Commission contre-remboursement** : **% du montant**, **Fixe** et **Minimum** (ex. 1,5 %, 0,00, minimum 10,00 DH). Voir 4.3.
+4. **Frais par défaut HT** (ex. 35,00 MAD) : proposés dans chaque nouvelle expédition confiée à ce transporteur.
+5. **Commission contre-remboursement** : **% du montant**, **Montant fixe** et **Minimum** (ex. 1,5 %, 0,00, minimum 10,00 MAD). Voir 4.3.
 6. **Intégration** : **Manuelle**. Aujourd'hui, le numéro de suivi est saisi à la main et les statuts sont mis à jour à la main. Les connexions directes avec les transporteurs viendront plus tard.
 7. Enregistrez.
 
@@ -81,7 +81,7 @@ L'expédition est créée au statut **À préparer** avec son numéro EXP-….
 ### 3.4 Faire avancer une expédition
 Sur la page de l'expédition :
 1. Colis prêts → **Marquer prête** (retour possible avec **Remettre à préparer**).
-2. Départ → **Démarrer la livraison** : statut **En cours**. Il faut un livreur (mode Livreur interne) ou un transporteur (mode Transporteur).
+2. Départ → **Démarrer la livraison** : statut **En cours de livraison**. Il faut un livreur (mode Livreur interne) ou un transporteur (mode Transporteur).
 3. Livraison faite → **Confirmer la livraison** : saisissez le montant encaissé (et, pour un livreur interne, la preuve : voir 3.7).
 4. Livraison impossible → **Signaler un échec** avec un **motif** obligatoire (ex. « Cabinet fermé »).
 5. Avant le départ, **Modifier** (en **À préparer**, **Prête** ou **Échec**) ou **Annuler l'expédition** (en **À préparer** ou **Prête** seulement). Une expédition annulée libère ses bons de livraison.
@@ -99,7 +99,7 @@ Sur l'expédition, **Bordereau**, puis la langue : **FR**, **AR** ou **bilingue*
 5. **Feuille de route** : PDF en **FR**, **AR** ou **bilingue** (contenu en 4.6).
 
 ### 3.7 Livrer avec « Ma tournée » (livreur)
-1. Connectez-vous : **Ma tournée** s'ouvre. Elle montre les arrêts du jour dans l'ordre de passage, plus les expéditions encore **En cours** des jours précédents.
+1. Connectez-vous : **Ma tournée** s'ouvre. Elle montre les arrêts du jour dans l'ordre de passage, plus les expéditions encore **En cours de livraison** des jours précédents.
 2. Pour chaque arrêt : **Appeler** (lance l'appel téléphonique au contact), **Démarrer** au départ vers le client.
 3. Chez le client, **Livrée** :
    - **Nom du réceptionnaire** ;
@@ -141,11 +141,11 @@ Montant proposé =
 
 Une facture qui couvre aussi d'autres BL compte **en entier** (son reste dû complet).
 
-**Exemple 1 (rien n'est facturé).** BL pour Cabinet Dr Benali : 2 boîtes à 50,00 DH HT, TVA 20 %.
-2 × 50,00 = 100,00 HT → TVA 20,00 → **120,00 DH** proposés.
-Avec des frais facturés de 35,00 DH HT (article « Frais de livraison » à 20 %) : 35,00 × 1,20 = 42,00 → **162,00 DH**.
+**Exemple 1 (rien n'est facturé).** BL pour Cabinet Dr Benali : 2 boîtes à 50,00 MAD HT, TVA 20 %.
+2 × 50,00 = 100,00 HT → TVA 20,00 → **120,00 MAD** proposés.
+Avec des frais facturés de 35,00 MAD HT (article « Frais de livraison » à 20 %) : 35,00 × 1,20 = 42,00 → **162,00 MAD**.
 
-**Exemple 2 (facture déjà émise et en partie payée).** Facture de 1 200,00 DH TTC pour Clinique Atlas, déjà réglée de 400,00 DH. Reste dû 800,00 DH → **800,00 DH** proposés.
+**Exemple 2 (facture déjà émise et en partie payée).** Facture de 1 200,00 MAD TTC pour Clinique Atlas, déjà réglée de 400,00 MAD. Reste dû 800,00 MAD → **800,00 MAD** proposés.
 
 ### 4.2 Frais de livraison
 - **Facturer les frais au client** coché : à la facturation des BL de l'expédition, une ligne « Frais de livraison — EXP-… » est ajoutée (quantité 1, prix = frais HT, TVA de l'article « Frais de livraison »).
@@ -154,11 +154,11 @@ Avec des frais facturés de 35,00 DH HT (article « Frais de livraison » à 20 
 - Le traitement comptable des frais (coût de transport, TVA récupérable sur la facture du transporteur) est **À valider par le comptable**.
 
 ### 4.3 Commission de contre-remboursement d'un transporteur
-Commission = maximum(**Minimum** ; **Fixe** + **%** × montant encaissé). Rien d'encaissé → commission 0.
+Commission = maximum(**Minimum** ; **Montant fixe** + **%** × montant encaissé). Rien d'encaissé → commission 0.
 
 Frais transporteur d'une expédition = frais de livraison de l'expédition + commission.
 
-**Exemple : Atlas Express** (frais par défaut 35,00 DH HT ; commission 1,5 %, fixe 0,00, minimum 10,00 DH) :
+**Exemple : Atlas Express** (frais par défaut 35,00 MAD HT ; commission 1,5 %, fixe 0,00, minimum 10,00 MAD) :
 
 | Encaissé | 1,5 % | Commission retenue | Frais transporteur (35,00 + commission) |
 |---|---|---|---|
@@ -178,12 +178,12 @@ Par ligne :
 À **Valider la remise** :
 1. Un **encaissement client** est créé par expédition, pour **Remis + Frais transporteur** : c'est ce que le client a réellement payé (le transporteur a gardé ses frais).
 2. Mode du paiement : **Espèces** ou **Chèque** comme déclaré par le livreur ; **Contre-remboursement** pour un transporteur.
-3. Le paiement est imputé sur les factures émises ouvertes de l'expédition, la plus ancienne d'abord. Le reste (ou tout, si les BL ne sont pas encore facturés) devient une **avance** du client, à affecter plus tard avec **Affecter** sur le paiement (**Caisse & paiements → Paiements**).
+3. Le paiement est imputé sur les factures émises ouvertes de l'expédition, la plus ancienne d'abord. Le reste (ou tout, si les BL ne sont pas encore facturés) devient une **avance** du client, à imputer plus tard avec **Imputer** sur le paiement (**Caisse et paiements → Paiements**).
 4. Les paiements en espèces entrent dans la session de caisse choisie (mouvement **Encaissement**). Sans caisse choisie, la règle habituelle s'applique : la session ouverte de l'utilisateur qui valide, sinon la trésorerie seule.
 5. Un écart négatif reste **dû sur la facture du client** jusqu'à son règlement.
 6. Le total des frais transporteur est tracé sur la remise ; leur enregistrement comptable est **À valider par le comptable**.
 
-**Exemple (livreur interne).** Livreur Démo rend 2 expéditions : 120,00 DH en espèces (Cabinet Dr Benali) et 162,00 DH par chèque (Clinique Atlas). Frais 0 → Remis 120,00 et 162,00, écart 0. Caisse choisie : `CAISSE-1`. Résultat : un encaissement de 120,00 DH en espèces (espèces attendues de la session + 120,00) et un encaissement de 162,00 DH par chèque (n'entre pas dans les espèces attendues).
+**Exemple (livreur interne).** Livreur Démo rend 2 expéditions : 120,00 MAD en espèces (Cabinet Dr Benali) et 162,00 MAD par chèque (Clinique Atlas). Frais 0 → Remis 120,00 et 162,00, écart 0. Caisse choisie : `CAISSE-1`. Résultat : un encaissement de 120,00 MAD en espèces (espèces attendues de la session + 120,00) et un encaissement de 162,00 MAD par chèque (n'entre pas dans les espèces attendues).
 
 Exemple complet avec un transporteur, une commission et un écart : [../faq/livraisons.md](../faq/livraisons.md).
 
@@ -199,9 +199,9 @@ Possible seulement depuis **Échec**.
 **Exemple.** Expédition EXP-2026-00012 pour Clinique Atlas en **Échec**, BL-2026-00031 de 10 boîtes de gants, non facturé, commande non soldée. **Retour en stock** → les 10 boîtes rentrent dans le même lot et le même emplacement, la commande repasse avec 10 boîtes à livrer et réservées, le BL est **Retournée**.
 
 ### 4.6 Feuille de route
-Pour une date et un livreur : arrêts dans l'ordre avec **N°**, numéros d'expédition et de BL, client et contact, adresse et créneau, téléphone, colis, montant à encaisser, colonne vide **Nom et signature du client**. Totaux : nombre d'arrêts, de colis et montant à encaisser. Cases en bas : signature du livreur et **Retour dépôt : fonds et colis remis (visa)**.
+Pour une date et un livreur : arrêts dans l'ordre avec **N°**, numéros d'expédition et de BL, client et contact, adresse et créneau, téléphone, colis, montant à encaisser, colonne vide **Nom et signature du client**. Totaux : nombre d'arrêts, de colis et montant à encaisser. Cases en bas : signature du livreur et **Retour à l'entrepôt : fonds et colis remis (visa)**.
 
-Exemple : 3 arrêts, 2 + 1 + 4 colis, à encaisser 120,00 + 0,00 + 162,00 → totaux : 3 arrêts, 7 colis, 282,00 DH.
+Exemple : 3 arrêts, 2 + 1 + 4 colis, à encaisser 120,00 + 0,00 + 162,00 → totaux : 3 arrêts, 7 colis, 282,00 MAD.
 
 ### 4.7 Autres règles
 - Une expédition ne contient que des BL **validés** d'un **même client**.
@@ -231,16 +231,16 @@ Exemple : 3 arrêts, 2 + 1 + 4 colis, à encaisser 120,00 + 0,00 + 162,00 → to
 
 ## 6. Permissions
 
-| Droit (Paramètres → Utilisateurs & rôles) | Permet | Rôles de démonstration |
+| Droit (Paramètres → Utilisateurs et rôles) | Permet | Rôles de démonstration |
 |---|---|---|
 | Voir les livraisons | Consulter expéditions, tournées, remises, transporteurs | Commercial, Magasinier, Caissier, Comptable, Administrateur |
 | Gérer les expéditions et transporteurs | Créer, modifier, faire avancer, annuler les expéditions ; tournées ; transporteurs et paramètres de livraison | Commercial, Magasinier, Administrateur |
 | Livrer (ma tournée) | **Ma tournée** : démarrer, livrer, signaler un échec sur ses propres expéditions | Livreur |
-| Remises des fonds | Créer, enregistrer, annuler les remises des fonds | Caissier, Comptable, Administrateur |
+| Gérer les remises des fonds | Créer, enregistrer, annuler les remises des fonds | Caissier, Comptable, Administrateur |
 
 Droits supplémentaires :
 - **Valider la remise** demande aussi **Encaisser** (paiements).
-- **Retour en stock** demande aussi **Livrer** (ventes).
+- **Retour en stock** demande aussi **Livrer (bons de livraison)** (ventes).
 - **Facturer les frais** demande aussi **Facturer** (ventes).
 
 Compte de démonstration : **livreur@demo.ma** (« Livreur Démo »). Voir [../roles/livreur.md](../roles/livreur.md).
@@ -252,7 +252,7 @@ Compte de démonstration : **livreur@demo.ma** (« Livreur Démo »). Voir [../r
 | Un échec de livraison doit avoir un motif. | **Signaler un échec** sans motif | Saisissez le motif (ex. « Client absent »). |
 | Choisissez un livreur avant le départ. | **Démarrer la livraison** en mode Livreur interne sans livreur | **Modifier** l'expédition, choisissez le livreur. |
 | Choisissez un transporteur avant le départ. | Mode Transporteur sans transporteur | **Modifier**, choisissez le transporteur. |
-| Cette expédition n'est plus modifiable. | Expédition déjà **En cours**, **Livrée**, **Retournée** ou **Annulée** | Pour une expédition en cours, attendez la livraison ou l'échec ; après un échec, **Modifier** redevient possible. |
+| Cette expédition n'est plus modifiable. | Expédition déjà **En cours de livraison**, **Livrée**, **Retournée** ou **Annulée** | Pour une expédition en cours, attendez la livraison ou l'échec ; après un échec, **Modifier** redevient possible. |
 | Le bon de livraison n'est pas validé. | BL encore en brouillon choisi pour l'expédition | Validez le BL dans **Ventes → Bons de livraison**. |
 | Ce bon de livraison est déjà dans l'expédition EXP-… | Le BL est dans une autre expédition active | Ouvrez cette expédition ; annulez-la si elle était en double. |
 | Tous les bons de livraison doivent être du même client. | BL de clients différents | Une expédition par client. |
@@ -262,18 +262,18 @@ Compte de démonstration : **livreur@demo.ma** (« Livreur Démo »). Voir [../r
 | Les frais de livraison sont déjà facturés. | **Facturer les frais** une deuxième fois | Ouvrez la facture existante. |
 | Choisissez l'article « Frais de livraison » dans les paramètres de livraison. | Article non paramétré | **Livraisons → Transporteurs → Paramètres de livraison** (voir 3.2). |
 | Aucun fonds à remettre. | **Créer la remise** alors qu'aucune expédition livrée n'a d'argent non remis | Vérifiez que les livraisons sont confirmées avec un montant encaissé. |
-| Chaque écart doit avoir un motif. | Écart ≠ 0 sans **Motif de l'écart** | Saisissez le motif (ex. « Manque 5,00 DH, à réclamer »). |
+| Chaque écart doit avoir un motif. | Écart ≠ 0 sans **Motif de l'écart** | Saisissez le motif (ex. « Manque 5,00 MAD, à réclamer »). |
 | Cette session de caisse est fermée. | Caisse choisie clôturée entre-temps | Choisissez une session ouverte ou **Aucune (trésorerie)**. |
 | Action non autorisée. | Droit manquant (ex. livreur qui veut **Marquer prête**) | Demandez à un magasinier ou à l'administrateur. |
 
 ## 8. Liens avec les autres modules
 
 - [ventes.md](ventes.md) : les expéditions partent des bons de livraison validés (bouton **Expédier**) ; la ligne de frais s'ajoute à la facture ; statut **Retournée** du BL ; avoirs brouillons créés par **Retour en stock**.
-- [tresorerie-paiements.md](tresorerie-paiements.md) : encaissements créés par **Valider la remise**, mode **Contre-remboursement**, avances à affecter, mouvements de caisse **Encaissement**.
+- [tresorerie-paiements.md](tresorerie-paiements.md) : encaissements créés par **Valider la remise**, mode **Contre-remboursement**, avances à imputer, mouvements de caisse **Encaissement**.
 - [stock.md](stock.md) : mouvement **Retour client** lors d'un retour en stock, mêmes lots et emplacements ; réservations reprises.
 - [tiers.md](tiers.md) : adresse de livraison et contacts du client repris dans l'expédition.
 - [catalogue.md](catalogue.md) : l'article « Frais de livraison » et sa TVA.
-- [tableau-de-bord.md](tableau-de-bord.md) : tuiles **Expéditions du jour** (dont livrées), **En retard**, **En échec**, **Contre-remboursement à remettre** (montant, nombre).
+- [tableau-de-bord.md](tableau-de-bord.md) : tuiles **Expéditions du jour** (dont livrées), **En retard**, **En échec**, **Fonds à remettre** (montant, nombre).
 - [parametres.md](parametres.md) : rôles et droits, numérotation EXP et RDF.
 - Rôles : [livreur](../roles/livreur.md), [magasinier](../roles/magasinier.md), [caissier](../roles/caissier.md), [comptable](../roles/comptable.md).
 - FAQ détaillée : [Livraisons](../faq/livraisons.md).
@@ -299,7 +299,7 @@ Saisissez le montant réel dans **Remis** et un **Motif de l'écart**. La diffé
 Parce que le client a payé la totalité au transporteur ; le transporteur a gardé ses frais. L'encaissement = Remis + Frais transporteur.
 
 **Les BL n'étaient pas encore facturés au moment de la remise : où va l'argent ?**
-En **avance** du client. Après l'émission de la facture, ouvrez le paiement et **Affecter**.
+En **avance** du client. Après l'émission de la facture, ouvrez le paiement et **Imputer**.
 
 **Les frais de livraison sont-ils remboursés au client après un retour en stock ?**
 Non, pas automatiquement. Faites un avoir sur la ligne de frais si nécessaire.

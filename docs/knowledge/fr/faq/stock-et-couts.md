@@ -18,21 +18,21 @@ Le CUMP (coût unitaire moyen pondéré) est recalculé **à chaque réception f
 nouveau CUMP = (stock × ancien CUMP + quantité reçue × prix reçu) ÷ (stock + quantité reçue)
 
 **Exemple** — gants nitrile M chez Dentalis Maroc :
-- Stock : 60 boîtes, CUMP 45,00 DH → valeur 2 700,00 DH.
-- Réception de 90 boîtes à 50,00 DH (hausse du fournisseur) → 4 500,00 DH.
-- Nouveau CUMP = (2 700,00 + 4 500,00) ÷ 150 = **48,00 DH**.
+- Stock : 60 boîtes, CUMP 45,00 MAD → valeur 2 700,00 MAD.
+- Réception de 90 boîtes à 50,00 MAD (hausse du fournisseur) → 4 500,00 MAD.
+- Nouveau CUMP = (2 700,00 + 4 500,00) ÷ 150 = **48,00 MAD**.
 
 Points à retenir :
 - Le stock pris en compte est celui de **tous les entrepôts** : une réception à l'Agence Rabat change aussi le CUMP utilisé au Dépôt Casablanca.
-- Si le stock était à zéro avant la réception, le CUMP devient simplement le prix de la réception (ex. 0 boîte puis 100 à 52,00 DH → CUMP 52,00 DH).
+- Si le stock était à zéro avant la réception, le CUMP devient simplement le prix de la réception (ex. 0 boîte puis 100 à 52,00 MAD → CUMP 52,00 MAD).
 - Une vente, un transfert ou un ajustement ne change jamais le CUMP.
-- Une réception avec deux lots du même article cumule les deux lignes : stock 10 à 100,00 DH, lot A 10 à 120,00 DH, lot B 20 à 90,00 DH → (1 000 + 1 200 + 1 800) ÷ 40 = **100,00 DH**.
+- Une réception avec deux lots du même article cumule les deux lignes : stock 10 à 100,00 MAD, lot A 10 à 120,00 MAD, lot B 20 à 90,00 MAD → (1 000 + 1 200 + 1 800) ÷ 40 = **100,00 MAD**.
 
 ## 2. Pourquoi le disponible est-il différent du physique ?
 
 Le **physique** est ce qui est sur les étagères. Le **réservé** est la part déjà promise à des commandes client **confirmées** mais pas encore livrées. Le **disponible** = Physique − Réservé : c'est ce que vous pouvez encore vendre, transférer ou sortir.
 
-**Exemple** — composite A2, Stock min 30 :
+**Exemple** — composite A2, Stock minimum 30 :
 - Physique : 150 unités.
 - Commande de la Clinique Atlas confirmée : 40 unités → réservées.
 - Commande du Cabinet Dr Benali confirmée : 90 unités → réservées.
@@ -48,15 +48,15 @@ Conséquences :
 Quand vous cochez **Remettre les articles en stock (retour client)** puis cliquez **Émettre l'avoir**, les articles reviennent dans l'emplacement par défaut de l'entrepôt choisi. Ce retour est valorisé **au CUMP du moment** et **ne modifie pas le CUMP**.
 
 **Exemple** :
-- En octobre, 10 boîtes d'empreinte silicone sont vendues à la Clinique Atlas ; le CUMP était alors de 45,00 DH.
-- En novembre, une réception fait passer le CUMP à 48,00 DH ; stock : 150 boîtes, valeur 7 200,00 DH.
-- La clinique retourne les 10 boîtes. Le mouvement **Retour client** entre 10 × 48,00 = 480,00 DH.
-- Stock : 160 boîtes, CUMP toujours **48,00 DH**, valeur 160 × 48,00 = **7 680,00 DH**.
+- En octobre, 10 boîtes d'empreinte silicone sont vendues à la Clinique Atlas ; le CUMP était alors de 45,00 MAD.
+- En novembre, une réception fait passer le CUMP à 48,00 MAD ; stock : 150 boîtes, valeur 7 200,00 MAD.
+- La clinique retourne les 10 boîtes. Le mouvement **Retour client** entre 10 × 48,00 = 480,00 MAD.
+- Stock : 160 boîtes, CUMP toujours **48,00 MAD**, valeur 160 × 48,00 = **7 680,00 MAD**.
 
 À savoir :
 - Le reste dû de la facture baisse du montant TTC de l'avoir ; si la facture était déjà soldée, l'excédent devient un avoir à rembourser au client (voir [Ventes](../modules/ventes.md)).
 - Si le lot retourné est périmé ou bloqué, il revient bien en stock mais ne pourra être ni réservé ni livré : sortez-le par un ajustement ou transférez-le en quarantaine.
-- À l'inverse, un **retour fournisseur** sort le stock au prix de la réception d'origine, sans changer le CUMP. Ex. 20 boîtes renvoyées à 50,00 DH : stock 130, CUMP 48,00 DH, valeur affichée 130 × 48,00 = 6 240,00 DH.
+- À l'inverse, un **retour fournisseur** sort le stock au prix de la réception d'origine, sans changer le CUMP. Ex. 20 boîtes renvoyées à 50,00 MAD : stock 130, CUMP 48,00 MAD, valeur affichée 130 × 48,00 = 6 240,00 MAD.
 
 ## 4. Comment le FEFO choisit-il les lots ?
 
@@ -82,18 +82,18 @@ Total réservé : 50. Au moment de la préparation, le magasinier peut prendre u
 
 À la validation d'un inventaire, chaque écart (Compté − Théorique) devient un mouvement **Inventaire +** ou **Inventaire −**, valorisé **au CUMP de l'article à ce moment-là**. Le CUMP lui-même ne change pas.
 
-**Exemple** — inventaire tournant au Dépôt Casablanca, CUMP des gants nitrile M = 48,00 DH, des masques FFP2 = 3,25 DH :
+**Exemple** — inventaire tournant au Dépôt Casablanca, CUMP des gants nitrile M = 48,00 MAD, des masques FFP2 = 3,25 MAD :
 | Emplacement | Article | Théorique | Compté | Écart | Valeur |
 |---|---|---|---|---|---|
-| A-01 | Gants nitrile M | 120 | 117 | −3 | −144,00 DH |
-| A-02 | Gants nitrile M | 40 | 42 | +2 | +96,00 DH |
-| B-04 | Masques FFP2 | 1 000 | 960 | −40 | −130,00 DH |
+| A-01 | Gants nitrile M | 120 | 117 | −3 | −144,00 MAD |
+| A-02 | Gants nitrile M | 40 | 42 | +2 | +96,00 MAD |
+| B-04 | Masques FFP2 | 1 000 | 960 | −40 | −130,00 MAD |
 
-Effet net sur la valeur du stock : −144,00 + 96,00 − 130,00 = **−178,00 DH**.
+Effet net sur la valeur du stock : −144,00 + 96,00 − 130,00 = **−178,00 MAD**.
 
 Attention à la portée :
 - **Inventaire tournant** : seules les lignes comptées sont corrigées.
-- **Inventaire total** : toute ligne non comptée est mise à zéro. Si l'emplacement C-02 (théorique 25 boîtes à 48,00 DH) est oublié, la validation enregistre une perte de 1 200,00 DH.
+- **Inventaire total** : toute ligne non comptée est mise à zéro. Si l'emplacement C-02 (théorique 25 boîtes à 48,00 MAD) est oublié, la validation enregistre une perte de 1 200,00 MAD.
 - Le théorique est recalculé à la validation (ouverture + mouvements passés pendant l'inventaire) : une livraison de 3 pendant le comptage, avec 7 comptés sur 10 au départ, ne crée aucun écart. Comptez un emplacement après ses mouvements, pas avant.
 
 ## 6. Un lot rappelé a déjà été livré à des clients : que faire ?
@@ -107,7 +107,7 @@ Attention à la portée :
 **Exemple** — lot de gel désinfectant GD-2408, 200 flacons reçus de Dentalis Maroc :
 - Clients livrés : Clinique Atlas 80, Cabinet Dr Benali 30, Pharmacie Al Amal 50 → 160 flacons chez les clients.
 - Stock restant : 40 flacons au Dépôt Casablanca.
-- La Clinique Atlas rapporte ses 80 flacons (CUMP 22,50 DH) : avoir avec retour en stock, mouvement **Retour client** de 80 × 22,50 = 1 800,00 DH. Clients livrés affiche désormais −80 pour la clinique ; stock restant 120 flacons, tous bloqués.
+- La Clinique Atlas rapporte ses 80 flacons (CUMP 22,50 MAD) : avoir avec retour en stock, mouvement **Retour client** de 80 × 22,50 = 1 800,00 MAD. Clients livrés affiche désormais −80 pour la clinique ; stock restant 120 flacons, tous bloqués.
 - Les 120 flacons sont renvoyés au fournisseur par un retour fournisseur depuis la réception d'origine.
 
 Le blocage, comme le déblocage, est enregistré dans le journal d'audit.

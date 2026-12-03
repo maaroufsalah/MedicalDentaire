@@ -113,7 +113,7 @@ L'e-mail part en arrière-plan. Si le serveur ne répond pas, l'application rée
 
 - **E-mail** : **En attente** → **Envoyé** ; **En attente** → (nouvelles tentatives) → **Échec**. Un e-mail en échec n'est pas renvoyé tout seul : refaites **Envoyer par e-mail**.
 - **Envoi** (paramètre) : **désactivé** (par défaut) ↔ **activé**.
-- Envoyer un devis par e-mail ne change pas son statut : cliquez **Marquer envoyé** si vous suivez les réponses.
+- Envoyer un devis par e-mail ne change pas son statut : cliquez **Marquer comme envoyé** si vous suivez les réponses.
 
 ## 6. Permissions
 

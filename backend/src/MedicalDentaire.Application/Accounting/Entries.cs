@@ -138,7 +138,7 @@ internal sealed class EntryGenerator(IAppDbContext db)
         foreach (var v in rows)
         {
             var piece = $"REV-{v.Source}";
-            var label = $"Réévaluation stock {v.Sku} ({v.Source})";
+            var label = $"Réévaluation du stock {v.Sku} ({v.Source})";
             Add(v.VarianceDate, JournalKind.Misc, piece, A(AccountCatalog.StockGoods), null, label, v.StockAdjustment, EntrySource.PriceVariance, v.Id);
             Add(v.VarianceDate, JournalKind.Misc, piece, A(AccountCatalog.StockVariation), null, label, -v.StockAdjustment, EntrySource.PriceVariance, v.Id);
         }
@@ -219,7 +219,7 @@ internal sealed class EntryGenerator(IAppDbContext db)
         foreach (var r in rows)
         {
             var lines = r.Lines.Where(l => l.PaymentId != null).ToList();
-            var label = $"Remise de fonds {r.Number}";
+            var label = $"Remise des fonds {r.Number}";
             Add(r.DocumentDate, JournalKind.Bank, r.Number, A(AccountCatalog.RemittanceBank), null, label, lines.Sum(l => l.Remitted), EntrySource.CodRemittance, r.Id);
             Add(r.DocumentDate, JournalKind.Bank, r.Number, A(AccountCatalog.CarrierFees), null, label, lines.Sum(l => l.CarrierFee), EntrySource.CodRemittance, r.Id);
             Add(r.DocumentDate, JournalKind.Bank, r.Number, A(AccountCatalog.Payment(PaymentMethod.CashOnDelivery)), null, label, -lines.Sum(l => l.Remitted + l.CarrierFee), EntrySource.CodRemittance, r.Id);
@@ -242,7 +242,7 @@ internal sealed class EntryHandlers(IAppDbContext db, IReportSpreadsheet spreads
     public async Task<DocumentFile> Handle(ExportEntries q, CancellationToken ct)
     {
         var lines = (await new EntryGenerator(db).GenerateAsync(q.From, q.To, ct)).Where(l => q.Journal is null || l.Journal == q.Journal).ToList();
-        var sheet = new ReportSheet("Écritures", "Écritures comptables", [$"Période du {ReportFormat.Date(q.From)} au {ReportFormat.Date(q.To)}", "Comptes à valider par le comptable (Paramètres → Comptabilité & conformité)"],
+        var sheet = new ReportSheet("Écritures", "Écritures comptables", [$"Période du {ReportFormat.Date(q.From)} au {ReportFormat.Date(q.To)}", "Comptes à valider par le comptable (Paramètres → Comptabilité et conformité)"],
             [
                 new("Date", ReportColumnKind.Date), new("Journal"), new("N° pièce"), new("Compte"), new("Compte auxiliaire"), new("Libellé"),
                 new("Débit", ReportColumnKind.Money), new("Crédit", ReportColumnKind.Money),

@@ -13,7 +13,7 @@ Les montants sont fictifs. Le fonctionnement détaillé est dans [../modules/ach
 
 ## 1. J'ai reçu une partie de la commande : comment suivre le reste ?
 
-**Situation.** Commande BC-2026-00020 à Dentalis Maroc : 100 boîtes de gants nitrile à 45,00 DH HT.
+**Situation.** Commande BC-2026-00020 à Dentalis Maroc : 100 boîtes de gants nitrile à 45,00 MAD HT.
 
 1. **Première livraison : 60 boîtes.** Sur la commande, **Réceptionner**, scannez les 60 boîtes, **Valider**.
    - La commande passe en **Partiellement reçue** ; la colonne **Reçu** affiche 60 %.
@@ -24,17 +24,17 @@ Les montants sont fictifs. Le fonctionnement détaillé est dans [../modules/ach
 3. **Le fournisseur annonce que les 5 dernières boîtes ne viendront pas.** Sur la commande, cliquez sur **Clôturer**.
    - La commande passe en **Clôturée** : les 5 boîtes ne sont plus attendues.
 
-**À facturer :** 95 boîtes × 45,00 = **4 275,00 DH HT**. Avec une TVA à 20 % : 855,00 DH, soit **5 130,00 DH TTC**. Créez une facture fournisseur depuis chacune des deux réceptions (60 puis 35 boîtes).
+**À facturer :** 95 boîtes × 45,00 = **4 275,00 MAD HT**. Avec une TVA à 20 % : 855,00 MAD, soit **5 130,00 MAD TTC**. Créez une facture fournisseur depuis chacune des deux réceptions (60 puis 35 boîtes).
 
 > Attention : ne recliquez pas sur **Réceptionner** si une réception est déjà en **Brouillon** pour cette commande. Reprenez-la depuis **Achats** → **Réceptions**, sinon deux réceptions attendront les mêmes 40 boîtes.
 
 ## 2. Le fournisseur a livré plus que commandé : que se passe-t-il ?
 
-**Situation.** Commande de 20 flacons de désinfectant à 60,00 DH HT. Le carton en contient 24.
+**Situation.** Commande de 20 flacons de désinfectant à 60,00 MAD HT. Le carton en contient 24.
 
 - En scannant le 21ᵉ flacon, une alerte orange s'affiche : « … quantité supérieure à la commande ». Le scan est quand même enregistré.
-- **Si vous gardez les 24 flacons** : validez. Les 24 entrent en stock au coût de 60,00 DH, la ligne est marquée **Excédent**, la commande passe en **Reçue**. La facture créée depuis la réception portera 24 flacons : 24 × 60,00 = **1 440,00 DH HT**.
-- **Si vous refusez les 4 flacons en trop** : sur la ligne, choisissez l'écart **Non conforme**, saisissez le **Motif** (« Livré en excès, non commandé »), puis **Refusé** = 4. Seuls 20 flacons entrent en stock ; la facture portera 20 × 60,00 = **1 200,00 DH HT**. Rendez physiquement les 4 flacons au livreur.
+- **Si vous gardez les 24 flacons** : validez. Les 24 entrent en stock au coût de 60,00 MAD, la ligne est marquée **Excédent**, la commande passe en **Reçue**. La facture créée depuis la réception portera 24 flacons : 24 × 60,00 = **1 440,00 MAD HT**.
+- **Si vous refusez les 4 flacons en trop** : sur la ligne, choisissez l'écart **Non conforme**, saisissez le **Motif** (« Livré en excès, non commandé »), puis **Refusé** = 4. Seuls 20 flacons entrent en stock ; la facture portera 20 × 60,00 = **1 200,00 MAD HT**. Rendez physiquement les 4 flacons au livreur.
 - **Si vous découvrez l'excédent après validation** : faites un **Retour fournisseur** de 4 flacons depuis la réception, *avant* de créer la facture. La facture ne portera alors que 20 flacons.
 
 Cas voisin : un produit **jamais commandé** est scanné. Il est ajouté avec l'alerte « … n'était pas commandé (excédent) », au prix d'achat de sa fiche produit. Il entre en stock mais ne compte pas sur la commande. Supprimez la ligne (icône corbeille) si vous ne le gardez pas.
@@ -52,49 +52,49 @@ Bon à savoir : dans une DLC GS1, le jour « 00 » signifie fin de mois. « 2706
 
 ## 4. La facture du fournisseur n'a pas le même prix que la commande : que faire ?
 
-**Situation.** Commande confirmée : 10 détartreurs à 250,00 DH HT. Facture reçue de Dentalis Maroc : 262,50 DH HT (hausse de tarif). TVA 20 %.
+**Situation.** Commande confirmée : 10 détartreurs à 250,00 MAD HT. Facture reçue de Dentalis Maroc : 262,50 MAD HT (hausse de tarif). TVA 20 %.
 
-1. **La réception** est valorisée au prix de la commande : 10 × 250,00 = **2 500,00 DH**. C'est ce coût qui entre d'abord dans le CUMP. Le prix n'est pas modifiable sur l'écran de réception.
-2. **La facture fournisseur** : depuis la réception, cliquez sur **Facture fournisseur**. Le brouillon propose 250,00 DH. Remplacez le **P.U. HT** par **262,50**, saisissez la **Réf. fournisseur**, **Enregistrer** puis **Valider**.
-   - Total HT = 10 × 262,50 = **2 625,00 DH** ; TVA = **525,00 DH** ; TTC = **3 150,00 DH**.
+1. **La réception** est valorisée au prix de la commande : 10 × 250,00 = **2 500,00 MAD**. C'est ce coût qui entre d'abord dans le CUMP. Le prix n'est pas modifiable sur l'écran de réception.
+2. **La facture fournisseur** : depuis la réception, cliquez sur **Facture fournisseur**. Le brouillon propose 250,00 MAD. Remplacez le **P.U. HT** par **262,50**, saisissez la **Réf. fournisseur**, **Enregistrer** puis **Valider**.
+   - Total HT = 10 × 262,50 = **2 625,00 MAD** ; TVA = **525,00 MAD** ; TTC = **3 150,00 MAD**.
    - C'est ce montant que vous devez au fournisseur et que vous réglerez.
-3. **Conséquence** : l'écart de 125,00 DH HT (2 625,00 − 2 500,00) est traité à la validation de la facture. Si les 10 détartreurs sont encore en stock (et qu'il n'y en avait pas d'autres), le CUMP passe de 250,00 à **262,50 DH** : revalorisation du stock **125,00 DH**, écart de prix **0,00**. Si certains étaient déjà vendus, leur part va en **écart de prix d'achat** (voir question 8). Détail dans **Achats** → **Écarts de prix d'achat**.
+3. **Conséquence** : l'écart de 125,00 MAD HT (2 625,00 − 2 500,00) est traité à la validation de la facture. Si les 10 détartreurs sont encore en stock (et qu'il n'y en avait pas d'autres), le CUMP passe de 250,00 à **262,50 MAD** : revalorisation du stock **125,00 MAD**, écart de prix **0,00**. Si certains étaient déjà vendus, leur part va en **écart de prix d'achat** (voir question 8). Détail dans **Achats** → **Écarts de prix d'achat**.
 
 Pour éviter l'écart : si le nouveau tarif est connu avant la confirmation, corrigez le prix sur la commande en **Brouillon**. Une commande **Confirmée** ne se modifie plus ; si rien n'est encore reçu, vous pouvez l'**Annuler** et en refaire une au bon prix. Pensez aussi à mettre à jour le prix d'achat de la fiche produit ([../modules/catalogue.md](../modules/catalogue.md)).
 
 ## 5. Comment est valorisée une réception avec remise ?
 
-**Situation.** Commande de 40 seringues de carpules à 80,00 DH HT avec **Remise 15 %**, TVA 7 %. En stock avant la réception (tous entrepôts) : 10 unités à un CUMP de 72,00 DH.
+**Situation.** Commande de 40 seringues de carpules à 80,00 MAD HT avec **Remise 15 %**, TVA 7 %. En stock avant la réception (tous entrepôts) : 10 unités à un CUMP de 72,00 MAD.
 
 1. **Montants de la commande**
-   - Total HT = 40 × 80,00 × (1 − 0,15) = **2 720,00 DH**
-   - TVA 7 % = **190,40 DH** ; Total TTC = **2 910,40 DH**
-2. **Coût unitaire de réception** = prix net = 80,00 × 0,85 = **68,00 DH** (la remise est déduite).
+   - Total HT = 40 × 80,00 × (1 − 0,15) = **2 720,00 MAD**
+   - TVA 7 % = **190,40 MAD** ; Total TTC = **2 910,40 MAD**
+2. **Coût unitaire de réception** = prix net = 80,00 × 0,85 = **68,00 MAD** (la remise est déduite).
 3. **Nouveau CUMP** après validation de la réception des 40 unités :
-   - (10 × 72,00 + 40 × 68,00) / (10 + 40) = (720,00 + 2 720,00) / 50 = 3 440,00 / 50 = **68,80 DH**
-4. **Valeur du stock** : 50 × 68,80 = **3 440,00 DH**.
-5. **Facture fournisseur** créée depuis la réception : 40 × 68,00 = **2 720,00 DH HT**, TVA 190,40 DH, **2 910,40 DH TTC** — même montant que la commande, la remise étant déjà intégrée au prix unitaire.
+   - (10 × 72,00 + 40 × 68,00) / (10 + 40) = (720,00 + 2 720,00) / 50 = 3 440,00 / 50 = **68,80 MAD**
+4. **Valeur du stock** : 50 × 68,80 = **3 440,00 MAD**.
+5. **Facture fournisseur** créée depuis la réception : 40 × 68,00 = **2 720,00 MAD HT**, TVA 190,40 MAD, **2 910,40 MAD TTC** — même montant que la commande, la remise étant déjà intégrée au prix unitaire.
 
-Si le stock était à zéro avant la réception, le CUMP serait simplement **68,00 DH**.
+Si le stock était à zéro avant la réception, le CUMP serait simplement **68,00 MAD**.
 
 ## 6. Des articles reçus ont été refusés : comment cela se répercute-t-il ?
 
-**Situation.** Commande de 30 boîtes de compresses à 25,00 DH HT. À l'ouverture, 3 boîtes sont mouillées.
+**Situation.** Commande de 30 boîtes de compresses à 25,00 MAD HT. À l'ouverture, 3 boîtes sont mouillées.
 
 - Sur la ligne : écart **Endommagé**, **Motif** « Carton mouillé », **Refusé** = 3, et une **Photo** comme preuve. Le champ **Motif** apparaît en rouge dès que l'écart est choisi (ou dès qu'une quantité est refusée) ; tant qu'il est vide, la réception ne peut pas être validée.
-- À la validation : **27** boîtes entrent en stock (30 reçues − 3 refusées), au coût de 25,00 DH.
+- À la validation : **27** boîtes entrent en stock (30 reçues − 3 refusées), au coût de 25,00 MAD.
 - Sur la commande : 27 / 30 reçues → **Partiellement reçue**. Les 3 boîtes restent dues : le fournisseur peut les remplacer (nouvelle réception de 3) ou vous **Clôturez** la commande.
-- Facture créée depuis la réception : 27 × 25,00 = **675,00 DH HT** (et non 750,00).
+- Facture créée depuis la réception : 27 × 25,00 = **675,00 MAD HT** (et non 750,00).
 
 ## 7. J'ai retourné des articles après avoir validé la facture fournisseur : la facture change-t-elle ?
 
-**Situation.** Réception de 30 unités à 40,00 DH HT, facture validée pour 1 200,00 DH HT. Vous retournez ensuite 5 unités défectueuses.
+**Situation.** Réception de 30 unités à 40,00 MAD HT, facture validée pour 1 200,00 MAD HT. Vous retournez ensuite 5 unités défectueuses.
 
 - Le **Retour fournisseur** validé sort les 5 unités du stock (même lot, même emplacement). Le CUMP ne change pas. Pour un appareil suivi par numéro de série, choisissez dans le retour les numéros renvoyés.
-- La facture déjà **Validé** n'est **pas** modifiée : elle reste à 1 200,00 DH HT. Enregistrez l'avoir du fournisseur : **Achats** → **Retours fournisseur** → ouvrez le retour → **Créer l'avoir**, saisissez la **Réf. avoir fournisseur** et le **Motif**, puis **Valider**.
-- L'avoir (5 × 40,00 = **200,00 DH HT**, soit 240,00 DH TTC avec 20 % de TVA) est imputé automatiquement sur la facture d'origine : son **Reste dû** = 1 440,00 TTC − payé − 240,00 d'**Avoirs imputés**. Si la facture est déjà entièrement payée, l'avoir reste disponible pour les prochaines factures du fournisseur (**Affecter**).
-- Si le fournisseur ne crédite que 35,00 DH HT par unité au lieu de 40,00, saisissez 35,00 comme prix crédité : la différence (5 × 5,00 = 25,00 DH HT) va en écart de prix d'achat ; le CUMP ne bouge pas, la marchandise étant déjà sortie.
-- Si le retour est fait **avant** de créer la facture, celle-ci ne propose plus que 25 unités : 25 × 40,00 = **1 000,00 DH HT**. C'est l'ordre conseillé : réception → contrôle → retour éventuel → facture.
+- La facture déjà **Validé** n'est **pas** modifiée : elle reste à 1 200,00 MAD HT. Enregistrez l'avoir du fournisseur : **Achats** → **Retours fournisseur** → ouvrez le retour → **Créer l'avoir**, saisissez la **Réf. avoir fournisseur** et le **Motif**, puis **Valider**.
+- L'avoir (5 × 40,00 = **200,00 MAD HT**, soit 240,00 MAD TTC avec 20 % de TVA) est imputé automatiquement sur la facture d'origine : son **Reste dû** = 1 440,00 TTC − payé − 240,00 d'**Avoirs imputés**. Si la facture est déjà entièrement payée, l'avoir reste disponible pour les prochaines factures du fournisseur (**Imputer**).
+- Si le fournisseur ne crédite que 35,00 MAD HT par unité au lieu de 40,00, saisissez 35,00 comme prix crédité : la différence (5 × 5,00 = 25,00 MAD HT) va en écart de prix d'achat ; le CUMP ne bouge pas, la marchandise étant déjà sortie.
+- Si le retour est fait **avant** de créer la facture, celle-ci ne propose plus que 25 unités : 25 × 40,00 = **1 000,00 MAD HT**. C'est l'ordre conseillé : réception → contrôle → retour éventuel → facture.
 
 ## 8. Pourquoi le CUMP a-t-il changé à la validation d'une facture fournisseur ?
 
@@ -130,7 +130,7 @@ Bon à savoir : une ligne de facture sans réception (par exemple des frais) ne 
 - Nouveau CUMP = (40 × 10,00 − 40 × 0,50) / 40 = **9,50 MAD**.
 - Revalorisation du stock = (9,50 − 10,00) × 40 = **−20,00 MAD**.
 - Écart de prix = 100 × (−0,50) − (−20,00) = **−30,00 MAD** : un écart favorable sur les 60 unités déjà vendues.
-- Aucun mouvement de stock. L'avoir (50,00 MAD HT + TVA) est imputé sur la facture d'origine (**Avoirs imputés**), dans la limite de son reste dû ; le surplus reste disponible pour les factures suivantes du fournisseur (**Affecter**).
+- Aucun mouvement de stock. L'avoir (50,00 MAD HT + TVA) est imputé sur la facture d'origine (**Avoirs imputés**), dans la limite de son reste dû ; le surplus reste disponible pour les factures suivantes du fournisseur (**Imputer**).
 - L'avoir apparaît dans le relevé du fournisseur (ligne « Avoir fournisseur ») et diminue ce que vous lui devez.
 
 **Et si le fournisseur me rembourse en argent ?** Ce cas n'est pas encore géré : gardez le crédit disponible et imputez-le sur ses prochaines factures.

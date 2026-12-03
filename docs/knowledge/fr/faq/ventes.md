@@ -15,23 +15,23 @@ Les montants sont fictifs. Le fonctionnement détaillé est dans [../modules/ven
 
 **Situation.** Commande CMD-2026-00031 du Cabinet Dr Benali, confirmée :
 
-- 40 boîtes de gants nitrile M à 37,50 DH HT, TVA 20 % ;
-- 6 boîtes d'anesthésique à 85,00 DH HT, TVA 7 %.
+- 40 boîtes de gants nitrile M à 37,50 MAD HT, TVA 20 % ;
+- 6 boîtes d'anesthésique à 85,00 MAD HT, TVA 7 %.
 
-Total de la commande : HT 1 500,00 + 510,00 = **2 010,00 DH** ; TVA 300,00 + 35,70 = **335,70 DH** ; TTC **2 345,70 DH**.
+Total de la commande : HT 1 500,00 + 510,00 = **2 010,00 MAD** ; TVA 300,00 + 35,70 = **335,70 MAD** ; TTC **2 345,70 MAD**.
 
 Il n'y avait que 25 boîtes de gants libres à la confirmation : 25 gants et 6 anesthésiques ont été réservés.
 
 1. **Première livraison.** Sur la commande, **Préparer la livraison** : le bon BL-2026-00020 propose 25 gants et 6 anesthésiques. Scannez, puis **Valider**. La commande passe en **Partiellement livrée**.
 2. **Première facture.** Sur le bon (ou la commande), **Facturer**. Le brouillon contient :
-   - gants : 25 × 37,50 = 937,50 DH HT, TVA 187,50 DH ;
-   - anesthésique : 6 × 85,00 = 510,00 DH HT, TVA 35,70 DH ;
-   - **Total HT 1 447,50 DH ; TVA 223,20 DH ; TTC 1 670,70 DH**.
+   - gants : 25 × 37,50 = 937,50 MAD HT, TVA 187,50 MAD ;
+   - anesthésique : 6 × 85,00 = 510,00 MAD HT, TVA 35,70 MAD ;
+   - **Total HT 1 447,50 MAD ; TVA 223,20 MAD ; TTC 1 670,70 MAD**.
    **Émettre** → la facture reçoit son numéro FA-2026-00041.
 3. **Reliquat.** Quand les gants arrivent, rouvrez la commande → **Préparer la livraison** : le nouveau bon ne propose que les **15** boîtes restantes. Validez : la commande passe en **Livrée**.
-4. **Deuxième facture.** Sur la commande, **Facturer** : le brouillon ne reprend que ce qui n'est pas encore facturé, soit 15 × 37,50 = **562,50 DH HT**, TVA **112,50 DH**, TTC **675,00 DH**. Émettez-la : la commande passe en **Facturée**.
+4. **Deuxième facture.** Sur la commande, **Facturer** : le brouillon ne reprend que ce qui n'est pas encore facturé, soit 15 × 37,50 = **562,50 MAD HT**, TVA **112,50 MAD**, TTC **675,00 MAD**. Émettez-la : la commande passe en **Facturée**.
 
-Contrôle : 1 670,70 + 675,00 = **2 345,70 DH**, le total de la commande.
+Contrôle : 1 670,70 + 675,00 = **2 345,70 MAD**, le total de la commande.
 
 Si les 15 boîtes restantes ne seront jamais livrées (client qui renonce, produit arrêté) : sur la commande, **Solder la commande**. Les réservations du reliquat sont libérées, un éventuel bon brouillon est annulé et la commande passe en **Clôturée** ; la facture FA-2026-00041 n'est pas touchée.
 
@@ -39,22 +39,22 @@ Si les 15 boîtes restantes ne seront jamais livrées (client qui renonce, produ
 
 ## 2. Le client a payé une partie de la facture puis renvoie des articles : que devient le reste dû ?
 
-**Situation.** Facture FA-2026-00041 (question 1) : **1 670,70 DH TTC**. Le Cabinet Dr Benali a payé **1 000,00 DH** par chèque → statut **Partiellement payée**, **Reste dû 670,70 DH**.
+**Situation.** Facture FA-2026-00041 (question 1) : **1 670,70 MAD TTC**. Le Cabinet Dr Benali a payé **1 000,00 MAD** par chèque → statut **Partiellement payée**, **Reste dû 670,70 MAD**.
 
 Il renvoie 4 boîtes d'anesthésique intactes.
 
-1. Sur la facture, **Faire un avoir**. Ligne anesthésique : **Créditable** = 6, saisissez **4**.
+1. Sur la facture, **Créer un avoir**. Ligne anesthésique : **Créditable** = 6, saisissez **4**.
 2. **Motif** : « Retour client — surplus de commande ». Cochez **Remettre les articles en stock (retour client)**. **Créer**.
-3. Avoir : 4 × 85,00 = **340,00 DH HT** ; TVA 7 % = **23,80 DH** ; **363,80 DH TTC**.
+3. Avoir : 4 × 85,00 = **340,00 MAD HT** ; TVA 7 % = **23,80 MAD** ; **363,80 MAD TTC**.
 4. **Émettre l'avoir** (comptable ou administrateur : un commercial ne peut que préparer l'avoir en brouillon).
 
-**Résultat sur la facture :** Payé 1 000,00 DH ; Avoirs 363,80 DH ; **Reste dû = 1 670,70 − 1 000,00 − 363,80 = 306,90 DH**. Le statut reste **Partiellement payée**. Les 4 boîtes reviennent en stock, avec le lot qui avait été livré.
+**Résultat sur la facture :** Payé 1 000,00 MAD ; Avoirs 363,80 MAD ; **Reste dû = 1 670,70 − 1 000,00 − 363,80 = 306,90 MAD**. Le statut reste **Partiellement payée**. Les 4 boîtes reviennent en stock, avec le lot qui avait été livré.
 
-**Variante — le client avait déjà payé 1 500,00 DH.** Reste dû avant l'avoir : 170,70 DH. L'avoir ne peut ramener le reste dû qu'à zéro : 170,70 DH sont imputés, la facture passe en **Payée**, et **363,80 − 170,70 = 193,10 DH** s'affichent sur l'avoir en **Crédit disponible** : à réutiliser sur une prochaine facture (**Affecter**) ou à rembourser (**Rembourser**, voir [caisse-et-paiements.md](caisse-et-paiements.md)).
+**Variante — le client avait déjà payé 1 500,00 MAD.** Reste dû avant l'avoir : 170,70 MAD. L'avoir ne peut ramener le reste dû qu'à zéro : 170,70 MAD sont imputés, la facture passe en **Payée**, et **363,80 − 170,70 = 193,10 MAD** s'affichent sur l'avoir en **Crédit disponible** : à réutiliser sur une prochaine facture (**Imputer**) ou à rembourser (**Rembourser**, voir [caisse-et-paiements.md](caisse-et-paiements.md)).
 
 ## 3. Comment fonctionnent les paliers de quantité, et pourquoi mon prix ne bouge plus ?
 
-**Situation.** La Clinique Atlas est de type Clinique ; ce type est associé à la liste « Cliniques ». Gants nitrile M : prix de base 45,00 DH HT. Paliers de la liste :
+**Situation.** La Clinique Atlas est de type Clinique ; ce type est associé à la liste « Cliniques ». Gants nitrile M : prix de base 45,00 MAD HT. Paliers de la liste :
 
 | À partir de | Prix HT |
 |---|---|
@@ -64,11 +64,11 @@ Il renvoie 4 boîtes d'anesthésique intactes.
 
 Sur un devis :
 
-1. Vous scannez les gants : Qté 1 → **40,00 DH**.
-2. Vous tapez Qté **12** : une demi-seconde plus tard, le prix passe à **37,50 DH** → Total HT 12 × 37,50 = **450,00 DH**.
-3. Vous tapez Qté **60** : prix **35,00 DH** → **2 100,00 DH HT**.
-4. Le commercial négocie et tape lui-même **34,00 DH** : Total HT 60 × 34,00 = **2 040,00 DH**.
-5. Le client réduit à **30** boîtes : le prix **reste 34,00 DH** (et non 37,50), car il a été saisi à la main → **1 020,00 DH HT**.
+1. Vous scannez les gants : Qté 1 → **40,00 MAD**.
+2. Vous tapez Qté **12** : une demi-seconde plus tard, le prix passe à **37,50 MAD** → Total HT 12 × 37,50 = **450,00 MAD**.
+3. Vous tapez Qté **60** : prix **35,00 MAD** → **2 100,00 MAD HT**.
+4. Le commercial négocie et tape lui-même **34,00 MAD** : Total HT 60 × 34,00 = **2 040,00 MAD**.
+5. Le client réduit à **30** boîtes : le prix **reste 34,00 MAD** (et non 37,50), car il a été saisi à la main → **1 020,00 MAD HT**.
 
 Pour revenir au prix de la liste, supprimez la ligne et ajoutez de nouveau le produit.
 
@@ -76,14 +76,14 @@ Pour revenir au prix de la liste, supprimez la ligne et ajoutez de nouveau le pr
 
 ## 4. Le client a une liste de prix, mais le prix proposé est le prix de base : pourquoi ?
 
-**Situation.** Composite dentaire A2 : prix de base **230,00 DH HT**.
+**Situation.** Composite dentaire A2 : prix de base **230,00 MAD HT**.
 
 - La Pharmacie Al Amal a sur sa fiche la liste « Pharmacies partenaires », qui **ne contient pas** le composite.
-- Son type (Pharmacie) est associé à la liste « Revendeur », où le composite est à **205,00 DH**.
+- Son type (Pharmacie) est associé à la liste « Revendeur », où le composite est à **205,00 MAD**.
 
-Prix proposé : **230,00 DH**. Le logiciel retient **une seule** liste par client, dans l'ordre : liste de la fiche client → liste du type de client → liste **Par défaut**. Ici, c'est « Pharmacies partenaires ». Comme le produit n'y figure pas, c'est le prix de base qui s'applique : la liste du type n'est pas consultée.
+Prix proposé : **230,00 MAD**. Le logiciel retient **une seule** liste par client, dans l'ordre : liste de la fiche client → liste du type de client → liste **Par défaut**. Ici, c'est « Pharmacies partenaires ». Comme le produit n'y figure pas, c'est le prix de base qui s'applique : la liste du type n'est pas consultée.
 
-**Comparaison.** Le Cabinet Dr Benali n'a pas de liste sur sa fiche et son type n'est associé à aucune liste. La liste par défaut « Standard » contient le composite à 220,00 DH : prix proposé **220,00 DH**.
+**Comparaison.** Le Cabinet Dr Benali n'a pas de liste sur sa fiche et son type n'est associé à aucune liste. La liste par défaut « Standard » contient le composite à 220,00 MAD : prix proposé **220,00 MAD**.
 
 **Solution :** ajoutez le composite à la liste « Pharmacies partenaires » (**Catalogue** → **Listes de prix**), ou retirez la liste de la fiche du client pour qu'il suive celle de son type. Voir [../modules/catalogue.md](../modules/catalogue.md) et [../modules/tiers.md](../modules/tiers.md).
 
@@ -103,11 +103,11 @@ Prix proposé : **230,00 DH**. Le logiciel retient **une seule** liste par clien
 
 ## 6. Comment savoir qu'une facture est en retard ?
 
-**Situation.** La Clinique Atlas a pour conditions de paiement « 30 jours ». Facture FA-2026-00018 émise le 10/09/2026 : **2 844,03 DH TTC** → **Échéance 10/10/2026**.
+**Situation.** La Clinique Atlas a pour conditions de paiement « 30 jours ». Facture FA-2026-00018 émise le 10/09/2026 : **2 844,03 MAD TTC** → **Échéance 10/10/2026**.
 
-- Le 05/10/2026, la clinique paie 1 000,00 DH → **Partiellement payée**, **Reste dû 1 844,03 DH**.
-- Le 02/12/2026, dans **Ventes** → **Factures**, activez **En retard uniquement** : FA-2026-00018 apparaît (échéance dépassée de 53 jours, reste dû 1 844,03 DH).
-- Quand la clinique paie les 1 844,03 DH (**Encaisser**), la facture passe en **Payée** et sort de la liste des retards.
+- Le 05/10/2026, la clinique paie 1 000,00 MAD → **Partiellement payée**, **Reste dû 1 844,03 MAD**.
+- Le 02/12/2026, dans **Ventes** → **Factures**, activez **En retard uniquement** : FA-2026-00018 apparaît (échéance dépassée de 53 jours, reste dû 1 844,03 MAD).
+- Quand la clinique paie les 1 844,03 MAD (**Encaisser**), la facture passe en **Payée** et sort de la liste des retards.
 
 À retenir :
 
@@ -120,17 +120,17 @@ Prix proposé : **230,00 DH**. Le logiciel retient **une seule** liste par clien
 
 Non, tant que les factures sont en **Brouillon** : les quantités ne sont comptées comme facturées qu'à l'**émission**.
 
-**Situation.** Bon BL-2026-00020 (25 gants + 6 anesthésiques, 1 670,70 DH TTC). Deux brouillons identiques ont été créés.
+**Situation.** Bon BL-2026-00020 (25 gants + 6 anesthésiques, 1 670,70 MAD TTC). Deux brouillons identiques ont été créés.
 
 1. Émettez le premier : il devient FA-2026-00041.
 2. Si vous tentez d'émettre le second : « Une partie de ces livraisons est déjà facturée. »
 3. Ouvrez le second brouillon → **Supprimer** → « Supprimer cette facture brouillon ? ».
 
-Le client ne doit donc que 1 670,70 DH, pas 3 341,40 DH.
+Le client ne doit donc que 1 670,70 MAD, pas 3 341,40 MAD.
 
 ## 8. Une facture manuelle fait-elle sortir le stock ?
 
-Non. **Facture manuelle** sert aux frais, prestations ou régularisations. Exemple : frais de livraison urgente pour la Clinique Atlas, 150,00 DH HT, TVA 20 % = 30,00 DH, **180,00 DH TTC** : aucun mouvement de stock.
+Non. **Facture manuelle** sert aux frais, prestations ou régularisations. Exemple : frais de livraison urgente pour la Clinique Atlas, 150,00 MAD HT, TVA 20 % = 30,00 MAD, **180,00 MAD TTC** : aucun mouvement de stock.
 
 Si vous facturez à la main 10 boîtes de gants sans bon de livraison, la facture est correcte mais le stock n'a pas bougé : l'inventaire affichera 10 boîtes de trop. Pour vendre de la marchandise, passez toujours par commande → livraison → facture (ou par la vente comptoir).
 
@@ -153,7 +153,7 @@ Vous confirmez une nouvelle commande de **8 000,00 MAD TTC** : 13 500,00 + 8 000
 **Comment débloquer ?**
 - **Encaisser un règlement** : si le cabinet paie 2 000,00 MAD sur ses factures, l'encours tombe à 11 500,00 MAD ; 11 500,00 + 8 000,00 = 19 500,00 MAD ≤ 20 000,00 → la commande se confirme.
 - **Réduire la commande** à 6 500,00 MAD TTC au plus.
-- **Dérogation** : un utilisateur ayant « Dérogation plafond » (l'administrateur) saisit le **Motif de la dérogation** et clique **Forcer avec dérogation**. La commande affiche « Plafond de crédit dérogé : … » et la dérogation est inscrite au journal d'audit. Les autres utilisateurs lisent : « Demandez à un utilisateur habilité (dérogation plafond) de valider cette opération, ou encaissez un règlement du client. »
+- **Dérogation** : un utilisateur ayant « Déroger au plafond de crédit » (l'administrateur) saisit le **Motif de la dérogation** et clique **Valider avec dérogation**. La commande affiche « Dérogation au plafond de crédit : … » et la dérogation est inscrite au journal d'audit. Les autres utilisateurs lisent : « Demandez à un utilisateur habilité (droit « Déroger au plafond de crédit ») de valider cette opération, ou encaissez un règlement du client. »
 
 **Bon à savoir.**
 - Le contrôle a lieu à la **confirmation de la commande** (montant = Total TTC), à la **validation du bon de livraison** (bloqué seulement si le client dépasse déjà son plafond) et à l'**émission de la facture** (seulement pour la part non couverte par une commande, par exemple une facture manuelle). Une commande confirmée avec dérogation n'est plus contrôlée à la livraison ni à la facturation.

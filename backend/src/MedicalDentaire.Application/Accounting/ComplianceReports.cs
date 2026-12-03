@@ -85,7 +85,7 @@ internal sealed class ComplianceReportHandlers(IAppDbContext db, IReportSpreadsh
         var sheet = new ReportSheet("Droit de timbre", "État du droit de timbre", [$"Période du {ReportFormat.Date(from)} au {ReportFormat.Date(to)}"],
             [
                 new("Date", ReportColumnKind.Date), new("N° encaissement"), new("Code client"), new("Client"), new("Factures"),
-                new("Montant encaissé", ReportColumnKind.Money), new("Droit de timbre", ReportColumnKind.Money), new("À la charge"),
+                new("Montant encaissé", ReportColumnKind.Money), new("Droit de timbre", ReportColumnKind.Money), new("À la charge de"),
             ],
             rows.Select(r => new object?[] { r.Date, r.Number, r.CustomerCode, r.CustomerName, r.Invoices, r.Amount, r.StampDuty, r.ChargedToCustomer ? "Client" : "Société" }).ToList(),
             ["Total", null, null, null, $"{rows.Count} encaissement(s)", rows.Sum(r => r.Amount), rows.Sum(r => r.StampDuty), null]);
@@ -196,7 +196,7 @@ internal sealed class ComplianceReportHandlers(IAppDbContext db, IReportSpreadsh
             rows.Select(r => (object?[])[r.Code, r.Name, r.Ice, r.NotDue, .. r.Buckets.Cast<object?>(), r.Total]).ToList(),
             ["Total", null, null, rows.Sum(r => r.NotDue), .. Enumerable.Range(0, bounds.Count + 1).Select(b => (object?)rows.Sum(r => r.Buckets[b])), rows.Sum(r => r.Total)]);
         var names = rows.ToDictionary(r => r.PartnerId, r => r.Name);
-        var detail = new ReportSheet("Détail", customer ? "Factures clients ouvertes" : "Factures fournisseur ouvertes", subtitle,
+        var detail = new ReportSheet("Détail", customer ? "Factures client ouvertes" : "Factures fournisseur ouvertes", subtitle,
             [
                 new(customer ? "Client" : "Fournisseur"), new("N° facture"), new("Réf. fournisseur"), new("Date", ReportColumnKind.Date), new("Échéance", ReportColumnKind.Date),
                 new("TTC", ReportColumnKind.Money), new("Solde", ReportColumnKind.Money), new("Jours de retard", ReportColumnKind.Integer), new("Tranche"),

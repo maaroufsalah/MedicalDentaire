@@ -2,7 +2,7 @@
 module: ventes
 titre: Ventes — devis, commandes client, bons de livraison, factures et avoirs
 rôles: [commercial, magasinier, comptable, administrateur, caissier]
-mots-clés: [vente, devis, commande client, bon de livraison, BL, livraison partielle, préparation, scan, FEFO, réservation, lot, numéro de série, facture, facture manuelle, numéro légal, échéance, en retard, avoir, retour client, remise en stock, liste de prix, palier de quantité, prix manuel, remise, TVA, HT, TTC, reste dû, encaisser, encours, plafond de crédit, disponible, dérogation, dérogation plafond, forcer avec dérogation, crédit client, crédit disponible, affecter un avoir, rembourser, remboursement, préparer des avoirs, émettre et affecter des avoirs, expédier, expédition, livraison au client, frais de livraison, retournée, contre-remboursement, envoyer par e-mail, e-mail, relance, relances, niveau de relance, facture échue]
+mots-clés: [vente, devis, commande client, bon de livraison, BL, livraison partielle, préparation, scan, FEFO, réservation, lot, numéro de série, facture, facture manuelle, numéro légal, échéance, en retard, avoir, retour client, remise en stock, liste de prix, palier de quantité, prix manuel, remise, TVA, HT, TTC, reste dû, encaisser, encours, plafond de crédit, disponible, dérogation, déroger au plafond de crédit, valider avec dérogation, crédit client, crédit disponible, imputer un avoir, rembourser, remboursement, préparer des avoirs, émettre et imputer des avoirs, expédier, expédition, livraison au client, frais de livraison, retournée, contre-remboursement, envoyer par e-mail, e-mail, relance, relances, niveau de relance, facture échue]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -22,7 +22,7 @@ Le module **Ventes** couvre tout le cycle de vente à vos clients (cliniques, ca
 
 Menu : **Ventes** → **Devis**, **Commandes client**, **Bons de livraison**, **Factures**, **Avoirs**.
 
-Les ventes au comptoir passent par **Caisse & paiements** → **Vente comptoir** (voir [caisse-comptoir.md](caisse-comptoir.md)) ; elles apparaissent aussi dans les commandes avec le canal **Comptoir**.
+Les ventes au comptoir passent par **Caisse et paiements** → **Vente comptoir** (voir [caisse-comptoir.md](caisse-comptoir.md)) ; elles apparaissent aussi dans les commandes avec le canal **Comptoir**.
 
 ## 2. Concepts clés
 
@@ -35,7 +35,7 @@ Les ventes au comptoir passent par **Caisse & paiements** → **Vente comptoir**
 - **Échéance** : date limite de paiement, calculée avec les **Conditions de paiement** de la fiche client (ex. 60 jours fin de mois).
 - **Reste dû** : Total TTC − **Payé** − **Avoirs**.
 - **Avoir** (AV-…) : document qui annule tout ou partie d'une facture émise (quantités par ligne + **Motif**). Il peut remettre les articles en stock (retour client). Un avoir est d'abord préparé en **Brouillon**, puis **émis** par un utilisateur habilité.
-- **Crédit client** : la partie d'un avoir émis qui n'a été ni affectée à une facture ni remboursée. **Crédit disponible** = Total TTC de l'avoir − **Affecté aux factures** − **Remboursé**.
+- **Crédit client** : la partie d'un avoir émis qui n'a été ni imputée sur une facture ni remboursée. **Crédit disponible** = Total TTC de l'avoir − **Imputé sur factures** − **Remboursé**.
 - **Encours** : ce que le client vous doit déjà ou va vous devoir (factures non payées + commandes confirmées non encore facturées), diminué de ses avances non imputées et de son crédit disponible.
 - **Plafond de crédit** : encours maximum autorisé pour le client (fiche client). Un plafond de 0 = **Aucun plafond**. **Disponible** = Plafond − Encours.
 - **Dérogation** : autorisation exceptionnelle, donnée par un utilisateur habilité avec un motif, de dépasser le plafond de crédit.
@@ -57,7 +57,7 @@ Les ventes au comptoir passent par **Caisse & paiements** → **Vente comptoir**
 
 Sur le devis :
 
-- **Marquer envoyé** → « Marquer ce devis comme envoyé ? » : statut **Envoyé**. Le devis reste modifiable.
+- **Marquer comme envoyé** → « Marquer ce devis comme envoyé ? » : statut **Envoyé**. Le devis reste modifiable.
 - **Accepter** → « Le client a accepté ce devis ? » : statut **Accepté** (plus modifiable).
 - **Refuser** → « Le client a refusé ce devis ? » : statut **Refusé** (définitif).
 - Un devis **Envoyé** dont la date **Valable jusqu'au** est dépassée s'affiche **Expiré** (liste, filtre et fiche). Il ne peut plus être accepté ni transformé. Pour le **prolonger** : changez la date **Valable jusqu'au**, puis **Enregistrer** ; il redevient **Envoyé**.
@@ -92,7 +92,7 @@ La liste des commandes se filtre par statut et par canal (**Tous les canaux**, *
    - Si le code GS1 porte un lot différent de celui proposé, la ligne suit le lot réellement scanné.
    - Si le code porte un numéro de série, il est enregistré sur la ligne.
 4. Ajustez si besoin la quantité **À livrer** (elle ne peut pas dépasser ce qui reste à livrer).
-5. Cliquez sur **Valider** → « Valider la livraison ? — Le stock sort de l'entrepôt ; la livraison n'est plus modifiable. »
+5. Cliquez sur **Valider** → « Valider ce bon de livraison ? — Le stock sort de l'entrepôt ; le bon de livraison n'est plus modifiable. »
 6. Le stock sort, le bon passe en **Validé** et la commande en **Partiellement livrée** ou **Livrée**.
 
 Pour abandonner un bon en brouillon : **Annuler** → « Annuler ce bon de livraison ? ». Rien ne sort du stock.
@@ -103,7 +103,7 @@ Pour faire transporter la marchandise chez le client (livreur de l'entreprise ou
 
 ### 3.6 Livrer seulement une partie
 
-- **Préparation incomplète** : si vous avez commencé à scanner sans tout préparer, **Valider** affiche « Préparation incomplète — X préparé(s) sur Y. Seules les quantités préparées seront livrées ; le reste restera à livrer sur la commande. » Confirmez : seul le scanné sort du stock.
+- **Préparation incomplète** : si vous avez commencé à scanner sans tout préparer, **Valider** affiche « Préparation incomplète — X préparé(s) sur Y. Seules les quantités préparées seront livrées ; le reliquat restera à livrer sur la commande. » Confirmez : seul le scanné sort du stock.
 - Vous pouvez aussi baisser directement la quantité **À livrer** avant de valider.
 - Le reliquat reste dû sur la commande (**Partiellement livrée**). Pour le livrer, recliquez sur **Préparer la livraison** depuis la commande : le nouveau bon ne propose que le reste.
 - Si le reliquat ne sera jamais livré : **Solder la commande** → « Solder cette commande ? ». Les réservations du reste sont libérées, les bons de livraison brouillons de la commande sont annulés et la commande passe en **Clôturée**. Ce qui a été livré reste à facturer.
@@ -154,20 +154,20 @@ Détails : [tresorerie-paiements.md](tresorerie-paiements.md).
 
 Pour relancer ces clients par e-mail (un e-mail par client, niveau de relance proposé) : **Ventes → Relances**, voir [emails-relances.md](emails-relances.md) §3.4.
 
-### 3.11 Faire un avoir
+### 3.11 Créer un avoir
 
-1. Ouvrez la facture (**Émise**, **Partiellement payée** ou **Payée**) → **Faire un avoir**.
+1. Ouvrez la facture (**Émise**, **Partiellement payée** ou **Payée**) → **Créer un avoir**.
 2. La fenêtre « Avoir sur FA-… » liste chaque ligne avec la quantité **Créditable** (facturé − déjà crédité). Saisissez la **Qté** à créditer (bouton **Tous** pour tout reprendre).
 3. Saisissez le **Motif** (obligatoire, 300 caractères maximum).
 4. Cochez **Remettre les articles en stock (retour client)** si la marchandise revient et peut être revendue.
 5. **Créer** : l'avoir est créé en **Brouillon** (**Ventes** → **Avoirs**).
-6. Sur l'avoir, un utilisateur habilité (comptable ou administrateur) clique sur **Émettre l'avoir** → « Émettre cet avoir ? ». L'avoir est d'abord affecté à la facture d'origine (dans la limite de son reste dû) ; le surplus devient du **crédit disponible**. Si le retour en stock est coché, les articles reviennent dans l'entrepôt avec leur lot d'origine.
+6. Sur l'avoir, un utilisateur habilité (comptable ou administrateur) clique sur **Émettre l'avoir** → « Émettre cet avoir ? ». L'avoir est d'abord imputé sur la facture d'origine (dans la limite de son reste dû) ; le surplus devient du **crédit disponible**. Si le retour en stock est coché, les articles reviennent dans l'entrepôt avec leur lot d'origine.
 
 Un commercial (droit « Préparer des avoirs ») ne fait que l'étape 1 à 5 : il lit sur l'avoir « Brouillon : l'émission est faite par un utilisateur habilité (comptable ou administrateur). »
 
-### 3.12 Affecter un crédit client à d'autres factures
+### 3.12 Imputer un crédit client à d'autres factures
 
-1. **Ventes** → **Avoirs** → ouvrez l'avoir émis qui a du **Crédit disponible** → **Affecter**.
+1. **Ventes** → **Avoirs** → ouvrez l'avoir émis qui a du **Crédit disponible** → **Imputer**.
 2. Les factures ouvertes du client sont proposées, les plus anciennes d'abord, avec un montant prérempli que vous pouvez modifier.
 3. Confirmez : le reste dû des factures baisse. La section **Utilisation de l'avoir** de l'avoir liste chaque imputation (« Imputé sur facture ») et chaque remboursement.
 
@@ -185,8 +185,8 @@ En espèces, il faut avoir sa session de caisse ouverte : « Le remboursement en
 
 Quand la confirmation d'une commande, la validation d'un bon de livraison ou l'émission d'une facture ferait dépasser le plafond du client, la fenêtre « Plafond de crédit dépassé » s'affiche avec **Encours**, **Montant de l'opération**, **Encours après opération** et **Plafond**.
 
-- Sans le droit « Dérogation plafond », le message indique : « Demandez à un utilisateur habilité (dérogation plafond) de valider cette opération, ou encaissez un règlement du client. »
-- Avec le droit « Dérogation plafond » : saisissez le **Motif de la dérogation** (obligatoire) puis cliquez sur **Forcer avec dérogation**. La dérogation est enregistrée dans le journal d'audit et la commande affiche « Plafond de crédit dérogé : … » suivi du motif.
+- Sans le droit « Déroger au plafond de crédit », le message indique : « Demandez à un utilisateur habilité (droit « Déroger au plafond de crédit ») de valider cette opération, ou encaissez un règlement du client. »
+- Avec le droit « Déroger au plafond de crédit » : saisissez le **Motif de la dérogation** (obligatoire) puis cliquez sur **Valider avec dérogation**. La dérogation est enregistrée dans le journal d'audit et la commande affiche « Dérogation au plafond de crédit : … » suivi du motif.
 
 L'encours, le plafond, le disponible et le crédit client (« Encours / Plafond / Disponible / Crédit client ») s'affichent sur la fiche client (**Tiers** → **Clients** → client → carte « Conditions commerciales »), sur les commandes, les factures et les bons de livraison en brouillon.
 
@@ -206,7 +206,7 @@ Le PDF reprend le logo et les mentions légales de **Paramètres › Société**
 3. Choisissez la **Langue** (**Français** ou **Arabe**), vérifiez **À** (e-mail du client prérempli), **Copie (Cc)**, **Objet**, **Message**, puis **Envoyer**.
 4. Le PDF est joint dans la langue choisie. Le bloc **E-mails envoyés** en bas du document montre la date, les destinataires, l'objet, le statut (**En attente**, **Envoyé**, **Échec**) et l'auteur. Sur une facture, les relances y figurent aussi.
 
-Envoyer un devis ne le passe pas en **Envoyé** : cliquez **Marquer envoyé** si vous suivez les réponses. Détails dans [emails-relances.md](emails-relances.md).
+Envoyer un devis ne le passe pas en **Envoyé** : cliquez **Marquer comme envoyé** si vous suivez les réponses. Détails dans [emails-relances.md](emails-relances.md).
 
 ## 4. Règles métier et calculs
 
@@ -242,9 +242,9 @@ Une commande issue d'un devis garde les prix du devis.
 
 Détail :
 
-- Anesthésique : 12 × 85,00 = 1 020,00 ; remise 5 % → 1 020,00 × 0,95 = **969,00 DH** ; TVA 7 % = 67,83 DH.
-- Composite : 4 × 210,00 = 840,00 ; remise 10 % → **756,00 DH** ; TVA 20 % = 151,20 DH.
-- **Total HT = 2 475,00 DH** ; **TVA = 369,03 DH** (20 % : 301,20 DH sur 1 506,00 DH ; 7 % : 67,83 DH sur 969,00 DH) ; **Total TTC = 2 844,03 DH**.
+- Anesthésique : 12 × 85,00 = 1 020,00 ; remise 5 % → 1 020,00 × 0,95 = **969,00 MAD** ; TVA 7 % = 67,83 MAD.
+- Composite : 4 × 210,00 = 840,00 ; remise 10 % → **756,00 MAD** ; TVA 20 % = 151,20 MAD.
+- **Total HT = 2 475,00 MAD** ; **TVA = 369,03 MAD** (20 % : 301,20 MAD sur 1 506,00 MAD ; 7 % : 67,83 MAD sur 969,00 MAD) ; **Total TTC = 2 844,03 MAD**.
 
 ### 4.3 Réservation à la confirmation (FEFO)
 
@@ -288,14 +288,14 @@ Si seulement 10 seringues avaient été libres, 10 seraient réservées et 5 res
 
 - On ne peut pas créditer plus que **facturé − déjà crédité** sur chaque ligne.
 - L'avoir reprend le prix, la remise et la TVA de la ligne de facture.
-- À l'émission, l'avoir réduit le **Reste dû** de la facture, au maximum jusqu'à zéro (**Affecté aux factures**). La partie qui dépasse (facture déjà payée) reste au client comme **Crédit disponible**.
-- **Crédit disponible** = Total TTC − Affecté aux factures − Remboursé. Il se réutilise sur d'autres factures (**Affecter**, les plus anciennes d'abord) ou se rembourse (**Rembourser**, au plus le crédit disponible).
+- À l'émission, l'avoir réduit le **Reste dû** de la facture, au maximum jusqu'à zéro (**Imputé sur factures**). La partie qui dépasse (facture déjà payée) reste au client comme **Crédit disponible**.
+- **Crédit disponible** = Total TTC − Imputé sur factures − Remboursé. Il se réutilise sur d'autres factures (**Imputer**, les plus anciennes d'abord) ou se rembourse (**Rembourser**, au plus le crédit disponible).
 - Un remboursement annulé rend le crédit à l'avoir ; le relevé du client affiche alors « Annulation de remboursement ».
 - **Retour en stock** : les articles reviennent dans l'entrepôt de la commande d'origine (ou l'entrepôt par défaut pour une facture manuelle), sur son emplacement par défaut, avec le lot et les numéros de série de la livraison.
 
-**Exemple chiffré.** Facture FA-2026-00041 à la Pharmacie Al Amal : 1 670,70 DH TTC, payée 1 500,00 DH → reste dû 170,70 DH. Avoir de 4 boîtes d'anesthésique à 85,00 DH HT, TVA 7 % : 340,00 + 23,80 = **363,80 DH TTC**. À l'émission : 170,70 DH sont imputés sur la facture (reste dû 0,00, statut **Payée**) et **193,10 DH** restent en **Crédit disponible**.
+**Exemple chiffré.** Facture FA-2026-00041 à la Pharmacie Al Amal : 1 670,70 MAD TTC, payée 1 500,00 MAD → reste dû 170,70 MAD. Avoir de 4 boîtes d'anesthésique à 85,00 MAD HT, TVA 7 % : 340,00 + 23,80 = **363,80 MAD TTC**. À l'émission : 170,70 MAD sont imputés sur la facture (reste dû 0,00, statut **Payée**) et **193,10 MAD** restent en **Crédit disponible**.
 
-**Exemple chiffré — crédit réutilisé puis remboursé.** Clinique Atlas : facture de 1 200,00 MAD TTC payée en totalité ; avoir de 300,00 MAD TTC (marchandise retournée) → 0,00 affecté (facture déjà payée), crédit disponible **300,00 MAD**. Facture suivante de 1 000,00 MAD : **Affecter** 200,00 → reste dû **800,00 MAD**, crédit disponible **100,00 MAD**. Le client demande le reste : **Rembourser** 100,00 MAD en espèces → la session de caisse sort 100,00 MAD, crédit disponible **0,00**, le relevé affiche « Remboursement 100,00 » au débit.
+**Exemple chiffré — crédit réutilisé puis remboursé.** Clinique Atlas : facture de 1 200,00 MAD TTC payée en totalité ; avoir de 300,00 MAD TTC (marchandise retournée) → 0,00 imputé (facture déjà payée), crédit disponible **300,00 MAD**. Facture suivante de 1 000,00 MAD : **Imputer** 200,00 → reste dû **800,00 MAD**, crédit disponible **100,00 MAD**. Le client demande le reste : **Rembourser** 100,00 MAD en espèces → la session de caisse sort 100,00 MAD, crédit disponible **0,00**, le relevé affiche « Remboursement 100,00 » au débit.
 
 ### 4.7 Encours et plafond de crédit
 
@@ -320,7 +320,7 @@ Si seulement 10 seringues avaient été libres, 10 seraient réservées et 5 res
 | Statut | Comment on y arrive | Suite possible |
 |---|---|---|
 | Brouillon | Création | Envoyé, Accepté, Refusé, Transformé |
-| Envoyé | **Marquer envoyé** | Accepté, Refusé, Transformé |
+| Envoyé | **Marquer comme envoyé** | Accepté, Refusé, Transformé |
 | Accepté | **Accepter** | Transformé |
 | Refusé | **Refuser** | — |
 | Transformé | **Transformer en commande** | — |
@@ -358,26 +358,26 @@ Validé → **Retournée** : après un **Retour en stock** de l'expédition qui 
 
 ### Avoir
 
-Brouillon → **Émise** (**Émettre l'avoir**). Après émission, l'avoir garde son statut ; son **Crédit disponible** baisse à chaque **Affecter** ou **Rembourser**, et remonte si un remboursement est annulé.
+Brouillon → **Émise** (**Émettre l'avoir**). Après émission, l'avoir garde son statut ; son **Crédit disponible** baisse à chaque **Imputer** ou **Rembourser**, et remonte si un remboursement est annulé.
 
 ## 6. Permissions
 
-| Droit (Paramètres → Utilisateurs & rôles) | Permet | Rôles de démonstration |
+| Droit (Paramètres → Utilisateurs et rôles) | Permet | Rôles de démonstration |
 |---|---|---|
 | Voir les ventes | Consulter devis, commandes, bons, factures, avoirs | Commercial, Magasinier, Caissier, Administrateur |
 | Gérer les devis | Créer, modifier, envoyer, accepter, refuser un devis | Commercial, Administrateur |
-| Gérer les commandes | Créer, confirmer, annuler une commande ; **Transformer en commande** | Commercial, Administrateur |
-| Livrer | **Préparer la livraison**, scanner, valider ou annuler un bon | Commercial, Magasinier, Responsable stock, Administrateur |
+| Gérer les commandes client | Créer, confirmer, annuler une commande ; **Transformer en commande** | Commercial, Administrateur |
+| Livrer (bons de livraison) | **Préparer la livraison**, scanner, valider ou annuler un bon | Commercial, Magasinier, Responsable stock, Administrateur |
 | Facturer | **Facturer**, **Facture manuelle**, **Émettre**, supprimer un brouillon | Commercial, Administrateur |
-| Préparer des avoirs | **Faire un avoir** : crée l'avoir en brouillon | Commercial, Comptable, Administrateur |
-| Émettre et affecter des avoirs | **Émettre l'avoir**, **Affecter** un crédit client | Comptable, Administrateur |
-| Dérogation plafond | **Forcer avec dérogation** quand le plafond de crédit est dépassé | Administrateur uniquement |
+| Préparer des avoirs | **Créer un avoir** : crée l'avoir en brouillon | Commercial, Comptable, Administrateur |
+| Émettre et imputer des avoirs | **Émettre l'avoir**, **Imputer** un crédit client | Comptable, Administrateur |
+| Déroger au plafond de crédit | **Valider avec dérogation** quand le plafond de crédit est dépassé | Administrateur uniquement |
 | Décaisser | **Rembourser** un client (depuis un avoir ou la fiche client) | Comptable, Administrateur |
 | Encaisser | Bouton **Encaisser** sur une facture | Commercial, Caissier, Administrateur |
 | Envoyer des documents par e-mail | **Envoyer par e-mail** sur un devis, une facture ou un avoir | Commercial, Comptable, Administrateur |
 | Relancer les clients (factures échues) | Menu **Ventes → Relances** | Commercial, Comptable, Administrateur |
 
-Organisation typique : le commercial fait devis, commande, facture et prépare les avoirs ; le magasinier prépare et valide les livraisons ; le comptable ou l'administrateur émet les avoirs, affecte le crédit client et rembourse ; seul l'administrateur peut déroger au plafond de crédit. Voir [../roles/commercial.md](../roles/commercial.md), [../roles/magasinier.md](../roles/magasinier.md), [../roles/comptable.md](../roles/comptable.md), [../roles/administrateur.md](../roles/administrateur.md).
+Organisation typique : le commercial fait devis, commande, facture et prépare les avoirs ; le magasinier prépare et valide les livraisons ; le comptable ou l'administrateur émet les avoirs, impute le crédit client et rembourse ; seul l'administrateur peut déroger au plafond de crédit. Voir [../roles/commercial.md](../roles/commercial.md), [../roles/magasinier.md](../roles/magasinier.md), [../roles/comptable.md](../roles/comptable.md), [../roles/administrateur.md](../roles/administrateur.md).
 
 ## 7. Erreurs fréquentes
 
@@ -389,25 +389,25 @@ Organisation typique : le commercial fait devis, commande, facture et prépare l
 | Changement de statut impossible. / Action impossible dans ce statut. | Ex. accepter un devis refusé, confirmer une commande déjà confirmée | Vérifiez le statut affiché ; rechargez la page. |
 | Seule une commande confirmée peut être livrée. | **Préparer la livraison** sur une commande Brouillon, Livrée ou Annulé | Confirmez d'abord la commande. |
 | Aucun stock vendable pour cette commande. | Pas de stock libre non périmé, non bloqué, hors quarantaine dans l'entrepôt | Vérifiez le stock ([stock.md](stock.md)), attendez la réception ou transférez du stock. |
-| Impossible de livrer plus que commandé. | Quantité **À livrer** supérieure au reste à livrer | Réduisez la quantité. |
+| Impossible de livrer plus que la quantité commandée. | Quantité **À livrer** supérieure au reste à livrer | Réduisez la quantité. |
 | Produit absent de ce bon de livraison (ou déjà entièrement préparé). | Mauvais article scanné, ou un de trop | Vérifiez l'article ; ne scannez pas plus que la quantité à livrer. |
 | Lot périmé : vente impossible. / Lot bloqué. | Lot périmé ou bloqué sur une ligne | Prenez un autre lot (scannez-le) ; voir [stock.md](stock.md). |
 | Un numéro de série par unité est requis. | Produit suivi par série sans numéro scanné pour chaque unité | Scannez chaque appareil (code avec numéro de série). |
-| Numéro de série indisponible : déjà vendu, réservé ou dans un autre dépôt. | Numéro déjà sorti ou ailleurs | Vérifiez l'appareil en main. |
+| Numéro de série indisponible : déjà vendu, réservé ou dans un autre entrepôt. | Numéro déjà sorti ou ailleurs | Vérifiez l'appareil en main. |
 | Commande déjà en partie livrée : annulation impossible. | Annulation après un bon validé | **Solder la commande** pour abandonner le reliquat. |
 | Devis expiré : prolongez sa date de validité avant de l'accepter ou de le transformer. | Devis Envoyé dont la validité est dépassée | Reportez **Valable jusqu'au**, enregistrez, puis acceptez ou transformez. |
 | Rien à facturer. | Bons non validés ou déjà facturés | Validez le bon, ou ouvrez la facture existante. |
 | Les livraisons doivent concerner le même client. | Bons de clients différents | Une facture par client. |
 | Une partie de ces livraisons est déjà facturée. | Deux factures brouillon pour la même livraison ; la première a été émise | Supprimez le brouillon en double. |
 | Seule une facture émise peut faire l'objet d'un avoir. | Avoir sur un brouillon | Émettez la facture, ou modifiez simplement le brouillon. |
-| Impossible de créditer plus que facturé. | Quantité > créditable (déjà crédité par un autre avoir) | Réduisez la quantité. |
+| Impossible de créditer plus que le montant facturé. | Quantité > créditable (déjà crédité par un autre avoir) | Réduisez la quantité. |
 | Vérifiez les champs en rouge. | Motif d'avoir vide, quantité ≤ 0, remise hors 0–100 | Corrigez les champs. |
 | Modifié entre-temps par quelqu'un d'autre. Rechargez la page. | Deux personnes sur le même document | Rechargez et refaites la modification. |
-| Plafond de crédit dépassé : encours … + … = … MAD pour un plafond de … MAD. | L'opération ferait dépasser le plafond du client (voir 4.7) | Encaissez un règlement du client, ou faites valider par un utilisateur ayant « Dérogation plafond » (**Forcer avec dérogation** avec un motif). |
+| Plafond de crédit dépassé : encours … + … = … MAD pour un plafond de … MAD. | L'opération ferait dépasser le plafond du client (voir 4.7) | Encaissez un règlement du client, ou faites valider par un utilisateur ayant « Déroger au plafond de crédit » (**Valider avec dérogation** avec un motif). |
 | Ouvrez votre session de caisse pour rembourser en espèces. | Remboursement en espèces sans session de caisse ouverte | Ouvrez votre session de caisse, ou choisissez Chèque ou Virement. |
 | Le montant dépasse le crédit disponible (… MAD). | Montant de remboursement supérieur au crédit disponible | Réduisez le montant. |
 | Mode de remboursement : espèces, chèque ou virement. | Autre mode choisi (carte…) | Choisissez Espèces, Chèque ou Virement. |
-| L'avoir n'est pas émis. | **Affecter** ou **Rembourser** sur un avoir en brouillon | Faites émettre l'avoir par un comptable ou un administrateur. |
+| L'avoir n'est pas émis. | **Imputer** ou **Rembourser** sur un avoir en brouillon | Faites émettre l'avoir par un comptable ou un administrateur. |
 | Action non autorisée. | Droit manquant (ex. émission d'un avoir par un commercial) | Demandez le droit à l'administrateur. |
 
 ## 8. Liens avec les autres modules
@@ -441,13 +441,13 @@ Non. Il voit les ventes et peut préparer et valider les livraisons ; la factura
 Faites un avoir sur la ligne erronée (sans retour en stock si la marchandise ne revient pas), puis une nouvelle facture correcte (facture manuelle si nécessaire).
 
 **Le commercial a créé un avoir mais ne peut pas l'émettre : est-ce normal ?**
-Oui. Le commercial prépare l'avoir en brouillon ; l'émission et l'affectation sont faites par le comptable ou l'administrateur (droit « Émettre et affecter des avoirs »).
+Oui. Le commercial prépare l'avoir en brouillon ; l'émission et l'imputation sont faites par le comptable ou l'administrateur (droit « Émettre et imputer des avoirs »).
 
 **Un client a un plafond de 0 : est-il bloqué ?**
 Non. Un plafond de 0 signifie **Aucun plafond** : aucun contrôle d'encours n'est fait.
 
 **Que devient l'avoir d'une facture déjà payée ?**
-Il devient du crédit client : réutilisez-le sur une prochaine facture (**Affecter**) ou remboursez-le (**Rembourser**). Voir [../faq/caisse-et-paiements.md](../faq/caisse-et-paiements.md).
+Il devient du crédit client : réutilisez-le sur une prochaine facture (**Imputer**) ou remboursez-le (**Rembourser**). Voir [../faq/caisse-et-paiements.md](../faq/caisse-et-paiements.md).
 
 **Où voir quel lot a été livré à quel client ?**
 Sur le bon de livraison (colonne **Lot** avec la DLC, et numéros de série sous le produit). Le rappel de lot s'appuie sur ces informations ([stock.md](stock.md)).
