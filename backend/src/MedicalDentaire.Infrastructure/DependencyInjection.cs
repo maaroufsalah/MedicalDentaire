@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddSingleton<Application.Documents.IDocumentRenderer, Pdf.DocumentRenderer>();
         services.AddSingleton<Application.Catalog.IProductSpreadsheet, Excel.ProductSpreadsheet>();
         services.AddSingleton<Application.Partners.IStatementSpreadsheet, Excel.StatementSpreadsheet>();
+        services.AddSingleton<Application.Accounting.IReportSpreadsheet, Excel.ReportSpreadsheet>();
 
         services.AddHealthChecks().AddNpgSql(connectionString, name: "postgres");
         return services;

@@ -79,7 +79,8 @@
       "sales": "Ventes",
       "cash": "Caisse & paiements",
       "settings": "Paramètres",
-      "deliveries": "Livraisons"
+      "deliveries": "Livraisons",
+      "accounting": "Comptabilité"
     },
     "dashboard": "Tableau de bord",
     "products": "Produits",
@@ -119,7 +120,13 @@
     "routes": "Tournées",
     "myRoute": "Ma tournée",
     "remittances": "Remises des fonds",
-    "carriers": "Transporteurs"
+    "carriers": "Transporteurs",
+    "journals": "Journaux comptables",
+    "vat": "TVA",
+    "agedBalance": "Balance âgée",
+    "latePayments": "Retards de paiement",
+    "stampDuty": "Droit de timbre",
+    "accountingSettings": "Comptabilité & conformité"
   },
   "search": {
     "title": "Recherche globale",
@@ -266,7 +273,8 @@
       "Payments": "Paiements",
       "Cash": "Caisse",
       "Dashboard": "Tableau de bord",
-      "Deliveries": "Livraisons"
+      "Deliveries": "Livraisons",
+      "Accounting": "Comptabilité"
     },
     "actions": {
       "Settings_View": "Voir les paramètres",
@@ -317,7 +325,10 @@
       "Deliveries_View": "Voir les livraisons",
       "Deliveries_Manage": "Gérer les expéditions et transporteurs",
       "Deliveries_Drive": "Livrer (ma tournée)",
-      "Deliveries_Remit": "Remises des fonds"
+      "Deliveries_Remit": "Remises des fonds",
+      "Accounting_View": "Voir les états comptables et exporter",
+      "Accounting_ClosePeriod": "Clôturer une période",
+      "Settings_ReopenPeriod": "Rouvrir une période clôturée"
     }
   },
   "documentTypes": {
@@ -494,7 +505,16 @@
     "SHIPMENT_NOT_REMITTABLE": "Une expédition ne peut pas être ajoutée à cette remise.",
     "DIFFERENCE_REASON_REQUIRED": "Chaque écart doit avoir un motif.",
     "TRACKING_URL_TEMPLATE": "Le modèle d'URL de suivi doit être un lien http(s) contenant le repère du numéro de suivi.",
-    "SHIPMENT_MODE_TARGET": "Choisissez soit un livreur, soit un transporteur, selon le mode."
+    "SHIPMENT_MODE_TARGET": "Choisissez soit un livreur, soit un transporteur, selon le mode.",
+    "PERIOD_CLOSED": "Période clôturée jusqu'au {lockDate} : {number} du {date} ne peut plus être créé, modifié, validé ou annulé.",
+    "PERIOD_ALREADY_CLOSED": "Cette date est déjà clôturée (clôture au {lockDate}).",
+    "PERIOD_NOT_CLOSED": "Cette date n'est pas dans une période clôturée.",
+    "PERIOD_IN_FUTURE": "On ne peut clôturer que jusqu'à aujourd'hui.",
+    "ENTRIES_UNBALANCED": "Export refusé : la pièce {piece} n'est pas équilibrée (débit {debit}, crédit {credit}).",
+    "ACCOUNT_KEY_UNKNOWN": "Compte inconnu : {key}.",
+    "PERIOD_RANGE": "Période invalide : la fin doit suivre le début (deux ans au maximum).",
+    "AGING_BUCKETS": "Tranches invalides : nombres de jours croissants séparés par des virgules (8 au maximum).",
+    "ACCOUNT_FORMAT": "Un compte ou un code journal ne contient que des lettres, des chiffres ou des points."
   },
   "catalog": {
     "nameAr": "Nom en arabe",
@@ -1289,7 +1309,12 @@
     "allocateTitle": "Affecter le paiement {number}",
     "allocateHint": "Reste à affecter : {amount}. Répartissez-le sur les factures ouvertes (les plus anciennes d'abord).",
     "allocatedDone": "Paiement affecté.",
-    "remaining": "Reste à affecter"
+    "remaining": "Reste à affecter",
+    "stampDuty": "Droit de timbre",
+    "stampDutyOnTop": "Droit de timbre : {duty} à ajouter — total à recevoir {total}",
+    "stampDutyBorne": "Droit de timbre : {duty} (à la charge de la société)",
+    "stampDutyPaidByCustomer": "payé par le client",
+    "stampDutyPaidByCompany": "à la charge de la société"
   },
   "cash": {
     "register": "Caisse",
@@ -1354,7 +1379,7 @@
     "more": "Augmenter",
     "customer": "Client",
     "walkIn": "Client comptoir (anonyme)",
-    "toPay": "À payer",
+    "toPay": "Total à payer",
     "given": "Montant reçu",
     "exact": "Montant exact",
     "splitPayment": "+ Payer le reste avec un autre mode",
@@ -1372,7 +1397,9 @@
     "serialTitle": "Numéro de série",
     "serialHint": "Scannez ou saisissez le numéro de série de cette unité.",
     "serialPlaceholder": "Numéro de série…",
-    "serialInCart": "Le numéro de série {serial} est déjà dans le panier."
+    "serialInCart": "Le numéro de série {serial} est déjà dans le panier.",
+    "stampDuty": "Droit de timbre",
+    "stampDutyBorne": "à la charge de la société"
   },
   "errorDetails": {
     "SKU_TAKEN": "Le SKU {sku} est déjà utilisé.",
@@ -1655,6 +1682,259 @@
       "settings": "Paramètres de livraison",
       "feeItem": "Article « Frais de livraison »",
       "feeItemHint": "Article ajouté sur la facture quand les frais de livraison sont facturés au client."
+    }
+  },
+  "accountingSettings": {
+    "title": "Comptabilité & conformité",
+    "hint": "Droit de timbre, délais de paiement (loi 69-21), régime de TVA, comptes du plan comptable et clôture des périodes.",
+    "toValidate": "Toutes les valeurs de cette page (taux, délais, comptes) sont des propositions par défaut : à valider par le comptable.",
+    "tabs": {
+      "compliance": "Conformité",
+      "accounts": "Comptes comptables",
+      "period": "Clôture de période"
+    },
+    "stampDuty": {
+      "title": "Droit de timbre",
+      "enabled": "Appliquer le droit de timbre",
+      "enabledHint": "Sur les encaissements de factures en espèces (écran Paiements et caisse comptoir).",
+      "rate": "Taux (%)",
+      "minimum": "Minimum (MAD)",
+      "minimumHint": "Laisser vide pour aucun minimum.",
+      "rounding": "Arrondi",
+      "roundings": {
+        "Cent": "Au centime",
+        "DirhamUp": "Au dirham supérieur",
+        "DirhamNearest": "Au dirham le plus proche"
+      },
+      "chargedToCustomer": "Ajouté au montant payé par le client",
+      "chargedToCustomerHint": "Sinon, le droit est à la charge de la société.",
+      "example": "Exemple : un encaissement en espèces de 1 230,00 MAD donne un droit de timbre de {duty} MAD."
+    },
+    "terms": {
+      "title": "Délais de paiement (loi 69-21)",
+      "defaultDays": "Délai par défaut (jours)",
+      "defaultDaysHint": "Utilisé pour l'échéance des factures quand le tiers n'a pas de condition de paiement.",
+      "buckets": "Tranches de la balance âgée (jours)",
+      "bucketsHint": "Exemple : 30, 60, 90 → non échu, 1–30, 31–60, 61–90, > 90 jours.",
+      "fineFirst": "Amende : 1er mois de retard (%)",
+      "fineNext": "Amende : par mois suivant (%)",
+      "fineHint": "Calcul indicatif affiché dans l'état des retards."
+    },
+    "vat": {
+      "title": "TVA",
+      "regime": "Régime de TVA",
+      "regimes": {
+        "Debits": "Débits",
+        "Encaissements": "Encaissements"
+      },
+      "deductionOnPayment": "Déduction au mois du paiement",
+      "deductionOnPaymentHint": "La TVA déductible est prise à la date de paiement de la facture fournisseur, quel que soit le régime."
+    },
+    "accounts": {
+      "hint": "Comptes du plan comptable marocain (CGNC) et codes journaux utilisés par l'export des écritures. Valeurs par défaut à valider par le comptable.",
+      "group": "Groupe",
+      "usage": "Utilisation",
+      "account": "Compte",
+      "default": "Par défaut",
+      "changed": "Modifié",
+      "resetDefaults": "Valeurs par défaut",
+      "groups": {
+        "journals": "Journaux",
+        "partners": "Tiers",
+        "sales": "Ventes",
+        "purchases": "Achats et stock",
+        "treasury": "Trésorerie",
+        "stampDuty": "Droit de timbre",
+        "vat": "TVA"
+      },
+      "keys": {
+        "journal_sales": "Journal des ventes",
+        "journal_purchases": "Journal des achats",
+        "journal_cash": "Journal de caisse",
+        "journal_bank": "Journal de banque",
+        "journal_misc": "Journal des opérations diverses",
+        "customers": "Clients",
+        "suppliers": "Fournisseurs",
+        "sales_goods": "Ventes de marchandises",
+        "sales_deliveryFees": "Frais de livraison facturés",
+        "sales_creditNotes": "Avoirs clients",
+        "purchases_goods": "Achats de marchandises",
+        "purchases_returns": "Avoirs fournisseur (retours)",
+        "purchases_discounts": "Avoirs fournisseur (remises)",
+        "stock_goods": "Stock de marchandises (réévaluation)",
+        "stock_variation": "Variation de stock (réévaluation)",
+        "remittance_bank": "Banque (remises des transporteurs)",
+        "carrierFees": "Frais des transporteurs",
+        "cash_expense": "Dépenses de caisse",
+        "cash_transfer": "Virements de fonds (apports / retraits)",
+        "stampDuty_state": "État — droit de timbre à reverser",
+        "stampDuty_expense": "Droit de timbre à la charge de la société",
+        "vatCollected": "TVA facturée {rate} %",
+        "vatDeductible": "TVA récupérable {rate} %",
+        "payment": "Trésorerie — {method}"
+      }
+    },
+    "period": {
+      "title": "Clôture de période",
+      "hint": "Une fois une période clôturée, les factures, avoirs, factures et avoirs fournisseur, paiements, mouvements de caisse et remises des fonds datés dans cette période ne peuvent plus être créés, modifiés, validés ou annulés. Les brouillons restent modifiables.",
+      "lockedUntil": "Clôturé jusqu'au {date}",
+      "noLock": "Aucune période clôturée",
+      "close": "Clôturer",
+      "reopen": "Rouvrir",
+      "closeTitle": "Clôturer une période",
+      "reopenTitle": "Rouvrir une période",
+      "closeHint": "Tout ce qui est daté jusqu'à cette date incluse sera verrouillé.",
+      "reopenHint": "Les documents datés à partir de cette date redeviennent modifiables. Motif obligatoire, l'opération est tracée.",
+      "through": "Clôturer jusqu'au (inclus)",
+      "from": "Rouvrir à partir du",
+      "reason": "Motif",
+      "closed": "Période clôturée.",
+      "reopened": "Période rouverte.",
+      "at": "Date",
+      "action": "Opération",
+      "actions": {
+        "Close": "Clôture",
+        "Reopen": "Réouverture"
+      },
+      "lockDate": "Date de clôture",
+      "user": "Utilisateur",
+      "noHistory": "Aucune clôture pour l'instant."
+    }
+  },
+  "accounting": {
+    "toValidate": "Calculs et comptes à valider par le comptable (Paramètres → Comptabilité & conformité).",
+    "exportExcel": "Exporter Excel",
+    "exportCsv": "Exporter CSV",
+    "period": {
+      "preset": "Période",
+      "presets": {
+        "month": "Ce mois",
+        "lastMonth": "Mois dernier",
+        "quarter": "Ce trimestre",
+        "lastQuarter": "Trimestre dernier",
+        "year": "Cette année"
+      },
+      "from": "Du",
+      "to": "Au",
+      "month": "Mois",
+      "quarter": "Trimestre",
+      "quarterN": "{n}e trimestre",
+      "year": "Année"
+    },
+    "months": {
+      "1": "Janvier",
+      "2": "Février",
+      "3": "Mars",
+      "4": "Avril",
+      "5": "Mai",
+      "6": "Juin",
+      "7": "Juillet",
+      "8": "Août",
+      "9": "Septembre",
+      "10": "Octobre",
+      "11": "Novembre",
+      "12": "Décembre"
+    },
+    "columns": {
+      "date": "Date",
+      "journal": "Journal",
+      "piece": "N° pièce",
+      "account": "Compte",
+      "auxiliary": "Compte auxiliaire",
+      "label": "Libellé",
+      "debit": "Débit",
+      "credit": "Crédit",
+      "document": "Pièce",
+      "customer": "Client",
+      "supplier": "Fournisseur",
+      "rate": "Taux",
+      "ht": "HT",
+      "vat": "TVA",
+      "ttc": "TTC",
+      "payment": "Paiement",
+      "total": "Total",
+      "invoice": "Facture",
+      "dueDate": "Échéance",
+      "status": "Situation"
+    },
+    "journals": {
+      "title": "Journaux comptables",
+      "hint": "Écritures générées à partir des documents validés de la période, prêtes pour le logiciel comptable.",
+      "accountsNote": "Comptes et codes journaux à valider par le comptable (Paramètres → Comptabilité & conformité → Comptes comptables). Chaque pièce est équilibrée.",
+      "all": "Tous",
+      "kinds": {
+        "Sales": "Ventes",
+        "Purchases": "Achats",
+        "Cash": "Caisse",
+        "Bank": "Banque",
+        "Misc": "Opérations diverses"
+      },
+      "balance": "Écart débit − crédit",
+      "lines": "Lignes",
+      "empty": "Aucune écriture sur la période."
+    },
+    "vat": {
+      "title": "TVA",
+      "hint": "TVA collectée sur les ventes et TVA déductible sur les achats, selon le régime choisi (débits ou encaissements).",
+      "collected": "TVA collectée",
+      "deductible": "TVA déductible",
+      "regimes": {
+        "Debits": "Régime des débits",
+        "Encaissements": "Régime des encaissements"
+      },
+      "bases": {
+        "Invoice": "base : factures de la période",
+        "Payment": "base : paiements de la période"
+      },
+      "vatAt": "TVA {rate}",
+      "totalHt": "Total HT",
+      "totalCollected": "TVA collectée",
+      "totalDeductible": "TVA déductible",
+      "exportCollected": "Exporter la TVA collectée",
+      "exportDeductions": "Relevé des déductions",
+      "unpaid": "Non payée",
+      "empty": "Aucune opération soumise à la TVA sur la période."
+    },
+    "aged": {
+      "title": "Balance âgée",
+      "hint": "Soldes ouverts à une date, répartis par ancienneté de l'échéance.",
+      "customers": "Clients",
+      "suppliers": "Fournisseurs",
+      "asOf": "À la date du",
+      "notDue": "Non échu",
+      "bucket": "{from}–{to} j",
+      "beyond": "> {days} j",
+      "bucketsNote": "Tranches et délai par défaut réglables dans Paramètres → Comptabilité & conformité (à valider par le comptable).",
+      "empty": "Aucun solde ouvert à cette date."
+    },
+    "late": {
+      "title": "Retards de paiement (loi 69-21)",
+      "hint": "État trimestriel des factures fournisseur payées après l'échéance ou encore impayées à la fin du trimestre.",
+      "paymentDates": "Date(s) de paiement",
+      "daysLate": "Jours de retard",
+      "paidLate": "Payé en retard",
+      "unpaid": "Non payé",
+      "fine": "Amende indicative",
+      "statuses": {
+        "PaidLate": "Payée en retard",
+        "Unpaid": "Non payée"
+      },
+      "fineNote": "Amende indicative : {first} le premier mois, {next} par mois suivant — à valider par le comptable.",
+      "empty": "Aucun retard de paiement sur ce trimestre."
+    },
+    "stamp": {
+      "title": "État du droit de timbre",
+      "hint": "Droit de timbre des encaissements en espèces du mois, à déclarer et reverser.",
+      "payment": "Encaissement",
+      "invoices": "Factures",
+      "amount": "Montant encaissé",
+      "duty": "Droit de timbre",
+      "borneBy": "À la charge",
+      "customer": "Client",
+      "company": "Société",
+      "count": "Encaissements",
+      "total": "Total du droit de timbre",
+      "empty": "Aucun droit de timbre sur ce mois."
     }
   }
 }

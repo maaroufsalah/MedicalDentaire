@@ -50,7 +50,8 @@ public sealed record TicketPayment(PaymentMethod Method, decimal Amount);
 
 /// <summary>Counter-sale receipt (80 mm). <paramref name="At"/> is local (Morocco) time; Received − Paid is the change handed back.</summary>
 public sealed record PosTicket(CompanyBlock Company, byte[]? Logo, string Number, DateTime At, string? Cashier, string? Register, string? Customer,
-    IReadOnlyList<TicketLine> Lines, PrintTotals Totals, IReadOnlyList<TicketPayment> Payments, decimal Paid, decimal Received);
+    IReadOnlyList<TicketLine> Lines, PrintTotals Totals, IReadOnlyList<TicketPayment> Payments, decimal Paid, decimal Received, decimal StampDuty = 0, decimal StampDutyRate = 0,
+    bool StampDutyChargedToCustomer = true);
 
 public sealed record DocumentFile(byte[] Content, string FileName);
 
@@ -250,19 +251,25 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
                               join p in db.Payments on a.PaymentId equals p.Id
                               where p.Status == PaymentStatus.Validated
                               orderby p.CreatedAt
-                              select new { p.Method, a.Amount, p.CashSessionId }).ToListAsync(ct);
+                              select new { p.Id, p.Method, a.Amount, p.CashSessionId, p.StampDuty, p.StampDutyChargedToCustomer }).ToListAsync(ct);
         var sessionId = payments.Select(p => p.CashSessionId).FirstOrDefault(s => s != null);
         var register = sessionId is null ? null
             : await db.CashSessions.AsNoTracking().Where(s => s.Id == sessionId).Select(s => s.CashRegister!.Name).FirstOrDefaultAsync(ct);
         var cashier = x.CreatedBy is { } userId ? await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.FullName).FirstOrDefaultAsync(ct) : null;
         var paid = payments.Sum(p => p.Amount);
 
+        // Droit de timbre (D71): printed apart; when the customer paid it on top, it is part of what was handed over.
+        var duties = payments.Where(p => p.StampDuty > 0).DistinctBy(p => p.Id).ToList();
+        var duty = duties.Sum(p => p.StampDuty);
+        var dutyOnTop = duties.Where(p => p.StampDutyChargedToCustomer).Sum(p => p.StampDuty);
+        var dutyRate = duty > 0 ? (await Accounting.AccountingSettingsLoader.LoadAsync(db, ct)).StampDutyRate : 0;
+
         var (company, logo) = await Company(ct);
         return new PosTicket(company, logo, x.Number, LocalTime(x.CreatedAt), cashier, register,
             x.Customer is null || x.Customer.Code == "COMPTOIR" ? null : x.Customer.Name,
             lines, new PrintTotals(x.TotalHt, x.TotalTax, x.TotalTtc, taxes),
             payments.GroupBy(p => p.Method).Select(g => new TicketPayment(g.Key, g.Sum(p => p.Amount))).ToList(),
-            paid, (tendered ?? x.Received) is { } t && t > paid ? t : paid);
+            paid + dutyOnTop, (tendered ?? x.Received) is { } t && t > paid + dutyOnTop ? t : paid + dutyOnTop, duty, dutyRate, duties.All(p => p.StampDutyChargedToCustomer));
     }
 
     /// <summary>Tickets show the shop's wall-clock time (Morocco), not UTC.</summary>

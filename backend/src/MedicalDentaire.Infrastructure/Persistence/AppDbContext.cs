@@ -149,6 +149,7 @@ public sealed partial class AppDbContext(
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        await GuardClosedPeriodAsync(cancellationToken);
         WriteOutbox();
         StampEntities();
         auditCollector.Collect(this, currentUser, tenantContext);
@@ -183,6 +184,25 @@ public sealed partial class AppDbContext(
 
             source.ClearDomainEvents();
         }
+    }
+
+    /// <summary>
+    /// Period close (D74): the rule lives in <see cref="Application.Accounting.PeriodLock"/>; it runs here, on every save, so no
+    /// command can bypass it. The lock date is read only when an accounting document is about to change.
+    /// </summary>
+    private async Task GuardClosedPeriodAsync(CancellationToken cancellationToken)
+    {
+        var changes = ChangeTracker.Entries()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted && Application.Accounting.PeriodLock.IsGuarded(e.Entity))
+            .ToList();
+        if (changes.Count == 0) return;
+        var lockDate = await AccountingSettings.AsNoTracking().Select(s => s.LockDate).FirstOrDefaultAsync(cancellationToken);
+        if (lockDate is null) return;
+        Application.Accounting.PeriodLock.Ensure(lockDate, changes.Select(e => new Application.Accounting.PeriodChange(
+            e.Entity,
+            e.State == EntityState.Added ? null : e.OriginalValues.ToObject(),
+            e.State switch { EntityState.Added => Application.Accounting.PeriodChangeKind.Added, EntityState.Deleted => Application.Accounting.PeriodChangeKind.Deleted, _ => Application.Accounting.PeriodChangeKind.Modified },
+            e.Properties.Where(p => p.IsModified && !Equals(p.OriginalValue, p.CurrentValue)).Select(p => p.Metadata.Name).ToList())));
     }
 
     private void StampEntities()

@@ -14,6 +14,7 @@ internal static class EndpointRegistry
         api.MapSales();
         api.MapDeliveries();
         api.MapPayments();
+        api.MapAccounting();
         api.MapDocuments();
         api.MapFiles();
         api.MapDashboard();

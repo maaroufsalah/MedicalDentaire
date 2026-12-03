@@ -23,6 +23,221 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("MedicalDentaire.Domain.Accounting.AccountMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Account")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("account");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("key");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_account_mappings");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_account_mappings_tenant_id");
+
+                    b.HasIndex("TenantId", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_account_mappings_tenant_id_key");
+
+                    b.ToTable("account_mappings", (string)null);
+                });
+
+            modelBuilder.Entity("MedicalDentaire.Domain.Accounting.AccountingSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<List<int>>("AgingBuckets")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("aging_buckets");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("DeductibleVatOnPayment")
+                        .HasColumnType("boolean")
+                        .HasColumnName("deductible_vat_on_payment");
+
+                    b.Property<int>("DefaultPaymentDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("default_payment_days");
+
+                    b.Property<decimal>("LateFineFirstMonthRate")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("late_fine_first_month_rate");
+
+                    b.Property<decimal>("LateFineNextMonthRate")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("late_fine_next_month_rate");
+
+                    b.Property<DateOnly?>("LockDate")
+                        .HasColumnType("date")
+                        .HasColumnName("lock_date");
+
+                    b.Property<bool>("StampDutyChargedToCustomer")
+                        .HasColumnType("boolean")
+                        .HasColumnName("stamp_duty_charged_to_customer");
+
+                    b.Property<bool>("StampDutyEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("stamp_duty_enabled");
+
+                    b.Property<decimal?>("StampDutyMinimum")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("stamp_duty_minimum");
+
+                    b.Property<decimal>("StampDutyRate")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("stamp_duty_rate");
+
+                    b.Property<string>("StampDutyRounding")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("stamp_duty_rounding");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("VatRegime")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("vat_regime");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_accounting_settings");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_accounting_settings_tenant_id");
+
+                    b.ToTable("accounting_settings", (string)null);
+                });
+
+            modelBuilder.Entity("MedicalDentaire.Domain.Accounting.PeriodClosure", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("action");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly?>("LockDate")
+                        .HasColumnType("date")
+                        .HasColumnName("lock_date");
+
+                    b.Property<DateOnly?>("PreviousLockDate")
+                        .HasColumnType("date")
+                        .HasColumnName("previous_lock_date");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_period_closures");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_period_closures_tenant_id");
+
+                    b.HasIndex("TenantId", "At")
+                        .HasDatabaseName("ix_period_closures_tenant_id_at");
+
+                    b.ToTable("period_closures", (string)null);
+                });
+
             modelBuilder.Entity("MedicalDentaire.Domain.Audit.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2474,6 +2689,15 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("reference");
+
+                    b.Property<decimal>("StampDuty")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("stamp_duty");
+
+                    b.Property<bool>("StampDutyChargedToCustomer")
+                        .HasColumnType("boolean")
+                        .HasColumnName("stamp_duty_charged_to_customer");
 
                     b.Property<string>("Status")
                         .IsRequired()

@@ -23,6 +23,16 @@ public sealed class Payment : TenantEntity
     public Guid? CashSessionId { get; set; }
     public PaymentStatus Status { get; set; } = PaymentStatus.Validated;
     public string? Notes { get; set; }
+
+    /// <summary>
+    /// Droit de timbre of a cash collection, kept apart from <see cref="Amount"/> (which is what is allocated to invoices).
+    /// <see cref="StampDutyChargedToCustomer"/>: paid by the customer on top (the drawer receives Amount + StampDuty) or borne by the company.
+    /// </summary>
+    public decimal StampDuty { get; set; }
+    public bool StampDutyChargedToCustomer { get; set; }
+
+    /// <summary>Cash that actually moved: the amount plus the duty when the customer paid it on top.</summary>
+    public decimal CashTotal => Amount + (StampDutyChargedToCustomer ? StampDuty : 0);
     public uint Version { get; set; }
     public List<PaymentAllocation> Allocations { get; } = [];
 

@@ -101,6 +101,17 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         }
 
         await db.SaveChangesAsync(cancellationToken);
+
+        // Usual CGNC accounts (COMPTA-MA-01): every key missing gets its default, to be validated by the accountant.
+        var rates = await db.TaxRates.Select(t => t.Rate).ToListAsync(cancellationToken);
+        var mapped = await db.AccountMappings.Select(m => m.Key).ToListAsync(cancellationToken);
+        foreach (var (key, _, account, _) in Application.Accounting.AccountCatalog.All(rates).Where(k => !mapped.Contains(k.Key)))
+        {
+            db.AccountMappings.Add(new Domain.Accounting.AccountMapping { Key = key, Account = account });
+        }
+
+        if (!await db.AccountingSettings.AnyAsync(cancellationToken)) db.AccountingSettings.Add(new Domain.Accounting.AccountingSettings());
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>Default role templates. Administrators get everything implicitly (see AuthService).</summary>
@@ -149,6 +160,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
             Permissions.Purchasing.View, Permissions.Purchasing.ManageInvoices, Permissions.Sales.View, Permissions.Sales.Invoice,
             Permissions.Sales.CreditNote, Permissions.Sales.ValidateCreditNote, Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Payments.Disburse,
             Permissions.Cash.View, Permissions.Audit.View, Permissions.Settings.View, Permissions.Deliveries.View, Permissions.Deliveries.Remit,
+            Permissions.Accounting.View, Permissions.Accounting.ClosePeriod,
         ],
         // Livreur: his own route only (« Ma tournée »), nothing else.
         ["Driver"] = [Permissions.Deliveries.Drive],

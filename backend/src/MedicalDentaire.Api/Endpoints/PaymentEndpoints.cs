@@ -22,7 +22,7 @@ internal static class PaymentEndpoints
             d.Query(new ListPayments(page, direction, method, from, to), ct)).RequirePermission(Permissions.Payments.View);
         p.MapGet("/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetPayment(id), ct)).RequirePermission(Permissions.Payments.View);
         p.MapGet("/open-documents", (Guid? customerId, Guid? supplierId, IDispatcher d, CancellationToken ct) => d.Query(new ListOpenDocuments(customerId, supplierId), ct)).RequirePermission(Permissions.Payments.View);
-        p.MapPost("/in", (RecordPayment b, IDispatcher d, CancellationToken ct) => d.Send(b with { Direction = PaymentDirection.In }, ct)).RequirePermission(Permissions.Payments.Collect);
+        p.MapPost("/in", (RecordPayment b, IDispatcher d, CancellationToken ct) => d.Send(b with { Direction = PaymentDirection.In, WithoutStampDuty = false }, ct)).RequirePermission(Permissions.Payments.Collect);
         p.MapPost("/out", (RecordPayment b, IDispatcher d, CancellationToken ct) => d.Send(b with { Direction = PaymentDirection.Out }, ct)).RequirePermission(Permissions.Payments.Disburse);
         p.MapPost("/refunds", (RefundCustomer b, IDispatcher d, CancellationToken ct) => d.Send(b, ct)).RequirePermission(Permissions.Payments.Disburse);
         // Collect or Disburse is checked in the handler, from the direction of the payment.

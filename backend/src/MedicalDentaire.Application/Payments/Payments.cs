@@ -1,5 +1,6 @@
 using FluentValidation;
 using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Accounting;
 using MedicalDentaire.Application.Common;
 using MedicalDentaire.Application.Messaging;
 using MedicalDentaire.Domain;
@@ -16,7 +17,8 @@ public sealed record AllocationInput(Guid? InvoiceId, Guid? SupplierInvoiceId, d
 public sealed record AllocationDto(Guid Id, Guid? InvoiceId, Guid? SupplierInvoiceId, string DocumentNumber, decimal Amount, Guid? CreditNoteId = null);
 
 public sealed record PaymentDto(Guid Id, string Number, PaymentDirection Direction, Guid? CustomerId, Guid? SupplierId, string PartnerName, PaymentMethod Method, decimal Amount,
-    DateOnly PaymentDate, string? Reference, DateOnly? ChequeDueDate, Guid? CashSessionId, PaymentStatus Status, string? Notes, decimal Unallocated, IReadOnlyList<AllocationDto> Allocations);
+    DateOnly PaymentDate, string? Reference, DateOnly? ChequeDueDate, Guid? CashSessionId, PaymentStatus Status, string? Notes, decimal Unallocated, IReadOnlyList<AllocationDto> Allocations,
+    decimal StampDuty = 0, bool StampDutyChargedToCustomer = false);
 
 public sealed record PaymentRow(Guid Id, string Number, DateOnly PaymentDate, PaymentDirection Direction, string PartnerName, PaymentMethod Method, decimal Amount, decimal Unallocated, PaymentStatus Status, string? Reference);
 
@@ -37,7 +39,8 @@ public sealed record ListOpenDocuments(Guid? CustomerId, Guid? SupplierId) : IQu
 /// open invoices first. Cash payments are linked to the open cash session when there is one.
 /// </summary>
 public sealed record RecordPayment(PaymentDirection Direction, Guid? CustomerId, Guid? SupplierId, PaymentMethod Method, decimal Amount, DateOnly PaymentDate,
-    string? Reference, DateOnly? ChequeDueDate, string? Notes, IReadOnlyList<AllocationInput>? Allocations, Guid? CashSessionId = null, bool AutoAllocate = true) : ICommand<PaymentDto>;
+    string? Reference, DateOnly? ChequeDueDate, string? Notes, IReadOnlyList<AllocationInput>? Allocations, Guid? CashSessionId = null, bool AutoAllocate = true,
+    bool WithoutStampDuty = false) : ICommand<PaymentDto>;
 
 public sealed record CancelPayment(Guid Id, string Reason) : ICommand<PaymentDto>;
 
@@ -137,7 +140,8 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
             .Concat(db.CreditNotes.Where(i => creditNoteIds.Contains(i.Id)).Select(i => new { i.Id, i.Number })).ToDictionaryAsync(x => x.Id, x => x.Number, ct);
         return new PaymentDto(p.Id, p.Number, p.Direction, p.CustomerId, p.SupplierId, partner, p.Method, p.Amount, p.PaymentDate, p.Reference, p.ChequeDueDate, p.CashSessionId,
             p.Status, p.Notes, p.Unallocated,
-            p.Allocations.Select(a => new AllocationDto(a.Id, a.InvoiceId, a.SupplierInvoiceId, numbersById.GetValueOrDefault((a.InvoiceId ?? a.SupplierInvoiceId ?? a.CreditNoteId)!.Value) ?? "", a.Amount, a.CreditNoteId)).ToList());
+            p.Allocations.Select(a => new AllocationDto(a.Id, a.InvoiceId, a.SupplierInvoiceId, numbersById.GetValueOrDefault((a.InvoiceId ?? a.SupplierInvoiceId ?? a.CreditNoteId)!.Value) ?? "", a.Amount, a.CreditNoteId)).ToList(),
+            p.StampDuty, p.StampDutyChargedToCustomer);
     }
 
     public async Task<OpenDocuments> Handle(ListOpenDocuments q, CancellationToken ct)
@@ -194,6 +198,17 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
 
         await ApplyAsync(payment, allocations, ct);
 
+        // Droit de timbre (D71): customer cash collections only, kept apart from the allocated amount.
+        if (c is { Direction: PaymentDirection.In, Method: PaymentMethod.Cash, CustomerId: not null, WithoutStampDuty: false })
+        {
+            var settings = await AccountingSettingsLoader.LoadAsync(db, ct);
+            if (settings.StampDutyEnabled)
+            {
+                payment.StampDuty = settings.StampDuty(c.Amount);
+                payment.StampDutyChargedToCustomer = settings.StampDutyChargedToCustomer;
+            }
+        }
+
         // A counter sale attaches every payment (card, cheque, transfer too) to its session, so the session shows
         // all its takings by method; only cash goes through the drawer. A cash payment made elsewhere goes to the
         // open session of the user's register when there is one.
@@ -213,13 +228,13 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
                     CashSessionId = session.Id, PaymentId = payment.Id, At = DateTime.UtcNow, UserId = user.UserId,
                     Type = c.Direction == PaymentDirection.In ? (c.CashSessionId is null ? CashMovementType.Collection : CashMovementType.Sale)
                         : c.CustomerId != null ? CashMovementType.Refund : CashMovementType.Expense,
-                    Amount = c.Direction == PaymentDirection.In ? c.Amount : -c.Amount, Reason = payment.Number,
+                    Amount = c.Direction == PaymentDirection.In ? payment.CashTotal : -c.Amount, Reason = payment.Number,
                 });
             }
         }
 
         db.Payments.Add(payment);
-        audit.Record(c.Direction == PaymentDirection.In ? "PaymentReceived" : "PaymentMade", nameof(Payment), payment.Id, new { payment.Number, payment.Amount, payment.Method });
+        audit.Record(c.Direction == PaymentDirection.In ? "PaymentReceived" : "PaymentMade", nameof(Payment), payment.Id, new { payment.Number, payment.Amount, payment.Method, payment.StampDuty });
         return payment;
     }
 
@@ -367,7 +382,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         {
             db.CashMovements.Add(new CashMovement
             {
-                CashSessionId = session, PaymentId = p.Id, Type = CashMovementType.Refund, Amount = p.Direction == PaymentDirection.In ? -p.Amount : p.Amount,
+                CashSessionId = session, PaymentId = p.Id, Type = CashMovementType.Refund, Amount = p.Direction == PaymentDirection.In ? -p.CashTotal : p.Amount,
                 Reason = "Annulation " + p.Number, At = DateTime.UtcNow, UserId = user.UserId,
             });
         }

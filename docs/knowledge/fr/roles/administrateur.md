@@ -2,7 +2,7 @@
 module: role-administrateur
 titre: Guide de l'administrateur
 rôles: [administrateur]
-mots-clés: [administrateur, paramètres, société, utilisateurs, rôles, permissions, TVA, numérotation, audit, mise en route, dérogation plafond, plafond de crédit, forcer avec dérogation, responsable stock, valider un ajustement]
+mots-clés: [comptabilité & conformité, rouvrir une période, clôture de période, droit de timbre, comptes comptables, administrateur, paramètres, société, utilisateurs, rôles, permissions, TVA, numérotation, audit, mise en route, dérogation plafond, plafond de crédit, forcer avec dérogation, responsable stock, valider un ajustement]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -15,7 +15,7 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 ## Ce que je peux faire
 - Le rôle **Administrator** a **toutes les permissions**, y compris celles ajoutées plus tard. Tous les menus sont visibles.
 - Ce rôle est protégé : il ne peut être ni modifié ni supprimé (message « Le rôle administrateur ne peut pas être modifié. »).
-- Je suis le seul, par défaut, à pouvoir : modifier les paramètres, gérer les utilisateurs et les rôles, gérer les entrepôts, gérer les prix, importer des produits, faire une réception sans commande, gérer les caisses et **déroger au plafond de crédit** d'un client (« Dérogation plafond »).
+- Je suis le seul, par défaut, à pouvoir : modifier les paramètres, gérer les utilisateurs et les rôles, gérer les entrepôts, gérer les prix, importer des produits, faire une réception sans commande, gérer les caisses, **déroger au plafond de crédit** d'un client (« Dérogation plafond ») et **rouvrir une période comptable clôturée** (« Rouvrir une période clôturée »).
 - Je partage avec d'autres rôles : la validation des inventaires et des ajustements (avec le **Responsable stock**), l'émission et l'affectation des avoirs clients (avec le **Comptable**), le journal d'audit et la valorisation du stock (avec le Comptable).
 
 ## Ma première journée
@@ -26,13 +26,15 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 5. **Renseigner les plafonds de crédit** des clients à risque : Tiers → Clients → ouvrir le client → **Plafond de crédit** (0 = aucun plafond).
 6. **Créer les rôles** : Paramètres → Utilisateurs & rôles → onglet **Rôles** → **Ajouter**. Donner un nom (par exemple « Comptable ») et cocher les **Permissions**. Les rôles de démonstration **Magasinier**, **Responsable stock**, **Acheteur**, **Commercial**, **Caissier** et **Comptable** peuvent servir de modèles. Le **Responsable stock** (utilisateur de démonstration stock@demo.ma) valide les inventaires et les ajustements préparés par l'équipe du magasin.
 7. **Créer les utilisateurs** : onglet **Utilisateurs** → **Ajouter**. Saisir nom, **E-mail**, **Mot de passe** (8 caractères minimum, une majuscule, un chiffre), **Langue** et **Rôles**.
-8. **Créer une caisse** si l'entreprise vend au comptoir : Caisse & paiements → Sessions de caisse → **Nouvelle caisse**.
+8. **Régler la conformité avec le comptable** : Paramètres → Comptabilité & conformité. Onglet **Conformité** (droit de timbre, délai par défaut de 60 jours, tranches de la balance âgée, **Régime de TVA**) et onglet **Comptes comptables**, puis **Enregistrer**. Ces valeurs sont **à valider par le comptable**.
+9. **Créer une caisse** si l'entreprise vend au comptoir : Caisse & paiements → Sessions de caisse → **Nouvelle caisse**.
 
 ## Mes tâches quotidiennes
 - Contrôler le **Journal d'audit** (Paramètres → Journal d'audit) avec les filtres **Du** / **Au** : réceptions sans commande, annulations, modifications de prix, dérogations au plafond de crédit.
 - En l'absence du responsable stock : valider les **inventaires** (Stock → Inventaires → ouvrir l'inventaire → **Valider**) et les **ajustements** en attente (Stock → Ajustements → ouvrir l'ajustement → **Valider**).
 - En l'absence du comptable : émettre les **avoirs** préparés par les commerciaux (Ventes → Avoirs → ouvrir l'avoir → **Émettre l'avoir**).
 - **Dérogation au plafond de crédit** : quand la fenêtre « Plafond de crédit dépassé » s'affiche (commande, bon de livraison ou facture), vérifier **Encours**, **Montant de l'opération**, **Encours après opération** et **Plafond**, saisir le **Motif de la dérogation** puis **Forcer avec dérogation**. Exemple : Cabinet Dr Benali, plafond 20 000,00 MAD, encours 13 500,00 MAD, commande de 8 000,00 MAD → 21 500,00 MAD ; motif « Règlement promis le 15 ». La commande affiche « Plafond de crédit dérogé : … ».
+- **Rouvrir une période** : Paramètres → Comptabilité & conformité → onglet **Clôture de période** → **Rouvrir**, choisir **Rouvrir à partir du** et saisir le **Motif** (obligatoire). Exemple : clôturé jusqu'au 30/11/2026, rouvrir à partir du 01/11/2026 → la clôture revient au 31/10/2026. La réouverture est tracée ; pensez à **Clôturer** de nouveau après correction.
 - Réinitialiser un mot de passe oublié : Utilisateurs & rôles → ligne de l'utilisateur → **Réinitialiser le mot de passe**.
 
 ## Pièges fréquents
@@ -40,12 +42,14 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 - **« Retirez d'abord ce rôle de ses utilisateurs. »** : un rôle encore attribué ne peut pas être supprimé.
 - **« Vous ne pouvez pas désactiver votre propre compte. »** : passer par un autre administrateur.
 - **Numérotation** : le compteur ne recule jamais. Ne pas modifier le préfixe en cours d'année sans raison.
+- **Réouverture de période** : chaque réouverture change des chiffres déjà déclarés ; ne rouvrir qu'à la demande du comptable.
 - **Garder au moins deux administrateurs** pour ne jamais être bloqué.
 - **Dérogation plafond** : ne pas donner ce droit largement ; chaque dérogation est tracée avec son motif. Une commande confirmée avec dérogation n'est plus contrôlée à la livraison ni à la facturation.
 - **Ajustement « En attente de validation par le responsable stock. »** : un ajustement préparé n'a aucun effet tant qu'il n'est pas validé ; vérifier qu'un responsable stock est bien désigné.
 
 ## Pour aller plus loin
 - [Paramètres](../modules/parametres.md)
+- [Comptabilité et conformité](../modules/comptabilite.md)
 - [Stock](../modules/stock.md)
 - [Ventes](../modules/ventes.md) (plafond de crédit, avoirs)
 - [Guide du responsable stock](responsable-stock.md)

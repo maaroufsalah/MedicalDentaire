@@ -1,7 +1,7 @@
 import {
-  ArrowLeftRight, Barcode, Boxes, Building2, ClipboardCheck, ClipboardList, Container, FileText, FolderTree, Gauge, HandCoins, History,
+  ArrowLeftRight, Barcode, BookOpenCheck, Boxes, Building2, CalendarClock, ClipboardCheck, ClipboardList, Container, FileText, FolderTree, Gauge, HandCoins, History,
   Landmark, LayoutDashboard, type LucideIcon, Navigation, Package, PackageCheck, PackageMinus, Percent, Receipt, ReceiptText,
-  Route, RotateCcw, Scale, ScanLine, Settings, ShieldCheck, ShoppingCart, Siren, Store, Tags, Truck, Undo2, Users, Wallet, Warehouse,
+  Route, RotateCcw, Scale, ScanLine, Settings, ShieldCheck, Stamp, Hourglass, Calculator, BookText, ShoppingCart, Siren, Store, Tags, Truck, Undo2, Users, Wallet, Warehouse,
 } from 'lucide-react';
 
 export type NavItem = { key: string; href: string; icon: LucideIcon; permission?: string };
@@ -80,10 +80,21 @@ export const navigation: NavSection[] = [
     ],
   },
   {
+    key: 'accounting',
+    items: [
+      { key: 'journals', href: '/accounting/journals', icon: BookText, permission: 'Accounting.View' },
+      { key: 'vat', href: '/accounting/vat', icon: Calculator, permission: 'Accounting.View' },
+      { key: 'agedBalance', href: '/accounting/aged-balance', icon: Hourglass, permission: 'Accounting.View' },
+      { key: 'latePayments', href: '/accounting/late-payments', icon: CalendarClock, permission: 'Accounting.View' },
+      { key: 'stampDuty', href: '/accounting/stamp-duty', icon: Stamp, permission: 'Accounting.View' },
+    ],
+  },
+  {
     key: 'settings',
     items: [
       { key: 'company', href: '/settings/company', icon: Settings, permission: 'Settings.View' },
       { key: 'taxes', href: '/settings/taxes', icon: Gauge, permission: 'Settings.View' },
+      { key: 'accountingSettings', href: '/settings/accounting', icon: BookOpenCheck, permission: 'Settings.View' },
       { key: 'users', href: '/settings/users', icon: ShieldCheck, permission: 'Users.View' },
       { key: 'audit', href: '/settings/audit', icon: History, permission: 'Audit.View' },
     ],

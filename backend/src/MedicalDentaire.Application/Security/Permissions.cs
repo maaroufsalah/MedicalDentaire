@@ -12,6 +12,18 @@ public static class Permissions
     {
         public const string View = "Settings.View";
         public const string Manage = "Settings.Manage";
+
+        /// <summary>Reopens a closed accounting period (mandatory reason, audited). Given to no demo role: administrators only.</summary>
+        public const string ReopenPeriod = "Settings.ReopenPeriod";
+    }
+
+    public static class Accounting
+    {
+        /// <summary>Compliance reports, VAT journals, accounting journals and their exports.</summary>
+        public const string View = "Accounting.View";
+
+        /// <summary>Closes an accounting period (audited).</summary>
+        public const string ClosePeriod = "Accounting.ClosePeriod";
     }
 
     public static class Users

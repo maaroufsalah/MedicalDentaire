@@ -25,11 +25,13 @@ import { useApiErrorHandler } from '@/lib/errors';
 import { todayIso, useFormat } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import { AllocateDialog, AllocationTable, allocateOldestFirst, round2, type OpenDocuments } from '@/components/payments/allocation';
+import { computeStampDuty, useStampDutyRule } from '@/components/payments/stamp-duty';
 
 const METHODS = ['Cash', 'Cheque', 'Transfer', 'Card', 'CashOnDelivery'] as const;
 type Direction = 'In' | 'Out';
 type PaymentRow = { id: string; number: string; paymentDate: string; direction: Direction; partnerName: string; method: string; amount: number; unallocated: number; status: string; reference: string | null };
 type Payment = PaymentRow & { customerId: string | null; supplierId: string | null; chequeDueDate: string | null; notes: string | null; cashSessionId: string | null;
+  stampDuty: number; stampDutyChargedToCustomer: boolean;
   allocations: { id: string; invoiceId: string | null; supplierInvoiceId: string | null; documentNumber: string; amount: number }[] };
 const toAllocations = (direction: Direction, allocations: Record<string, number>) =>
   Object.entries(allocations).filter(([, v]) => v > 0)
@@ -141,6 +143,8 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
   const docs = open.data?.documents ?? [];
   const partnerLabel = open.data ? `${open.data.partnerName} · ${open.data.partnerCode}` : null;
   const value = Number(amount.replace(',', '.')) || 0;
+  const stampRule = useStampDutyRule();
+  const stampDuty = direction === 'In' && method === 'Cash' ? computeStampDuty(stampRule, value) : 0;
 
   const autoAllocate = (total: number) => allocateOldestFirst(docs, total);
 
@@ -211,6 +215,13 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
             <Label htmlFor="pay-amount">{t('amount')}<span aria-hidden className="text-destructive -ms-1">*</span></Label>
             <Input id="pay-amount" className="tabular text-end" dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
               onBlur={() => { if (alloc === null || allocated === 0) setAlloc(autoAllocate(value)); }} />
+            {stampDuty > 0 && (
+              <p className="text-muted-foreground text-xs" role="status">
+                {stampRule?.chargedToCustomer
+                  ? t('stampDutyOnTop', { duty: fmt.amount(stampDuty), total: fmt.amount(round2(value + stampDuty)) })
+                  : t('stampDutyBorne', { duty: fmt.amount(stampDuty) })}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-2"><Label htmlFor="pay-date">{td('date')}</Label><Input id="pay-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <div className="flex flex-col gap-2">
@@ -289,6 +300,8 @@ function PaymentDialog({ id, onClose }: { id: string; onClose: () => void }) {
               {p.chequeDueDate && <><dt className="text-muted-foreground">{t('chequeDueDate')}</dt><dd>{fmt.date(p.chequeDueDate)}</dd></>}
               <dt className="text-muted-foreground">{t('amount')}</dt><dd className="tabular font-semibold">{fmt.money(p.amount)}</dd>
               <dt className="text-muted-foreground">{t('unallocated')}</dt><dd className="tabular">{fmt.money(p.unallocated)}</dd>
+              {p.stampDuty > 0 && <><dt className="text-muted-foreground">{t('stampDuty')}</dt>
+                <dd><span className="tabular">{fmt.money(p.stampDuty)}</span> <span className="text-muted-foreground text-xs">{p.stampDutyChargedToCustomer ? t('stampDutyPaidByCustomer') : t('stampDutyPaidByCompany')}</span></dd></>}
               <dt className="text-muted-foreground">{tc('status')}</dt><dd><StatusBadge tone={statusTone[p.status]}>{td(`statuses.${p.status}`)}</StatusBadge></dd>
               {p.notes && <><dt className="text-muted-foreground">{tc('notes')}</dt><dd>{p.notes}</dd></>}
             </dl>

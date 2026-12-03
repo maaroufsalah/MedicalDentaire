@@ -22,6 +22,13 @@ public sealed class ReadEndpointSmokeTests(ApiFactory factory)
     [InlineData("/api/stock/valuation")]
     [InlineData("/api/stock/alerts")]
     [InlineData("/api/dashboard")]
+    [InlineData("/api/accounting/vat?side=Collected&from=2026-01-01&to=2026-12-31")]
+    [InlineData("/api/accounting/vat?side=Deductible&from=2026-01-01&to=2026-12-31")]
+    [InlineData("/api/accounting/entries?from=2026-01-01&to=2026-12-31")]
+    [InlineData("/api/accounting/aged-balance?kind=Customer")]
+    [InlineData("/api/accounting/aged-balance?kind=Supplier")]
+    [InlineData("/api/accounting/late-payments?year=2026&quarter=4")]
+    [InlineData("/api/accounting/stamp-duty?year=2026&month=12")]
     public async Task Stock_and_dashboard_reads_succeed_for_the_admin(string url)
     {
         var client = await factory.LoginAsync();

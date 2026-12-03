@@ -1,5 +1,6 @@
 using FluentValidation;
 using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Accounting;
 using MedicalDentaire.Application.Common;
 using MedicalDentaire.Application.Catalog;
 using MedicalDentaire.Application.Messaging;
@@ -7,6 +8,7 @@ using MedicalDentaire.Application.Partners;
 using MedicalDentaire.Application.Purchasing;
 using MedicalDentaire.Application.Sales;
 using MedicalDentaire.Domain;
+using MedicalDentaire.Domain.Accounting;
 using MedicalDentaire.Domain.Partners;
 using MedicalDentaire.Domain.Payments;
 using MedicalDentaire.Domain.Settings;
@@ -37,7 +39,7 @@ public sealed record CloseCashSession(Guid SessionId, decimal CountedAmount, str
 /// <summary>A counter line; serial-tracked products carry one scanned serial per unit.</summary>
 public sealed record PosLine(Guid VariantId, decimal Quantity, decimal? UnitPriceHt, decimal DiscountPercent, IReadOnlyList<string>? Serials = null);
 public sealed record PosPayment(PaymentMethod Method, decimal Amount, string? Reference);
-public sealed record PosReceipt(Guid InvoiceId, string InvoiceNumber, Guid SalesOrderId, decimal TotalTtc, decimal Paid, decimal Change);
+public sealed record PosReceipt(Guid InvoiceId, string InvoiceNumber, Guid SalesOrderId, decimal TotalTtc, decimal Paid, decimal Change, decimal StampDuty = 0);
 
 /// <summary>
 /// Counter sale in one step: order (channel POS) → delivery with FEFO lots → invoice issued → payments.
@@ -233,22 +235,32 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IA
         var invoice = await invoicing.DraftFromDeliveriesAsync([delivery], order.Lines.ToDictionary(l => l.Id), ct);
         await invoicing.IssueAsync(invoice, delivery.Lines, [order], ct);
 
-        // Cash given above the total is change handed back: only the amount due is recorded.
+        // Cash given above the total is change handed back: only the amount due is recorded. When the stamp duty is
+        // added on top (D71), the cash handed over must also cover it: the allocated part is the largest amount whose
+        // amount + duty fits in the cash given.
         var due = invoice.TotalTtc;
         var paid = 0m;
+        var dutyOnTop = 0m;
+        var settings = await AccountingSettingsLoader.LoadAsync(db, ct);
         foreach (var p in c.Payments.OrderBy(p => p.Method == PaymentMethod.Cash))
         {
             var amount = Math.Min(p.Amount, due - paid);
+            if (p.Method == PaymentMethod.Cash && settings is { StampDutyEnabled: true, StampDutyChargedToCustomer: true } && amount + settings.StampDuty(amount) > p.Amount)
+            {
+                amount = Math.Min(amount, StampDutyRule.CoverableAmount(p.Amount, settings.StampDuty));
+            }
+
             if (amount <= 0) break;
-            await payments.RecordAsync(new RecordPayment(PaymentDirection.In, customerId, null, p.Method, amount, today, p.Reference, null, null,
+            var payment = await payments.RecordAsync(new RecordPayment(PaymentDirection.In, customerId, null, p.Method, amount, today, p.Reference, null, null,
                 [new AllocationInput(invoice.Id, null, amount)], session.Id), ct);
             paid += amount;
+            if (payment.StampDutyChargedToCustomer) dutyOnTop += payment.StampDuty;
         }
 
         var given = c.Payments.Sum(p => p.Amount);
-        audit.Record("PosSale", nameof(PosSale), invoice.Id, new { invoice.Number, invoice.TotalTtc, Session = session.Number });
+        audit.Record("PosSale", nameof(PosSale), invoice.Id, new { invoice.Number, invoice.TotalTtc, Session = session.Number, StampDuty = dutyOnTop });
         await db.SaveChangesAsync(ct);
-        return new PosReceipt(invoice.Id, invoice.Number, order.Id, invoice.TotalTtc, paid, Math.Max(0, given - due));
+        return new PosReceipt(invoice.Id, invoice.Number, order.Id, invoice.TotalTtc, paid, Math.Max(0, given - paid - dutyOnTop), dutyOnTop);
     }
 
     private sealed record CheckedSerial(string Serial, Guid LocationId, Guid? LotId);

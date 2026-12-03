@@ -100,8 +100,9 @@ internal sealed class SupplierInvoiceHandlers(IAppDbContext db, INumberSequence 
 
     private async Task<DateOnly> DueDateAsync(Guid supplierId, DateOnly date, CancellationToken ct)
     {
+        // Law 69-21 (D72): the supplier's payment term, or else the default delay setting.
         var term = await db.Suppliers.Where(s => s.Id == supplierId).Select(s => s.PaymentTerm).FirstOrDefaultAsync(ct);
-        return term?.DueDate(date) ?? date;
+        return term?.DueDate(date) ?? date.AddDays((await Accounting.AccountingSettingsLoader.LoadAsync(db, ct)).DefaultPaymentDays);
     }
 
     public async Task<SupplierInvoiceDto> Handle(SaveSupplierInvoice c, CancellationToken ct)

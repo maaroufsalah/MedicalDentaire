@@ -2,7 +2,7 @@
 module: tresorerie-paiements
 titre: Paiements et sessions de caisse — encaissements, règlements fournisseurs, imputation, avances, fond de caisse, clôture et écart
 rôles: [administrateur, caissier, commercial, acheteur, comptable]
-mots-clés: [paiement, encaissement, règlement fournisseur, décaissement, espèces, chèque, virement, carte, contre-remboursement, numéro de chèque, échéance, imputation, facture ouverte, reste dû, avance, non imputé, annulation, chèque impayé, caisse, session de caisse, fond de caisse, dépense, apport, retrait, remboursement, clôture, espèces attendues, espèces comptées, écart, remboursement client, rembourser, crédit client, crédit disponible, avoir client, avoir fournisseur, avoirs imputés, relevé fournisseur, relevé client, solde, annulation de remboursement, remise des fonds, livreur, transporteur, frais transporteur, commission, écart de remise]
+mots-clés: [droit de timbre, timbre, période clôturée, clôture comptable, paiement, encaissement, règlement fournisseur, décaissement, espèces, chèque, virement, carte, contre-remboursement, numéro de chèque, échéance, imputation, facture ouverte, reste dû, avance, non imputé, annulation, chèque impayé, caisse, session de caisse, fond de caisse, dépense, apport, retrait, remboursement, clôture, espèces attendues, espèces comptées, écart, remboursement client, rembourser, crédit client, crédit disponible, avoir client, avoir fournisseur, avoirs imputés, relevé fournisseur, relevé client, solde, annulation de remboursement, remise des fonds, livreur, transporteur, frais transporteur, commission, écart de remise]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -50,6 +50,8 @@ Chaque paiement est **imputé** sur les factures ouvertes du tiers. Ce qui n'est
 6. Le montant est réparti automatiquement sur les factures, les plus anciennes d'abord. Vous pouvez modifier chaque montant dans la colonne **Imputé**, ou cliquer **Imputer automatiquement** pour revenir à la répartition proposée.
 7. En bas, vérifiez **Imputé** et **Avance** (le reste non affecté). Si **Dépassement** s'affiche en rouge, vous avez imputé plus que le montant : corrigez.
 8. Cliquez **Enregistrer**. Le message « Paiement ENC-2026-… enregistré » confirme.
+
+**Droit de timbre (mode Espèces).** Si le droit de timbre est activé (**Paramètres → Comptabilité & conformité**), le formulaire affiche sous le montant « Droit de timbre : … à ajouter — total à recevoir … ». Le montant saisi reste celui imputé sur les factures ; le droit est enregistré à part et apparaît dans le détail du paiement (ligne **Droit de timbre**). Voir [comptabilite.md](comptabilite.md) §4.1.
 
 Raccourci : depuis une facture client émise (**Ventes › Factures**), le bouton **Encaisser** ouvre ce formulaire déjà rempli avec le client, la facture et son reste dû.
 
@@ -173,6 +175,14 @@ Solde fournisseur = total des restes dus de ses factures validées − avances v
 - Les ventes en espèces du comptoir créent un mouvement **Vente** (montant dû seulement, la monnaie rendue n'est pas comptée).
 - Chèque, virement et carte ne changent pas les espèces attendues. Payés au comptoir, ils sont tout de même rattachés à la session : le bloc **Ventes et encaissements par mode** de la session montre tous les modes.
 
+### 4.5 bis Droit de timbre sur les espèces (à valider par le comptable)
+- Concerne uniquement les **encaissements clients en Espèces** (écran Paiements et caisse comptoir). Pas de droit sur les chèques, virements, cartes, règlements fournisseurs, ni sur les espèces collectées par un livreur ou un transporteur (remises des fonds).
+- Droit = montant × taux (0,25 % par défaut), arrondi selon le paramètre.
+- Ajouté au montant payé par le client (par défaut) : la session de caisse reçoit montant + droit.
+
+*Exemple* : encaissement de 1 230,00 MAD de la Clinique Atlas en espèces → droit 3,08 → le client remet **1 233,08 MAD** ; la facture est réduite de 1 230,00 ; les espèces attendues augmentent de 1 233,08. L'état mensuel se trouve dans **Comptabilité → Droit de timbre**.
+- L'annulation d'un paiement en espèces rend aussi le droit de timbre (mouvement **Remboursement** du montant total encaissé).
+
 ### 4.6 Espèces attendues et écart
 Espèces attendues = Fond de caisse + Ventes + Encaissements + Apports − Dépenses − Retraits − Remboursements.
 
@@ -198,6 +208,7 @@ Une vente de 1 200,00 DH payée par carte ce jour-là n'entre pas dans ce calcul
 - Une session clôturée ne se rouvre pas et ne reçoit plus de mouvement.
 - Un paiement en espèces dont la session est déjà clôturée ne peut plus être annulé (son annulation devrait sortir l'argent d'un tiroir déjà compté). Un paiement par carte, chèque ou virement rattaché à une session clôturée reste annulable.
 - Le journal des paiements ne s'efface jamais : une erreur se corrige par une annulation avec motif.
+- **Période clôturée** : un paiement, un mouvement de caisse ou une remise des fonds ne peut pas être saisi ni annulé à une date située dans une période clôturée (**Paramètres → Comptabilité & conformité**, onglet **Clôture de période**). Payer aujourd'hui une facture d'un mois clôturé reste possible.
 
 ## 5. Statuts et transitions
 
@@ -237,6 +248,7 @@ Sans **Voir les tiers**, le formulaire affiche : « Encaissez depuis la facture 
 |---|---|---|
 | Bouton **Enregistrer** grisé | Chèque ou virement sans numéro, montant à zéro, tiers non choisi, ou **Dépassement**. | Saisissez le N° de chèque / la Référence, un montant, le tiers ; réduisez les imputations. |
 | Montant imputé supérieur au reste dû de la facture. | Une imputation dépasse le reste dû (souvent : la facture a été payée entre-temps). | Rechargez la page, cliquez **Imputer automatiquement**. |
+| Période clôturée jusqu'au … : … ne peut plus être créé, modifié, validé ou annulé. | La date du paiement (ou du paiement à annuler) est dans une période clôturée. | Saisissez le paiement à une date de la période ouverte ; pour annuler, demandez la réouverture à l'administrateur. |
 | Seule une facture émise peut faire l'objet d'un avoir. | Imputation sur une facture brouillon ou annulée (même message que pour les avoirs). | Émettez d'abord la facture dans **Ventes › Factures**. |
 | Choisissez un client ou un fournisseur. | Aucun tiers sélectionné. | Choisissez le tiers. |
 | Déjà annulé. | Le paiement est déjà en Annulé. | Rien à faire. |
@@ -260,6 +272,7 @@ Sans **Voir les tiers**, le formulaire affiche : « Encaissez depuis la facture 
 - [Livraisons](livraisons.md) : **Valider la remise** crée les encaissements des livraisons (espèces, chèque ou **Contre-remboursement**), avec avance si les bons ne sont pas facturés ; les frais et commissions des transporteurs sont tracés sur la remise (traitement comptable **À valider par le comptable**).
 - [Paramètres](parametres.md) : droits des rôles, numérotation (ENC, DEC, CS), journal d'audit (paiements, annulations, ouvertures et clôtures de caisse, mouvements).
 - [Tableau de bord](tableau-de-bord.md) : chiffres d'encaissement.
+- [Comptabilité et conformité](comptabilite.md) : droit de timbre, journaux de caisse et de banque, clôture de période.
 - Rôles : [caissier](../roles/caissier.md), [comptable](../roles/comptable.md), [commercial](../roles/commercial.md), [acheteur](../roles/acheteur.md), [administrateur](../roles/administrateur.md).
 - FAQ détaillée : [Caisse et paiements](../faq/caisse-et-paiements.md), [Livraisons](../faq/livraisons.md).
 

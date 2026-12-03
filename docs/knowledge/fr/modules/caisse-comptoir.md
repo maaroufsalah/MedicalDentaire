@@ -2,7 +2,7 @@
 module: caisse-comptoir
 titre: Vente comptoir — scan, panier, client, numéros de série, paiement mixte, monnaie, ticket 80 mm
 rôles: [caissier, administrateur]
-mots-clés: [vente comptoir, caisse comptoir, comptoir, POS, scan, code-barres, panier, client comptoir, anonyme, liste de prix, numéro de série, N/S, encaisser, F9, montant reçu, montant exact, monnaie à rendre, paiement mixte, reste à payer, carte, espèces, ticket, 80 mm, facture, caisse fermée, remboursement, rembourser en espèces, crédit client, avoir, plafond de crédit, encours]
+mots-clés: [droit de timbre, total à payer, vente comptoir, caisse comptoir, comptoir, POS, scan, code-barres, panier, client comptoir, anonyme, liste de prix, numéro de série, N/S, encaisser, F9, montant reçu, montant exact, monnaie à rendre, paiement mixte, reste à payer, carte, espèces, ticket, 80 mm, facture, caisse fermée, remboursement, rembourser en espèces, crédit client, avoir, plafond de crédit, encours]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -27,6 +27,7 @@ Menu : **Caisse & paiements › Vente comptoir**. L'ouverture, les mouvements et
 - **Montant reçu** : ce que le client donne en espèces.
 - **Monnaie à rendre** = Montant reçu − À payer (quand c'est positif).
 - **Paiement mixte** : plusieurs modes pour une même vente (ex. carte + espèces).
+- **Droit de timbre** : si le paramètre est activé, la part payée en **espèces** supporte un droit de timbre (0,25 % par défaut, à valider par le comptable) ; ajouté au montant à payer, il apparaît sur les lignes **Droit de timbre** et **Total à payer**.
 
 ## 3. Procédures pas à pas
 
@@ -79,6 +80,8 @@ Menu : **Caisse & paiements › Vente comptoir**. L'ouverture, les mouvements et
 
 Le client donne un billet de 200,00 DH → **Monnaie à rendre** = 200,00 − 134,40 = **65,60 DH**. La caisse enregistre une vente en espèces de 134,40 DH.
 
+**Exemple avec droit de timbre (à valider par le comptable).** Ticket de 1 230,00 DH payé en espèces, droit de timbre activé à 0,25 % et ajouté au montant : **Droit de timbre** 3,08 → **Total à payer** 1 233,08. Le client donne 1 300,00 → **Monnaie à rendre** = 1 300,00 − 1 233,08 = **66,92 DH**. La facture est payée (1 230,00) et la caisse enregistre 1 233,08. Si le client ne remet que 1 230,00, la facture n'est réglée que de la part que l'argent remis peut couvrir avec le droit (1 226,93 + 3,07 de droit) et reste **Partiellement payée**. Sur une vente mixte, seul le montant payé en espèces supporte le droit.
+
 ### 4.2 Paiement mixte
 **Exemple.** Cabinet Dr Benali achète un détartreur à 2 500,00 DH HT (3 000,00 DH TTC) et une boîte de gants (54,00 DH TTC) : **À payer 3 054,00 DH**.
 - Carte : 3 000,00 DH.
@@ -110,7 +113,7 @@ Quand un client récupère en espèces le crédit d'un avoir (**Rembourser**, mo
 *Exemple* : fond de caisse 500,00 MAD, ventes en espèces 669,60 MAD, remboursement de 100,00 MAD à Clinique Atlas → espèces attendues = 500,00 + 669,60 − 100,00 = **1 069,60 MAD**.
 
 ### 4.6 Ticket 80 mm
-Le ticket est un PDF de 80 mm de large (la longueur suit le contenu), en français ou en arabe. Il reprend le logo, le nom de la société, l'adresse, l'ICE, le numéro de facture, la date et l'heure, le caissier, la caisse, le client s'il est choisi, les lignes (quantité × prix TTC, numéros de série), le **Total HT**, la **TVA** par taux, le **Total TTC**, les paiements par mode, le **Montant reçu** et le **Rendu**, le montant en lettres, « Merci de votre visite » et les mentions légales. Le montant remis par le client est conservé avec la vente : une réimpression depuis la facture affiche le même **Montant reçu** et le même **Rendu**.
+Le ticket est un PDF de 80 mm de large (la longueur suit le contenu), en français ou en arabe. Il reprend le logo, le nom de la société, l'adresse, l'ICE, le numéro de facture, la date et l'heure, le caissier, la caisse, le client s'il est choisi, les lignes (quantité × prix TTC, numéros de série), le **Total HT**, la **TVA** par taux, le **Total TTC**, les paiements par mode, le **Montant reçu** et le **Rendu**, le droit de timbre s'il y en a (« Droit de timbre (0,25 %) », puis « Total payé », ou la mention « à la charge de la société »), le montant en lettres, « Merci de votre visite » et les mentions légales. Le montant remis par le client est conservé avec la vente : une réimpression depuis la facture affiche le même **Montant reçu** et le même **Rendu**.
 
 ## 5. Statuts et transitions
 
@@ -153,6 +156,7 @@ Sans **Voir les tiers**, le champ Client reste figé sur **Client comptoir (anon
 - [Catalogue](catalogue.md) : codes-barres, prix de vente, TVA, suivi par numéro de série.
 - [Tiers](tiers.md) : listes de prix des clients.
 - [Paramètres](parametres.md) : nom de la société imprimé sur le ticket, droits.
+- [Comptabilité et conformité](comptabilite.md) : réglage et état mensuel du droit de timbre ; une vente ne peut pas être datée dans une période clôturée.
 - Rôles : [caissier](../roles/caissier.md), [administrateur](../roles/administrateur.md).
 - FAQ détaillée : [Caisse et paiements](../faq/caisse-et-paiements.md).
 

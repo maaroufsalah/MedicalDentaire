@@ -36,6 +36,9 @@ public static class ValidationCodes
     public const string ShipmentModeTarget = "SHIPMENT_MODE_TARGET";
     public const string DeliveryProofRequired = "DELIVERY_PROOF_REQUIRED";
     public const string CollectMethod = "COLLECT_METHOD";
+    public const string AgingBuckets = "AGING_BUCKETS";
+    public const string AccountFormat = "ACCOUNT_FORMAT";
+    public const string PeriodRange = "PERIOD_RANGE";
 }
 
 internal static class ValidationRules

@@ -12,6 +12,7 @@ import { PrintButton } from '@/components/documents/print-button';
 import { RemoteSelect } from '@/components/forms/fields';
 import { PageHeader } from '@/components/layout/page-header';
 import { PermissionGate } from '@/components/layout/permission-gate';
+import { computeStampDuty, useStampDutyRule } from '@/components/payments/stamp-duty';
 import { customerPrice } from '@/components/sales/types';
 import { ScanInput } from '@/components/scan/scan-input';
 import { useScanVariant } from '@/components/stock/use-scan-variant';
@@ -38,7 +39,7 @@ const REPRICE_DELAY_MS = 400;
 type CartLine = EditLine & { variant: VariantInfo; serials?: string[] };
 type PayMethod = 'Cash' | 'Card' | 'Cheque' | 'Transfer';
 type PayRow = { method: PayMethod; amount: string; reference: string };
-type PosReceipt = { invoiceId: string; invoiceNumber: string; salesOrderId: string; totalTtc: number; paid: number; change: number };
+type PosReceipt = { invoiceId: string; invoiceNumber: string; salesOrderId: string; totalTtc: number; paid: number; change: number; stampDuty: number };
 type Sold = PosReceipt & { lines: CartLine[]; payments: { method: PayMethod; amount: number }[]; at: Date; customerName: string | null };
 
 const REGISTER_KEY = 'md.pos.register';
@@ -138,10 +139,17 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
   const [sold, setSold] = useState<Sold | null>(null);
   const [askSerial, setAskSerial] = useState<VariantInfo | null>(null);
   const totals = documentTotals(lines);
+  const stampRule = useStampDutyRule();
   const given = round2(payments.reduce((s, p) => s + parse(p.amount), 0));
   const nonCash = round2(payments.filter((p) => p.method !== 'Cash').reduce((s, p) => s + parse(p.amount), 0));
-  const remaining = round2(totals.ttc - given);
-  const change = round2(Math.max(0, given - totals.ttc));
+  // Droit de timbre on the cash part, added on top when the setting says the customer pays it (same rule as the server).
+  const cashPart = round2(Math.max(0, totals.ttc - nonCash));
+  const paysCash = payments.some((p) => p.method === 'Cash' && parse(p.amount) > 0);
+  const stampDuty = paysCash ? computeStampDuty(stampRule, cashPart) : 0;
+  const dutyOnTop = stampRule?.chargedToCustomer ? stampDuty : 0;
+  const toPay = round2(totals.ttc + dutyOnTop);
+  const remaining = round2(toPay - given);
+  const change = round2(Math.max(0, given - toPay));
   const missingRef = payments.some((p) => (p.method === 'Cheque' || p.method === 'Transfer') && parse(p.amount) > 0 && !p.reference.trim());
   const canPay = lines.length > 0 && totals.ttc > 0 && remaining <= 0 && nonCash <= totals.ttc && !missingRef && !busy;
 
@@ -387,6 +395,12 @@ function Counter({ register, sessionId, picker }: { register: CashRegister; sess
             </div>
 
             <dl className="flex flex-col gap-1 text-sm">
+              {stampDuty > 0 && (
+                <>
+                  <div className="text-muted-foreground flex justify-between"><dt>{t('stampDuty')}{!stampRule?.chargedToCustomer && ` · ${t('stampDutyBorne')}`}</dt><dd className="tabular">{fmt.amount(stampDuty)}</dd></div>
+                  {dutyOnTop > 0 && <div className="flex justify-between font-medium"><dt>{t('toPay')}</dt><dd className="tabular">{fmt.amount(toPay)}</dd></div>}
+                </>
+              )}
               {remaining > 0 && given > 0 && <div className="text-warning flex justify-between font-medium"><dt>{t('remaining')}</dt><dd className="tabular">{fmt.amount(remaining)}</dd></div>}
               {nonCash > totals.ttc && <div className="text-destructive" role="alert">{t('overpaidNonCash')}</div>}
               <div className={cn('flex items-baseline justify-between', change > 0 ? 'text-success' : 'text-muted-foreground')}>
@@ -452,6 +466,7 @@ function ReceiptDialog({ sold, onClose }: { sold: Sold; onClose: () => void }) {
         <div className="flex flex-col gap-3 text-center">
           <Link href={`/sales/invoices/${sold.invoiceId}`} className="text-primary font-mono text-sm underline-offset-4 hover:underline" dir="ltr">{sold.invoiceNumber}</Link>
           <div><div className="text-muted-foreground text-xs">{td('totalTtc')}</div><div className="tabular text-xl font-semibold">{fmt.money(sold.totalTtc)}</div></div>
+          {sold.stampDuty > 0 && <div className="text-muted-foreground text-sm">{t('stampDuty')} : <span className="tabular">{fmt.money(sold.stampDuty)}</span></div>}
           <div className="bg-success-subtle text-success rounded-lg py-3">
             <div className="text-xs">{t('change')}</div>
             <div className="tabular text-4xl font-bold">{fmt.amount(sold.change)}</div>

@@ -96,6 +96,13 @@ internal sealed class DocumentRenderer : IDocumentRenderer
 
                 Dashes(col);
                 foreach (var p in t.Payments) Line(col, l.Method(p.Method), Format.Money(p.Amount));
+                if (t.StampDuty > 0)
+                {
+                    var duty = $"{l.Get(Key.StampDuty)} ({Format.Percent(t.StampDutyRate)})";
+                    Line(col, t.StampDutyChargedToCustomer ? duty : $"{duty} — {l.Get(Key.StampDutyBorne)}", Format.Money(t.StampDuty));
+                    if (t.StampDutyChargedToCustomer) Line(col, l.Get(Key.TotalPaid), Format.Money(t.Paid), strong: true);
+                }
+
                 Line(col, l.Get(Key.AmountReceived), Format.Money(t.Received));
                 Line(col, l.Get(Key.Change), Format.Money(t.Received - t.Paid), strong: true);
 
@@ -617,7 +624,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         Code, Designation, LotSerial, Lot, Expiry, Serials, Quantity, UnitPrice, Discount, Vat, LineTotal,
         TotalHt, VatAmount, Base, TotalTtc, ShipperSignature, CustomerSignature,
         Supplier, Capital, Dirham, Ordered, Received, Rejected, Discrepancy, CarrierSignature, ReceiverSignature,
-        Cashier, Register, AmountReceived, Change, Thanks, Time,
+        Cashier, Register, AmountReceived, Change, Thanks, Time, StampDuty, StampDutyBorne, TotalPaid,
         Movement, Reference, Debit, Credit, Balance, OpeningBalance, PeriodTotals, ClosingBalance,
         ShipTo, Stops, Order, Shipment, Address, ParcelsShort, ToCollect, Signature, ReturnCheck,
     }
@@ -672,6 +679,9 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [Key.Register] = ("Caisse", "الصندوق"),
             [Key.AmountReceived] = ("Montant reçu", "المبلغ المستلم"),
             [Key.Change] = ("Rendu", "الباقي"),
+            [Key.StampDuty] = ("Droit de timbre", "واجب التنبر"),
+            [Key.StampDutyBorne] = ("à la charge de la société", "على حساب الشركة"),
+            [Key.TotalPaid] = ("Total payé", "المجموع المؤدى"),
             [Key.Thanks] = ("Merci de votre visite", "شكرا على زيارتكم"),
             [Key.Time] = ("Heure", "الساعة"),
             [Key.Movement] = ("Opération", "العملية"),

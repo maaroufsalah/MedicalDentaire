@@ -246,7 +246,7 @@ internal sealed class RemittanceHandlers(IAppDbContext db, INumberSequence numbe
 
             var reference = method == PaymentMethod.Cheque ? s.CollectedReference : r.Mode == DeliveryMode.Carrier ? r.Reference ?? r.Number : r.Number;
             var payment = await payments.RecordAsync(new RecordPayment(PaymentDirection.In, s.CustomerId, null, method, amount, r.DocumentDate, reference, null,
-                $"{r.Number} — {s.Number}", allocations, method == PaymentMethod.Cash ? r.CashSessionId : null, AutoAllocate: false), ct);
+                $"{r.Number} — {s.Number}", allocations, method == PaymentMethod.Cash ? r.CashSessionId : null, AutoAllocate: false, WithoutStampDuty: true), ct);
 
             // Collected on the road, not a counter sale.
             foreach (var movement in db.CashMovements.Local.Where(m => m.PaymentId == payment.Id)) movement.Type = CashMovementType.Collection;

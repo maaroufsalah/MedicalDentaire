@@ -79,7 +79,8 @@
       "sales": "Sales",
       "cash": "Cash & payments",
       "settings": "Settings",
-      "deliveries": "Deliveries"
+      "deliveries": "Deliveries",
+      "accounting": "Accounting"
     },
     "dashboard": "Dashboard",
     "products": "Products",
@@ -119,7 +120,13 @@
     "routes": "Routes",
     "myRoute": "My route",
     "remittances": "Cash remittances",
-    "carriers": "Carriers"
+    "carriers": "Carriers",
+    "journals": "Accounting journals",
+    "vat": "VAT",
+    "agedBalance": "Aged balance",
+    "latePayments": "Late payments",
+    "stampDuty": "Stamp duty",
+    "accountingSettings": "Accounting & compliance"
   },
   "search": {
     "title": "Global search",
@@ -266,7 +273,8 @@
       "Payments": "Payments",
       "Cash": "Cash",
       "Dashboard": "Dashboard",
-      "Deliveries": "Deliveries"
+      "Deliveries": "Deliveries",
+      "Accounting": "Accounting"
     },
     "actions": {
       "Settings_View": "View settings",
@@ -317,7 +325,10 @@
       "Deliveries_View": "View deliveries",
       "Deliveries_Manage": "Manage shipments and carriers",
       "Deliveries_Drive": "Deliver (my route)",
-      "Deliveries_Remit": "Cash remittances"
+      "Deliveries_Remit": "Cash remittances",
+      "Accounting_View": "View accounting reports and export",
+      "Accounting_ClosePeriod": "Close a period",
+      "Settings_ReopenPeriod": "Reopen a closed period"
     }
   },
   "documentTypes": {
@@ -494,7 +505,16 @@
     "SHIPMENT_NOT_REMITTABLE": "A shipment cannot be added to this remittance.",
     "DIFFERENCE_REASON_REQUIRED": "Each difference needs a reason.",
     "TRACKING_URL_TEMPLATE": "The tracking URL template must be an http(s) link containing the tracking number marker.",
-    "SHIPMENT_MODE_TARGET": "Choose either a driver or a carrier, according to the mode."
+    "SHIPMENT_MODE_TARGET": "Choose either a driver or a carrier, according to the mode.",
+    "PERIOD_CLOSED": "Period closed up to {lockDate}: {number} dated {date} can no longer be created, changed, validated or cancelled.",
+    "PERIOD_ALREADY_CLOSED": "This date is already closed (closed up to {lockDate}).",
+    "PERIOD_NOT_CLOSED": "This date is not in a closed period.",
+    "PERIOD_IN_FUTURE": "A period can only be closed up to today.",
+    "ENTRIES_UNBALANCED": "Export refused: piece {piece} is not balanced (debit {debit}, credit {credit}).",
+    "ACCOUNT_KEY_UNKNOWN": "Unknown account: {key}.",
+    "PERIOD_RANGE": "Invalid period: the end must follow the start (two years at most).",
+    "AGING_BUCKETS": "Invalid buckets: increasing day counts separated by commas (8 at most).",
+    "ACCOUNT_FORMAT": "An account or journal code has letters, digits or dots only."
   },
   "catalog": {
     "nameAr": "Arabic name",
@@ -1289,7 +1309,12 @@
     "allocateTitle": "Allocate payment {number}",
     "allocateHint": "Left to allocate: {amount}. Spread it over the open invoices (oldest first).",
     "allocatedDone": "Payment allocated.",
-    "remaining": "Left to allocate"
+    "remaining": "Left to allocate",
+    "stampDuty": "Stamp duty",
+    "stampDutyOnTop": "Stamp duty: {duty} added — total to receive {total}",
+    "stampDutyBorne": "Stamp duty: {duty} (borne by the company)",
+    "stampDutyPaidByCustomer": "paid by the customer",
+    "stampDutyPaidByCompany": "borne by the company"
   },
   "cash": {
     "register": "Register",
@@ -1354,7 +1379,7 @@
     "more": "Increase",
     "customer": "Customer",
     "walkIn": "Walk-in customer (anonymous)",
-    "toPay": "To pay",
+    "toPay": "Total to pay",
     "given": "Amount received",
     "exact": "Exact amount",
     "splitPayment": "+ Pay the rest another way",
@@ -1372,7 +1397,9 @@
     "serialTitle": "Serial number",
     "serialHint": "Scan or type the serial number of this unit.",
     "serialPlaceholder": "Serial number…",
-    "serialInCart": "Serial {serial} is already in the cart."
+    "serialInCart": "Serial {serial} is already in the cart.",
+    "stampDuty": "Stamp duty",
+    "stampDutyBorne": "borne by the company"
   },
   "errorDetails": {
     "SKU_TAKEN": "SKU {sku} is already used.",
@@ -1655,6 +1682,259 @@
       "settings": "Delivery settings",
       "feeItem": "« Delivery fee » item",
       "feeItemHint": "Item added to the invoice when the delivery fee is billed to the customer."
+    }
+  },
+  "accountingSettings": {
+    "title": "Accounting & compliance",
+    "hint": "Stamp duty, payment terms (law 69-21), VAT regime, chart of accounts and period close.",
+    "toValidate": "Every value on this page (rates, delays, accounts) is a default proposal: to be validated by the accountant.",
+    "tabs": {
+      "compliance": "Compliance",
+      "accounts": "Accounts",
+      "period": "Period close"
+    },
+    "stampDuty": {
+      "title": "Stamp duty",
+      "enabled": "Apply the stamp duty",
+      "enabledHint": "On cash collections of invoices (Payments screen and counter sale).",
+      "rate": "Rate (%)",
+      "minimum": "Minimum (MAD)",
+      "minimumHint": "Leave empty for no minimum.",
+      "rounding": "Rounding",
+      "roundings": {
+        "Cent": "To the centime",
+        "DirhamUp": "Up to the next dirham",
+        "DirhamNearest": "To the nearest dirham"
+      },
+      "chargedToCustomer": "Added to what the customer pays",
+      "chargedToCustomerHint": "Otherwise the company bears the duty.",
+      "example": "Example: a 1,230.00 MAD cash collection gives a stamp duty of {duty} MAD."
+    },
+    "terms": {
+      "title": "Payment terms (law 69-21)",
+      "defaultDays": "Default delay (days)",
+      "defaultDaysHint": "Used for the invoice due date when the partner has no payment term.",
+      "buckets": "Aged balance buckets (days)",
+      "bucketsHint": "Example: 30, 60, 90 → not due, 1–30, 31–60, 61–90, > 90 days.",
+      "fineFirst": "Fine: first month late (%)",
+      "fineNext": "Fine: each further month (%)",
+      "fineHint": "Informative computation shown in the late-payment statement."
+    },
+    "vat": {
+      "title": "VAT",
+      "regime": "VAT regime",
+      "regimes": {
+        "Debits": "Invoicing (débits)",
+        "Encaissements": "Cash basis (encaissements)"
+      },
+      "deductionOnPayment": "Deduction in the month of payment",
+      "deductionOnPaymentHint": "Deductible VAT is taken at the payment date of the supplier invoice, whatever the regime."
+    },
+    "accounts": {
+      "hint": "Moroccan chart of accounts (CGNC) and journal codes used by the entries export. Defaults to be validated by the accountant.",
+      "group": "Group",
+      "usage": "Usage",
+      "account": "Account",
+      "default": "Default",
+      "changed": "Changed",
+      "resetDefaults": "Defaults",
+      "groups": {
+        "journals": "Journals",
+        "partners": "Partners",
+        "sales": "Sales",
+        "purchases": "Purchases and stock",
+        "treasury": "Treasury",
+        "stampDuty": "Stamp duty",
+        "vat": "VAT"
+      },
+      "keys": {
+        "journal_sales": "Sales journal",
+        "journal_purchases": "Purchases journal",
+        "journal_cash": "Cash journal",
+        "journal_bank": "Bank journal",
+        "journal_misc": "Miscellaneous journal",
+        "customers": "Customers",
+        "suppliers": "Suppliers",
+        "sales_goods": "Sales of goods",
+        "sales_deliveryFees": "Delivery fees billed",
+        "sales_creditNotes": "Customer credit notes",
+        "purchases_goods": "Purchases of goods",
+        "purchases_returns": "Supplier credit notes (returns)",
+        "purchases_discounts": "Supplier credit notes (discounts)",
+        "stock_goods": "Goods in stock (revaluation)",
+        "stock_variation": "Stock variation (revaluation)",
+        "remittance_bank": "Bank (carrier remittances)",
+        "carrierFees": "Carrier fees",
+        "cash_expense": "Cash expenses",
+        "cash_transfer": "Internal transfers (cash in / out)",
+        "stampDuty_state": "State — stamp duty payable",
+        "stampDuty_expense": "Stamp duty borne by the company",
+        "vatCollected": "VAT collected {rate} %",
+        "vatDeductible": "Deductible VAT {rate} %",
+        "payment": "Treasury — {method}"
+      }
+    },
+    "period": {
+      "title": "Period close",
+      "hint": "Once a period is closed, invoices, credit notes, supplier invoices and credit notes, payments, cash movements and remittances dated in it can no longer be created, changed, validated or cancelled. Drafts stay editable.",
+      "lockedUntil": "Closed up to {date}",
+      "noLock": "No closed period",
+      "close": "Close",
+      "reopen": "Reopen",
+      "closeTitle": "Close a period",
+      "reopenTitle": "Reopen a period",
+      "closeHint": "Everything dated up to and including this date will be locked.",
+      "reopenHint": "Documents dated from this date become editable again. A reason is required; the operation is logged.",
+      "through": "Close up to (included)",
+      "from": "Reopen from",
+      "reason": "Reason",
+      "closed": "Period closed.",
+      "reopened": "Period reopened.",
+      "at": "Date",
+      "action": "Operation",
+      "actions": {
+        "Close": "Close",
+        "Reopen": "Reopen"
+      },
+      "lockDate": "Lock date",
+      "user": "User",
+      "noHistory": "No close yet."
+    }
+  },
+  "accounting": {
+    "toValidate": "Computations and accounts to be validated by the accountant (Settings → Accounting & compliance).",
+    "exportExcel": "Export Excel",
+    "exportCsv": "Export CSV",
+    "period": {
+      "preset": "Period",
+      "presets": {
+        "month": "This month",
+        "lastMonth": "Last month",
+        "quarter": "This quarter",
+        "lastQuarter": "Last quarter",
+        "year": "This year"
+      },
+      "from": "From",
+      "to": "To",
+      "month": "Month",
+      "quarter": "Quarter",
+      "quarterN": "Q{n}",
+      "year": "Year"
+    },
+    "months": {
+      "1": "January",
+      "2": "February",
+      "3": "March",
+      "4": "April",
+      "5": "May",
+      "6": "June",
+      "7": "July",
+      "8": "August",
+      "9": "September",
+      "10": "October",
+      "11": "November",
+      "12": "December"
+    },
+    "columns": {
+      "date": "Date",
+      "journal": "Journal",
+      "piece": "Piece",
+      "account": "Account",
+      "auxiliary": "Auxiliary account",
+      "label": "Label",
+      "debit": "Debit",
+      "credit": "Credit",
+      "document": "Document",
+      "customer": "Customer",
+      "supplier": "Supplier",
+      "rate": "Rate",
+      "ht": "Excl. VAT",
+      "vat": "VAT",
+      "ttc": "Incl. VAT",
+      "payment": "Payment",
+      "total": "Total",
+      "invoice": "Invoice",
+      "dueDate": "Due date",
+      "status": "Status"
+    },
+    "journals": {
+      "title": "Accounting journals",
+      "hint": "Entries generated from the posted documents of the period, ready for the accounting software.",
+      "accountsNote": "Accounts and journal codes to be validated by the accountant (Settings → Accounting & compliance → Accounts). Every piece balances.",
+      "all": "All",
+      "kinds": {
+        "Sales": "Sales",
+        "Purchases": "Purchases",
+        "Cash": "Cash",
+        "Bank": "Bank",
+        "Misc": "Miscellaneous"
+      },
+      "balance": "Debit − credit",
+      "lines": "Lines",
+      "empty": "No entry in this period."
+    },
+    "vat": {
+      "title": "VAT",
+      "hint": "VAT collected on sales and deductible VAT on purchases, per the chosen regime (invoicing or cash basis).",
+      "collected": "VAT collected",
+      "deductible": "Deductible VAT",
+      "regimes": {
+        "Debits": "Invoicing regime",
+        "Encaissements": "Cash-basis regime"
+      },
+      "bases": {
+        "Invoice": "basis: invoices of the period",
+        "Payment": "basis: payments of the period"
+      },
+      "vatAt": "VAT {rate}",
+      "totalHt": "Total excl. VAT",
+      "totalCollected": "VAT collected",
+      "totalDeductible": "Deductible VAT",
+      "exportCollected": "Export VAT collected",
+      "exportDeductions": "Deductions statement",
+      "unpaid": "Unpaid",
+      "empty": "No VAT operation in this period."
+    },
+    "aged": {
+      "title": "Aged balance",
+      "hint": "Open balances at a date, split by age of the due date.",
+      "customers": "Customers",
+      "suppliers": "Suppliers",
+      "asOf": "As of",
+      "notDue": "Not due",
+      "bucket": "{from}–{to} d",
+      "beyond": "> {days} d",
+      "bucketsNote": "Buckets and default delay are set in Settings → Accounting & compliance (to be validated by the accountant).",
+      "empty": "No open balance at this date."
+    },
+    "late": {
+      "title": "Late payments (law 69-21)",
+      "hint": "Quarterly statement of supplier invoices paid after their due date or still unpaid at the end of the quarter.",
+      "paymentDates": "Payment date(s)",
+      "daysLate": "Days late",
+      "paidLate": "Paid late",
+      "unpaid": "Unpaid",
+      "fine": "Informative fine",
+      "statuses": {
+        "PaidLate": "Paid late",
+        "Unpaid": "Unpaid"
+      },
+      "fineNote": "Informative fine: {first} the first month, {next} per further month — to be validated by the accountant.",
+      "empty": "No late payment in this quarter."
+    },
+    "stamp": {
+      "title": "Stamp duty statement",
+      "hint": "Stamp duty of the month's cash collections, to declare and pay.",
+      "payment": "Collection",
+      "invoices": "Invoices",
+      "amount": "Amount collected",
+      "duty": "Stamp duty",
+      "borneBy": "Borne by",
+      "customer": "Customer",
+      "company": "Company",
+      "count": "Collections",
+      "total": "Total stamp duty",
+      "empty": "No stamp duty this month."
     }
   }
 }

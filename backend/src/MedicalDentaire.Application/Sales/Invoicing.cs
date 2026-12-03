@@ -108,7 +108,9 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
 
     // Payment terms per customer, read once per request (issuing compares the draft's due date with the terms).
     private readonly Dictionary<Guid, PaymentTerm?> _terms = [];
+    private int? _defaultDays;
 
+    /// <summary>Law 69-21 (D72): every invoice gets a due date, from the customer's payment term or else the default delay setting.</summary>
     private async Task<DateOnly> DueDateAsync(Guid customerId, DateOnly date, CancellationToken ct)
     {
         if (!_terms.TryGetValue(customerId, out var term))
@@ -116,7 +118,9 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
             _terms[customerId] = term = await db.Customers.Where(c => c.Id == customerId).Select(c => c.PaymentTerm).FirstOrDefaultAsync(ct);
         }
 
-        return term?.DueDate(date) ?? date;
+        if (term is not null) return term.DueDate(date);
+        _defaultDays ??= (await Accounting.AccountingSettingsLoader.LoadAsync(db, ct)).DefaultPaymentDays;
+        return date.AddDays(_defaultDays.Value);
     }
 
     public async Task<SalesDocumentDto> Handle(CreateInvoiceFromDeliveries c, CancellationToken ct)

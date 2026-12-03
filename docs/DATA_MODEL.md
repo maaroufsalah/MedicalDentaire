@@ -30,6 +30,9 @@ PostgreSQL, EF Core code-first. This file lists entities and relations; column d
 | `DocumentSequence` | TenantId, DocumentType, Year, Prefix, NextNumber, Padding — unique (tenant, type, year); incremented under row lock → gapless |
 | `AuditLog` | TenantId, UserId?, Action, EntityType, EntityId, Changes (jsonb), Ip, UserAgent, At |
 | `StoredFile` | Key, FileName, ContentType, Size |
+| `AccountingSettings` (1:1 tenant, COMPTA-MA-01) | StampDutyEnabled, StampDutyRate, StampDutyRounding (Cent, DirhamUp, DirhamNearest), StampDutyMinimum?, StampDutyChargedToCustomer, DefaultPaymentDays (69-21), AgingBuckets `int[]`, LateFineFirstMonthRate, LateFineNextMonthRate, VatRegime (Debits, Encaissements), DeductibleVatOnPayment, LockDate? (period close, D74), xmin |
+| `AccountMapping` | Key (`customers`, `vat.collected.20`, `payment.Cash`, `journal.sales`…), Account — unique (tenant, key); CGNC defaults seeded (D75) |
+| `PeriodClosure` | Action (Close, Reopen), PreviousLockDate?, LockDate?, Reason?, UserId, At — history of the lock date |
 
 ## 2. Catalogue
 
@@ -131,11 +134,24 @@ Every document line: VariantId, Description, Quantity, UnitPriceHt, DiscountPerc
 
 `CreditNoteAllocation`: CreditNoteId, InvoiceId, Amount, AllocationDate. Customer outstanding (encours) for the credit limit: see D58.
 
+## 6b. DGI e-invoice readiness (COMPTA-MA-01, D76 — UBL 2.1 not implemented)
+
+| UBL need | Present | Missing / to add |
+|---|---|---|
+| Seller identity | `company_profiles`: legal name, ICE, IF, RC, patente, CNSS, address, city, capital, currency | country code field (assumed MA) |
+| Buyer identity | `customers`: name, ICE, IF, RC, city; addresses in `addresses` | structured billing address copied on the invoice; country code |
+| Invoice header | number (gapless), document_date (issue), due_date (always set, D72), uuid, dgi_status, dgi_reference, totals HT/TVA/TTC | invoice type code (380 invoice / 381 credit note: derivable, not stored), payment terms text and payment means code on the invoice, buyer order reference |
+| Lines | description, quantity, unit price HT, discount %, VAT rate, line totals | unit of measure code (UN/ECE rec. 20), VAT category / exemption reason for 0 % lines |
+| VAT breakdown | per rate from the lines (as printed) | — |
+| Credit notes | `credit_notes.invoice_id` → original invoice, reason | — |
+| Payments | `payments` (means, dates) linked by allocations | — |
+| Transmission | — | stored UBL XML, signature, QR code, DGI acknowledgement history |
+
 ## 7. Payments & cash
 
 | Entity | Fields / relations |
 |---|---|
-| `Payment` | Number, Direction (In, Out), CustomerId? / SupplierId?, Method (Cash, Transfer, Cheque, Card, CashOnDelivery), Amount, PaymentDate, Reference, ChequeDueDate?, CashSessionId? → CashSession, Status (Validated, Cancelled) |
+| `Payment` | Number, Direction (In, Out), CustomerId? / SupplierId?, Method (Cash, Transfer, Cheque, Card, CashOnDelivery), Amount, PaymentDate, Reference, ChequeDueDate?, CashSessionId? → CashSession, Status (Validated, Cancelled), StampDuty + StampDutyChargedToCustomer (droit de timbre of a cash collection, apart from Amount; drawer = Amount + duty when charged, D71) |
 | `PaymentAllocation` | PaymentId, exactly one of InvoiceId / SupplierInvoiceId / CreditNoteId (refund of customer credit, outgoing payment), Amount |
 | `CashRegister` | Code, Name, WarehouseId → Warehouse, IsActive |
 | `CashSession` | CashRegisterId, OpenedBy, OpenedAt, OpeningFloat, ClosedBy?, ClosedAt?, ExpectedAmount, CountedAmount?, Difference?, Status (Open, Closed) — one open session per register |

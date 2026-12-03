@@ -2,7 +2,7 @@
 module: glossaire
 titre: Glossaire
 rôles: [tous]
-mots-clés: [glossaire, définitions, vocabulaire, termes, écart de prix d'achat, avoir fournisseur, encours, plafond de crédit, dérogation, crédit client, remboursement, responsable stock, expédition, bordereau d'expédition, feuille de route, contre-remboursement, remise des fonds, écart de remise, livreur, transporteur]
+mots-clés: [droit de timbre, balance âgée, régime des débits, régime des encaissements, relevé des déductions, clôture de période, CGNC, écriture comptable, pièce comptable, loi 69-21, échéance, glossaire, définitions, vocabulaire, termes, écart de prix d'achat, avoir fournisseur, encours, plafond de crédit, dérogation, crédit client, remboursement, responsable stock, expédition, bordereau d'expédition, feuille de route, contre-remboursement, remise des fonds, écart de remise, livreur, transporteur]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -21,6 +21,8 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Avoir fournisseur** — Document d'un fournisseur qui diminue ce que vous lui devez. Type **Retour** (créé depuis un retour fournisseur) ou **Remise** (créé depuis une facture fournisseur, sans mouvement de stock). Il est imputé sur la facture d'origine, le surplus restant disponible pour ses autres factures. Numéro préfixé AVF. Menu : Achats → Avoirs fournisseur.
 
+**Balance âgée** — Tableau des factures non soldées à une date, réparties selon l'ancienneté de leur échéance : **Non échu**, puis des tranches de jours de retard (par défaut 1–30, 31–60, 61–90, > 90 ; à valider par le comptable). Menu : Comptabilité → Balance âgée.
+
 **Bon de livraison (BL)** — Document de préparation et de sortie de stock pour une commande client. On le prépare au scan puis on le valide : le stock sort de l'entrepôt.
 
 **Bon de réception (BR)** — Document qui enregistre l'arrivée d'une marchandise fournisseur, avec lots, dates de péremption, numéros de série et écarts. Menu : Achats → Réceptions.
@@ -28,6 +30,10 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 **Bordereau d'expédition** — Document PDF qui accompagne les colis d'une expédition : adresse **Livrer à**, contact, numéros de BL, date et créneau, livreur ou transporteur, n° de suivi, colis, poids, montant à encaisser, articles avec lots et numéros de série (sans prix), signatures livreur et client. Bouton **Bordereau** sur l'expédition, en FR, AR ou bilingue.
 
 **Catégorie** — Classement des produits en arborescence (par exemple Consommables → Gants). Menu : Catalogue → Catégories.
+
+**CGNC** — Code général de normalisation comptable : le plan comptable marocain (classes 1 à 7). Les comptes utilisés par les exports (3421 Clients, 4411 Fournisseurs, 7111 Ventes, 6111 Achats, 4455 / 34552 TVA, 5161 Caisse, 5141 Banque…) se règlent dans Paramètres → Comptabilité & conformité, onglet **Comptes comptables** (à valider par le comptable).
+
+**Clôture de période** — Verrouillage comptable d'une période (« Clôturé jusqu'au … ») : plus aucune facture, avoir, paiement, mouvement de caisse ou remise des fonds daté dans cette période ne peut être créé, modifié, validé ou annulé. Seul l'administrateur peut **Rouvrir**, avec un motif. À ne pas confondre avec la clôture d'une session de caisse.
 
 **CNSS** — Numéro d'affiliation de l'entreprise à la Caisse nationale de sécurité sociale. Il figure parmi les mentions légales de la société.
 
@@ -51,6 +57,10 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **DLC / DLUO / Péremption** — Date au-delà de laquelle un lot ne doit plus être vendu. Le logiciel l'affiche sous le nom **DLC**. Un lot périmé ne peut pas être vendu ni livré.
 
+**Droit de timbre** — Taxe due sur les paiements en espèces des factures (0,25 % par défaut, à valider par le comptable). Elle est calculée à l'encaissement en espèces, enregistrée à part, ajoutée au montant payé par le client (par défaut) et récapitulée chaque mois dans Comptabilité → Droit de timbre.
+
+**Échéance** — Date limite de paiement d'une facture : date de la facture + condition de paiement du tiers, ou + délai par défaut (60 jours, loi 69-21, à valider par le comptable) sans condition.
+
 **Écart (réception)** — Différence entre ce qui était attendu et ce qui est reçu : **Manquant**, **Excédent**, **Endommagé** ou **Non conforme**, avec motif et photo possible.
 
 **Écart d'inventaire** — Différence entre la quantité théorique et la quantité comptée lors d'un inventaire. La validation corrige le stock (**Inventaire +** ou **Inventaire −**).
@@ -60,6 +70,8 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 **Écart de prix d'achat** — Différence entre le prix facturé (ou crédité) par le fournisseur et le coût de réception, pour la part des unités déjà vendues. La part des unités encore en stock corrige le CUMP. Exemple : 100 unités reçues à 10,00 MAD, 60 vendues, facturées à 11,00 MAD → écart de prix 60,00 MAD, revalorisation du stock 40,00 MAD. Menu : Achats → Écarts de prix d'achat.
 
 **Écart de remise** — Sur une remise des fonds : Remis + Frais transporteur − Attendu. Négatif = argent manquant ; un **Motif de l'écart** est alors obligatoire, et le manque reste dû sur la facture du client. Exemple : attendu 300,00, frais 45,00, remis 250,00 → écart − 5,00 DH.
+
+**Écriture / Pièce comptable** — Une écriture est une ligne comptable (compte, débit ou crédit) ; une pièce regroupe les écritures d'un même document (facture, paiement…) et est toujours équilibrée (total débit = total crédit). Menu : Comptabilité → Journaux comptables.
 
 **Emplacement** — Endroit précis dans un entrepôt (rayon, étagère, quai de réception, zone de quarantaine). Le stock est suivi par emplacement et par lot.
 
@@ -95,6 +107,8 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Journal d'audit** — Historique de qui a fait quoi et quand sur les actions sensibles. Menu : Paramètres → Journal d'audit.
 
+**Loi 69-21** — Loi marocaine sur les délais de paiement entre entreprises : délai de 60 jours par défaut, échéance obligatoire sur les factures et déclaration trimestrielle des retards de paiement, avec amende. Voir Comptabilité → Retards de paiement (à valider par le comptable).
+
 **Liste de prix** — Grille de prix HT appliquée à un client ou à un type de client (clinique, revendeur…). Elle peut contenir des paliers de quantité.
 
 **Livreur** — Rôle du salarié qui livre les clients avec l'écran **Ma tournée** (sur téléphone) : il appelle le client, confirme la livraison avec nom, signature ou photo, et déclare le montant encaissé en espèces ou par chèque. Il ne voit que ses propres expéditions.
@@ -122,6 +136,10 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 **Règlement fournisseur** — Paiement envoyé à un fournisseur, imputé sur ses factures. Il s'affiche comme un **Décaissement** (préfixe DEC).
 
 **Reliquat** — Quantité commandée pas encore reçue ou livrée. Clôturer une commande annule l'attente du reliquat.
+
+**Régime de TVA (débits / encaissements)** — Règle de la date à laquelle la TVA est due : au régime des **débits**, à la date de la facture ; au régime des **encaissements**, au moment du paiement, au prorata de la part payée. Réglage : Paramètres → Comptabilité & conformité (à valider par le comptable).
+
+**Relevé des déductions** — Liste détaillée, au format de la DGI, des factures fournisseur dont la TVA est déduite sur la période (fournisseur, IF, ICE, montants HT, TVA, TTC, taux, mode et date de paiement). Bouton **Relevé des déductions** dans Comptabilité → TVA.
 
 **Remboursement** — Argent rendu à un client à partir du crédit disponible de ses avoirs (bouton **Rembourser**), en espèces, par chèque ou par virement. En espèces, il sort de la session de caisse ouverte. Il apparaît au relevé du client.
 
