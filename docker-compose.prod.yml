@@ -1,0 +1,71 @@
+# Recette stack on the VPS (/opt/medicaldentaire), next to the other projects and without touching them.
+# - api: host network, listening on 127.0.0.1 only, so it reaches the host PostgreSQL through the existing
+#   loopback rule of pg_hba.conf (no PostgreSQL or firewall change, port 5432 stays closed).
+# - web: its own bridge network, published on 127.0.0.1 only. Nginx routes / to web and /api to api.
+# Settings come from /opt/medicaldentaire/.env.prod (see .env.prod.example). Deployed by deploy/deploy.sh.
+name: medicaldentaire
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+x-db: &db-connection "Host=${DB_HOST:-127.0.0.1};Port=${DB_PORT:-5432};Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
+
+services:
+  api:
+    build: { context: ./backend, target: api }
+    image: medicaldentaire-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://127.0.0.1:${API_PORT:-4131}
+      App__PublicUrl: ${PUBLIC_URL}
+      ConnectionStrings__Default: *db-connection
+      Jwt__Secret: ${JWT_SECRET}
+      Storage__Root: /data/storage
+    volumes:
+      - ${STORAGE_DIR:-/opt/medicaldentaire/storage}:/data/storage
+    mem_limit: 768m
+    logging: *logging
+    healthcheck:
+      # bash /dev/tcp probe: the aspnet image ships neither curl nor wget. /health also checks PostgreSQL.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/${API_PORT:-4131} && printf 'GET /health HTTP/1.0\r\n\r\n' >&3 && grep -q ' 200 ' <&3"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  web:
+    build: { context: ./frontend }
+    image: medicaldentaire-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-4133}:3000"
+    mem_limit: 384m
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/fr/login').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on: [api]
+
+  # One-off: docker compose --env-file ../.env.prod -f docker-compose.prod.yml run --rm dbtool migrate|seed
+  dbtool:
+    build: { context: ./backend, target: dbtool }
+    image: medicaldentaire-dbtool:${IMAGE_TAG:-latest}
+    profiles: ["tools"]
+    network_mode: host
+    logging: *logging
+    environment:
+      DOTNET_ENVIRONMENT: Production
+      ConnectionStrings__Default: *db-connection
+      Jwt__Secret: ${JWT_SECRET}
+      Seed__Passwords__admin: ${SEED_PASSWORD_ADMIN:-}
+      Seed__Passwords__achats: ${SEED_PASSWORD_ACHATS:-}
+      Seed__Passwords__magasin: ${SEED_PASSWORD_MAGASIN:-}
+      Seed__Passwords__ventes: ${SEED_PASSWORD_VENTES:-}
+      Seed__Passwords__caisse: ${SEED_PASSWORD_CAISSE:-}
+      Seed__Passwords__compta: ${SEED_PASSWORD_COMPTA:-}

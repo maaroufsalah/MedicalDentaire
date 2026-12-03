@@ -1,0 +1,135 @@
+# Deployment — recette (https://medical.nocido.com)
+
+The recette stack runs on the shared VPS next to other projects, with the same method as them: Docker Compose
+under `/opt/<project>`, containers published on `127.0.0.1` only, one Nginx vhost per project in
+`sites-available` (linked in `sites-enabled`), Let's Encrypt certificates through certbot `--webroot`, and the
+host PostgreSQL 17 cluster.
+
+## 1. Layout
+
+| Path | Content |
+|---|---|
+| `/opt/medicaldentaire/app` | git clone of the public repository, branch `develop` |
+| `/opt/medicaldentaire/.env.prod` | settings and secrets (mode 600, never in git) — template: `.env.prod.example` |
+| `/opt/medicaldentaire/recette-accounts.txt` | initial passwords of the test accounts (mode 600) |
+| `/opt/medicaldentaire/storage` | uploaded files (logos), owned by uid 1654 (`app` user of the API image) |
+| `/opt/medicaldentaire/state` | `current` / `previous` image tags (git short SHA) |
+| `/opt/medicaldentaire/backups` | database dumps taken before each deployment (last 10 kept) |
+| `/etc/nginx/sites-available/medicaldentaire-recette.conf` | copy of `deploy/nginx/medicaldentaire-recette.conf` |
+
+| Service | Listens on | Notes |
+|---|---|---|
+| `medicaldentaire-api-1` | `127.0.0.1:4131` (host network) | ASP.NET Core, `/health` checks PostgreSQL |
+| `medicaldentaire-web-1` | `127.0.0.1:4133` → 3000 | Next.js standalone |
+| Nginx | 80 / 443 | `/` → web, `/api/` and `/health` → api |
+| PostgreSQL (host) | `127.0.0.1:5432` | database and role `medicaldentaire_recette` (no superuser) |
+
+Why the API uses the host network: the host `pg_hba.conf` already accepts password logins from `127.0.0.1`.
+A bridge network would need a new `pg_hba.conf` line, and the PostgreSQL configuration and the firewall stay
+untouched (port 5432 remains closed from outside). The API binds to `127.0.0.1` only, so nothing new is exposed.
+
+## 2. First installation (done once)
+
+```bash
+ssh nocido
+# Free loopback ports
+ss -ltn | grep -E ':413[13] ' || echo free
+# Database and role (as postgres, peer auth)
+sudo -u postgres psql -c "CREATE ROLE medicaldentaire_recette LOGIN PASSWORD '<generated>' NOSUPERUSER NOCREATEDB NOCREATEROLE;"
+sudo -u postgres psql -c "CREATE DATABASE medicaldentaire_recette OWNER medicaldentaire_recette;"
+sudo -u postgres psql -c "REVOKE ALL ON DATABASE medicaldentaire_recette FROM PUBLIC;"
+# Folders, settings, code
+sudo mkdir -p /opt/medicaldentaire/{state,backups,storage}
+sudo chown ubuntu:ubuntu /opt/medicaldentaire /opt/medicaldentaire/{state,backups}
+sudo chown 1654:1654 /opt/medicaldentaire/storage
+git clone -b develop https://github.com/maaroufsalah/MedicalDentaire.git /opt/medicaldentaire/app
+cp /opt/medicaldentaire/app/.env.prod.example /opt/medicaldentaire/.env.prod && chmod 600 /opt/medicaldentaire/.env.prod
+# fill in DB_PASSWORD, JWT_SECRET (openssl rand -base64 48), PUBLIC_URL, SEED_PASSWORD_* ...
+/opt/medicaldentaire/app/deploy/deploy.sh --seed
+```
+
+`--seed` loads the demo tenant (fictitious data) and one account per role. Outside development the seed refuses
+to run unless every `SEED_PASSWORD_*` is set, so the shared dev password is never used on a server.
+
+Nginx and certificate:
+
+```bash
+sudo cp /opt/medicaldentaire/app/deploy/nginx/medicaldentaire-recette.conf /etc/nginx/sites-available/
+# First time only, before the certificate exists: serve just the port-80 block (ACME challenge), then
+sudo certbot certonly --webroot -w /var/www/certbot -d medical.nocido.com
+sudo ln -s /etc/nginx/sites-available/medicaldentaire-recette.conf /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Renewal is automatic (certbot timer, webroot authenticator, like the other certificates of the VPS).
+
+## 3. Update
+
+```bash
+ssh nocido
+/opt/medicaldentaire/app/deploy/deploy.sh
+```
+
+Steps: `git pull` of `develop` → build of the `api`, `web`, `dbtool` images tagged with the commit SHA → dump of
+`medicaldentaire_recette` into `/opt/medicaldentaire/backups` → `dbtool migrate` → `up -d` → health check of
+both containers and of the loopback ports. If the health check fails, the previous images are started again
+automatically. A failed dump or migration stops the script before anything changes.
+
+Status: `deploy/deploy.sh status`.
+
+If `deploy/deploy.sh` itself changed in the update, it is the new version that runs from the next call.
+
+## 4. Rollback
+
+```bash
+/opt/medicaldentaire/app/deploy/deploy.sh rollback
+```
+
+Restarts the images of the previous successful deployment (they stay in the local Docker cache). The database is
+not rolled back: migrations are additive in Phase 1. If one must be undone, restore the dump taken just before
+the faulty deployment:
+
+```bash
+docker stop medicaldentaire-api-1
+sudo -u postgres pg_restore --clean --if-exists -d medicaldentaire_recette /opt/medicaldentaire/backups/predeploy_<...>.dump
+/opt/medicaldentaire/app/deploy/deploy.sh rollback
+```
+
+## 5. Logs
+
+```bash
+docker logs -f --tail 200 medicaldentaire-api-1     # JSON (Serilog), one line per request
+docker logs -f --tail 200 medicaldentaire-web-1
+sudo tail -f /var/log/nginx/access.log /var/log/nginx/error.log
+```
+
+Docker logs rotate (10 MB × 5 files per container).
+
+## 6. Backups
+
+- **Daily**: the host backup script `/opt/pg-hote-backup/backup.sh` (cron `/etc/cron.d/pg-hote-backup`) dumps
+  every database of the cluster, `medicaldentaire_recette` included, into `/opt/backups/daily` (14 days).
+- **Before each deployment**: `deploy.sh` writes `/opt/medicaldentaire/backups/predeploy_*.dump` (last 10).
+- **Manual**: `sudo -u postgres pg_dump -Fc -d medicaldentaire_recette > /tmp/md_$(date +%F).dump`.
+- **Not covered yet**: `/opt/medicaldentaire/storage` (company logo only in recette). Add it to the host
+  backup script when real files are uploaded.
+
+## 7. Settings reference (`.env.prod`)
+
+| Variable | Use |
+|---|---|
+| `PUBLIC_URL` | public origin, passed to the API as `App__PublicUrl` (for absolute links: WooCommerce webhooks, e-mails in Phase 2) |
+| `API_PORT`, `WEB_PORT` | loopback ports, must match the Nginx vhost |
+| `DB_*` | host PostgreSQL connection |
+| `JWT_SECRET` | access-token signing key (≥ 32 bytes) |
+| `STORAGE_DIR` | host folder mounted as `/data/storage` |
+| `SEED_PASSWORD_*` | initial passwords of the seeded accounts (used only when an account is created) |
+
+In production the auth cookies are `Secure`, `HttpOnly` (except the non-secret session marker) and
+`SameSite=Strict`. The web and the API share one origin, so no CORS is configured.
+
+## 8. Phase 2 readiness
+
+- WooCommerce webhooks reach the API through the same vhost (`/api/...`); `PUBLIC_URL` gives the callback base.
+- The in-app assistant can be added as another container on a loopback port with its own `location ^~ /api/assistant/`
+  block, the same pattern as the other projects of the VPS.

@@ -15,7 +15,8 @@ USER app
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "MedicalDentaire.Api.dll"]
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS dbtool
+# The ASP.NET runtime, not the bare one: the seeder uses ASP.NET Core Identity.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS dbtool
 WORKDIR /app
 COPY --from=build /app/dbtool .
 USER app
