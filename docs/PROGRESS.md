@@ -11,7 +11,7 @@ This file is the single source for resuming work. Read it first, then `ARCHITECT
 | Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived` — all applied on `medicaldentaire_dev` |
 | Backend tests | 130/130 green (incl. endpoint-permission guard and no-5xx smoke test) |
 | Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1088 keys), build, E2E 7 passed / 3 skipped |
-| Servers | API, web and SSH tunnel stopped |
+| Servers | Local API, web and SSH tunnel stopped. **Recette online: https://medical.nocido.com** (HOSTING-01, see §5) |
 | Database | Still through the SSH tunnel: VPS port 5432 is closed (I1, D54) |
 | Demo data | CAISSE-1 has no open session; E2E runs add +1 stock per run on the items they sell |
 
@@ -136,6 +136,34 @@ E2E: open `BC-…` → scan GS1 → validate → stock increased. Test: `pnpm te
 WooCommerce integration (designed in ARCHITECTURE §5), shipping & carriers, advanced returns, analytic reports, warehouse PWA, UBL export for the DGI.
 
 ## 5. Resume
+
+### Accès recette (HOSTING-01, 2026-12-03)
+
+| Item | Value |
+|---|---|
+| URL | https://medical.nocido.com (`/` web, `/api` API, `/health` API + PostgreSQL) |
+| Test accounts | `admin@demo.ma` (Administrateur), `achats@demo.ma` (Acheteur), `magasin@demo.ma` (Magasinier), `ventes@demo.ma` (Commercial), `caisse@demo.ma` (Caissier), `compta@demo.ma` (Comptable) — tenant « Medical Dentaire Démo », fictitious data |
+| Passwords | on the VPS only: `/opt/medicaldentaire/recette-accounts.txt` (mode 600) — `ssh nocido 'cat /opt/medicaldentaire/recette-accounts.txt'` |
+| Database | `medicaldentaire_recette` (role of the same name, no superuser) on the host PostgreSQL, separate from `_dev`; daily dump by the host backup script + dump before each deployment |
+| Containers | `medicaldentaire-api-1` (127.0.0.1:4131, host network), `medicaldentaire-web-1` (127.0.0.1:4133) |
+| Settings | `/opt/medicaldentaire/.env.prod` (secrets, never in git; template `.env.prod.example`) |
+| Checked | 6 role logins, cookies `Secure; HttpOnly; SameSite=Strict`, E2E against recette 7 passed / 3 skipped (scan reception → quote → delivery → invoice → cash collection, counter sale with register open/close, dashboard, FR + AR shell and theme), invoice PDF FR/AR |
+
+Deploy an update (from your PC):
+
+```powershell
+ssh nocido /opt/medicaldentaire/app/deploy/deploy.sh
+```
+(pulls `develop`, builds, dumps the DB, migrates, restarts, health-checks; automatic rollback of the images on failure)
+
+```powershell
+ssh nocido /opt/medicaldentaire/app/deploy/deploy.sh rollback
+```
+(previous images; database untouched — see `docs/DEPLOY.md` §4)
+
+E2E against the recette: put the passwords in `E2E_PASSWORD_ADMIN`, `E2E_PASSWORD_CAISSE`… then `$env:E2E_BASE_URL='https://medical.nocido.com'; pnpm --dir frontend test:e2e`. Full guide: `docs/DEPLOY.md`.
+
+### Local development
 
 Commands (PowerShell, from the repository root):
 

@@ -61,6 +61,8 @@ services:
     logging: *logging
     environment:
       DOTNET_ENVIRONMENT: Production
+      # Migrations and seed log every SQL statement at Information level otherwise.
+      Logging__LogLevel__Microsoft.EntityFrameworkCore: Warning
       ConnectionStrings__Default: *db-connection
       Jwt__Secret: ${JWT_SECRET}
       Seed__Passwords__admin: ${SEED_PASSWORD_ADMIN:-}
