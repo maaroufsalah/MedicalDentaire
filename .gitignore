@@ -42,4 +42,6 @@ Thumbs.db
 # Logs / runtime data
 logs/
 *.log
-storage/
+/backend/src/MedicalDentaire.Api/storage/
+/backend/storage/
+/storage/
