@@ -1,8 +1,10 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator } from '@playwright/test';
 import {
   addStock, apiLogin, call, confirmDialog, defaultWarehouse, exact, firstPartner, gs1, localeOf, login, messages, onHand, scan, shelf, today,
   unique, variantByCode, variantBySku, warehouse,
 } from './helpers';
+import { amount, pickRemote } from './demo/demo-helpers';
+import { labelled } from './demo/helpers-sales';
 
 // Business journeys through the real screens. Setup goes through the API to stay fast; the steps a user
 // performs (scan, validate, issue, collect) go through the UI. Barcodes are the demo catalogue's.
@@ -237,6 +239,66 @@ test.describe('business journeys (fr)', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText(receipt.invoiceNumber)).toBeVisible();
     await expect(dialog.getByText(m('pos.change'))).toBeVisible();
+  });
+
+  test('two payments in a row: the second dialog shows the balances left by the first, without reloading', async ({ page }) => {
+    const m = messages('fr');
+    const api = await login(page);
+    // A customer of its own, so that its only open invoices are the two below (oldest first is then predictable).
+    const customer = await call<{ id: string; name: string }>(api, 'POST', '/partners/customers', {
+      name: unique('E2E Paiements '), type: 'Clinic', isActive: true, creditLimit: 0, contacts: [], addresses: [],
+    });
+    const variant = await variantByCode(api, SALE_CODES[0]!);
+    const issue = async (price: number) => {
+      const draft = await call<{ id: string }>(api, 'POST', '/sales/invoices', {
+        customerId: customer.id, documentDate: today(), lines: [{ variantId: variant.variantId, quantity: 1, unitPriceHt: price, discountPercent: 0 }],
+      });
+      return call<{ id: string; number: string; totalTtc: number }>(api, 'POST', `/sales/invoices/${draft.id}/issue`);
+    };
+    const older = await issue(100);
+    const newer = await issue(200);
+    const left = 10;
+
+    const receive = async (value: number, reference: string) => {
+      await page.getByRole('main').getByRole('button', { name: exact(m('payments.newIn')) }).click();
+      const box = page.getByRole('dialog');
+      await pickRemote(page, labelled(box, m('payments.customer')), customer.name);
+      // The amount is allocated on blur from the open invoices: wait until they are listed.
+      await expect(box.getByRole('row').filter({ hasText: older.number })).toBeVisible();
+      await box.locator('#pay-ref').fill(reference);
+      const field = box.locator('#pay-amount');
+      await field.fill(String(value));
+      await field.press('Tab');
+      return box;
+    };
+    const allocationOf = (box: Locator, number: string) =>
+      box.getByRole('row').filter({ hasText: number }).getByRole('textbox', { name: exact(m('payments.allocated')) });
+    const save = async (box: Locator) => {
+      const saved = page.waitForResponse((r) => r.url().endsWith('/api/payments/in') && r.request().method() === 'POST');
+      await box.getByRole('button', { name: exact(m('common.save')) }).click();
+      const response = await saved;
+      expect(response.ok(), await response.text()).toBeTruthy();
+      const detail = page.getByRole('dialog');
+      await expect(detail.getByText(m('payments.allocations'), { exact: true })).toBeVisible();
+      await detail.getByRole('button', { name: exact(m('common.close')) }).first().click();
+      await expect(detail).toBeHidden();
+    };
+
+    await page.goto('/fr/cash/payments');
+    const first = await receive(older.totalTtc - left, unique('CHQ-'));
+    await expect(allocationOf(first, older.number)).toHaveValue(String(older.totalTtc - left));
+    await save(first);
+
+    // Same page, no reload: the older invoice must now show only what the first payment left on it.
+    const second = await receive(left + newer.totalTtc, unique('CHQ-'));
+    await expect(second.getByRole('row').filter({ hasText: older.number })).toContainText(amount(left));
+    await expect(allocationOf(second, older.number)).toHaveValue(String(left));
+    await expect(allocationOf(second, newer.number)).toHaveValue(String(newer.totalTtc));
+    await save(second);
+
+    for (const invoice of [older, newer]) {
+      expect(await call<{ balance: number }>(api, 'GET', `/sales/invoices/${invoice.id}`)).toMatchObject({ balance: 0 });
+    }
   });
 });
 

@@ -22,7 +22,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
-import { invalidateAreas } from '@/lib/query';
+import { invalidateBalances } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
 import { useCan } from '@/lib/session';
@@ -55,7 +55,7 @@ function CreditNoteView({ note }: { note: SalesDoc }) {
 
   const refresh = async () => {
     queryClient.setQueryData(['/sales/credit-notes', note.id], await api.get<SalesDoc>(`/sales/credit-notes/${note.id}`));
-    await Promise.all(['/sales/credit-notes', '/sales/invoices', '/payments/open-documents'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+    await invalidateBalances(queryClient);
   };
 
   const allocate = async (allocations: { documentId: string; amount: number }[]) => {
@@ -70,7 +70,7 @@ function CreditNoteView({ note }: { note: SalesDoc }) {
     try {
       queryClient.setQueryData(['/sales/credit-notes', note.id], await api.post<SalesDoc>(`/sales/credit-notes/${note.id}/issue`));
       // A credit note with restocking puts the goods back on hand.
-      await invalidateAreas(queryClient, '/sales/credit-notes', '/sales/invoices', '/stock');
+      await invalidateBalances(queryClient, '/stock');
       toast.success(td('statuses.Issued'));
     } catch (e) {
       onError(e);

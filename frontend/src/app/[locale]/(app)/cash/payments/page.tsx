@@ -23,6 +23,7 @@ import { Link } from '@/i18n/navigation';
 import { api, type Paged } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 import { todayIso, useFormat } from '@/lib/format';
+import { invalidateBalances } from '@/lib/query';
 import { useCan } from '@/lib/session';
 import { AllocateDialog, AllocationTable, allocateOldestFirst, round2, type OpenDocuments } from '@/components/payments/allocation';
 import { computeStampDuty, useStampDutyRule } from '@/components/payments/stamp-duty';
@@ -175,7 +176,7 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
         allocations: toAllocations(direction, allocations),
       };
       const created = await api.post<Payment>(direction === 'In' ? '/payments/in' : '/payments/out', body);
-      await Promise.all(['/payments', '/sales/invoices', '/purchasing/invoices', '/partners/customers', '/partners/suppliers', '/cash/sessions'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+      await invalidateBalances(queryClient);
       toast.success(t('recorded', { number: created.number }));
       onCreated(created.id);
     } catch (e) {
@@ -272,7 +273,7 @@ function PaymentDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const cancel = async () => {
     try {
       queryClient.setQueryData(['/payments', id], await api.post<Payment>(`/payments/${id}/cancel`, { reason }));
-      await Promise.all(['/payments', '/sales/invoices', '/purchasing/invoices', '/cash/sessions'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+      await invalidateBalances(queryClient);
       setCancelling(false);
       toast.success(td('statuses.Cancelled'));
     } catch (e) {
@@ -353,7 +354,7 @@ function AllocatePaymentDialog({ payment, onClose }: { payment: Payment; onClose
       partner={partner} onClose={onClose} onSubmit={async (rows) => {
         const allocations = toAllocations(payment.direction, Object.fromEntries(rows.map((r) => [r.documentId, r.amount])));
         queryClient.setQueryData(['/payments', payment.id], await api.post<Payment>(`/payments/${payment.id}/allocate`, { allocations }));
-        await Promise.all(['/payments', '/payments/open-documents', '/sales/invoices', '/purchasing/invoices', '/partners/customers', '/partners/suppliers'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+        await invalidateBalances(queryClient);
         toast.success(t('allocatedDone'));
       }} />
   );

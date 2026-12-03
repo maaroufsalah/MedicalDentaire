@@ -111,7 +111,7 @@ function DeliveryView({ delivery }: { delivery: Delivery }) {
       if (!validated) return;
       set(validated);
       // Stock went out and reservations were released.
-      await invalidateAreas(queryClient, '/sales/deliveries', '/sales/orders', '/stock');
+      await invalidateAreas(queryClient, '/sales/deliveries', '/sales/orders', '/sales/customers', '/stock', '/deliveries');
       beep('ok');
       toast.success(td('statuses.Validated'));
     } catch (e) {
@@ -125,7 +125,7 @@ function DeliveryView({ delivery }: { delivery: Delivery }) {
     if (!(await confirm({ title: t('deliveries.confirmCancel'), destructive: true }))) return;
     try {
       set(await api.post<Delivery>(`/sales/deliveries/${delivery.id}/cancel`));
-      await queryClient.invalidateQueries({ queryKey: ['/sales/deliveries'] });
+      await invalidateAreas(queryClient, '/sales/deliveries', '/sales/orders');
     } catch (e) {
       onError(e);
     }

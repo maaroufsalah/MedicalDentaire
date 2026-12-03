@@ -19,6 +19,7 @@ import { useRouter } from '@/i18n/navigation';
 import { api, type Paged } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
+import { invalidateAreas } from '@/lib/query';
 import { useCan } from '@/lib/session';
 import { cn } from '@/lib/utils';
 
@@ -50,7 +51,7 @@ function Pending() {
     setBusy(key);
     try {
       const created = await api.post<Remittance>('/deliveries/remittances', { mode: p.mode, driverId: p.driverId, carrierId: p.carrierId });
-      await queryClient.invalidateQueries({ queryKey: ['/deliveries/remittances'] });
+      await invalidateAreas(queryClient, '/deliveries/remittances');
       router.push(`/deliveries/remittances/${created.id}`);
     } catch (e) {
       onError(e);

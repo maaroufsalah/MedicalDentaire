@@ -25,6 +25,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { api, type Paged } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 import { todayIso, useFormat } from '@/lib/format';
+import { invalidateBalances } from '@/lib/query';
 import { useCan } from '@/lib/session';
 import { CreditNoteDialog } from './credit-note-dialog';
 import { CustomerCreditSummary, useCreditLimitGuard } from './credit-limit';
@@ -129,7 +130,8 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
         : await api.post<SalesDoc>(`${endpoint}/${id}/${path}`, body);
       if (!result) return false;
       queryClient.setQueryData([endpoint, id], result);
-      if (checked) await queryClient.invalidateQueries({ queryKey: ['/sales/customers'] });
+      // Confirming, issuing or cancelling moves reservations, the customer's outstanding and the open invoices.
+      await invalidateBalances(queryClient, '/stock');
       return true;
     }, success);
   };

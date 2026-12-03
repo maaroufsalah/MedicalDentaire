@@ -21,7 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
-import { invalidateAreas } from '@/lib/query';
+import { invalidateBalances } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
 import { useCan } from '@/lib/session';
@@ -80,17 +80,19 @@ function ShipmentView({ shipment: s }: { shipment: Shipment }) {
   const returnToStock = async () => {
     if (!(await confirm({ title: t('actions.returnTitle'), description: t('actions.returnHint'), confirmLabel: t('actions.return') }))) return;
     await run(() => api.post<Shipment>(`/deliveries/shipments/${s.id}/return`, { note: null }), t('statuses.Returned'));
-    await invalidateAreas(queryClient, '/sales/deliveries', '/sales/credit-notes', '/stock');
+    await invalidateBalances(queryClient, '/sales/deliveries', '/stock', '/deliveries');
   };
 
   const invoiceFee = () => run(async () => {
     const updated = await api.post<Shipment>(`/deliveries/shipments/${s.id}/invoice-fee`);
-    await queryClient.invalidateQueries({ queryKey: ['/sales/invoices'] });
+    await invalidateBalances(queryClient);
     return updated;
   }, t('actions.feeInvoiced'));
 
   const deliver = async (payload: DeliverPayload) => {
     await done(await api.post<Shipment>(`/deliveries/shipments/${s.id}/deliver`, payload), t('deliver.done'));
+    // Cash collected on delivery is a payment against the invoice: the balances and the driver's cash change.
+    await invalidateBalances(queryClient, '/deliveries');
     setDialog(null);
   };
 

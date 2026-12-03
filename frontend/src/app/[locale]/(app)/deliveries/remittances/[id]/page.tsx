@@ -22,6 +22,7 @@ import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
+import { invalidateAreas, invalidateBalances } from '@/lib/query';
 import { useCan } from '@/lib/session';
 import { cn } from '@/lib/utils';
 
@@ -103,7 +104,7 @@ function RemittanceView({ remittance: r }: { remittance: Remittance }) {
     setBusy(true);
     try {
       await fn();
-      await queryClient.invalidateQueries({ queryKey: ['/deliveries/remittances'] });
+      await invalidateAreas(queryClient, '/deliveries/remittances');
     } catch (e) {
       onError(e);
     } finally {
@@ -116,8 +117,8 @@ function RemittanceView({ remittance: r }: { remittance: Remittance }) {
     await act(async () => {
       await save(true);
       set(await api.post<Remittance>(`/deliveries/remittances/${r.id}/validate`));
-      await queryClient.invalidateQueries({ queryKey: ['/deliveries/shipments'] });
-      await queryClient.invalidateQueries({ queryKey: ['/payments'] });
+      // The remittance pays the invoices the drivers collected for: their balances change.
+      await invalidateBalances(queryClient, '/deliveries');
       toast.success(t('remittances.validated'));
     });
   };

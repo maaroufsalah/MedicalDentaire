@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 import { todayIso, useFormat } from '@/lib/format';
+import { invalidateBalances } from '@/lib/query';
 
 const METHODS = ['Cash', 'Cheque', 'Transfer'] as const;
 
@@ -47,7 +48,7 @@ export function RefundDialog({ customerId, creditNoteId, available, onClose }: {
       const created = await api.post<{ number: string }>('/payments/refunds', {
         customerId, creditNoteId: creditNoteId ?? null, amount: value, method, paymentDate: date, reference: reference || null, notes: notes || null,
       });
-      await Promise.all(['/payments', '/sales/credit-notes', '/sales/customers', '/partners/customers', '/cash/sessions'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+      await invalidateBalances(queryClient);
       toast.success(t('done', { number: created.number }));
       onClose();
     } catch (e) {
