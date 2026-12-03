@@ -28,6 +28,15 @@ public sealed class CompanyProfile : TenantEntity
 
     /// <summary>Two-digit prefix (20-29) of internally generated EAN-13 codes.</summary>
     public string InternalBarcodePrefix { get; set; } = "21";
+
+    /// <summary>Business sector code (see <c>Sectors</c>): picks the templates that pre-configure the tenant.</summary>
+    public string Sector { get; set; } = "generic";
+
+    /// <summary>Main colour of the tenant's identity, « #RRGGBB » (public site, sign-in page). Null: the product default.</summary>
+    public string? BrandColor { get; set; }
+
+    /// <summary>Browser tab icon (PNG, square), public like the logo.</summary>
+    public Guid? FaviconFileId { get; set; }
 }
 
 public sealed class TaxRate : ReferenceEntity
@@ -135,4 +144,7 @@ public sealed class StoredFile : TenantEntity
     public string FileName { get; set; } = "";
     public string ContentType { get; set; } = "";
     public long Size { get; set; }
+
+    /// <summary>Served without sign-in (logo, favicon, public site images). Everything else needs a session.</summary>
+    public bool IsPublic { get; set; }
 }

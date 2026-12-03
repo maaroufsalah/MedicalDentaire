@@ -36,6 +36,44 @@ internal sealed class CompanyProfileConfiguration : IEntityTypeConfiguration<Com
         b.Property(x => x.Currency).HasMaxLength(3);
         b.Property(x => x.InternalBarcodePrefix).HasMaxLength(2);
         b.Property(x => x.ShareCapital).HasPrecision(18, 2);
+        b.Property(x => x.Sector).HasMaxLength(40).HasDefaultValue("generic");
+        b.Property(x => x.BrandColor).HasMaxLength(7);
+    }
+}
+
+internal sealed class TenantDomainConfiguration : IEntityTypeConfiguration<TenantDomain>
+{
+    public void Configure(EntityTypeBuilder<TenantDomain> b)
+    {
+        b.Property(x => x.Host).HasMaxLength(253);
+        b.HasIndex(x => x.Host).IsUnique();
+        b.HasIndex(x => x.TenantId);
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId);
+    }
+}
+
+internal sealed class ShowcaseSiteConfiguration : IEntityTypeConfiguration<ShowcaseSite>
+{
+    public void Configure(EntityTypeBuilder<ShowcaseSite> b)
+    {
+        b.HasIndex(x => x.TenantId).IsUnique();
+        b.Property(x => x.Content).HasColumnType("jsonb");
+        b.Property(x => x.Version).IsRowVersion();
+    }
+}
+
+internal sealed class ContactRequestConfiguration : IEntityTypeConfiguration<ContactRequest>
+{
+    public void Configure(EntityTypeBuilder<ContactRequest> b)
+    {
+        b.Property(x => x.Name).HasMaxLength(120);
+        b.Property(x => x.Organization).HasMaxLength(160);
+        b.Property(x => x.Phone).HasMaxLength(30);
+        b.Property(x => x.Email).HasMaxLength(200);
+        b.Property(x => x.Message).HasMaxLength(4000);
+        b.Property(x => x.Locale).HasMaxLength(5);
+        b.Property(x => x.Notes).HasMaxLength(2000);
+        b.HasIndex(x => new { x.TenantId, x.Status, x.CreatedAt });
     }
 }
 

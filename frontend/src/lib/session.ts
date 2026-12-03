@@ -12,6 +12,9 @@ export type SessionUser = {
   theme: string;
   tenantName: string;
   permissions: string[];
+  /** Name the tenant shows (trade name, else legal name): ERP header. */
+  companyName: string;
+  logoFileId: string | null;
 };
 
 /** A 5xx or a network failure: the API is (re)starting or unreachable, worth retrying. */

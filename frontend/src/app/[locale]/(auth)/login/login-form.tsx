@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -14,6 +14,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api-client';
+import { Link } from '@/i18n/navigation';
+import { BrandMark } from '@/components/site/brand-mark';
+import type { PublicBranding } from '@/components/site/types';
 
 const schema = z.object({
   email: z.string().trim().email('email'),
@@ -22,7 +25,7 @@ const schema = z.object({
 
 type SessionResponse = { user: { locale: string; theme: string } };
 
-export function LoginForm() {
+export function LoginForm({ branding, hasSite }: { branding: PublicBranding | null; hasSite: boolean }) {
   const t = useTranslations('auth');
   const search = useSearchParams();
   const [error, setError] = useState<string | null>(null);
@@ -45,19 +48,27 @@ export function LoginForm() {
     const session = (await response.json()) as SessionResponse;
     // Land in the user's preferred language; keep the requested page if any.
     const next = search.get('next');
-    const target = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
-    window.location.assign(`/${session.user.locale}${target === '/' ? '' : target}`);
+    const target = next && next.startsWith('/') && !next.startsWith('//') && next !== '/' ? next : '/dashboard';
+    window.location.assign(`/${session.user.locale}${target}`);
   });
 
   return (
-    <div className="bg-muted/40 relative grid min-h-dvh place-items-center p-4">
+    <div className="site-theme bg-muted/40 relative grid min-h-dvh place-items-center p-4"
+      style={branding?.color ? ({ '--tenant': branding.color } as React.CSSProperties) : undefined}>
+      {hasSite && (
+        <Link href="/" className="text-muted-foreground hover:text-foreground absolute start-4 top-4 inline-flex items-center gap-1.5 text-sm">
+          <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />{t('backToSite')}
+        </Link>
+      )}
       <div className="absolute end-3 top-3 flex gap-1">
         <LocaleSwitcher persist={false} />
         <ThemeToggle />
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <div className="bg-brand text-primary-foreground mx-auto mb-2 grid size-11 place-items-center rounded-xl font-bold">MD</div>
+          {branding?.name && (
+            <div className="mx-auto mb-3 flex justify-center"><BrandMark branding={branding} className="[&_img]:h-12" /></div>
+          )}
           <CardTitle className="text-lg">{t('title')}</CardTitle>
           <CardDescription>{t('subtitle')}</CardDescription>
         </CardHeader>

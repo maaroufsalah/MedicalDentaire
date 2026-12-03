@@ -36,6 +36,9 @@ public sealed partial class AppDbContext(
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<CompanyProfile> CompanyProfiles => Set<CompanyProfile>();
+    public DbSet<ShowcaseSite> ShowcaseSites => Set<ShowcaseSite>();
+    public DbSet<ContactRequest> ContactRequests => Set<ContactRequest>();
+    public DbSet<TenantDomain> TenantDomains => Set<TenantDomain>();
     public DbSet<TaxRate> TaxRates => Set<TaxRate>();
     public DbSet<PaymentTerm> PaymentTerms => Set<PaymentTerm>();
     public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();

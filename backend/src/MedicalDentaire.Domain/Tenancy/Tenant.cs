@@ -22,3 +22,13 @@ public sealed class Tenant : Entity
     public string? PlanCode { get; set; }
     public DateTime CreatedAt { get; private set; }
 }
+
+/// <summary>
+/// Host name that serves a tenant's public pages (homepage, sign-in branding): « medical.nocido.com », later the
+/// customers' own domains. Not tenant-filtered: it is how an anonymous request finds its tenant.
+/// </summary>
+public sealed class TenantDomain : Entity
+{
+    public Guid TenantId { get; set; }
+    public string Host { get; set; } = "";
+}

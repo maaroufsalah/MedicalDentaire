@@ -1,0 +1,64 @@
+{
+  "sections": [
+    { "key": "hero", "enabled": true },
+    { "key": "products", "enabled": true },
+    { "key": "services", "enabled": true },
+    { "key": "why", "enabled": false },
+    { "key": "brands", "enabled": true },
+    { "key": "about", "enabled": true },
+    { "key": "contact", "enabled": true }
+  ],
+  "hero": {
+    "title": { "fr": "Bienvenue", "ar": "مرحباً بكم" },
+    "text": { "fr": "Présentez votre activité en une phrase.", "ar": "قدّموا نشاطكم في جملة واحدة." },
+    "primaryCta": { "fr": "Nous contacter", "ar": "اتصلوا بنا" },
+    "secondaryCta": { "fr": "Nos produits", "ar": "منتجاتنا" },
+    "imageId": null
+  },
+  "products": {
+    "title": { "fr": "Nos produits", "ar": "منتجاتنا" },
+    "text": { "fr": "", "ar": "" }
+  },
+  "categories": [],
+  "shopUrl": null,
+  "services": {
+    "title": { "fr": "Nos services", "ar": "خدماتنا" },
+    "text": { "fr": "", "ar": "" }
+  },
+  "serviceItems": [
+    { "icon": "truck", "title": { "fr": "Livraison", "ar": "التوصيل" }, "text": { "fr": "", "ar": "" } },
+    { "icon": "quote", "title": { "fr": "Devis", "ar": "عروض الأسعار" }, "text": { "fr": "", "ar": "" } },
+    { "icon": "support", "title": { "fr": "Service après-vente", "ar": "خدمة ما بعد البيع" }, "text": { "fr": "", "ar": "" } }
+  ],
+  "why": {
+    "title": { "fr": "Pourquoi nous", "ar": "لماذا نحن" },
+    "text": { "fr": "", "ar": "" }
+  },
+  "figures": [],
+  "brands": {
+    "title": { "fr": "Nos marques", "ar": "علاماتنا التجارية" },
+    "text": { "fr": "", "ar": "" }
+  },
+  "brandItems": [],
+  "about": {
+    "title": { "fr": "Qui sommes-nous", "ar": "من نحن" },
+    "text": { "fr": "", "ar": "" },
+    "imageId": null
+  },
+  "contact": {
+    "title": { "fr": "Contact", "ar": "اتصل بنا" },
+    "text": { "fr": "Laissez-nous un message, nous vous répondons rapidement.", "ar": "اتركوا لنا رسالة وسنجيبكم في أقرب وقت." },
+    "address": { "fr": "", "ar": "" },
+    "phone": null,
+    "whatsapp": null,
+    "email": null,
+    "hours": { "fr": "", "ar": "" },
+    "mapsUrl": null,
+    "social": {}
+  },
+  "seo": {
+    "title": { "fr": "", "ar": "" },
+    "description": { "fr": "", "ar": "" },
+    "imageId": null
+  }
+}

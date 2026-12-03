@@ -14,7 +14,8 @@ namespace MedicalDentaire.Application.Settings;
 public sealed record CompanyProfileDto(
     string LegalName, string? TradeName, string? Ice, string? IdentifiantFiscal, string? Rc, string? Patente, string? Cnss,
     string? Address, string? City, string? Phone, string? Email, string? Website, string? BankName, string? Rib,
-    string Currency, string InternalBarcodePrefix, Guid? LogoFileId, decimal? ShareCapital = null);
+    string Currency, string InternalBarcodePrefix, Guid? LogoFileId, decimal? ShareCapital = null,
+    string? Sector = null, string? BrandColor = null, Guid? FaviconFileId = null);
 
 public sealed record GetCompanyProfile : IQuery<CompanyProfileDto>;
 
@@ -42,13 +43,21 @@ internal sealed class CompanyProfileValidator : AbstractValidator<UpdateCompanyP
         RuleFor(x => x.Profile.BankName).MaximumLength(100);
         RuleFor(x => x.Profile.Currency).NotEmpty().Length(3);
         RuleFor(x => x.Profile.ShareCapital).GreaterThanOrEqualTo(0).LessThan(1_000_000_000_000m);
+        RuleFor(x => x.Profile.Sector).Must(s => s is null || Showcase.Sectors.IsKnown(s)).WithErrorCode("SECTOR_UNKNOWN").WithMessage("Unknown business sector.");
+        RuleFor(x => x.Profile.BrandColor).Matches("^(#[0-9a-fA-F]{6})?$").WithErrorCode("COLOR_FORMAT").WithMessage("Colour must be #RRGGBB.");
     }
 }
 
-/// <summary>Replaces the printed logo. The file goes to the regular file storage; the profile points at it.</summary>
-public sealed record SetCompanyLogo(byte[] Content, string ContentType, string FileName) : ICommand<CompanyProfileDto>;
+/// <summary>Logo (documents, ERP header, public pages) or favicon (browser tab) of the tenant's identity.</summary>
+public enum BrandAsset { Logo, Favicon }
 
-public sealed record RemoveCompanyLogo : ICommand<CompanyProfileDto>;
+/// <summary>
+/// Replaces the logo or the favicon. The file goes to the regular file storage, marked public (it is shown on the
+/// sign-in page and the public homepage); the profile points at it.
+/// </summary>
+public sealed record SetCompanyLogo(byte[] Content, string ContentType, string FileName, BrandAsset Asset = BrandAsset.Logo) : ICommand<CompanyProfileDto>;
+
+public sealed record RemoveCompanyLogo(BrandAsset Asset = BrandAsset.Logo) : ICommand<CompanyProfileDto>;
 
 internal sealed class SetCompanyLogoValidator : AbstractValidator<SetCompanyLogo>
 {
@@ -102,6 +111,9 @@ internal sealed class CompanyProfileHandlers(IAppDbContext db, IAuditTrail audit
         entity.Rib = p.Rib;
         entity.InternalBarcodePrefix = p.InternalBarcodePrefix;
         entity.ShareCapital = p.ShareCapital;
+        // Older clients do not send the sector: keep it rather than resetting it to generic.
+        if (p.Sector is not null) entity.Sector = p.Sector;
+        entity.BrandColor = string.IsNullOrWhiteSpace(p.BrandColor) ? null : p.BrandColor.ToUpperInvariant();
 
         // LogoFileId is deliberately not taken from the form: only the logo endpoints (validated upload) change it.
         audit.Record("CompanyProfileUpdated", nameof(CompanyProfile), entity.Id);
@@ -113,11 +125,13 @@ internal sealed class CompanyProfileHandlers(IAppDbContext db, IAuditTrail audit
     {
         var entity = await db.CompanyProfiles.FirstOrDefaultAsync(ct) ?? db.CompanyProfiles.Add(new CompanyProfile()).Entity;
         var extension = command.ContentType == "image/png" ? ".png" : ".jpg";
+        var name = (command.Asset == BrandAsset.Favicon ? "favicon" : "logo") + extension;
         using var stream = new MemoryStream(command.Content, writable: false);
-        var key = await storage.SaveAsync(stream, "logo" + extension, ct);
-        var file = db.StoredFiles.Add(new StoredFile { Key = key, FileName = "logo" + extension, ContentType = command.ContentType, Size = command.Content.Length }).Entity;
-        entity.LogoFileId = file.Id;
-        audit.Record("CompanyLogoChanged", nameof(CompanyProfile), entity.Id, new { file.Size, file.ContentType });
+        var key = await storage.SaveAsync(stream, name, ct);
+        var file = db.StoredFiles.Add(new StoredFile { Key = key, FileName = name, ContentType = command.ContentType, Size = command.Content.Length, IsPublic = true }).Entity;
+        if (command.Asset == BrandAsset.Favicon) entity.FaviconFileId = file.Id;
+        else entity.LogoFileId = file.Id;
+        audit.Record(command.Asset == BrandAsset.Favicon ? "CompanyFaviconChanged" : "CompanyLogoChanged", nameof(CompanyProfile), entity.Id, new { file.Size, file.ContentType });
         await db.SaveChangesAsync(ct);
         return ToDto(entity);
     }
@@ -126,15 +140,16 @@ internal sealed class CompanyProfileHandlers(IAppDbContext db, IAuditTrail audit
     {
         var entity = await db.CompanyProfiles.FirstOrDefaultAsync(ct);
         if (entity is null) return ToDto(new CompanyProfile());
-        entity.LogoFileId = null;
-        audit.Record("CompanyLogoRemoved", nameof(CompanyProfile), entity.Id);
+        if (command.Asset == BrandAsset.Favicon) entity.FaviconFileId = null;
+        else entity.LogoFileId = null;
+        audit.Record(command.Asset == BrandAsset.Favicon ? "CompanyFaviconRemoved" : "CompanyLogoRemoved", nameof(CompanyProfile), entity.Id);
         await db.SaveChangesAsync(ct);
         return ToDto(entity);
     }
 
     private static CompanyProfileDto ToDto(CompanyProfile e) => new(
         e.LegalName, e.TradeName, e.Ice, e.IdentifiantFiscal, e.Rc, e.Patente, e.Cnss, e.Address, e.City, e.Phone, e.Email,
-        e.Website, e.BankName, e.Rib, e.Currency, e.InternalBarcodePrefix, e.LogoFileId, e.ShareCapital);
+        e.Website, e.BankName, e.Rib, e.Currency, e.InternalBarcodePrefix, e.LogoFileId, e.ShareCapital, e.Sector, e.BrandColor, e.FaviconFileId);
 }
 
 // ---------- Tax rates ----------

@@ -112,7 +112,7 @@ public static class MailSettingsLoader
             to, cc, subject, body, MailText.Html(body, language), attachments);
 }
 
-internal sealed class MailSetupHandlers(IAppDbContext db, IAuditTrail audit, ISecretProtector protector, IEmailSender sender)
+internal sealed class MailSetupHandlers(IAppDbContext db, IAuditTrail audit, ISecretProtector protector, IEmailSender sender, ITenantContext tenant)
     : IQueryHandler<GetMailSettings, MailSettingsDto>, IQueryHandler<GetMailStatus, MailStatusDto>, ICommandHandler<SaveMailSettings, MailSettingsDto>,
         ICommandHandler<SendTestEmail, Unit>, IQueryHandler<ListMailTemplates, IReadOnlyList<MailTemplateDto>>,
         ICommandHandler<SaveMailTemplates, IReadOnlyList<MailTemplateDto>>, ICommandHandler<ResetMailTemplate, IReadOnlyList<MailTemplateDto>>
@@ -167,7 +167,9 @@ internal sealed class MailSetupHandlers(IAppDbContext db, IAuditTrail audit, ISe
             throw new DomainException(MailErrors.NotConfigured, "The SMTP server or the sender address is missing.");
         }
 
-        var company = await db.CompanyProfiles.AsNoTracking().Select(p => p.TradeName ?? p.LegalName).FirstOrDefaultAsync(ct) ?? "MedicalDentaire";
+        // The tenant's own name, never the product's: the test e-mail goes out under the customer's identity.
+        var profile = await db.CompanyProfiles.AsNoTracking().FirstOrDefaultAsync(ct);
+        var company = Showcase.TenantBranding.Of(profile, await db.Tenants.AsNoTracking().Where(t => t.Id == tenant.TenantId).Select(t => t.Name).FirstOrDefaultAsync(ct)).Name;
         var body = $"Bonjour,\n\nCe message confirme que l'envoi d'e-mails de {company} fonctionne.\n\nهذه رسالة تجريبية: إرسال البريد الإلكتروني يعمل بشكل صحيح.";
         var message = MailSettingsLoader.Message(s, [c.To.Trim()], [], $"Test d'envoi — {company}", body, MailLanguage.Fr, []);
         try

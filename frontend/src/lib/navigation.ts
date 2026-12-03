@@ -1,4 +1,6 @@
 import {
+  Globe,
+  Inbox,
   ArrowLeftRight, Barcode, BellRing, Mail, BookOpenCheck, Boxes, Building2, CalendarClock, ClipboardCheck, ClipboardList, Container, FileText, FolderTree, Gauge, HandCoins, History,
   Landmark, LayoutDashboard, type LucideIcon, Navigation, Package, PackageCheck, PackageMinus, Percent, Receipt, ReceiptText,
   Route, RotateCcw, Scale, ScanLine, Settings, ShieldCheck, Stamp, Hourglass, Calculator, BookText, ShoppingCart, Siren, Store, Tags, Truck, Undo2, Users, Wallet, Warehouse,
@@ -9,7 +11,7 @@ export type NavSection = { key: string; items: NavItem[] };
 
 /** Sidebar structure. Labels come from messages `nav.<key>`; items are hidden without their permission. */
 export const navigation: NavSection[] = [
-  { key: 'overview', items: [{ key: 'dashboard', href: '/', icon: LayoutDashboard, permission: 'Dashboard.View' }] },
+  { key: 'overview', items: [{ key: 'dashboard', href: '/dashboard', icon: LayoutDashboard, permission: 'Dashboard.View' }] },
   {
     key: 'catalog',
     items: [
@@ -60,6 +62,7 @@ export const navigation: NavSection[] = [
       { key: 'invoices', href: '/sales/invoices', icon: Receipt, permission: 'Sales.View' },
       { key: 'creditNotes', href: '/sales/credit-notes', icon: RotateCcw, permission: 'Sales.View' },
       { key: 'dunning', href: '/sales/dunning', icon: BellRing, permission: 'Sales.Dunning' },
+      { key: 'contactRequests', href: '/sales/contact-requests', icon: Inbox, permission: 'ContactRequests.View' },
     ],
   },
   {
@@ -94,6 +97,7 @@ export const navigation: NavSection[] = [
     key: 'settings',
     items: [
       { key: 'company', href: '/settings/company', icon: Settings, permission: 'Settings.View' },
+      { key: 'showcase', href: '/settings/showcase', icon: Globe, permission: 'Showcase.Manage' },
       { key: 'taxes', href: '/settings/taxes', icon: Gauge, permission: 'Settings.View' },
       { key: 'accountingSettings', href: '/settings/accounting', icon: BookOpenCheck, permission: 'Settings.View' },
       { key: 'emailSettings', href: '/settings/email', icon: Mail, permission: 'Settings.View' },

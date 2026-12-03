@@ -19,6 +19,9 @@ public partial interface IAppDbContext
     DbSet<Microsoft.AspNetCore.Identity.IdentityUserRole<Guid>> UserRoles { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<CompanyProfile> CompanyProfiles { get; }
+    DbSet<ShowcaseSite> ShowcaseSites { get; }
+    DbSet<ContactRequest> ContactRequests { get; }
+    DbSet<TenantDomain> TenantDomains { get; }
     DbSet<TaxRate> TaxRates { get; }
     DbSet<PaymentTerm> PaymentTerms { get; }
     DbSet<DocumentSequence> DocumentSequences { get; }

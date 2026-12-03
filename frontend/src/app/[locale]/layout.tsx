@@ -5,6 +5,8 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Providers } from '@/components/providers/providers';
 import { localeDirection, routing } from '@/i18n/routing';
+import { publicFileUrl } from '@/components/site/types';
+import { getPublicSite } from '@/lib/site-server';
 import '../globals.css';
 
 const plexSans = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-plex-sans', display: 'swap' });
@@ -18,7 +20,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'app' });
-  return { title: { default: t('name'), template: `%s · ${t('name')}` } };
+  // The tenant's identity (name, favicon) from its settings; a neutral label only if the API cannot be reached.
+  const branding = (await getPublicSite())?.branding;
+  const name = branding?.name || t('name');
+  return {
+    title: { default: name, template: `%s · ${name}` },
+    icons: branding?.faviconId ? { icon: publicFileUrl(branding.faviconId) } : undefined,
+  };
 }
 
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {

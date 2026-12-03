@@ -21,7 +21,12 @@ public sealed class FoundationTests(ApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static readonly HashSet<string> AnonymousEndpoints = ["POST /api/auth/login", "POST /api/auth/refresh", "POST /api/auth/logout"];
+    /// <summary>Sign-in, plus the public homepage (read, public images, contact form: tenant found from the host name).</summary>
+    private static readonly HashSet<string> AnonymousEndpoints =
+    [
+        "POST /api/auth/login", "POST /api/auth/refresh", "POST /api/auth/logout",
+        "GET /api/public/site", "GET /api/public/files/{id:guid}", "POST /api/public/contact",
+    ];
 
     /// <summary>Endpoints acting on the caller's own session or on tenant-wide utilities: any signed-in user.</summary>
     private static readonly HashSet<string> AuthenticatedOnlyEndpoints =
@@ -58,7 +63,7 @@ public sealed class FoundationTests(ApiFactory factory)
         unprotected.Should().BeEmpty("every endpoint needs .RequirePermission(...) or an explicit allow-list entry");
 
         var anonymous = endpoints.Where(x => x.Endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null).Select(x => x.Route).ToList();
-        anonymous.Should().BeSubsetOf(AnonymousEndpoints, "only sign-in endpoints may be anonymous");
+        anonymous.Should().BeSubsetOf(AnonymousEndpoints, "only sign-in and public site endpoints may be anonymous");
 
         var authenticatedOnly = endpoints.Where(x => x.Endpoint.Metadata.GetOrderedMetadata<PermissionMetadata>().Any(p => p.Permission == "Authenticated"))
             .Select(x => x.Route).ToList();

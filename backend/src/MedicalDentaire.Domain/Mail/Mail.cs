@@ -11,8 +11,8 @@ public enum MailLanguage { Fr, Ar }
 /// <summary>Documents that can be sent by e-mail (and keyed in the e-mail history).</summary>
 public enum MailDocumentType { Quote, Invoice, CreditNote, CustomerStatement, PurchaseOrder }
 
-/// <summary>Why an e-mail was sent: a document, a customer reminder (relance) or the SMTP test.</summary>
-public enum MailPurpose { Document, Dunning, Test }
+/// <summary>Why an e-mail was sent: a document, a customer reminder (relance), the SMTP test or a public contact form message.</summary>
+public enum MailPurpose { Document, Dunning, Test, ContactRequest }
 
 public enum OutboundEmailStatus { Queued, Sent, Failed }
 

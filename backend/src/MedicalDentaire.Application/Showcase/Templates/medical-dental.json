@@ -1,0 +1,78 @@
+{
+  "sections": [
+    { "key": "hero", "enabled": true },
+    { "key": "products", "enabled": true },
+    { "key": "services", "enabled": true },
+    { "key": "why", "enabled": true },
+    { "key": "brands", "enabled": true },
+    { "key": "about", "enabled": true },
+    { "key": "contact", "enabled": true }
+  ],
+  "hero": {
+    "title": { "fr": "Le matériel médical et dentaire des professionnels de santé", "ar": "المعدات الطبية ومستلزمات طب الأسنان لمهنيي الصحة" },
+    "text": { "fr": "Consommables, instruments et équipements pour cabinets, cliniques et laboratoires, livrés avec la traçabilité de chaque lot.", "ar": "مستهلكات وأدوات وتجهيزات للعيادات والمصحات والمختبرات، تُسلَّم مع تتبع كل حصة إنتاج." },
+    "primaryCta": { "fr": "Demander un devis", "ar": "اطلب عرض أسعار" },
+    "secondaryCta": { "fr": "Nos produits", "ar": "منتجاتنا" },
+    "imageId": null
+  },
+  "products": {
+    "title": { "fr": "Nos produits", "ar": "منتجاتنا" },
+    "text": { "fr": "Une gamme sélectionnée auprès de fabricants reconnus, disponible en stock.", "ar": "تشكيلة مختارة من مصنّعين معروفين، متوفرة في المخزون." }
+  },
+  "categories": [
+    { "title": { "fr": "Consommables dentaires", "ar": "مستهلكات طب الأسنان" }, "text": { "fr": "Composites, ciments, empreintes, désinfection.", "ar": "مواد الترميم، الإسمنت، الطبعات، التعقيم." } },
+    { "title": { "fr": "Instruments", "ar": "الأدوات" }, "text": { "fr": "Instruments de diagnostic, de soin et de chirurgie.", "ar": "أدوات التشخيص والعلاج والجراحة." } },
+    { "title": { "fr": "Équipements", "ar": "التجهيزات" }, "text": { "fr": "Fauteuils, stérilisation, imagerie et petits équipements.", "ar": "كراسي العلاج، التعقيم، التصوير والأجهزة الصغيرة." } },
+    { "title": { "fr": "Hygiène et protection", "ar": "النظافة والوقاية" }, "text": { "fr": "Gants, masques, champs et tenues à usage unique.", "ar": "قفازات وكمامات وأغطية وملابس للاستعمال الواحد." } },
+    { "title": { "fr": "Consommables médicaux", "ar": "المستهلكات الطبية" }, "text": { "fr": "Pansements, seringues, sutures et petit matériel.", "ar": "الضمادات والحقن والخيوط الجراحية والمعدات الصغيرة." } },
+    { "title": { "fr": "Laboratoire", "ar": "المختبر" }, "text": { "fr": "Matériaux et outillage pour prothésistes.", "ar": "مواد وأدوات لتقنيي الأسنان." } }
+  ],
+  "shopUrl": null,
+  "services": {
+    "title": { "fr": "Nos services", "ar": "خدماتنا" },
+    "text": { "fr": "Un interlocuteur unique, de la commande à l'après-vente.", "ar": "مخاطب واحد، من الطلب إلى خدمة ما بعد البيع." }
+  },
+  "serviceItems": [
+    { "icon": "truck", "title": { "fr": "Livraison", "ar": "التوصيل" }, "text": { "fr": "Livraison des cabinets et cliniques, suivi de chaque expédition.", "ar": "توصيل إلى العيادات والمصحات مع تتبع كل شحنة." } },
+    { "icon": "advice", "title": { "fr": "Conseil aux praticiens", "ar": "استشارة المهنيين" }, "text": { "fr": "Aide au choix des produits et des équipements adaptés à votre pratique.", "ar": "مساعدة في اختيار المنتجات والتجهيزات الملائمة لممارستكم." } },
+    { "icon": "quote", "title": { "fr": "Devis professionnels", "ar": "عروض أسعار مهنية" }, "text": { "fr": "Devis détaillés sous 24 h ouvrées, tarifs dédiés aux professionnels.", "ar": "عروض أسعار مفصلة خلال 24 ساعة عمل، بأسعار خاصة بالمهنيين." } },
+    { "icon": "traceability", "title": { "fr": "Traçabilité lots et DLC", "ar": "تتبع الحصص وتواريخ الصلاحية" }, "text": { "fr": "Chaque lot et sa date de péremption sont suivis de la réception à la livraison.", "ar": "تُتبَّع كل حصة وتاريخ صلاحيتها من الاستلام إلى التسليم." } },
+    { "icon": "support", "title": { "fr": "Service après-vente", "ar": "خدمة ما بعد البيع" }, "text": { "fr": "Prise en charge des retours, garanties et interventions sur équipements.", "ar": "التكفل بالإرجاع والضمانات والتدخل على التجهيزات." } }
+  ],
+  "why": {
+    "title": { "fr": "Pourquoi nous", "ar": "لماذا نحن" },
+    "text": { "fr": "Quelques repères sur notre activité.", "ar": "بعض الأرقام حول نشاطنا." }
+  },
+  "figures": [
+    { "value": "2 500+", "label": { "fr": "références en stock", "ar": "مرجع في المخزون" } },
+    { "value": "48 h", "label": { "fr": "délai de livraison habituel", "ar": "أجل التوصيل المعتاد" } },
+    { "value": "100 %", "label": { "fr": "des lots tracés", "ar": "من الحصص متتبعة" } },
+    { "value": "15 ans", "label": { "fr": "au service des praticiens", "ar": "في خدمة المهنيين" } }
+  ],
+  "brands": {
+    "title": { "fr": "Marques partenaires", "ar": "العلامات الشريكة" },
+    "text": { "fr": "", "ar": "" }
+  },
+  "brandItems": [],
+  "about": {
+    "title": { "fr": "Qui sommes-nous", "ar": "من نحن" },
+    "text": { "fr": "Distributeur de produits médicaux et dentaires, nous accompagnons les cabinets, cliniques et laboratoires dans leurs approvisionnements.\n\nNotre équipe sélectionne les produits, gère un stock tenu à jour et livre chaque commande avec les informations de lot et de péremption exigées par les professionnels de santé.", "ar": "موزع للمنتجات الطبية ومستلزمات طب الأسنان، نرافق العيادات والمصحات والمختبرات في تموينها.\n\nيختار فريقنا المنتجات، ويدير مخزوناً محيَّناً، ويسلّم كل طلبية مع معلومات الحصة وتاريخ الصلاحية التي يشترطها مهنيو الصحة." },
+    "imageId": null
+  },
+  "contact": {
+    "title": { "fr": "Contact", "ar": "اتصل بنا" },
+    "text": { "fr": "Une question, un devis ? Laissez-nous un message, nous vous répondons rapidement.", "ar": "سؤال أو طلب عرض أسعار؟ اتركوا لنا رسالة وسنجيبكم في أقرب وقت." },
+    "address": { "fr": "", "ar": "" },
+    "phone": null,
+    "whatsapp": null,
+    "email": null,
+    "hours": { "fr": "Du lundi au vendredi, 9 h – 18 h ; samedi, 9 h – 13 h", "ar": "من الإثنين إلى الجمعة، 9:00 – 18:00؛ السبت، 9:00 – 13:00" },
+    "mapsUrl": null,
+    "social": {}
+  },
+  "seo": {
+    "title": { "fr": "Distribution de produits médicaux et dentaires", "ar": "توزيع المنتجات الطبية ومستلزمات طب الأسنان" },
+    "description": { "fr": "Consommables, instruments et équipements médicaux et dentaires pour les professionnels de santé. Devis, livraison et traçabilité des lots.", "ar": "مستهلكات وأدوات وتجهيزات طبية ولطب الأسنان لمهنيي الصحة. عروض أسعار، توصيل وتتبع الحصص." },
+    "imageId": null
+  }
+}

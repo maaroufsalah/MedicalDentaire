@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Medical Dentaire",
+    "name": "ERP",
     "tagline": "Medical distribution ERP"
   },
   "common": {
@@ -128,7 +128,9 @@
     "stampDuty": "Stamp duty",
     "accountingSettings": "Accounting & compliance",
     "dunning": "Reminders",
-    "emailSettings": "E-mail"
+    "emailSettings": "E-mail",
+    "showcase": "Public website",
+    "contactRequests": "Contact requests"
   },
   "search": {
     "title": "Global search",
@@ -144,7 +146,8 @@
     "password": "Password",
     "submit": "Sign in",
     "invalid": "Incorrect email or password.",
-    "locked": "Too many failed attempts. Try again in 15 minutes."
+    "locked": "Too many failed attempts. Try again in 15 minutes.",
+    "backToSite": "Back to the website"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -277,7 +280,9 @@
       "Dashboard": "Dashboard",
       "Deliveries": "Deliveries",
       "Accounting": "Accounting",
-      "Mail": "E-mail"
+      "Mail": "E-mail",
+      "Showcase": "Public website",
+      "ContactRequests": "Contact requests"
     },
     "actions": {
       "Settings_View": "View settings",
@@ -333,7 +338,10 @@
       "Accounting_ClosePeriod": "Close a period",
       "Settings_ReopenPeriod": "Reopen a closed period",
       "Mail_Send": "Send documents by e-mail",
-      "Sales_Dunning": "Remind customers (overdue invoices)"
+      "Sales_Dunning": "Remind customers (overdue invoices)",
+      "Showcase_Manage": "Edit the public website",
+      "ContactRequests_View": "View contact requests",
+      "ContactRequests_Manage": "Handle contact requests"
     }
   },
   "documentTypes": {
@@ -529,7 +537,17 @@
     "MAIL_TEMPLATE_UNKNOWN": "Unknown e-mail template.",
     "DUNNING_NOTHING_TO_SEND": "None of the selected invoices is still overdue and unpaid.",
     "DUNNING_LEVELS": "Invalid reminder levels: 1 to 5 increasing day counts (0 to 3650).",
-    "EMAIL_LIST": "Invalid e-mail address list."
+    "EMAIL_LIST": "Invalid e-mail address list.",
+    "SHOWCASE_IMAGE_UNKNOWN": "An image of the site was not added from the Public website screen.",
+    "SHOWCASE_TOO_MANY_ITEMS": "Too many items in a list of the site.",
+    "SHOWCASE_ICON_UNKNOWN": "Unknown icon.",
+    "URL_FORMAT": "Enter a full web address starting with https://.",
+    "TEXT_TOO_LONG": "Text too long.",
+    "SECTOR_UNKNOWN": "Unknown business sector.",
+    "COLOR_FORMAT": "The colour must be #RRGGBB.",
+    "IMAGE_TOO_LARGE": "The image must not exceed 4 MB.",
+    "IMAGE_INVALID_TYPE": "The image must be JPEG, PNG or WebP.",
+    "CONTACT_REACH_REQUIRED": "Give a phone number or an e-mail."
   },
   "catalog": {
     "nameAr": "Arabic name",
@@ -578,7 +596,14 @@
       "removeLogo": "Remove",
       "logoType": "The logo must be a PNG or JPEG image.",
       "logoSize": "The logo must be 500 KB or less.",
-      "logoSaved": "Logo saved"
+      "logoSaved": "Logo saved",
+      "branding": "Visual identity and sector",
+      "brandingHint": "Used by the header, the sign-in page, the public website, documents and e-mails.",
+      "sector": "Business sector",
+      "brandColor": "Main colour",
+      "brandColorHint": "Pick a fairly dark colour: button text is white. Empty: default colour.",
+      "faviconFileId": "Tab icon (favicon)",
+      "faviconHint": "Square PNG (at least 64 × 64 px), 500 KB maximum. Shown in the browser tab."
     },
     "taxes": {
       "title": "VAT, terms and numbering",
@@ -638,6 +663,136 @@
       "changes": "Details",
       "from": "From",
       "to": "To"
+    },
+    "sectors": {
+      "medical-dental": "Medical and dental",
+      "parapharmacy": "Parapharmacy",
+      "cosmetics": "Cosmetics",
+      "food": "Food",
+      "clothing": "Clothing",
+      "footwear": "Footwear",
+      "sport": "Sport",
+      "services": "Services",
+      "generic": "Other"
+    },
+    "showcase": {
+      "title": "Public website",
+      "hint": "The company's public homepage: sections, French and Arabic texts, images, contact details and search engines.",
+      "open": "Open the site",
+      "preview": "Preview",
+      "previewBanner": "Preview — unsaved changes, not visible to the public",
+      "saved": "Public website saved and updated online",
+      "published": "Site published",
+      "publishedOn": "The homepage is visible to everyone.",
+      "publishedOff": "Off: the site address opens the sign-in page.",
+      "template": {
+        "sector": "Sector",
+        "change": "Change in Company",
+        "apply": "Apply the sector's template",
+        "confirmTitle": "Replace the content with the template?",
+        "confirmText": "Every text, list and image of the site is replaced by the sector template. The live site is updated.",
+        "applied": "Template applied",
+        "notSaved": "Content suggested by the sector template, completed with your brands and contact details. It becomes yours on the first save."
+      },
+      "sectionsHint": "Turn sections on and choose their order. Header and footer are always shown; an empty section is hidden.",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Remove",
+      "item": "Item {n}",
+      "lang": {
+        "fr": "French",
+        "ar": "Arabic"
+      },
+      "tabs": {
+        "sections": "Sections",
+        "hero": "Hero",
+        "products": "Products",
+        "services": "Services",
+        "why": "Key figures",
+        "brands": "Brands",
+        "about": "About us",
+        "contact": "Contact",
+        "seo": "Search engines"
+      },
+      "sections": {
+        "hero": "Hero (title and image)",
+        "products": "Our products",
+        "services": "Our services",
+        "why": "Why us (key figures)",
+        "brands": "Partner brands",
+        "about": "About us",
+        "contact": "Contact"
+      },
+      "fields": {
+        "title": "Title",
+        "text": "Text",
+        "intro": "Introduction",
+        "line": "One-line description",
+        "primaryCta": "Main button (to the contact form)",
+        "secondaryCta": "Second button (to the products)",
+        "image": "Image",
+        "heroImageHint": "Large real photo (warehouse, team, products), 1600 px wide recommended.",
+        "shopUrl": "Online shop address",
+        "shopUrlHint": "Shows the « Online shop » link when filled in.",
+        "icon": "Icon",
+        "figureValue": "Value",
+        "figureLabel": "Label",
+        "brandName": "Brand name",
+        "brandUrl": "Brand website",
+        "brandLogo": "Brand logo",
+        "paragraphsHint": "Leave an empty line between two paragraphs.",
+        "contactHint": "The form saves each message in Sales → Contact requests, and e-mails it when sending e-mails is on.",
+        "address": "Address",
+        "phone": "Phone",
+        "whatsapp": "WhatsApp",
+        "whatsappHint": "International number, e.g. +212 6…",
+        "email": "E-mail",
+        "emailHint": "Also receives the form requests.",
+        "hours": "Opening hours",
+        "mapsUrl": "Google Maps link",
+        "seoHint": "Title and description shown by search engines and when the link is shared.",
+        "seoTitle": "Title (70 characters maximum)",
+        "seoDescription": "Description (300 characters maximum)",
+        "seoImage": "Share image",
+        "seoImageHint": "1200 × 630 px recommended. Otherwise the hero image is used."
+      },
+      "lists": {
+        "addCategory": "Add a category",
+        "addService": "Add a service",
+        "addFigure": "Add a figure",
+        "addBrand": "Add a brand",
+        "figuresHint": "Three or four verifiable figures (items in stock, delivery time…). An empty value is ignored."
+      },
+      "image": {
+        "upload": "Add an image",
+        "replace": "Replace",
+        "remove": "Remove",
+        "hint": "JPEG, PNG or WebP, 4 MB maximum. Real photos preferably.",
+        "type": "The image must be JPEG, PNG or WebP.",
+        "size": "The image must not exceed 4 MB."
+      },
+      "networks": {
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "linkedin": "LinkedIn",
+        "youtube": "YouTube",
+        "tiktok": "TikTok",
+        "x": "X"
+      },
+      "icons": {
+        "truck": "Delivery",
+        "advice": "Advice",
+        "quote": "Quote",
+        "traceability": "Traceability",
+        "support": "Support",
+        "warehouse": "Warehouse",
+        "shield": "Quality",
+        "clock": "Lead time",
+        "box": "Product",
+        "award": "Award",
+        "map": "Location",
+        "card": "Payment"
+      }
     }
   },
   "scan": {
@@ -2099,6 +2254,78 @@
     "customerTabs": {
       "profile": "Profile",
       "dunning": "Reminders"
+    }
+  },
+  "site": {
+    "skip": "Skip to content",
+    "menu": "Menu",
+    "close": "Close the menu",
+    "language": "Language",
+    "signIn": "Sign in",
+    "mySpace": "Go to my space",
+    "nav": {
+      "products": "Products",
+      "services": "Services",
+      "about": "About",
+      "contact": "Contact"
+    },
+    "shop": "Online shop",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "E-mail",
+    "hours": "Opening hours",
+    "whatsapp": "Message us on WhatsApp",
+    "map": "Location map",
+    "openMap": "Open in Google Maps",
+    "footerNav": "Site map",
+    "social": "Social networks",
+    "rights": "All rights reserved.",
+    "legal": {
+      "ice": "ICE",
+      "rc": "RC",
+      "if": "IF"
+    },
+    "networks": {
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "linkedin": "LinkedIn",
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "x": "X"
+    },
+    "form": {
+      "name": "Full name",
+      "organization": "Practice / clinic",
+      "phone": "Phone",
+      "email": "E-mail",
+      "message": "Message",
+      "website": "Leave empty",
+      "submit": "Send",
+      "privacy": "Your details are only used to answer you.",
+      "required": "Required field",
+      "messageRequired": "Write your message (5 characters at least).",
+      "emailInvalid": "Invalid e-mail address",
+      "reachRequired": "Give a phone number or an e-mail so we can answer you.",
+      "sentTitle": "Message sent",
+      "sentText": "Thank you, we will get back to you shortly.",
+      "error": "Sending failed. Try again or call us.",
+      "limited": "Too many messages from this connection. Try again in a few minutes."
+    }
+  },
+  "contactRequests": {
+    "title": "Contact requests",
+    "hint": "Messages left by visitors through the public website form.",
+    "receivedAt": "Received",
+    "name": "Contact",
+    "reach": "Details",
+    "message": "Message",
+    "phone": "Phone",
+    "email": "E-mail",
+    "statuses": {
+      "New": "New",
+      "InProgress": "In progress",
+      "Done": "Done",
+      "Spam": "Spam"
     }
   }
 }

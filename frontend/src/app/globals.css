@@ -193,3 +193,71 @@
   25% { transform: translateX(-4px); }
   75% { transform: translateX(4px); }
 }
+
+/* ---------- Public site (site vitrine) ---------- */
+
+/* The tenant's colour (#RRGGBB, inline --tenant) drives the primary tokens; without it the product default stays. */
+.site-theme[style*='--tenant'] {
+  --brand: var(--tenant);
+  --primary: var(--tenant);
+  --primary-hover: color-mix(in oklch, var(--tenant) 84%, black);
+  --primary-subtle: color-mix(in oklch, var(--tenant) 9%, var(--background));
+  --ring: var(--tenant);
+}
+.dark .site-theme[style*='--tenant'] {
+  --brand: color-mix(in oklch, var(--tenant) 62%, white);
+  --primary: color-mix(in oklch, var(--tenant) 62%, white);
+  --primary-hover: color-mix(in oklch, var(--tenant) 50%, white);
+  --primary-subtle: color-mix(in oklch, var(--tenant) 20%, var(--background));
+  --ring: var(--primary);
+}
+
+.site-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+@media (min-width: 768px) {
+  .site-container {
+    padding-inline: 2rem;
+  }
+}
+
+/* Anchored sections stop below the sticky header. */
+.site-anchor {
+  scroll-margin-top: 4.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.site-theme) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Neutral frame where a real photo goes until the tenant uploads one. */
+.site-placeholder {
+  background-color: var(--muted);
+  background-image: repeating-linear-gradient(135deg, transparent 0 13px, color-mix(in oklch, var(--border) 70%, transparent) 13px 14px);
+  border: 1px solid var(--border);
+}
+
+/* Discreet fade-in while scrolling, CSS only (content stays visible where unsupported or with reduced motion). */
+@keyframes site-fade-up {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .site-reveal {
+      animation: site-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}

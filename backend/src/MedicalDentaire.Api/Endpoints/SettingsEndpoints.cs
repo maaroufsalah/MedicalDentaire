@@ -32,6 +32,14 @@ internal static class SettingsEndpoints
             return await d.Send(new SetCompanyLogo(buffer, file.ContentType ?? "", file.FileName), ct);
         }).DisableAntiforgery().RequirePermission(Permissions.Settings.Manage);
         settings.MapDelete("/company/logo", (IDispatcher d, CancellationToken ct) => d.Send(new RemoveCompanyLogo(), ct)).RequirePermission(Permissions.Settings.Manage);
+        settings.MapPost("/company/favicon", async (IFormFile file, IDispatcher d, CancellationToken ct) =>
+        {
+            await using var input = file.OpenReadStream();
+            var buffer = new byte[Math.Min(file.Length, 500 * 1024 + 1)];
+            await input.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, ct);
+            return await d.Send(new SetCompanyLogo(buffer, file.ContentType ?? "", file.FileName, BrandAsset.Favicon), ct);
+        }).DisableAntiforgery().RequirePermission(Permissions.Settings.Manage);
+        settings.MapDelete("/company/favicon", (IDispatcher d, CancellationToken ct) => d.Send(new RemoveCompanyLogo(BrandAsset.Favicon), ct)).RequirePermission(Permissions.Settings.Manage);
 
         settings.MapGet("/tax-rates", (IDispatcher d, CancellationToken ct) => d.Query(new ListTaxRates(), ct)).RequirePermission(Permissions.Catalog.View);
         settings.MapPost("/tax-rates", (TaxRateRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveTaxRate(null, b.Code, b.Name, b.Rate, b.IsDefault, b.IsActive), ct)).RequirePermission(Permissions.Settings.Manage);

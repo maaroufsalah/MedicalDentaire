@@ -25,6 +25,12 @@ internal static class Setup
     public const string SessionMarkerCookie = "md_session";
     public const string AuthRateLimit = "auth";
 
+    /// <summary>Anonymous reads of the public site (pages are cached by the web server, so real visitors rarely reach it).</summary>
+    public const string PublicReadRateLimit = "public-read";
+
+    /// <summary>Public contact form: a few messages per visitor IP, against floods.</summary>
+    public const string ContactRateLimit = "public-contact";
+
     public static void ConfigureSerilog(LoggerConfiguration logger, IConfiguration configuration, IServiceProvider services)
     {
         logger.ReadFrom.Configuration(configuration)
@@ -90,7 +96,15 @@ internal static class Setup
             o.AddPolicy(AuthRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = configuration.GetValue("RateLimit:AuthPerMinute", 20), Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(PublicReadRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = configuration.GetValue("RateLimit:PublicReadPerMinute", 600), Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(ContactRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = configuration.GetValue("RateLimit:ContactPer10Minutes", 5), Window = TimeSpan.FromMinutes(10) }));
         });
+        services.AddMemoryCache();
+        services.AddScoped<PublicTenantResolver>();
         return services;
     }
 

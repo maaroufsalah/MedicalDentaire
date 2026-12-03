@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Medical Dentaire",
+    "name": "ERP",
     "tagline": "ERP distribution médicale"
   },
   "common": {
@@ -128,7 +128,9 @@
     "stampDuty": "Droit de timbre",
     "accountingSettings": "Comptabilité et conformité",
     "dunning": "Relances",
-    "emailSettings": "E-mail"
+    "emailSettings": "E-mail",
+    "showcase": "Site vitrine",
+    "contactRequests": "Demandes de contact"
   },
   "search": {
     "title": "Recherche globale",
@@ -144,7 +146,8 @@
     "password": "Mot de passe",
     "submit": "Se connecter",
     "invalid": "E-mail ou mot de passe incorrect.",
-    "locked": "Trop de tentatives échouées. Réessayez dans 15 minutes."
+    "locked": "Trop de tentatives échouées. Réessayez dans 15 minutes.",
+    "backToSite": "Retour au site"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -277,7 +280,9 @@
       "Dashboard": "Tableau de bord",
       "Deliveries": "Livraisons",
       "Accounting": "Comptabilité",
-      "Mail": "E-mail"
+      "Mail": "E-mail",
+      "Showcase": "Site vitrine",
+      "ContactRequests": "Demandes de contact"
     },
     "actions": {
       "Settings_View": "Voir les paramètres",
@@ -333,7 +338,10 @@
       "Accounting_ClosePeriod": "Clôturer une période",
       "Settings_ReopenPeriod": "Rouvrir une période clôturée",
       "Mail_Send": "Envoyer des documents par e-mail",
-      "Sales_Dunning": "Relancer les clients (factures échues)"
+      "Sales_Dunning": "Relancer les clients (factures échues)",
+      "Showcase_Manage": "Modifier le site vitrine",
+      "ContactRequests_View": "Voir les demandes de contact",
+      "ContactRequests_Manage": "Traiter les demandes de contact"
     }
   },
   "documentTypes": {
@@ -529,7 +537,17 @@
     "MAIL_TEMPLATE_UNKNOWN": "Modèle d'e-mail inconnu.",
     "DUNNING_NOTHING_TO_SEND": "Aucune des factures sélectionnées n'est encore échue et impayée.",
     "DUNNING_LEVELS": "Niveaux de relance invalides : 1 à 5 nombres de jours croissants (0 à 3650).",
-    "EMAIL_LIST": "Liste d'adresses e-mail invalide."
+    "EMAIL_LIST": "Liste d'adresses e-mail invalide.",
+    "SHOWCASE_IMAGE_UNKNOWN": "Une image du site n'a pas été ajoutée depuis l'écran Site vitrine.",
+    "SHOWCASE_TOO_MANY_ITEMS": "Trop d'éléments dans une liste du site.",
+    "SHOWCASE_ICON_UNKNOWN": "Icône inconnue.",
+    "URL_FORMAT": "Saisissez une adresse web complète commençant par https://.",
+    "TEXT_TOO_LONG": "Texte trop long.",
+    "SECTOR_UNKNOWN": "Secteur d'activité inconnu.",
+    "COLOR_FORMAT": "La couleur doit être au format #RRGGBB.",
+    "IMAGE_TOO_LARGE": "L'image ne doit pas dépasser 4 Mo.",
+    "IMAGE_INVALID_TYPE": "L'image doit être au format JPEG, PNG ou WebP.",
+    "CONTACT_REACH_REQUIRED": "Indiquez un téléphone ou un e-mail."
   },
   "catalog": {
     "nameAr": "Nom en arabe",
@@ -578,7 +596,14 @@
       "removeLogo": "Retirer",
       "logoType": "Le logo doit être une image PNG ou JPEG.",
       "logoSize": "Le logo ne doit pas dépasser 500 Ko.",
-      "logoSaved": "Logo enregistré"
+      "logoSaved": "Logo enregistré",
+      "branding": "Identité visuelle et secteur",
+      "brandingHint": "Utilisés par l'en-tête, la page de connexion, le site vitrine, les documents et les e-mails.",
+      "sector": "Secteur d'activité",
+      "brandColor": "Couleur principale",
+      "brandColorHint": "Choisissez une couleur assez foncée : le texte des boutons est blanc. Vide : couleur par défaut.",
+      "faviconFileId": "Icône d'onglet (favicon)",
+      "faviconHint": "PNG carré (au moins 64 × 64 px), 500 Ko maximum. Affichée dans l'onglet du navigateur."
     },
     "taxes": {
       "title": "TVA, conditions et numérotation",
@@ -638,6 +663,136 @@
       "changes": "Détails",
       "from": "Du",
       "to": "Au"
+    },
+    "sectors": {
+      "medical-dental": "Médical et dentaire",
+      "parapharmacy": "Parapharmacie",
+      "cosmetics": "Cosmétique",
+      "food": "Alimentaire",
+      "clothing": "Prêt-à-porter",
+      "footwear": "Chaussures",
+      "sport": "Sport",
+      "services": "Services",
+      "generic": "Autre"
+    },
+    "showcase": {
+      "title": "Site vitrine",
+      "hint": "Page d'accueil publique de l'entreprise : sections, textes en français et en arabe, images, coordonnées et référencement.",
+      "open": "Voir le site",
+      "preview": "Aperçu",
+      "previewBanner": "Aperçu — modifications non enregistrées, non visibles du public",
+      "saved": "Site vitrine enregistré et mis à jour en ligne",
+      "published": "Site publié",
+      "publishedOn": "La page d'accueil est visible par tous.",
+      "publishedOff": "Désactivé : l'adresse du site ouvre la page de connexion.",
+      "template": {
+        "sector": "Secteur",
+        "change": "Modifier dans Société",
+        "apply": "Appliquer le modèle du secteur",
+        "confirmTitle": "Remplacer le contenu par le modèle ?",
+        "confirmText": "Tous les textes, listes et images du site sont remplacés par le modèle du secteur. Le site en ligne est mis à jour.",
+        "applied": "Modèle appliqué",
+        "notSaved": "Contenu proposé par le modèle du secteur, complété avec vos marques et coordonnées. Il devient le vôtre au premier enregistrement."
+      },
+      "sectionsHint": "Activez les sections et choisissez leur ordre. L'en-tête et le pied de page sont toujours affichés ; une section vide est masquée.",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "remove": "Retirer",
+      "item": "Élément {n}",
+      "lang": {
+        "fr": "Français",
+        "ar": "Arabe"
+      },
+      "tabs": {
+        "sections": "Sections",
+        "hero": "Accueil",
+        "products": "Produits",
+        "services": "Services",
+        "why": "Chiffres clés",
+        "brands": "Marques",
+        "about": "Qui sommes-nous",
+        "contact": "Contact",
+        "seo": "Référencement"
+      },
+      "sections": {
+        "hero": "Accueil (titre et image)",
+        "products": "Nos produits",
+        "services": "Nos services",
+        "why": "Pourquoi nous (chiffres clés)",
+        "brands": "Marques partenaires",
+        "about": "Qui sommes-nous",
+        "contact": "Contact"
+      },
+      "fields": {
+        "title": "Titre",
+        "text": "Texte",
+        "intro": "Phrase d'introduction",
+        "line": "Une ligne de description",
+        "primaryCta": "Bouton principal (vers le formulaire de contact)",
+        "secondaryCta": "Bouton secondaire (vers les produits)",
+        "image": "Image",
+        "heroImageHint": "Grande photo réelle (entrepôt, équipe, produits), format portrait ou paysage, 1600 px de large conseillés.",
+        "shopUrl": "Adresse de la boutique en ligne",
+        "shopUrlHint": "Affiche le lien « Boutique en ligne » quand elle est renseignée.",
+        "icon": "Icône",
+        "figureValue": "Valeur",
+        "figureLabel": "Libellé",
+        "brandName": "Nom de la marque",
+        "brandUrl": "Site de la marque",
+        "brandLogo": "Logo de la marque",
+        "paragraphsHint": "Laissez une ligne vide entre deux paragraphes.",
+        "contactHint": "Le formulaire enregistre chaque message dans Ventes → Demandes de contact, et l'envoie par e-mail si l'envoi d'e-mails est activé.",
+        "address": "Adresse",
+        "phone": "Téléphone",
+        "whatsapp": "WhatsApp",
+        "whatsappHint": "Numéro international, ex. +212 6…",
+        "email": "E-mail",
+        "emailHint": "Reçoit aussi les demandes du formulaire.",
+        "hours": "Horaires d'ouverture",
+        "mapsUrl": "Lien Google Maps",
+        "seoHint": "Titre et description affichés par les moteurs de recherche et lors du partage du lien.",
+        "seoTitle": "Titre (70 caractères maximum)",
+        "seoDescription": "Description (300 caractères maximum)",
+        "seoImage": "Image de partage",
+        "seoImageHint": "1200 × 630 px conseillés. À défaut, l'image d'accueil est utilisée."
+      },
+      "lists": {
+        "addCategory": "Ajouter une catégorie",
+        "addService": "Ajouter un service",
+        "addFigure": "Ajouter un chiffre",
+        "addBrand": "Ajouter une marque",
+        "figuresHint": "Trois ou quatre chiffres vérifiables (références en stock, délai de livraison…). Une valeur vide est ignorée."
+      },
+      "image": {
+        "upload": "Ajouter une image",
+        "replace": "Remplacer",
+        "remove": "Retirer",
+        "hint": "JPEG, PNG ou WebP, 4 Mo maximum. Photos réelles de préférence.",
+        "type": "L'image doit être au format JPEG, PNG ou WebP.",
+        "size": "L'image ne doit pas dépasser 4 Mo."
+      },
+      "networks": {
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "linkedin": "LinkedIn",
+        "youtube": "YouTube",
+        "tiktok": "TikTok",
+        "x": "X"
+      },
+      "icons": {
+        "truck": "Livraison",
+        "advice": "Conseil",
+        "quote": "Devis",
+        "traceability": "Traçabilité",
+        "support": "Assistance",
+        "warehouse": "Entrepôt",
+        "shield": "Qualité",
+        "clock": "Délais",
+        "box": "Produit",
+        "award": "Distinction",
+        "map": "Implantation",
+        "card": "Paiement"
+      }
     }
   },
   "scan": {
@@ -2099,6 +2254,78 @@
     "customerTabs": {
       "profile": "Fiche",
       "dunning": "Relances"
+    }
+  },
+  "site": {
+    "skip": "Aller au contenu",
+    "menu": "Menu",
+    "close": "Fermer le menu",
+    "language": "Langue",
+    "signIn": "Se connecter",
+    "mySpace": "Accéder à mon espace",
+    "nav": {
+      "products": "Produits",
+      "services": "Services",
+      "about": "À propos",
+      "contact": "Contact"
+    },
+    "shop": "Boutique en ligne",
+    "address": "Adresse",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "hours": "Horaires",
+    "whatsapp": "Écrire sur WhatsApp",
+    "map": "Plan d’accès",
+    "openMap": "Ouvrir dans Google Maps",
+    "footerNav": "Plan du site",
+    "social": "Réseaux sociaux",
+    "rights": "Tous droits réservés.",
+    "legal": {
+      "ice": "ICE",
+      "rc": "RC",
+      "if": "IF"
+    },
+    "networks": {
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "linkedin": "LinkedIn",
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "x": "X"
+    },
+    "form": {
+      "name": "Nom et prénom",
+      "organization": "Cabinet / clinique",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "message": "Message",
+      "website": "Ne pas remplir",
+      "submit": "Envoyer",
+      "privacy": "Vos coordonnées servent uniquement à vous répondre.",
+      "required": "Champ obligatoire",
+      "messageRequired": "Écrivez votre message (5 caractères au moins).",
+      "emailInvalid": "Adresse e-mail invalide",
+      "reachRequired": "Indiquez un téléphone ou un e-mail pour que nous puissions vous répondre.",
+      "sentTitle": "Message envoyé",
+      "sentText": "Merci, nous vous répondons dans les meilleurs délais.",
+      "error": "L'envoi a échoué. Réessayez ou appelez-nous.",
+      "limited": "Trop de messages envoyés depuis cette connexion. Réessayez dans quelques minutes."
+    }
+  },
+  "contactRequests": {
+    "title": "Demandes de contact",
+    "hint": "Messages laissés par les visiteurs via le formulaire du site vitrine.",
+    "receivedAt": "Reçue le",
+    "name": "Contact",
+    "reach": "Coordonnées",
+    "message": "Message",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "statuses": {
+      "New": "Nouvelle",
+      "InProgress": "En cours",
+      "Done": "Traitée",
+      "Spam": "Indésirable"
     }
   }
 }

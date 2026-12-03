@@ -5,6 +5,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { initials } from '@/components/site/brand-mark';
+import { publicFileUrl } from '@/components/site/types';
+import { useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { GlobalSearch } from './global-search';
 import { LocaleSwitcher } from './locale-switcher';
@@ -97,16 +100,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Tenant identity from its settings (logo, else monogram and name): never a hard-coded product or customer name. */
 function Brand({ compact = false }: { compact?: boolean }) {
   const t = useTranslations('app');
+  const { data: user } = useSession();
+  const name = user?.companyName || user?.tenantName || t('name');
   return (
     <div className="flex items-center gap-2 overflow-hidden">
-      <div className="bg-brand text-primary-foreground grid size-8 shrink-0 place-items-center rounded-lg text-sm font-bold">MD</div>
-      {!compact && (
-        <div className="leading-tight">
-          <div className="text-sm font-semibold">{t('name')}</div>
-          <div className="text-muted-foreground text-xs">{t('tagline')}</div>
-        </div>
+      {user?.logoFileId && !compact ? (
+        // eslint-disable-next-line @next/next/no-img-element -- public tenant logo served by the API with long-lived cache headers
+        <img src={publicFileUrl(user.logoFileId)} alt={name} className="h-8 w-auto max-w-[150px] object-contain" />
+      ) : (
+        <>
+          <div className="bg-brand text-primary-foreground grid size-8 shrink-0 place-items-center rounded-lg text-xs font-bold">{initials(name)}</div>
+          {!compact && <div className="truncate text-sm leading-tight font-semibold">{name}</div>}
+        </>
       )}
     </div>
   );

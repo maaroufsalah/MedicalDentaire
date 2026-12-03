@@ -135,6 +135,21 @@ public static class Permissions
         public const string Remit = "Deliveries.Remit";
     }
 
+    public static class Showcase
+    {
+        /// <summary>Edits the public homepage (« Paramètres → Site vitrine »): sections, texts, images, contact, SEO.</summary>
+        public const string Manage = "Showcase.Manage";
+    }
+
+    public static class ContactRequests
+    {
+        /// <summary>Sees the messages left through the public homepage contact form.</summary>
+        public const string View = "ContactRequests.View";
+
+        /// <summary>Changes their follow-up status and notes.</summary>
+        public const string Manage = "ContactRequests.Manage";
+    }
+
     public static class Dashboard
     {
         public const string View = "Dashboard.View";

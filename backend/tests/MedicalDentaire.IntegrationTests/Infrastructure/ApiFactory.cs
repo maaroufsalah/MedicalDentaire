@@ -37,6 +37,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:Secret", "integration-tests-secret-that-is-long-enough-0123456789");
         builder.UseSetting("Storage:Root", Path.Combine(Path.GetTempPath(), _schema));
         builder.UseSetting("RateLimit:AuthPerMinute", "10000");
+        builder.UseSetting("RateLimit:ContactPer10Minutes", "10000");
         builder.UseSetting("Mail:PollSeconds", "1");
         builder.ConfigureServices(services =>
         {

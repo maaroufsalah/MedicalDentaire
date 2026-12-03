@@ -7,6 +7,7 @@ const intl = createMiddleware(routing);
 /** Cookie names set by the API (httpOnly). The refresh cookie is scoped to /api/auth, so only the access one is visible here. */
 export const ACCESS_COOKIE = 'md_at';
 
+/** Reachable without a session: the public homepage (exact root) and the sign-in page. */
 const PUBLIC_PATHS = ['/login'];
 
 /**
@@ -22,7 +23,7 @@ export function proxy(request: NextRequest) {
   if (!locale) return response;
 
   const rest = '/' + segments.slice(2).join('/');
-  const isPublic = PUBLIC_PATHS.some((p) => rest === p || rest.startsWith(p + '/'));
+  const isPublic = rest === '/' || PUBLIC_PATHS.some((p) => rest === p || rest.startsWith(p + '/'));
   const hasSession = request.cookies.has(ACCESS_COOKIE) || request.cookies.has('md_session');
 
   if (!isPublic && !hasSession) {

@@ -2,6 +2,22 @@
 
 MedicalDentaire is a web ERP for B2B distribution of medical and dental products. The ERP is the single source of truth for products, prices, stock, sales and invoices; the WooCommerce shop is a sales channel that receives catalogue and stock from the ERP and sends its orders back.
 
+## 0. SaaS multi-sector principles (permanent rules)
+
+The product becomes a multi-sector ERP / POS SaaS (footwear, clothing, cosmetics, food, parapharmacy, medical-dental, sport, services…). Every development follows these rules; deviations are listed in `docs/SAAS_AUDIT.md` and scheduled as `SAAS-xx` lots in `docs/ROADMAP.md`.
+
+1. **Configurable, never hard-coded.** Nothing specific to one customer or one sector lives in the code. Company name, logo, favicon, colours, contact details, legal mentions, texts, document and e-mail templates, vocabulary: everything comes from the tenant's settings through the API. The ERP header, the sign-in page, PDFs, e-mails and the public homepage all use the tenant's identity.
+2. **Business sector = tenant setting**, with one **template per sector** that pre-configures suggested categories, variant attributes, default tracking, units, vocabulary and the public site content. Templates are seed data (JSON), not code paths.
+3. **The Products / Stock / Receipt / Scan engine covers every sector** (to be considered in every future change):
+   - grid variants (size × colour, shoe-size and clothing-size grids) for footwear, clothing and sport;
+   - tracking chosen per product: none / lot / lot + expiry / serial number, with FEFO or FIFO;
+   - units and packagings (piece, box, carton, kg, litre) with conversions, bought in one unit and sold in another;
+   - several barcodes per variant and per packaging, supplier references, GS1 2D codes, variable-weight / variable-price codes (prefix 2, scales) for food;
+   - « service » products (not stocked) and kits / bundles;
+   - collections and seasons (ready-to-wear).
+4. **Features switchable per tenant** (deliveries, POS, lots, serials, Moroccan compliance, public site…), to prepare subscription plans.
+5. **Strict tenant isolation**, and a **complete audit trail** of user actions (who / what / when / old value → new value).
+
 ## 1. Overview
 
 ```

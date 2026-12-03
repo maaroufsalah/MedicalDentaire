@@ -82,6 +82,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
                 Email = "contact@demo.ma",
                 BankName = "Banque Démo",
                 Rib = "000 000 0000000000000000 00",
+                Sector = Application.Showcase.Sectors.MedicalDental,
             });
             await db.SaveChangesAsync(cancellationToken);
         }
@@ -149,6 +150,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
             Permissions.Stock.View, Permissions.Sales.View, Permissions.Sales.ManageQuotes, Permissions.Sales.ManageOrders,
             Permissions.Sales.Deliver, Permissions.Sales.Invoice, Permissions.Sales.CreditNote, Permissions.Payments.View, Permissions.Payments.Collect,
             Permissions.Deliveries.View, Permissions.Deliveries.Manage, Permissions.Mail.Send, Permissions.Sales.Dunning,
+            Permissions.ContactRequests.View, Permissions.ContactRequests.Manage,
         ],
         ["Purchasing"] =
         [

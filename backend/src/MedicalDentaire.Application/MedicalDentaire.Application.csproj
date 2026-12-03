@@ -10,6 +10,10 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Sector templates (public site content): data shipped with the code, read through ShowcaseTemplates. -->
+    <EmbeddedResource Include="Showcase\Templates\*.json" LogicalName="MedicalDentaire.Application.Showcase.Templates.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="MedicalDentaire.UnitTests" />
   </ItemGroup>
 </Project>

@@ -54,7 +54,7 @@ export function SidebarNav({ rail }: { rail: boolean }) {
               </div>
             )}
             {items.map((item) => {
-              const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+              const active = pathname === item.href || pathname.startsWith(item.href + '/');
               const Icon = item.icon;
               const link = (
                 <Link
