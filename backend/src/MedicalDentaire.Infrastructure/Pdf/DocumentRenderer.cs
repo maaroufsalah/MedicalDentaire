@@ -157,7 +157,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         private readonly byte[]? logo = UsableLogo(doc.Logo);
         private bool Priced => doc.Totals is not null;
         private bool Traced => doc.Lines.Any(x => x.LotNumber is not null || x.Serials is { Count: > 0 });
-        private bool IsPurchase => doc.Type is PrintableType.PurchaseOrder or PrintableType.GoodsReceipt or PrintableType.SupplierStatement;
+        private bool IsPurchase => doc.Type is PrintableType.PurchaseOrder or PrintableType.GoodsReceipt or PrintableType.SupplierStatement or PrintableType.SupplierCreditNote;
 
         public void Header(IContainer container) => container.Column(col =>
         {
@@ -601,6 +601,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [PrintableType.PosTicket] = ("Ticket de caisse", "تذكرة الصندوق"),
             [PrintableType.CustomerStatement] = ("Relevé de compte client", "كشف حساب الزبون"),
             [PrintableType.SupplierStatement] = ("Relevé de compte fournisseur", "كشف حساب المورد"),
+            [PrintableType.SupplierCreditNote] = ("Avoir fournisseur", "إشعار دائن من المورد"),
         };
 
         private static readonly Dictionary<StatementEntryKind, (string Fr, string Ar)> Movements = new()
@@ -610,6 +611,9 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [StatementEntryKind.Payment] = ("Règlement", "أداء"),
             [StatementEntryKind.PaymentCancellation] = ("Annulation de règlement", "إلغاء أداء"),
             [StatementEntryKind.SupplierInvoice] = ("Facture fournisseur", "فاتورة المورد"),
+            [StatementEntryKind.SupplierCreditNote] = ("Avoir fournisseur", "إشعار دائن من المورد"),
+            [StatementEntryKind.Refund] = ("Remboursement", "استرداد"),
+            [StatementEntryKind.RefundCancellation] = ("Annulation de remboursement", "إلغاء استرداد"),
         };
 
         private static readonly Dictionary<DocumentFieldKey, (string Fr, string Ar)> Fields = new()
@@ -625,6 +629,8 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [DocumentFieldKey.Warehouse] = ("Entrepôt", "المستودع"),
             [DocumentFieldKey.SupplierDeliveryReference] = ("BL fournisseur", "سند تسليم المورد"),
             [DocumentFieldKey.Period] = ("Période", "الفترة"),
+            [DocumentFieldKey.SupplierReference] = ("Réf. fournisseur", "مرجع المورد"),
+            [DocumentFieldKey.ReturnNumber] = ("Retour fournisseur", "إرجاع إلى المورد"),
         };
 
         private static readonly Dictionary<PrintableType, (string Fr, string Ar)> InWords = new()
@@ -633,6 +639,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [PrintableType.SalesOrder] = ("Arrêtée la présente commande à la somme de :", "حُصرت هذه الطلبية في مبلغ:"),
             [PrintableType.Invoice] = ("Arrêtée la présente facture à la somme de :", "حُصرت هذه الفاتورة في مبلغ:"),
             [PrintableType.CreditNote] = ("Arrêté le présent avoir à la somme de :", "حُصر هذا الإشعار الدائن في مبلغ:"),
+            [PrintableType.SupplierCreditNote] = ("Arrêté le présent avoir à la somme de :", "حُصر هذا الإشعار الدائن في مبلغ:"),
             [PrintableType.PurchaseOrder] = ("Arrêté le présent bon de commande à la somme de :", "حُصرت طلبية الشراء هذه في مبلغ:"),
             [PrintableType.PosTicket] = ("Arrêté le présent ticket à la somme de :", "حُصرت هذه التذكرة في مبلغ:"),
         };

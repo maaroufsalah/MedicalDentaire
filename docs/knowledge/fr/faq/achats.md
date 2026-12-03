@@ -2,9 +2,9 @@
 module: achats-reception
 titre: FAQ Achats — questions complexes avec exemples chiffrés
 rôles: [acheteur, magasinier, administrateur, comptable]
-mots-clés: [réception partielle, reliquat, excédent, GS1, lot, DLC, prix fournisseur, écart de prix, remise, CUMP, valorisation, retour fournisseur, facture fournisseur]
+mots-clés: [réception partielle, reliquat, excédent, GS1, lot, DLC, prix fournisseur, écart de prix, remise, CUMP, valorisation, retour fournisseur, facture fournisseur, écart de prix d'achat, revalorisation, prorata, avoir fournisseur, avoir de retour, avoir de remise, AVF, avoirs imputés, affecter]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # FAQ Achats et réception
@@ -54,11 +54,11 @@ Bon à savoir : dans une DLC GS1, le jour « 00 » signifie fin de mois. « 2706
 
 **Situation.** Commande confirmée : 10 détartreurs à 250,00 DH HT. Facture reçue de Dentalis Maroc : 262,50 DH HT (hausse de tarif). TVA 20 %.
 
-1. **La réception** est valorisée au prix de la commande : 10 × 250,00 = **2 500,00 DH**. C'est ce coût qui entre dans le CUMP. Le prix n'est pas modifiable sur l'écran de réception.
+1. **La réception** est valorisée au prix de la commande : 10 × 250,00 = **2 500,00 DH**. C'est ce coût qui entre d'abord dans le CUMP. Le prix n'est pas modifiable sur l'écran de réception.
 2. **La facture fournisseur** : depuis la réception, cliquez sur **Facture fournisseur**. Le brouillon propose 250,00 DH. Remplacez le **P.U. HT** par **262,50**, saisissez la **Réf. fournisseur**, **Enregistrer** puis **Valider**.
    - Total HT = 10 × 262,50 = **2 625,00 DH** ; TVA = **525,00 DH** ; TTC = **3 150,00 DH**.
    - C'est ce montant que vous devez au fournisseur et que vous réglerez.
-3. **Conséquence** : l'écart de 125,00 DH HT (2 625,00 − 2 500,00) apparaît sur la dette fournisseur mais **ne modifie pas le CUMP** ni la valeur du stock. Signalez-le au comptable.
+3. **Conséquence** : l'écart de 125,00 DH HT (2 625,00 − 2 500,00) est traité à la validation de la facture. Si les 10 détartreurs sont encore en stock (et qu'il n'y en avait pas d'autres), le CUMP passe de 250,00 à **262,50 DH** : revalorisation du stock **125,00 DH**, écart de prix **0,00**. Si certains étaient déjà vendus, leur part va en **écart de prix d'achat** (voir question 8). Détail dans **Achats** → **Écarts de prix d'achat**.
 
 Pour éviter l'écart : si le nouveau tarif est connu avant la confirmation, corrigez le prix sur la commande en **Brouillon**. Une commande **Confirmée** ne se modifie plus ; si rien n'est encore reçu, vous pouvez l'**Annuler** et en refaire une au bon prix. Pensez aussi à mettre à jour le prix d'achat de la fiche produit ([../modules/catalogue.md](../modules/catalogue.md)).
 
@@ -91,5 +91,46 @@ Si le stock était à zéro avant la réception, le CUMP serait simplement **68,
 **Situation.** Réception de 30 unités à 40,00 DH HT, facture validée pour 1 200,00 DH HT. Vous retournez ensuite 5 unités défectueuses.
 
 - Le **Retour fournisseur** validé sort les 5 unités du stock (même lot, même emplacement). Le CUMP ne change pas. Pour un appareil suivi par numéro de série, choisissez dans le retour les numéros renvoyés.
-- La facture déjà **Validé** n'est **pas** modifiée : elle reste à 1 200,00 DH HT. La différence (5 × 40,00 = **200,00 DH HT**) est à régler avec le fournisseur (avoir de sa part) ; tenez-en compte au moment du règlement.
+- La facture déjà **Validé** n'est **pas** modifiée : elle reste à 1 200,00 DH HT. Enregistrez l'avoir du fournisseur : **Achats** → **Retours fournisseur** → ouvrez le retour → **Créer l'avoir**, saisissez la **Réf. avoir fournisseur** et le **Motif**, puis **Valider**.
+- L'avoir (5 × 40,00 = **200,00 DH HT**, soit 240,00 DH TTC avec 20 % de TVA) est imputé automatiquement sur la facture d'origine : son **Reste dû** = 1 440,00 TTC − payé − 240,00 d'**Avoirs imputés**. Si la facture est déjà entièrement payée, l'avoir reste disponible pour les prochaines factures du fournisseur (**Affecter**).
+- Si le fournisseur ne crédite que 35,00 DH HT par unité au lieu de 40,00, saisissez 35,00 comme prix crédité : la différence (5 × 5,00 = 25,00 DH HT) va en écart de prix d'achat ; le CUMP ne bouge pas, la marchandise étant déjà sortie.
 - Si le retour est fait **avant** de créer la facture, celle-ci ne propose plus que 25 unités : 25 × 40,00 = **1 000,00 DH HT**. C'est l'ordre conseillé : réception → contrôle → retour éventuel → facture.
+
+## 8. Pourquoi le CUMP a-t-il changé à la validation d'une facture fournisseur ?
+
+**Situation.** Réception de 100 unités de pâte prophylactique à 10,00 MAD HT chez Dentalis Maroc. Il n'y avait aucune unité en stock avant : CUMP = **10,00 MAD**. 60 unités sont vendues. La facture du fournisseur arrive à **11,00 MAD HT** pour les 100 unités.
+
+Quand la facture est validée, la différence de prix (+1,00 MAD par unité) est partagée :
+
+- la part des unités **encore en stock** corrige le CUMP (revalorisation du stock) ;
+- la part des unités **déjà vendues** est enregistrée comme **écart de prix d'achat** (on considère que les unités vendues en premier sont les plus anciennes).
+
+**Calcul.**
+1. Unités encore en stock = la plus petite valeur entre la quantité facturée (100), la quantité reçue sur cette réception moins les retours (100), le stock du lot ou du produit (40) → **40**.
+2. Nouveau CUMP = (stock total × ancien CUMP + unités encore en stock × écart unitaire) / stock total = (40 × 10,00 + 40 × 1,00) / 40 = **11,00 MAD**.
+3. Revalorisation du stock = (11,00 − 10,00) × 40 = **40,00 MAD**.
+4. Écart de prix = 100 × 1,00 − 40,00 = **60,00 MAD** : ce sont les 60 unités déjà vendues.
+
+**Variante — stock mélangé.** Le stock total est de 50 : 40 unités de cette réception + 10 unités plus anciennes achetées à 9,00 MAD. CUMP avant = (40 × 10,00 + 10 × 9,00) / 50 = **9,80 MAD**.
+- Nouveau CUMP = (50 × 9,80 + 40 × 1,00) / 50 = 530,00 / 50 = **10,60 MAD**.
+- Revalorisation = 0,80 × 50 = **40,00 MAD** ; écart de prix = 100 − 40,00 = **60,00 MAD**.
+
+**Où le voir ?** Sur la facture, la ligne « Écart de prix : … » ouvre **Achats** → **Écarts de prix d'achat** filtré sur la facture : **Qté**, **Qté en stock**, **Écart unitaire HT**, **CUMP avant → après**, **Revalorisation du stock**, **Écart de prix**.
+
+Bon à savoir : une ligne de facture sans réception (par exemple des frais) ne revalorise rien : tout va en écart de prix.
+
+## 9. Que devient une remise fournisseur ?
+
+**Situation.** Après coup, Dentalis Maroc accorde une remise de **0,50 MAD HT par unité** sur les 100 unités de la question 8 (reçues à 10,00 MAD, 60 déjà vendues, 40 en stock, CUMP 10,00 MAD).
+
+1. **Achats** → **Factures fournisseur** → ouvrez la facture validée → **Avoir (remise)**.
+2. L'avoir est prérempli avec les lignes de la facture, au prix 0 : saisissez **0,50** sur la ligne, la **Réf. avoir fournisseur**, le **Motif** (« Remise de fin de trimestre »), puis **Enregistrer** et **Valider**.
+
+**Effet.** La remise agit comme un écart de prix négatif (−0,50 MAD par unité) :
+- Nouveau CUMP = (40 × 10,00 − 40 × 0,50) / 40 = **9,50 MAD**.
+- Revalorisation du stock = (9,50 − 10,00) × 40 = **−20,00 MAD**.
+- Écart de prix = 100 × (−0,50) − (−20,00) = **−30,00 MAD** : un écart favorable sur les 60 unités déjà vendues.
+- Aucun mouvement de stock. L'avoir (50,00 MAD HT + TVA) est imputé sur la facture d'origine (**Avoirs imputés**), dans la limite de son reste dû ; le surplus reste disponible pour les factures suivantes du fournisseur (**Affecter**).
+- L'avoir apparaît dans le relevé du fournisseur (ligne « Avoir fournisseur ») et diminue ce que vous lui devez.
+
+**Et si le fournisseur me rembourse en argent ?** Ce cas n'est pas encore géré : gardez le crédit disponible et imputez-le sur ses prochaines factures.

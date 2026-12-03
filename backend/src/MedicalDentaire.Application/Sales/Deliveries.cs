@@ -29,7 +29,7 @@ public sealed record SaveDelivery(Guid Id, DateOnly DeliveryDate, string? Notes,
 
 /// <summary>Picking check: a scan confirms one unit of a line (matching lot when the code carries one).</summary>
 public sealed record PickDelivery(Guid Id, Guid VariantId, string? LotNumber, string? Serial) : ICommand<DeliveryDto>;
-public sealed record ValidateDelivery(Guid Id, MovementType Type = MovementType.Delivery) : ICommand<DeliveryDto>;
+public sealed record ValidateDelivery(Guid Id, MovementType Type = MovementType.Delivery, string? CreditOverrideReason = null) : ICommand<DeliveryDto>;
 public sealed record CancelDelivery(Guid Id) : ICommand<DeliveryDto>;
 
 internal sealed class SaveDeliveryValidator : AbstractValidator<SaveDelivery>
@@ -57,7 +57,7 @@ internal sealed class PickDeliveryValidator : AbstractValidator<PickDelivery>
     }
 }
 
-internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers, IStockEngine stock, IAuditTrail audit)
+internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers, IStockEngine stock, IAuditTrail audit, ICustomerCredit credit)
     : IQueryHandler<ListDeliveries, PagedResult<DocumentRow>>, IQueryHandler<GetDelivery, DeliveryDto>, ICommandHandler<CreateDelivery, DeliveryDto>,
         ICommandHandler<SaveDelivery, DeliveryDto>, ICommandHandler<PickDelivery, DeliveryDto>, ICommandHandler<ValidateDelivery, DeliveryDto>, ICommandHandler<CancelDelivery, DeliveryDto>
 {
@@ -202,6 +202,14 @@ internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers
         var d = await DraftAsync(c.Id, ct);
         var order = await db.SalesOrders.Include(o => o.Lines).FirstAsync(o => o.Id == d.SalesOrderId, ct);
         var customer = await db.Customers.Where(x => x.Id == d.CustomerId).Select(x => x.Name).FirstAsync(ct);
+
+        // Q3: the delivered value is already in the outstanding through its order line, so nothing is added; the delivery is
+        // refused only if the customer is already beyond the limit, unless its order was confirmed with an override.
+        if (order.CreditOverrideReason is null)
+        {
+            await credit.EnsureWithinLimitAsync(d.CustomerId, 0, c.CreditOverrideReason, nameof(DeliveryNote), d.Id, d.Number, ct);
+        }
+
         await ValidateAsync(d, order, customer, c.Type, consumeReservations: true, ct);
         await db.SaveChangesAsync(ct);
         return await Handle(new GetDelivery(d.Id), ct);

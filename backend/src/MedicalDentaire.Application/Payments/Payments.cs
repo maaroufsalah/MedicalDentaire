@@ -11,9 +11,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MedicalDentaire.Application.Payments;
 
-public sealed record AllocationInput(Guid? InvoiceId, Guid? SupplierInvoiceId, decimal Amount);
+public sealed record AllocationInput(Guid? InvoiceId, Guid? SupplierInvoiceId, decimal Amount, Guid? CreditNoteId = null);
 
-public sealed record AllocationDto(Guid Id, Guid? InvoiceId, Guid? SupplierInvoiceId, string DocumentNumber, decimal Amount);
+public sealed record AllocationDto(Guid Id, Guid? InvoiceId, Guid? SupplierInvoiceId, string DocumentNumber, decimal Amount, Guid? CreditNoteId = null);
 
 public sealed record PaymentDto(Guid Id, string Number, PaymentDirection Direction, Guid? CustomerId, Guid? SupplierId, string PartnerName, PaymentMethod Method, decimal Amount,
     DateOnly PaymentDate, string? Reference, DateOnly? ChequeDueDate, Guid? CashSessionId, PaymentStatus Status, string? Notes, decimal Unallocated, IReadOnlyList<AllocationDto> Allocations);
@@ -40,6 +40,27 @@ public sealed record RecordPayment(PaymentDirection Direction, Guid? CustomerId,
     string? Reference, DateOnly? ChequeDueDate, string? Notes, IReadOnlyList<AllocationInput>? Allocations, Guid? CashSessionId = null, bool AutoAllocate = true) : ICommand<PaymentDto>;
 
 public sealed record CancelPayment(Guid Id, string Reason) : ICommand<PaymentDto>;
+
+/// <summary>
+/// Q4: pays customer credit back (outgoing customer payment) from one credit note, or from the customer's available credit notes
+/// oldest first. Cash needs an open cash session (cash out of the drawer).
+/// </summary>
+public sealed record RefundCustomer(Guid CustomerId, Guid? CreditNoteId, decimal Amount, PaymentMethod Method, DateOnly PaymentDate, string? Reference, string? Notes) : ICommand<PaymentDto>;
+
+internal sealed class RefundCustomerValidator : AbstractValidator<RefundCustomer>
+{
+    public RefundCustomerValidator()
+    {
+        RuleFor(x => x.CustomerId).NotEmpty();
+        RuleFor(x => x.Amount).GreaterThan(0);
+        RuleFor(x => x.Method).Must(m => m is PaymentMethod.Cash or PaymentMethod.Cheque or PaymentMethod.Transfer)
+            .WithErrorCode(ValidationCodes.RefundMethod).WithMessage("A refund is paid in cash, by cheque or by transfer.");
+        RuleFor(x => x.Reference).MaximumLength(100);
+        RuleFor(x => x.Reference).NotEmpty().When(x => x.Method is PaymentMethod.Cheque or PaymentMethod.Transfer)
+            .WithErrorCode(ValidationCodes.PaymentReferenceRequired).WithMessage("Cheque or transfer number is required.");
+        RuleFor(x => x.Notes).MaximumLength(300);
+    }
+}
 
 /// <summary>Applies the unallocated rest of a payment (an advance) to open invoices of the same partner.</summary>
 public sealed record AllocatePayment(Guid Id, IReadOnlyList<AllocationInput> Allocations) : ICommand<PaymentDto>;
@@ -82,7 +103,7 @@ internal sealed class RecordPaymentValidator : AbstractValidator<RecordPayment>
 
 internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers, IAuditTrail audit, ICurrentUser user)
     : IQueryHandler<ListPayments, PagedResult<PaymentRow>>, IQueryHandler<GetPayment, PaymentDto>, IQueryHandler<ListOpenDocuments, OpenDocuments>,
-        ICommandHandler<RecordPayment, PaymentDto>, ICommandHandler<CancelPayment, PaymentDto>, ICommandHandler<AllocatePayment, PaymentDto>
+        ICommandHandler<RecordPayment, PaymentDto>, ICommandHandler<CancelPayment, PaymentDto>, ICommandHandler<AllocatePayment, PaymentDto>, ICommandHandler<RefundCustomer, PaymentDto>
 {
     public Task<PagedResult<PaymentRow>> Handle(ListPayments q, CancellationToken ct)
     {
@@ -110,11 +131,13 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
             : await db.Suppliers.Where(s => s.Id == p.SupplierId).Select(s => s.Name).FirstAsync(ct);
         var invoiceIds = p.Allocations.Where(a => a.InvoiceId != null).Select(a => a.InvoiceId!.Value).ToList();
         var supplierInvoiceIds = p.Allocations.Where(a => a.SupplierInvoiceId != null).Select(a => a.SupplierInvoiceId!.Value).ToList();
+        var creditNoteIds = p.Allocations.Where(a => a.CreditNoteId != null).Select(a => a.CreditNoteId!.Value).ToList();
         var numbersById = await db.Invoices.Where(i => invoiceIds.Contains(i.Id)).Select(i => new { i.Id, i.Number })
-            .Concat(db.SupplierInvoices.Where(i => supplierInvoiceIds.Contains(i.Id)).Select(i => new { i.Id, i.Number })).ToDictionaryAsync(x => x.Id, x => x.Number, ct);
+            .Concat(db.SupplierInvoices.Where(i => supplierInvoiceIds.Contains(i.Id)).Select(i => new { i.Id, i.Number }))
+            .Concat(db.CreditNotes.Where(i => creditNoteIds.Contains(i.Id)).Select(i => new { i.Id, i.Number })).ToDictionaryAsync(x => x.Id, x => x.Number, ct);
         return new PaymentDto(p.Id, p.Number, p.Direction, p.CustomerId, p.SupplierId, partner, p.Method, p.Amount, p.PaymentDate, p.Reference, p.ChequeDueDate, p.CashSessionId,
             p.Status, p.Notes, p.Unallocated,
-            p.Allocations.Select(a => new AllocationDto(a.Id, a.InvoiceId, a.SupplierInvoiceId, numbersById.GetValueOrDefault((a.InvoiceId ?? a.SupplierInvoiceId)!.Value) ?? "", a.Amount)).ToList());
+            p.Allocations.Select(a => new AllocationDto(a.Id, a.InvoiceId, a.SupplierInvoiceId, numbersById.GetValueOrDefault((a.InvoiceId ?? a.SupplierInvoiceId ?? a.CreditNoteId)!.Value) ?? "", a.Amount, a.CreditNoteId)).ToList());
     }
 
     public async Task<OpenDocuments> Handle(ListOpenDocuments q, CancellationToken ct)
@@ -138,9 +161,9 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         }
 
         return await db.SupplierInvoices.AsNoTracking()
-            .Where(i => i.SupplierId == supplierId && (i.Status == SupplierInvoiceStatus.Validated || i.Status == SupplierInvoiceStatus.PartiallyPaid) && i.TotalTtc - i.PaidAmount > 0)
+            .Where(i => i.SupplierId == supplierId && (i.Status == SupplierInvoiceStatus.Validated || i.Status == SupplierInvoiceStatus.PartiallyPaid) && i.TotalTtc - i.PaidAmount - i.CreditedAmount > 0)
             .OrderBy(i => i.DueDate ?? i.DocumentDate).ThenBy(i => i.Number)
-            .Select(i => new OpenDocument(i.Id, i.Number, i.DocumentDate, i.DueDate, i.TotalTtc, i.TotalTtc - i.PaidAmount)).ToListAsync(ct);
+            .Select(i => new OpenDocument(i.Id, i.Number, i.DocumentDate, i.DueDate, i.TotalTtc, i.TotalTtc - i.PaidAmount - i.CreditedAmount)).ToListAsync(ct);
     }
 
     public async Task<PaymentDto> Handle(RecordPayment c, CancellationToken ct)
@@ -161,7 +184,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         };
 
         var allocations = c.Allocations is { Count: > 0 } ? c.Allocations.ToList()
-            : c.AutoAllocate ? (await OpenDocumentsAsync(c.CustomerId, c.SupplierId, ct)).Aggregate((Left: c.Amount, List: new List<AllocationInput>()), (acc, doc) =>
+            : c.AutoAllocate && (c.CustomerId != null) == (c.Direction == PaymentDirection.In) ? (await OpenDocumentsAsync(c.CustomerId, c.SupplierId, ct)).Aggregate((Left: c.Amount, List: new List<AllocationInput>()), (acc, doc) =>
             {
                 if (acc.Left <= 0) return acc;
                 var take = Math.Min(acc.Left, doc.Balance);
@@ -188,7 +211,8 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
                 db.CashMovements.Add(new CashMovement
                 {
                     CashSessionId = session.Id, PaymentId = payment.Id, At = DateTime.UtcNow, UserId = user.UserId,
-                    Type = c.Direction == PaymentDirection.In ? (c.CashSessionId is null ? CashMovementType.Collection : CashMovementType.Sale) : CashMovementType.Expense,
+                    Type = c.Direction == PaymentDirection.In ? (c.CashSessionId is null ? CashMovementType.Collection : CashMovementType.Sale)
+                        : c.CustomerId != null ? CashMovementType.Refund : CashMovementType.Expense,
                     Amount = c.Direction == PaymentDirection.In ? c.Amount : -c.Amount, Reason = payment.Number,
                 });
             }
@@ -210,7 +234,23 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
     {
         foreach (var a in allocations)
         {
-            if (a.InvoiceId is { } invoiceId)
+            // Money in pays customer invoices; money out pays supplier invoices or refunds a customer credit note.
+            var expected = a.CreditNoteId is not null ? payment.CustomerId != null && payment.Direction == PaymentDirection.Out
+                : a.InvoiceId is not null ? payment.Direction == PaymentDirection.In
+                : payment.Direction == PaymentDirection.Out;
+            if (!expected) throw new DomainException("ALLOCATION_DIRECTION", "This document cannot be settled by a payment in this direction.");
+            if (a.CreditNoteId is { } creditNoteId)
+            {
+                var credit = await db.CreditNotes.FirstOrDefaultAsync(x => x.Id == creditNoteId && x.CustomerId == payment.CustomerId, ct) ?? throw new NotFoundException("CreditNote", creditNoteId);
+                if (credit.Status != CreditNoteStatus.Issued) throw new DomainException("CREDIT_NOTE_NOT_ISSUED", "Only an issued credit note can be refunded.");
+                if (a.Amount > credit.Available)
+                {
+                    throw new DomainException("REFUND_EXCEEDS_CREDIT", $"{credit.Number}: amount exceeds the available credit.", new Dictionary<string, object?> { ["number"] = credit.Number, ["available"] = credit.Available });
+                }
+
+                credit.RefundedAmount += a.Amount;
+            }
+            else if (a.InvoiceId is { } invoiceId)
             {
                 // A counter sale pays the invoice it has just issued, still unsaved in the change tracker.
                 var invoice = db.Invoices.Local.FirstOrDefault(i => i.Id == invoiceId && i.CustomerId == payment.CustomerId)
@@ -232,7 +272,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
                 throw new DomainException("ALLOCATION_TARGET_REQUIRED", "Each allocation needs an invoice.");
             }
 
-            payment.Allocations.Add(new PaymentAllocation { InvoiceId = a.InvoiceId, SupplierInvoiceId = a.SupplierInvoiceId, Amount = a.Amount });
+            payment.Allocations.Add(new PaymentAllocation { InvoiceId = a.InvoiceId, SupplierInvoiceId = a.SupplierInvoiceId, CreditNoteId = a.CreditNoteId, Amount = a.Amount });
         }
     }
 
@@ -242,12 +282,50 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         EnsureCanHandle(p);
         if (p.Status == PaymentStatus.Cancelled) throw new DomainException("ALREADY_CANCELLED", "This payment is cancelled.");
         if (c.Allocations.Sum(a => a.Amount) > p.Unallocated) throw new DomainException("ALLOCATION_EXCEEDS_REMAINDER", "Allocations exceed the unallocated amount of the payment.");
-        var targets = c.Allocations.Select(a => a.InvoiceId ?? a.SupplierInvoiceId).ToList();
+        var targets = c.Allocations.Select(a => a.InvoiceId ?? a.SupplierInvoiceId ?? a.CreditNoteId).ToList();
         if (targets.Distinct().Count() != targets.Count) throw new DomainException("ALLOCATION_DUPLICATE", "An invoice appears twice.");
         await ApplyAsync(p, c.Allocations, ct);
         audit.Record("PaymentAllocated", nameof(Payment), p.Id, new { p.Number, Allocations = c.Allocations.Select(a => new { Invoice = a.InvoiceId ?? a.SupplierInvoiceId, a.Amount }).ToList() });
         await db.SaveChangesAsync(ct);
         return await Handle(new GetPayment(p.Id), ct);
+    }
+
+    public async Task<PaymentDto> Handle(RefundCustomer c, CancellationToken ct)
+    {
+        var credits = await db.CreditNotes.AsNoTracking()
+            .Where(x => x.CustomerId == c.CustomerId && x.Status == CreditNoteStatus.Issued && x.TotalTtc - x.AllocatedAmount - x.RefundedAmount > 0
+                && (c.CreditNoteId == null || x.Id == c.CreditNoteId))
+            .OrderBy(x => x.DocumentDate).ThenBy(x => x.Number)
+            .Select(x => new { x.Id, Available = x.TotalTtc - x.AllocatedAmount - x.RefundedAmount }).ToListAsync(ct);
+        var available = credits.Sum(x => x.Available);
+        if (c.Amount > available)
+        {
+            throw new DomainException("REFUND_EXCEEDS_CREDIT", "The amount exceeds the customer's available credit.", new Dictionary<string, object?> { ["available"] = available });
+        }
+
+        // Oldest credit first; a single credit note takes the whole amount.
+        var left = c.Amount;
+        var allocations = new List<AllocationInput>();
+        foreach (var credit in credits.TakeWhile(_ => left > 0))
+        {
+            var take = Math.Min(left, credit.Available);
+            allocations.Add(new AllocationInput(null, null, take, credit.Id));
+            left -= take;
+        }
+
+        // Cash leaves the drawer: the user's open session is required and records the cash out.
+        Guid? session = null;
+        if (c.Method == PaymentMethod.Cash)
+        {
+            session = await db.CashSessions.Where(s => s.Status == CashSessionStatus.Open && s.OpenedBy == user.UserId).OrderByDescending(s => s.OpenedAt).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct)
+                ?? throw new DomainException("CASH_SESSION_REQUIRED", "Open your cash session to refund in cash.");
+        }
+
+        var payment = await RecordAsync(new RecordPayment(PaymentDirection.Out, c.CustomerId, null, c.Method, c.Amount, c.PaymentDate, c.Reference, null, c.Notes, allocations,
+            session, AutoAllocate: false), ct);
+        audit.Record("CustomerRefunded", nameof(Payment), payment.Id, new { payment.Number, c.CustomerId, c.Amount, Method = c.Method.ToString(), CreditNotes = allocations.Select(a => a.CreditNoteId).ToList() });
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetPayment(payment.Id), ct);
     }
 
     public async Task<PaymentDto> Handle(CancelPayment c, CancellationToken ct)
@@ -276,6 +354,12 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
             {
                 var invoice = await db.SupplierInvoices.FirstAsync(i => i.Id == sidv, ct);
                 invoice.ApplyPayment(-a.Amount);
+            }
+            else if (a.CreditNoteId is { } cnid)
+            {
+                // A cancelled refund gives the customer its credit back.
+                var credit = await db.CreditNotes.FirstAsync(x => x.Id == cnid, ct);
+                credit.RefundedAmount -= a.Amount;
             }
         }
 

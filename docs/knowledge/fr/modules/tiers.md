@@ -2,9 +2,9 @@
 module: tiers
 titre: Tiers — clients et fournisseurs
 rôles: [administrateur, commercial, acheteur, comptable, magasinier, caissier]
-mots-clés: [tiers, client, fournisseur, fiche client, type de client, cabinet dentaire, clinique, laboratoire, revendeur, particulier, ICE, identifiant fiscal, IF, registre de commerce, RC, condition de paiement, échéance, fin de mois, liste de prix, plafond de crédit, solde, encours, avance, contacts, adresses]
+mots-clés: [tiers, client, fournisseur, fiche client, type de client, cabinet dentaire, clinique, laboratoire, revendeur, particulier, ICE, identifiant fiscal, IF, registre de commerce, RC, condition de paiement, échéance, fin de mois, liste de prix, plafond de crédit, solde, encours, avance, contacts, adresses, disponible, crédit client, aucun plafond, dérogation, rembourser, remboursement, avoir fournisseur]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # Tiers
@@ -31,7 +31,7 @@ Menu : **Tiers** → **Clients** et **Tiers** → **Fournisseurs**.
 
 **Liste de prix** (clients) — le tarif négocié du client. Si le champ est vide (« Liste par défaut »), le client reçoit la liste de son type, sinon la liste par défaut du catalogue, sinon le prix de base des produits.
 
-**Plafond de crédit** (clients) — montant maximum d'encours accordé au client, renseigné sur la fiche (0 = aucun plafond saisi).
+**Plafond de crédit** (clients) — montant maximum d'encours accordé au client, renseigné sur la fiche (0 = **Aucun plafond**). Il est contrôlé à la confirmation des commandes, à la validation des bons de livraison et à l'émission des factures (voir [ventes.md](ventes.md), § 4.7). La fiche client affiche « Encours / Plafond / Disponible / Crédit client » et un bouton **Rembourser** quand le client a du crédit disponible.
 
 **Solde** — pour un client : ce qu'il doit encore (factures émises non payées et non couvertes par un avoir) moins les paiements reçus non encore imputés à une facture (avances). Pour un fournisseur : ce que la société lui doit encore sur ses factures validées moins les paiements faits d'avance. Un solde positif s'affiche en couleur d'alerte.
 
@@ -107,7 +107,7 @@ Solde final = 0,00 + 1 200,00 − 700,00 = **500,00 DH**, le même montant que l
 ## Règles métier et calculs
 
 ### Calcul du solde client
-Solde = somme, sur les factures émises (ni brouillon, ni annulées), de (Total TTC − montant payé − montant des avoirs) − paiements validés non imputés à une facture.
+Solde = somme, sur les factures émises (ni brouillon, ni annulées), de (Total TTC − montant payé − montant des avoirs) − paiements validés non imputés à une facture − crédit disponible des avoirs (avoirs émis non affectés et non remboursés).
 
 **Exemple chiffré — Clinique Atlas**
 - Facture FA-2026-00010 : 12 000,00 DH TTC, déjà payée 5 000,00 DH, avoir de 1 200,00 DH → reste 5 800,00 DH.
@@ -117,12 +117,12 @@ Solde = somme, sur les factures émises (ni brouillon, ni annulées), de (Total 
 
 Solde = 5 800,00 + 3 480,00 − 1 000,00 = **8 280,00 DH**.
 
-Si la Clinique Atlas a un plafond de crédit de 10 000,00 DH, il lui reste 1 720,00 DH avant d'atteindre son plafond.
+Si la Clinique Atlas a un plafond de crédit de 10 000,00 DH et aucune commande confirmée non facturée, son encours est de 8 280,00 DH et il lui reste 1 720,00 DH **Disponible**. Une commande confirmée non facturée de 2 000,00 DH TTC s'ajouterait à l'encours (voir [ventes.md](ventes.md), § 4.7).
 
 Un solde négatif signifie que le client a payé d'avance plus qu'il ne doit (crédit en sa faveur).
 
 ### Calcul du solde fournisseur
-Solde = somme, sur les factures fournisseur validées (ni brouillon, ni annulées), de (Total TTC − montant payé) − règlements validés non imputés.
+Solde = somme, sur les factures fournisseur validées (ni brouillon, ni annulées), de (Total TTC − montant payé − avoirs imputés) − règlements validés non imputés − crédit disponible des avoirs fournisseur. Le relevé fournisseur affiche les lignes « Avoir fournisseur ».
 Exemple — Dentalis Maroc : facture de 18 600,00 DH TTC réglée à hauteur de 10 000,00 DH, plus un virement d'avance de 2 000,00 DH non imputé → solde = 8 600,00 − 2 000,00 = **6 600,00 DH** à payer.
 
 ### Date d'échéance selon la condition de paiement
@@ -203,7 +203,7 @@ Créez deux fiches : une dans **Clients**, une dans **Fournisseurs**. Leurs sold
 **Tiers** → **Clients** → **Listes de prix par type**, associez « Revendeur » à la liste voulue, **Enregistrer**. Les fiches qui ont leur propre liste gardent la leur.
 
 **Le plafond de crédit bloque-t-il les ventes ?**
-Le plafond est enregistré sur la fiche pour que le commercial compare l'encours (colonne « Solde ») au montant autorisé avant de valider une nouvelle commande.
+Oui. Une commande dont la confirmation ferait dépasser le plafond est refusée (fenêtre « Plafond de crédit dépassé »), sauf dérogation par un utilisateur ayant « Dérogation plafond ». Le contrôle s'applique aussi aux bons de livraison et aux factures, pas aux ventes comptoir. Un plafond de 0 = aucun contrôle. Exemple chiffré : [../faq/ventes.md](../faq/ventes.md), question 9.
 
 **Que devient l'historique si je supprime un client ?**
 Les devis, factures et paiements existants restent intacts et gardent le nom du client ; seule la fiche disparaît des listes. Préférez « Inactif » si vous pourriez retravailler avec lui.

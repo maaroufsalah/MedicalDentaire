@@ -111,7 +111,9 @@
     "company": "Company",
     "taxes": "VAT & terms",
     "users": "Users & roles",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "supplierCreditNotes": "Supplier credit notes",
+    "priceVariances": "Purchase price variances"
   },
   "search": {
     "title": "Global search",
@@ -284,7 +286,7 @@
       "Sales_ManageOrders": "Manage orders",
       "Sales_Deliver": "Deliver",
       "Sales_Invoice": "Invoice",
-      "Sales_CreditNote": "Issue credit notes",
+      "Sales_CreditNote": "Prepare credit notes",
       "Payments_View": "View payments",
       "Payments_Collect": "Collect",
       "Payments_Disburse": "Disburse",
@@ -292,7 +294,10 @@
       "Cash_Operate": "Operate cash register",
       "Cash_ManageRegisters": "Manage registers",
       "Cash_Pos": "Counter sale",
-      "Dashboard_View": "View dashboard"
+      "Dashboard_View": "View dashboard",
+      "Stock_ValidateAdjustment": "Validate an adjustment",
+      "Sales_ValidateCreditNote": "Issue and allocate credit notes",
+      "Sales_OverrideCreditLimit": "Credit limit override"
     }
   },
   "documentTypes": {
@@ -313,7 +318,8 @@
     "CashSession": "Cash session",
     "Customer": "Customer",
     "Supplier": "Supplier",
-    "InternalBarcode": "Internal barcode"
+    "InternalBarcode": "Internal barcode",
+    "SupplierCreditNote": "Supplier credit note"
   },
   "errors": {
     "UNKNOWN": "Something went wrong.",
@@ -433,7 +439,19 @@
     "IMPORT_BARCODE_TAKEN": "Barcode {code} already belongs to another product",
     "IMPORT_DEVICE_CLASS_UNKNOWN": "Unknown device class {value} (I, IIa, IIb, III)",
     "LOGO_TOO_LARGE": "The logo must be 500 KB or less.",
-    "LOGO_INVALID_TYPE": "Logo: PNG, JPEG or WebP image only."
+    "LOGO_INVALID_TYPE": "Logo: PNG, JPEG or WebP image only.",
+    "ALLOCATION_DIRECTION": "This document cannot be settled in this direction (receipt or disbursement).",
+    "CASH_SESSION_REQUIRED": "Open your cash session to refund in cash.",
+    "CREDIT_LIMIT_EXCEEDED": "The customer's credit limit is exceeded.",
+    "CREDIT_NOTE_NOT_ISSUED": "The credit note is not issued.",
+    "CREDIT_TYPE_LOCKED": "The type of a credit note can no longer change.",
+    "REASON_REQUIRED": "The reason is required.",
+    "REFUND_EXCEEDS_CREDIT": "The amount exceeds the customer's available credit.",
+    "REFUND_METHOD": "Refund method: cash, cheque or transfer.",
+    "RETURN_ALREADY_CREDITED": "This return already has a credit note.",
+    "RETURN_CANCELLED": "This return is cancelled.",
+    "RETURN_LINES_LOCKED": "The lines of a return credit note are those of the return: only the price can change.",
+    "RETURN_REQUIRED": "A return credit note is created from a supplier return."
   },
   "catalog": {
     "nameAr": "Arabic name",
@@ -527,7 +545,8 @@
         "Sales": "Sales",
         "Purchasing": "Purchasing",
         "Cashier": "Cashier",
-        "Accounting": "Accounting"
+        "Accounting": "Accounting",
+        "StockManager": "Stock manager"
       }
     },
     "audit": {
@@ -714,10 +733,14 @@
         "CreditNote": "Credit note",
         "Payment": "Payment",
         "PaymentCancellation": "Payment cancellation",
-        "SupplierInvoice": "Supplier invoice"
+        "SupplierInvoice": "Supplier invoice",
+        "SupplierCreditNote": "Supplier credit note",
+        "Refund": "Refund",
+        "RefundCancellation": "Refund cancellation"
       }
     },
-    "ice": "ICE"
+    "ice": "ICE",
+    "refund": "Refund"
   },
   "stock": {
     "warehouse": "Warehouse",
@@ -882,7 +905,8 @@
       "stock": "Stock",
       "fileName": "recall"
     },
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "awaitingValidation": "Awaiting validation by the stock manager."
   },
   "documents": {
     "number": "Number",
@@ -1008,6 +1032,52 @@
       "hint": "Returns created from a receipt.",
       "receipt": "Receipt",
       "confirmValidate": "Validate the return and remove the stock?"
+    },
+    "creditNotes": {
+      "title": "Supplier credit notes",
+      "hint": "Goods returns and discounts granted by suppliers.",
+      "new": "New credit note (discount)",
+      "empty": "No supplier credit note. They are created from a supplier return or a supplier invoice.",
+      "supplierRef": "Supplier credit note ref.",
+      "createFromReturn": "Create the credit note",
+      "createDiscount": "Credit note (discount)",
+      "credited": "Credit notes applied",
+      "allocate": "Allocate",
+      "allocateTitle": "Allocate {number}",
+      "allocateHint": "The available amount reduces the balance of the supplier's invoices, oldest first.",
+      "allocations": "Invoices settled by this credit note",
+      "allocatedAmount": "Allocated",
+      "available": "Available",
+      "confirmValidate": "Validate this supplier credit note?",
+      "validateReturnHint": "The return is validated if still a draft (stock exit) and the amount is applied to the original invoice.",
+      "validateDiscountHint": "The weighted average cost drops for the quantity still in stock; the part already sold becomes a price variance.",
+      "confirmCancel": "Cancel this credit note?",
+      "cancelHint": "The draft is cancelled; the linked return can receive a new credit note.",
+      "type": "Type",
+      "types": {
+        "Return": "Return",
+        "Discount": "Discount"
+      },
+      "reason": "Reason",
+      "invoice": "Supplier invoice",
+      "return": "Supplier return",
+      "returnLinesHint": "Lines are those of the return (lots and serial numbers): only the credited price can change.",
+      "discountLinesHint": "Enter, per line, the discount per unit (excl. VAT) granted by the supplier."
+    },
+    "priceVariances": {
+      "title": "Purchase price variances",
+      "hint": "Differences between receipt cost and invoiced or credited price: the part in stock corrects the average cost, the part already sold is a variance.",
+      "empty": "No price variance.",
+      "onInvoice": "Price variance",
+      "source": "Document",
+      "receipt": "Receipt",
+      "inStock": "Qty in stock",
+      "unitDifference": "Unit difference (excl. VAT)",
+      "averageCost": "Average cost before → after",
+      "stockAdjustment": "Stock revaluation",
+      "amount": "Price variance",
+      "from": "From",
+      "to": "To"
     }
   },
   "sales": {
@@ -1106,8 +1176,24 @@
       "confirmIssue": "Issue this credit note?",
       "issueHint": "The invoice balance is reduced.",
       "issueRestockHint": "The invoice balance is reduced and the items return to stock.",
-      "toRefund": "Excess to refund"
-    }
+      "toRefund": "Excess to refund",
+      "allocate": "Allocate",
+      "allocated": "Credit note allocated.",
+      "refund": "Refund",
+      "allocatedAmount": "Applied to invoices",
+      "refundedAmount": "Refunded",
+      "available": "Available credit",
+      "awaitingValidation": "Draft: it is issued by an authorised user (accountant or administrator).",
+      "allocations": "Credit note usage",
+      "usage": "Usage",
+      "usages": {
+        "Invoice": "Applied to invoice",
+        "Refund": "Refund"
+      },
+      "allocateTitle": "Allocate {number}",
+      "allocateHint": "The available credit reduces the balance of the customer's open invoices, oldest first."
+    },
+    "creditOverridden": "Credit limit overridden: {reason}"
   },
   "payments": {
     "partnerFromInvoice": "Collect from the invoice (Sales → Invoices → Collect): the partner list is not available with your rights.",
@@ -1157,7 +1243,8 @@
     "allocate": "Allocate",
     "allocateTitle": "Allocate payment {number}",
     "allocateHint": "Left to allocate: {amount}. Spread it over the open invoices (oldest first).",
-    "allocatedDone": "Payment allocated."
+    "allocatedDone": "Payment allocated.",
+    "remaining": "Left to allocate"
   },
   "cash": {
     "register": "Register",
@@ -1260,6 +1347,31 @@
     "LOT_EXPIRY_MISMATCH": "Lot {lot} already exists with expiry {expiry}.",
     "EXPIRY_REQUIRED": "{sku}: an expiry date is required for lot {lot}.",
     "ALLOCATION_TOO_LARGE": "Invoice {number}: only {balance} is due.",
-    "LOCATION_NOT_EMPTY": "Location {location} still holds stock."
+    "LOCATION_NOT_EMPTY": "Location {location} still holds stock.",
+    "CREDIT_LIMIT_EXCEEDED": "Credit limit exceeded: outstanding {outstanding} + {amount} = {total} MAD for a limit of {limit} MAD.",
+    "REFUND_EXCEEDS_CREDIT": "The amount exceeds the available credit ({available} MAD)."
+  },
+  "creditLimit": {
+    "outstanding": "Outstanding",
+    "limit": "Credit limit",
+    "noLimit": "No limit",
+    "remaining": "Available",
+    "availableCredit": "Customer credit",
+    "exceededTitle": "Credit limit exceeded",
+    "exceededHint": "This operation would take the customer's outstanding above its credit limit.",
+    "newAmount": "Operation amount",
+    "total": "Outstanding after operation",
+    "overrideReason": "Override reason",
+    "overridePlaceholder": "E.g. manager approval, payment promised on the 15th",
+    "askManager": "Ask an authorised user (credit limit override) to validate this operation, or collect a payment from the customer.",
+    "override": "Force with override"
+  },
+  "refunds": {
+    "title": "Refund the customer",
+    "hint": "Available credit: {amount}.",
+    "tooMuch": "The amount exceeds the available credit ({amount}).",
+    "cashHint": "A cash refund is taken from your open cash session.",
+    "submit": "Refund",
+    "done": "Refund {number} recorded."
   }
 }

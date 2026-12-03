@@ -8,7 +8,7 @@ public enum PaymentMethod { Cash, Transfer, Cheque, Card, CashOnDelivery }
 
 public enum PaymentStatus { Validated, Cancelled }
 
-/// <summary>Money received from a customer (In) or paid to a supplier (Out), allocated to invoices.</summary>
+/// <summary>Money received from a customer (In) or paid to a supplier (Out), allocated to invoices; a customer refund is Out, allocated to a credit note.</summary>
 public sealed class Payment : TenantEntity
 {
     public string Number { get; set; } = "";
@@ -34,6 +34,9 @@ public sealed class PaymentAllocation : TenantEntity
     public Guid PaymentId { get; set; }
     public Guid? InvoiceId { get; set; }
     public Guid? SupplierInvoiceId { get; set; }
+
+    /// <summary>Customer refund: the outgoing payment pays back this credit note.</summary>
+    public Guid? CreditNoteId { get; set; }
     public decimal Amount { get; set; }
 }
 

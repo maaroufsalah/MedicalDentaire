@@ -2,9 +2,9 @@
 module: caisse-comptoir
 titre: Vente comptoir — scan, panier, client, numéros de série, paiement mixte, monnaie, ticket 80 mm
 rôles: [caissier, administrateur]
-mots-clés: [vente comptoir, caisse comptoir, comptoir, POS, scan, code-barres, panier, client comptoir, anonyme, liste de prix, numéro de série, N/S, encaisser, F9, montant reçu, montant exact, monnaie à rendre, paiement mixte, reste à payer, carte, espèces, ticket, 80 mm, facture, caisse fermée]
+mots-clés: [vente comptoir, caisse comptoir, comptoir, POS, scan, code-barres, panier, client comptoir, anonyme, liste de prix, numéro de série, N/S, encaisser, F9, montant reçu, montant exact, monnaie à rendre, paiement mixte, reste à payer, carte, espèces, ticket, 80 mm, facture, caisse fermée, remboursement, rembourser en espèces, crédit client, avoir, plafond de crédit, encours]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # Vente comptoir
@@ -102,6 +102,12 @@ La facture est entièrement payée par deux paiements (carte 3 000,00 et espèce
 - Une **facture émise** (numéro `FA-2026-…`) et **payée**.
 - Un ou plusieurs paiements, tous rattachés à la session (visibles par mode dans la session), et pour les espèces un mouvement **Vente** dans le tiroir.
 Tout est enregistré ensemble : si une étape échoue (stock, numéro de série…), rien n'est enregistré.
+- Le **plafond de crédit** du client n'est pas contrôlé au comptoir : la vente est payée immédiatement, elle n'augmente pas son encours.
+
+### 4.7 Remboursement en espèces d'un avoir
+Quand un client récupère en espèces le crédit d'un avoir (**Rembourser**, mode **Espèces**, depuis l'avoir ou la fiche client), le montant sort de **votre** session de caisse ouverte : un mouvement **Remboursement** diminue les espèces attendues. Sans session ouverte : « Ouvrez votre session de caisse pour rembourser en espèces. » Le droit « Décaisser » est nécessaire (Comptable, Administrateur dans la démonstration).
+
+*Exemple* : fond de caisse 500,00 MAD, ventes en espèces 669,60 MAD, remboursement de 100,00 MAD à Clinique Atlas → espèces attendues = 500,00 + 669,60 − 100,00 = **1 069,60 MAD**.
 
 ### 4.6 Ticket 80 mm
 Le ticket est un PDF de 80 mm de large (la longueur suit le contenu), en français ou en arabe. Il reprend le logo, le nom de la société, l'adresse, l'ICE, le numéro de facture, la date et l'heure, le caissier, la caisse, le client s'il est choisi, les lignes (quantité × prix TTC, numéros de série), le **Total HT**, la **TVA** par taux, le **Total TTC**, les paiements par mode, le **Montant reçu** et le **Rendu**, le montant en lettres, « Merci de votre visite » et les mentions légales. Le montant remis par le client est conservé avec la vente : une réimpression depuis la facture affiche le même **Montant reçu** et le même **Rendu**.
@@ -166,6 +172,12 @@ Il est inactif pendant la saisie d'un numéro de série, et tant que le paiement
 
 **Le client rapporte un article vendu au comptoir.**
 Faites un avoir sur la facture de la vente (**Ventes › Factures**, **Faire un avoir**, en cochant « Remettre les articles en stock (retour client) »).
+
+**Le client rapporte un article et veut être remboursé en espèces.**
+1) Faites l'avoir sur la facture de la vente (avec retour en stock) ; 2) un utilisateur habilité l'émet : la facture étant déjà payée, l'avoir devient du **Crédit disponible** ; 3) sur l'avoir, **Rembourser**, mode **Espèces**, avec votre session de caisse ouverte. Le caissier de démonstration n'a pas le droit « Décaisser » : le remboursement est fait par le comptable ou l'administrateur.
+
+**Le client a dépassé son plafond de crédit : puis-je lui vendre au comptoir ?**
+Oui. Les ventes comptoir sont payées sur-le-champ et ne sont pas soumises au contrôle du plafond.
 
 **Où retrouver une vente comptoir ?**
 Dans **Ventes › Factures** (lien depuis **Vente enregistrée**) et dans **Ventes › Commandes client** avec le filtre de canal Comptoir.

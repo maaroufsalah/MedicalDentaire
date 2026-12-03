@@ -2,7 +2,7 @@
 module: role-comptable
 titre: Guide du comptable
 rôles: [comptable]
-mots-clés: [comptable, factures, avoirs, encaissements, règlements, imputation, avance, reste dû, retard, TVA, HT, TTC, sessions de caisse, valorisation, CUMP, audit]
+mots-clés: [comptable, factures, avoirs, encaissements, règlements, imputation, avance, reste dû, retard, TVA, HT, TTC, sessions de caisse, valorisation, CUMP, audit, émettre un avoir, affecter un avoir, crédit client, rembourser, écart de prix d'achat, avoir fournisseur, avoirs imputés, encours]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -10,7 +10,7 @@ mis_à_jour: 2026-12-03
 # Guide du comptable
 
 ## Mon rôle
-Le comptable contrôle les factures clients et fournisseurs, émet les avoirs, suit les encaissements et règlements, surveille les impayés, vérifie les caisses et la valeur du stock.
+Le comptable contrôle les factures clients et fournisseurs, émet et affecte les avoirs clients préparés par les commerciaux, enregistre les avoirs fournisseur, rembourse le crédit client, suit les écarts de prix d'achat, les encaissements et règlements, surveille les impayés, vérifie les caisses et la valeur du stock.
 
 ## Ce que je peux faire
 Le rôle de démonstration **Comptable** (nom technique Accounting) est fourni avec ces **Permissions**. Pour créer un rôle équivalent, l'administrateur passe par Paramètres → Utilisateurs & rôles → onglet **Rôles** → **Ajouter** et coche :
@@ -21,7 +21,7 @@ Le rôle de démonstration **Comptable** (nom technique Accounting) est fourni a
 | Tiers | Voir les tiers |
 | Stock | Voir le stock, Voir la valorisation |
 | Achats | Voir les achats, Factures fournisseur |
-| Ventes | Voir les ventes, Facturer, Émettre des avoirs |
+| Ventes | Voir les ventes, Facturer, Préparer des avoirs, Émettre et affecter des avoirs |
 | Paiements | Voir les paiements, Encaisser, Décaisser |
 | Caisse | Voir la caisse |
 | Audit | Voir le journal d'audit |
@@ -36,10 +36,15 @@ Ajouter **Modifier les paramètres** seulement si le comptable doit gérer lui-m
 4. Émettre une facture brouillon vérifiée : ouvrir la facture → **Émettre**. Le numéro légal (FA-…) est attribué et la facture devient définitive.
 5. Enregistrer un encaissement : Caisse & paiements → Paiements → **Encaissement**. Choisir le client (par exemple Cabinet Dr Benali), le **Mode**, le **Montant** ; le logiciel impute sur les **Factures ouvertes** les plus anciennes d'abord. **Imputer automatiquement** ou ajuster à la main, puis **Enregistrer**.
 6. Consulter Stock → Niveaux de stock : la **Valeur du stock (CUMP)** s'affiche avec la permission **Voir la valorisation**.
+7. Ouvrir Ventes → Avoirs : repérer les avoirs en **Brouillon** préparés par les commerciaux, les contrôler, puis **Émettre l'avoir**.
+8. Ouvrir Achats → Écarts de prix d'achat : comprendre comment les factures fournisseur ont corrigé le CUMP (colonnes **CUMP avant → après**, **Revalorisation du stock**, **Écart de prix**).
 
 ## Mes tâches quotidiennes
 - **Impayés** : Ventes → Factures → **En retard uniquement**, puis relance.
-- **Avoirs** : ouvrir une facture émise → **Faire un avoir** → quantités par ligne, **Motif**, cocher **Remettre les articles en stock (retour client)** si la marchandise revient → **Émettre l'avoir**. Le reste dû de la facture baisse.
+- **Avoirs clients** : ouvrir l'avoir brouillon (Ventes → Avoirs) ou créer l'avoir depuis la facture (**Faire un avoir** → quantités, **Motif**, retour en stock si besoin), puis **Émettre l'avoir**. Le reste dû de la facture baisse ; le surplus devient du **Crédit disponible**.
+- **Crédit client** : sur l'avoir, **Affecter** pour l'imputer sur d'autres factures ouvertes du client (les plus anciennes d'abord), ou **Rembourser** (Montant, Mode Espèces / Chèque / Virement, Référence). En espèces, ouvrir d'abord sa session de caisse.
+- **Avoirs fournisseur** : Achats → Retours fournisseur → **Créer l'avoir** (retour), ou Achats → Factures fournisseur → **Avoir (remise)** ; saisir la **Réf. avoir fournisseur** et le **Motif**, puis **Valider**. Le surplus non imputé se répartit avec **Affecter**.
+- **Écarts de prix d'achat** : à la validation d'une facture fournisseur à un prix différent de la réception, vérifier la ligne « Écart de prix : … » de la facture et la liste Achats → Écarts de prix d'achat.
 - **Règlements fournisseur** : Caisse & paiements → Paiements → **Règlement fournisseur**, ou Achats → Factures fournisseur → **Régler**.
 - **Contrôle des caisses** : Caisse & paiements → Sessions de caisse → **Voir la session** : **Espèces attendues**, **Espèces comptées**, **Écart**, mouvements.
 - **Annulation d'un paiement erroné** : ouvrir le paiement → **Annuler le paiement**, avec **Motif de l'annulation**.
@@ -49,6 +54,10 @@ Ajouter **Modifier les paramètres** seulement si le comptable doit gérer lui-m
 - **TVA** : 1 000 DH HT à 20 % → TVA 200 DH → 1 200 DH TTC.
 - **Imputation** : la Clinique Atlas doit 1 200 DH (facture de mars) et 800 DH (facture d'avril). Elle paie 2 500 DH : 1 200 DH sur mars, 800 DH sur avril, **500 DH en avance**.
 - **Avoir** : facture de 1 200 DH TTC, avoir de 240 DH TTC → reste dû 960 DH.
+- **Crédit client et remboursement** : Clinique Atlas, facture de 1 200,00 MAD payée, avoir de 300,00 MAD → crédit disponible 300,00. **Affecter** 200,00 sur la facture suivante de 1 000,00 → reste dû 800,00, crédit 100,00. **Rembourser** 100,00 en espèces → crédit 0,00.
+- **Écart de prix d'achat** : 100 unités reçues à 10,00 MAD, 60 vendues, facture à 11,00 MAD → CUMP 11,00 MAD, revalorisation du stock 40,00 MAD, écart de prix 60,00 MAD.
+- **Avoir de remise fournisseur** : même réception, remise de 0,50 MAD par unité sur 100 → CUMP 9,50 MAD, revalorisation −20,00 MAD, écart −30,00 MAD.
+- **Solde client** = restes dus − avances − crédit disponible ; **solde fournisseur** = restes dus − avances versées − avoirs fournisseur disponibles.
 
 ## Pièges fréquents
 - **« Seule une facture émise peut faire l'objet d'un avoir. »** : émettre d'abord la facture.
@@ -56,11 +65,16 @@ Ajouter **Modifier les paramètres** seulement si le comptable doit gérer lui-m
 - **« Montant imputé supérieur au reste dû de la facture. »** : réduire l'imputation, le reste devient une avance.
 - **Chèque ou virement** : le numéro est obligatoire ; renseigner aussi l'**Échéance du chèque**.
 - **Facture émise** : jamais modifiable ni supprimable ; seules les factures brouillon se suppriment.
+- **« Ouvrez votre session de caisse pour rembourser en espèces. »** : ouvrir sa session ou rembourser par chèque ou virement.
+- **« Le montant dépasse le crédit disponible (… MAD). »** : réduire le montant du remboursement.
+- **« L'avoir n'est pas émis. »** : émettre l'avoir avant de l'affecter ou de le rembourser.
+- **Surplus d'avoir fournisseur** : le remboursement par le fournisseur n'est pas encore géré ; garder le crédit pour ses prochaines factures.
+- **Plafond de crédit** : le comptable ne peut pas déroger au plafond (droit « Dérogation plafond », administrateur) ; encaisser un règlement fait baisser l'encours du client.
 
 ## Pour aller plus loin
 - [Trésorerie et paiements](../modules/tresorerie-paiements.md)
 - [Ventes](../modules/ventes.md)
-- [Achats et réception](../modules/achats-reception.md)
+- [Achats et réception](../modules/achats-reception.md) (écarts de prix, avoirs fournisseur)
 - [Caisse et comptoir](../modules/caisse-comptoir.md)
 - [Paramètres](../modules/parametres.md)
 - [Tableau de bord](../modules/tableau-de-bord.md)

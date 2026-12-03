@@ -61,6 +61,9 @@ public sealed class SalesOrder : PricedDocument
     /// <summary>Counter sale: what the customer handed over (all methods), so a reprinted ticket shows the change.</summary>
     public decimal? AmountReceived { get; set; }
     public SalesOrderStatus Status { get; set; } = SalesOrderStatus.Draft;
+
+    /// <summary>Reason given when the order was confirmed beyond the customer's credit limit; it also covers its deliveries and invoices.</summary>
+    public string? CreditOverrideReason { get; set; }
     public List<SalesOrderLine> Lines { get; } = [];
 
     public void Recalculate() => SumLines(Lines);
@@ -172,7 +175,15 @@ public sealed class CreditNote : PricedDocument
     public Guid? WarehouseId { get; set; }
     public CreditNoteStatus Status { get; set; } = CreditNoteStatus.Draft;
     public DateTime? IssuedAt { get; set; }
+
+    /// <summary>Part applied to invoices (its own invoice at issue, later ones through "Affecter").</summary>
+    public decimal AllocatedAmount { get; set; }
+
+    /// <summary>Part paid back to the customer (outgoing customer payments allocated to this credit note).</summary>
     public decimal RefundedAmount { get; set; }
+
+    /// <summary>Customer credit still usable: allocated to a later invoice or refunded.</summary>
+    public decimal Available => TotalTtc - AllocatedAmount - RefundedAmount;
     public List<CreditNoteLine> Lines { get; } = [];
 
     public void Recalculate() => SumLines(Lines);
@@ -184,4 +195,13 @@ public sealed class CreditNoteLine : PricedLine
     public Guid InvoiceLineId { get; set; }
     public Guid? LotId { get; set; }
     public List<string> Serials { get; set; } = [];
+}
+
+/// <summary>Amount of a customer credit note applied to an invoice (reduces its balance).</summary>
+public sealed class CreditNoteAllocation : TenantEntity
+{
+    public Guid CreditNoteId { get; set; }
+    public Guid InvoiceId { get; set; }
+    public decimal Amount { get; set; }
+    public DateOnly AllocationDate { get; set; }
 }

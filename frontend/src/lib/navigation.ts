@@ -1,7 +1,7 @@
 import {
   ArrowLeftRight, Barcode, Boxes, Building2, ClipboardCheck, ClipboardList, FileText, FolderTree, Gauge, History,
   Landmark, LayoutDashboard, type LucideIcon, Package, PackageCheck, PackageMinus, Percent, Receipt, ReceiptText,
-  RotateCcw, ScanLine, Settings, ShieldCheck, ShoppingCart, Siren, Store, Tags, Truck, Undo2, Users, Wallet, Warehouse,
+  RotateCcw, Scale, ScanLine, Settings, ShieldCheck, ShoppingCart, Siren, Store, Tags, Truck, Undo2, Users, Wallet, Warehouse,
 } from 'lucide-react';
 
 export type NavItem = { key: string; href: string; icon: LucideIcon; permission?: string };
@@ -47,6 +47,8 @@ export const navigation: NavSection[] = [
       { key: 'receipts', href: '/purchasing/receipts', icon: PackageCheck, permission: 'Purchasing.View' },
       { key: 'supplierInvoices', href: '/purchasing/invoices', icon: ReceiptText, permission: 'Purchasing.View' },
       { key: 'supplierReturns', href: '/purchasing/returns', icon: Undo2, permission: 'Purchasing.View' },
+      { key: 'supplierCreditNotes', href: '/purchasing/credit-notes', icon: RotateCcw, permission: 'Purchasing.View' },
+      { key: 'priceVariances', href: '/purchasing/price-variances', icon: Scale, permission: 'Purchasing.View' },
     ],
   },
   {

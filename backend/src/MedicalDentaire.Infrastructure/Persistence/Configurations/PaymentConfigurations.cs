@@ -32,7 +32,8 @@ internal sealed class PaymentAllocationConfiguration : IEntityTypeConfiguration<
     {
         b.HasOne<Invoice>().WithMany().HasForeignKey(x => x.InvoiceId);
         b.HasOne<SupplierInvoice>().WithMany().HasForeignKey(x => x.SupplierInvoiceId);
-        b.ToTable(t => t.HasCheckConstraint("ck_payment_allocations_target", "(invoice_id IS NULL) <> (supplier_invoice_id IS NULL)"));
+        b.HasOne<CreditNote>().WithMany().HasForeignKey(x => x.CreditNoteId);
+        b.ToTable(t => t.HasCheckConstraint("ck_payment_allocations_target", "num_nonnulls(invoice_id, supplier_invoice_id, credit_note_id) = 1"));
     }
 }
 

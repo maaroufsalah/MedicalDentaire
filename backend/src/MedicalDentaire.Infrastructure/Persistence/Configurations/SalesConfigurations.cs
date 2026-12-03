@@ -114,3 +114,13 @@ internal sealed class CreditNoteLineConfiguration : IEntityTypeConfiguration<Cre
         b.HasOne<Lot>().WithMany().HasForeignKey(x => x.LotId);
     }
 }
+
+internal sealed class CreditNoteAllocationConfiguration : IEntityTypeConfiguration<CreditNoteAllocation>
+{
+    public void Configure(EntityTypeBuilder<CreditNoteAllocation> b)
+    {
+        b.HasOne<CreditNote>().WithMany().HasForeignKey(x => x.CreditNoteId);
+        b.HasOne<Invoice>().WithMany().HasForeignKey(x => x.InvoiceId);
+        b.ToTable(t => t.HasCheckConstraint("ck_credit_note_allocations_amount", "amount > 0"));
+    }
+}

@@ -111,7 +111,9 @@
     "company": "الشركة",
     "taxes": "الضريبة والآجال",
     "users": "المستخدمون والأدوار",
-    "audit": "سجل التدقيق"
+    "audit": "سجل التدقيق",
+    "supplierCreditNotes": "إشعارات دائنة من الموردين",
+    "priceVariances": "فروقات أسعار الشراء"
   },
   "search": {
     "title": "البحث الشامل",
@@ -284,7 +286,7 @@
       "Sales_ManageOrders": "تسيير الطلبيات",
       "Sales_Deliver": "التسليم",
       "Sales_Invoice": "الفوترة",
-      "Sales_CreditNote": "إصدار الإشعارات الدائنة",
+      "Sales_CreditNote": "إعداد إشعارات دائنة",
       "Payments_View": "عرض الأداءات",
       "Payments_Collect": "التحصيل",
       "Payments_Disburse": "الصرف",
@@ -292,7 +294,10 @@
       "Cash_Operate": "فتح وإغلاق الصندوق",
       "Cash_ManageRegisters": "تسيير الصناديق",
       "Cash_Pos": "البيع المباشر",
-      "Dashboard_View": "عرض لوحة القيادة"
+      "Dashboard_View": "عرض لوحة القيادة",
+      "Stock_ValidateAdjustment": "المصادقة على تسوية",
+      "Sales_ValidateCreditNote": "إصدار وتخصيص الإشعارات الدائنة",
+      "Sales_OverrideCreditLimit": "تجاوز سقف الائتمان"
     }
   },
   "documentTypes": {
@@ -313,7 +318,8 @@
     "CashSession": "جلسة صندوق",
     "Customer": "زبون",
     "Supplier": "مورد",
-    "InternalBarcode": "رمز شريطي داخلي"
+    "InternalBarcode": "رمز شريطي داخلي",
+    "SupplierCreditNote": "إشعار دائن من المورد"
   },
   "errors": {
     "UNKNOWN": "حدث خطأ.",
@@ -433,7 +439,19 @@
     "IMPORT_BARCODE_TAKEN": "الرمز الشريطي {code} مستعمل لمنتج آخر",
     "IMPORT_DEVICE_CLASS_UNKNOWN": "فئة {value} غير معروفة (I، IIa، IIb، III)",
     "LOGO_TOO_LARGE": "يجب ألا يتجاوز حجم الشعار 500 كيلوبايت.",
-    "LOGO_INVALID_TYPE": "الشعار: صورة PNG أو JPEG أو WebP فقط."
+    "LOGO_INVALID_TYPE": "الشعار: صورة PNG أو JPEG أو WebP فقط.",
+    "ALLOCATION_DIRECTION": "لا يمكن تسوية هذه الوثيقة في هذا الاتجاه (استخلاص أو صرف).",
+    "CASH_SESSION_REQUIRED": "افتح جلسة الصندوق لإرجاع المبلغ نقدا.",
+    "CREDIT_LIMIT_EXCEEDED": "تم تجاوز سقف ائتمان الزبون.",
+    "CREDIT_NOTE_NOT_ISSUED": "الإشعار الدائن غير صادر.",
+    "CREDIT_TYPE_LOCKED": "لم يعد بالإمكان تغيير نوع الإشعار الدائن.",
+    "REASON_REQUIRED": "السبب إلزامي.",
+    "REFUND_EXCEEDS_CREDIT": "المبلغ يتجاوز الرصيد الدائن المتاح للزبون.",
+    "REFUND_METHOD": "طريقة الإرجاع: نقدا أو شيك أو تحويل.",
+    "RETURN_ALREADY_CREDITED": "لهذا الإرجاع إشعار دائن مسبقا.",
+    "RETURN_CANCELLED": "هذا الإرجاع ملغى.",
+    "RETURN_LINES_LOCKED": "سطور إشعار الإرجاع هي سطور الإرجاع: يمكن تغيير السعر فقط.",
+    "RETURN_REQUIRED": "يُنشأ إشعار الإرجاع من إرجاع للمورد."
   },
   "catalog": {
     "nameAr": "الاسم بالعربية",
@@ -527,7 +545,8 @@
         "Sales": "مندوب مبيعات",
         "Purchasing": "مسؤول المشتريات",
         "Cashier": "أمين الصندوق",
-        "Accounting": "محاسب"
+        "Accounting": "محاسب",
+        "StockManager": "مسؤول المخزون"
       }
     },
     "audit": {
@@ -714,10 +733,14 @@
         "CreditNote": "إشعار دائن",
         "Payment": "أداء",
         "PaymentCancellation": "إلغاء أداء",
-        "SupplierInvoice": "فاتورة المورد"
+        "SupplierInvoice": "فاتورة المورد",
+        "SupplierCreditNote": "إشعار دائن من المورد",
+        "Refund": "استرجاع مبلغ",
+        "RefundCancellation": "إلغاء استرجاع مبلغ"
       }
     },
-    "ice": "ICE"
+    "ice": "ICE",
+    "refund": "إرجاع المبلغ"
   },
   "stock": {
     "warehouse": "المستودع",
@@ -882,7 +905,8 @@
       "stock": "المخزون",
       "fileName": "recall"
     },
-    "exportCsv": "تصدير CSV"
+    "exportCsv": "تصدير CSV",
+    "awaitingValidation": "في انتظار مصادقة مسؤول المخزون."
   },
   "documents": {
     "number": "الرقم",
@@ -1008,6 +1032,52 @@
       "hint": "مرتجعات من استلام.",
       "receipt": "الاستلام",
       "confirmValidate": "المصادقة على المرتجع وإخراج المخزون؟"
+    },
+    "creditNotes": {
+      "title": "إشعارات دائنة من الموردين",
+      "hint": "إرجاع السلع والتخفيضات الممنوحة من الموردين.",
+      "new": "إشعار دائن جديد (تخفيض)",
+      "empty": "لا يوجد أي إشعار دائن من المورد. يُنشأ من إرجاع للمورد أو من فاتورة مورد.",
+      "supplierRef": "مرجع إشعار المورد",
+      "createFromReturn": "إنشاء الإشعار الدائن",
+      "createDiscount": "إشعار دائن (تخفيض)",
+      "credited": "الإشعارات المخصومة",
+      "allocate": "تخصيص",
+      "allocateTitle": "تخصيص {number}",
+      "allocateHint": "يخفض المبلغ المتاح المتبقي في فواتير المورد، من الأقدم إلى الأحدث.",
+      "allocations": "الفواتير المسددة بهذا الإشعار",
+      "allocatedAmount": "مخصص",
+      "available": "متاح",
+      "confirmValidate": "المصادقة على هذا الإشعار الدائن؟",
+      "validateReturnHint": "تتم المصادقة على الإرجاع إن كان مسودة (خروج من المخزون) ويُخصم المبلغ من الفاتورة الأصلية.",
+      "validateDiscountHint": "تنخفض التكلفة المتوسطة المرجحة للكمية الموجودة في المخزون؛ والجزء المباع يصبح فرق سعر.",
+      "confirmCancel": "إلغاء هذا الإشعار الدائن؟",
+      "cancelHint": "تُلغى المسودة؛ ويمكن للإرجاع المرتبط أن يتلقى إشعارا جديدا.",
+      "type": "النوع",
+      "types": {
+        "Return": "إرجاع",
+        "Discount": "تخفيض"
+      },
+      "reason": "السبب",
+      "invoice": "فاتورة المورد",
+      "return": "إرجاع للمورد",
+      "returnLinesHint": "السطور هي سطور الإرجاع (الحصص والأرقام التسلسلية): يمكن تغيير السعر فقط.",
+      "discountLinesHint": "أدخل لكل سطر التخفيض للوحدة دون احتساب الضريبة الممنوح من المورد."
+    },
+    "priceVariances": {
+      "title": "فروقات أسعار الشراء",
+      "hint": "الفروقات بين تكلفة الاستلام والسعر المفوتر أو الدائن: الجزء الموجود في المخزون يصحح التكلفة المتوسطة، والجزء المباع فرق.",
+      "empty": "لا توجد فروقات أسعار.",
+      "onInvoice": "فرق السعر",
+      "source": "الوثيقة",
+      "receipt": "الاستلام",
+      "inStock": "الكمية في المخزون",
+      "unitDifference": "فرق الوحدة دون ضريبة",
+      "averageCost": "التكلفة المتوسطة قبل ← بعد",
+      "stockAdjustment": "إعادة تقييم المخزون",
+      "amount": "فرق السعر",
+      "from": "من",
+      "to": "إلى"
     }
   },
   "sales": {
@@ -1106,8 +1176,24 @@
       "confirmIssue": "إصدار هذا الإشعار الدائن؟",
       "issueHint": "يُخفَّض المتبقي على الفاتورة.",
       "issueRestockHint": "يُخفَّض المتبقي على الفاتورة وتعود المنتجات إلى المخزون.",
-      "toRefund": "الفائض المراد رده"
-    }
+      "toRefund": "الفائض المراد رده",
+      "allocate": "تخصيص",
+      "allocated": "تم تخصيص الإشعار الدائن.",
+      "refund": "إرجاع المبلغ",
+      "allocatedAmount": "مخصص للفواتير",
+      "refundedAmount": "مسترجع",
+      "available": "الرصيد الدائن المتاح",
+      "awaitingValidation": "مسودة: يصدرها مستخدم مخول (المحاسب أو المدير).",
+      "allocations": "استعمال الإشعار الدائن",
+      "usage": "الاستعمال",
+      "usages": {
+        "Invoice": "مخصوم من فاتورة",
+        "Refund": "استرجاع مبلغ"
+      },
+      "allocateTitle": "تخصيص {number}",
+      "allocateHint": "يخفض الرصيد الدائن المتاح المبالغ المتبقية في فواتير الزبون المفتوحة، من الأقدم إلى الأحدث."
+    },
+    "creditOverridden": "تم تجاوز سقف الائتمان: {reason}"
   },
   "payments": {
     "partnerFromInvoice": "استخلص من الفاتورة (المبيعات ← الفواتير ← استخلاص): قائمة الشركاء غير متاحة بصلاحياتك.",
@@ -1157,7 +1243,8 @@
     "allocate": "تخصيص",
     "allocateTitle": "تخصيص الدفعة {number}",
     "allocateHint": "المتبقي للتخصيص: {amount}. وزّعه على الفواتير المفتوحة (الأقدم أولاً).",
-    "allocatedDone": "تم تخصيص الدفعة."
+    "allocatedDone": "تم تخصيص الدفعة.",
+    "remaining": "المتبقي للتخصيص"
   },
   "cash": {
     "register": "الصندوق",
@@ -1260,6 +1347,31 @@
     "LOT_EXPIRY_MISMATCH": "الحصة {lot} موجودة بتاريخ صلاحية {expiry}.",
     "EXPIRY_REQUIRED": "{sku}: تاريخ الصلاحية إلزامي للحصة {lot}.",
     "ALLOCATION_TOO_LARGE": "الفاتورة {number}: المتبقي {balance} فقط.",
-    "LOCATION_NOT_EMPTY": "الموقع {location} لا يزال يحتوي على مخزون."
+    "LOCATION_NOT_EMPTY": "الموقع {location} لا يزال يحتوي على مخزون.",
+    "CREDIT_LIMIT_EXCEEDED": "تم تجاوز السقف: المستحقات {outstanding} + {amount} = {total} درهم مقابل سقف {limit} درهم.",
+    "REFUND_EXCEEDS_CREDIT": "المبلغ يتجاوز الرصيد الدائن المتاح ({available} درهم)."
+  },
+  "creditLimit": {
+    "outstanding": "المستحقات الجارية",
+    "limit": "سقف الائتمان",
+    "noLimit": "بدون سقف",
+    "remaining": "المتاح",
+    "availableCredit": "رصيد الزبون الدائن",
+    "exceededTitle": "تم تجاوز سقف الائتمان",
+    "exceededHint": "هذه العملية سترفع مستحقات الزبون فوق سقفه.",
+    "newAmount": "مبلغ العملية",
+    "total": "المستحقات بعد العملية",
+    "overrideReason": "سبب التجاوز",
+    "overridePlaceholder": "مثال: موافقة المسير، أداء موعود يوم 15",
+    "askManager": "اطلب من مستخدم مخول (تجاوز السقف) المصادقة على هذه العملية، أو استخلص أداء من الزبون.",
+    "override": "فرض مع التجاوز"
+  },
+  "refunds": {
+    "title": "إرجاع المبلغ للزبون",
+    "hint": "الرصيد الدائن المتاح: {amount}.",
+    "tooMuch": "المبلغ يتجاوز الرصيد الدائن المتاح ({amount}).",
+    "cashHint": "يخرج الإرجاع نقدا من جلسة الصندوق المفتوحة لديك.",
+    "submit": "إرجاع المبلغ",
+    "done": "تم تسجيل الإرجاع {number}."
   }
 }

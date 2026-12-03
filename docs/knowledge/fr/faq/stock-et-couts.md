@@ -2,9 +2,9 @@
 module: faq-stock-et-couts
 titre: FAQ — Stock, réservations et coûts (CUMP)
 rôles: [administrateur, magasinier, acheteur, commercial, comptable]
-mots-clés: [CUMP, coût moyen, réception, valorisation, disponible, physique, réservé, réservation, avoir, retour client, retour fournisseur, FEFO, lot, DLC, péremption, inventaire, écart, rappel de lot, blocage]
+mots-clés: [CUMP, coût moyen, réception, valorisation, disponible, physique, réservé, réservation, avoir, retour client, retour fournisseur, FEFO, lot, DLC, péremption, inventaire, écart, rappel de lot, blocage, écart de prix d'achat, revalorisation, facture fournisseur, remise fournisseur, valider un ajustement, responsable stock]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # FAQ — Stock, réservations et coûts
@@ -13,7 +13,7 @@ Chaque réponse est autonome et s'appuie sur un exemple chiffré. Les règles co
 
 ## 1. Pourquoi mon CUMP a-t-il changé après une réception ?
 
-Le CUMP (coût unitaire moyen pondéré) est recalculé **à chaque réception fournisseur validée**, et seulement à ce moment-là. Il mélange le stock déjà présent (à l'ancien CUMP) et les quantités reçues (au prix d'achat HT net de remise de la réception) :
+Le CUMP (coût unitaire moyen pondéré) est recalculé **à chaque réception fournisseur validée**. Il peut aussi être corrigé à la validation d'une facture fournisseur à un autre prix ou d'un avoir de remise (voir question 8). À la réception, il mélange le stock déjà présent (à l'ancien CUMP) et les quantités reçues (au prix d'achat HT net de remise de la réception) :
 
 nouveau CUMP = (stock × ancien CUMP + quantité reçue × prix reçu) ÷ (stock + quantité reçue)
 
@@ -119,3 +119,16 @@ Une perte d'inventaire est une sortie : elle ne peut pas dépasser le **disponib
 **Exemple** : emplacement A-01, lot L-2703, physique 120, réservé 118 pour une commande de la Clinique Atlas. Le comptage trouve 117 (écart −3), mais le disponible n'est que de 2 → « Stock insuffisant. ».
 
 Solution : livrez ou annulez d'abord la commande concernée pour libérer la réservation, puis validez l'inventaire.
+
+## 8. Pourquoi le CUMP a-t-il changé à la validation d'une facture fournisseur ?
+
+Parce que le prix facturé diffère du coût de la réception. La différence est partagée : la part des unités **encore en stock** corrige le CUMP, la part des unités **déjà vendues** va en **écart de prix d'achat**.
+
+**Exemple** : 100 unités reçues à 10,00 MAD HT (stock nul avant, CUMP 10,00 MAD), 60 vendues, facture à 11,00 MAD HT.
+- Nouveau CUMP = (40 × 10,00 + 40 × 1,00) / 40 = **11,00 MAD**.
+- Revalorisation du stock = (11,00 − 10,00) × 40 = **40,00 MAD**.
+- Écart de prix = 100 × 1,00 − 40,00 = **60,00 MAD** (les 60 unités vendues).
+
+Une remise fournisseur (avoir de remise de 0,50 MAD par unité sur ces 100 unités) fait l'inverse : CUMP **9,50 MAD**, revalorisation **−20,00 MAD**, écart **−30,00 MAD**.
+
+Calculs complets, variante avec stock mélangé et procédure : [FAQ Achats, questions 8 et 9](achats.md). Le détail ligne par ligne est dans **Achats** → **Écarts de prix d'achat**.

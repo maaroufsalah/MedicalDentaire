@@ -22,6 +22,7 @@ internal static class DocumentEndpoints
         ("credit-note", PrintableType.CreditNote, Permissions.Sales.View),
         ("purchase-order", PrintableType.PurchaseOrder, Permissions.Purchasing.View),
         ("goods-receipt", PrintableType.GoodsReceipt, Permissions.Purchasing.View),
+        ("supplier-credit-note", PrintableType.SupplierCreditNote, Permissions.Purchasing.View),
         ("pos-ticket", PrintableType.PosTicket, Permissions.Cash.Pos),
     ];
 

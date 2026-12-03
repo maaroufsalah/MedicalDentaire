@@ -12,4 +12,7 @@ public sealed partial class AppDbContext
     public DbSet<GoodsReceiptLineSerial> GoodsReceiptLineSerials => Set<GoodsReceiptLineSerial>();
     public DbSet<SupplierInvoice> SupplierInvoices => Set<SupplierInvoice>();
     public DbSet<SupplierReturn> SupplierReturns => Set<SupplierReturn>();
+    public DbSet<SupplierCreditNote> SupplierCreditNotes => Set<SupplierCreditNote>();
+    public DbSet<SupplierCreditAllocation> SupplierCreditAllocations => Set<SupplierCreditAllocation>();
+    public DbSet<PurchasePriceVariance> PurchasePriceVariances => Set<PurchasePriceVariance>();
 }

@@ -2,9 +2,9 @@
 module: ventes
 titre: FAQ Ventes — questions complexes avec exemples chiffrés
 rôles: [commercial, magasinier, comptable, administrateur]
-mots-clés: [livraison partielle, reliquat, facturation partielle, avoir, paiement partiel, excédent à rembourser, palier de quantité, prix manuel, liste de prix, prix de base, annulation de commande, réservation, FEFO, échéance, facture en retard, conditions de paiement, TVA]
+mots-clés: [livraison partielle, reliquat, facturation partielle, avoir, paiement partiel, crédit disponible, crédit client, encours, plafond de crédit, dépassement de plafond, dérogation, forcer avec dérogation, aucun plafond, palier de quantité, prix manuel, liste de prix, prix de base, annulation de commande, réservation, FEFO, échéance, facture en retard, conditions de paiement, TVA]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # FAQ Ventes
@@ -46,11 +46,11 @@ Il renvoie 4 boîtes d'anesthésique intactes.
 1. Sur la facture, **Faire un avoir**. Ligne anesthésique : **Créditable** = 6, saisissez **4**.
 2. **Motif** : « Retour client — surplus de commande ». Cochez **Remettre les articles en stock (retour client)**. **Créer**.
 3. Avoir : 4 × 85,00 = **340,00 DH HT** ; TVA 7 % = **23,80 DH** ; **363,80 DH TTC**.
-4. **Émettre l'avoir**.
+4. **Émettre l'avoir** (comptable ou administrateur : un commercial ne peut que préparer l'avoir en brouillon).
 
 **Résultat sur la facture :** Payé 1 000,00 DH ; Avoirs 363,80 DH ; **Reste dû = 1 670,70 − 1 000,00 − 363,80 = 306,90 DH**. Le statut reste **Partiellement payée**. Les 4 boîtes reviennent en stock, avec le lot qui avait été livré.
 
-**Variante — le client avait déjà payé 1 500,00 DH.** Reste dû avant l'avoir : 170,70 DH. L'avoir ne peut ramener le reste dû qu'à zéro : 170,70 DH sont imputés, la facture passe en **Payée**, et **363,80 − 170,70 = 193,10 DH** s'affichent sur l'avoir en **Excédent à rembourser**.
+**Variante — le client avait déjà payé 1 500,00 DH.** Reste dû avant l'avoir : 170,70 DH. L'avoir ne peut ramener le reste dû qu'à zéro : 170,70 DH sont imputés, la facture passe en **Payée**, et **363,80 − 170,70 = 193,10 DH** s'affichent sur l'avoir en **Crédit disponible** : à réutiliser sur une prochaine facture (**Affecter**) ou à rembourser (**Rembourser**, voir [caisse-et-paiements.md](caisse-et-paiements.md)).
 
 ## 3. Comment fonctionnent les paliers de quantité, et pourquoi mon prix ne bouge plus ?
 
@@ -133,3 +133,30 @@ Le client ne doit donc que 1 670,70 DH, pas 3 341,40 DH.
 Non. **Facture manuelle** sert aux frais, prestations ou régularisations. Exemple : frais de livraison urgente pour la Clinique Atlas, 150,00 DH HT, TVA 20 % = 30,00 DH, **180,00 DH TTC** : aucun mouvement de stock.
 
 Si vous facturez à la main 10 boîtes de gants sans bon de livraison, la facture est correcte mais le stock n'a pas bougé : l'inventaire affichera 10 boîtes de trop. Pour vendre de la marchandise, passez toujours par commande → livraison → facture (ou par la vente comptoir).
+
+## 9. Pourquoi ma commande est-elle bloquée par le plafond de crédit ?
+
+**Situation.** Le Cabinet Dr Benali a un **Plafond de crédit** de **20 000,00 MAD** (fiche client, carte « Conditions commerciales »). Sa situation :
+
+| Élément | Montant |
+|---|---|
+| Factures émises non payées (reste dû) | 12 000,00 MAD |
+| Commande confirmée, livrée en partie, non encore facturée | + 3 000,00 MAD |
+| Avance versée non imputée | − 1 000,00 MAD |
+| Avoir disponible (crédit client) | − 500,00 MAD |
+| **Encours** | **13 500,00 MAD** |
+
+**Disponible** = 20 000,00 − 13 500,00 = **6 500,00 MAD**.
+
+Vous confirmez une nouvelle commande de **8 000,00 MAD TTC** : 13 500,00 + 8 000,00 = **21 500,00 MAD** > 20 000,00. La confirmation est refusée et la fenêtre « Plafond de crédit dépassé » affiche **Encours** 13 500,00, **Montant de l'opération** 8 000,00, **Encours après opération** 21 500,00, **Plafond** 20 000,00. Message : « Plafond de crédit dépassé : encours 13 500,00 + 8 000,00 = 21 500,00 MAD pour un plafond de 20 000,00 MAD. »
+
+**Comment débloquer ?**
+- **Encaisser un règlement** : si le cabinet paie 2 000,00 MAD sur ses factures, l'encours tombe à 11 500,00 MAD ; 11 500,00 + 8 000,00 = 19 500,00 MAD ≤ 20 000,00 → la commande se confirme.
+- **Réduire la commande** à 6 500,00 MAD TTC au plus.
+- **Dérogation** : un utilisateur ayant « Dérogation plafond » (l'administrateur) saisit le **Motif de la dérogation** et clique **Forcer avec dérogation**. La commande affiche « Plafond de crédit dérogé : … » et la dérogation est inscrite au journal d'audit. Les autres utilisateurs lisent : « Demandez à un utilisateur habilité (dérogation plafond) de valider cette opération, ou encaissez un règlement du client. »
+
+**Bon à savoir.**
+- Le contrôle a lieu à la **confirmation de la commande** (montant = Total TTC), à la **validation du bon de livraison** (bloqué seulement si le client dépasse déjà son plafond) et à l'**émission de la facture** (seulement pour la part non couverte par une commande, par exemple une facture manuelle). Une commande confirmée avec dérogation n'est plus contrôlée à la livraison ni à la facturation.
+- Un plafond de **0** veut dire **Aucun plafond**.
+- Les ventes au comptoir ne sont pas contrôlées.
+- Pour une commande clôturée (**Solder la commande**), seule sa partie livrée et non facturée compte dans l'encours.

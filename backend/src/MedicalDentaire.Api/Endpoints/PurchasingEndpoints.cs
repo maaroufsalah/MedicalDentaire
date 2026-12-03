@@ -17,6 +17,11 @@ internal static class PurchasingEndpoints
     public sealed record HeaderRequest(DateOnly ReceiptDate, string? SupplierDeliveryRef, string? Notes);
     public sealed record InvoiceRequest(Guid SupplierId, string? SupplierReference, DateOnly DocumentDate, DateOnly? DueDate, string? Notes, IReadOnlyList<LineInput> Lines);
     public sealed record FromReceiptsRequest(IReadOnlyList<Guid> ReceiptIds);
+    public sealed record CreditNoteRequest(Guid SupplierId, SupplierCreditNoteType Type, DateOnly DocumentDate, string? SupplierReference, string Reason, Guid? SupplierInvoiceId, string? Notes,
+        IReadOnlyList<SupplierCreditLineInput> Lines);
+    public sealed record FromReturnRequest(Guid SupplierReturnId);
+    public sealed record FromInvoiceRequest(Guid SupplierInvoiceId);
+    public sealed record AllocateRequest(IReadOnlyList<CreditAllocationInput> Allocations);
 
     public static void MapPurchasing(this IEndpointRouteBuilder api)
     {
@@ -50,5 +55,18 @@ internal static class PurchasingEndpoints
         g.MapGet("/returns/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetSupplierReturn(id), ct)).RequirePermission(Permissions.Purchasing.View);
         g.MapPost("/returns", (CreateSupplierReturn b, IDispatcher d, CancellationToken ct) => d.Send(b, ct)).RequirePermission(Permissions.Purchasing.ManageReturns);
         g.MapPost("/returns/{id:guid}/validate", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new ValidateSupplierReturn(id), ct)).RequirePermission(Permissions.Purchasing.ManageReturns);
+
+        g.MapGet("/credit-notes", ([AsParameters] PageRequest page, SupplierCreditNoteStatus? status, Guid? supplierId, IDispatcher d, CancellationToken ct) => d.Query(new ListSupplierCreditNotes(page, status, supplierId), ct)).RequirePermission(Permissions.Purchasing.View);
+        g.MapGet("/credit-notes/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetSupplierCreditNote(id), ct)).RequirePermission(Permissions.Purchasing.View);
+        g.MapPost("/credit-notes", (CreditNoteRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveSupplierCreditNote(null, b.SupplierId, b.Type, b.DocumentDate, b.SupplierReference, b.Reason, b.SupplierInvoiceId, b.Notes, b.Lines), ct)).RequirePermission(Permissions.Purchasing.ManageInvoices);
+        g.MapPut("/credit-notes/{id:guid}", (Guid id, CreditNoteRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveSupplierCreditNote(id, b.SupplierId, b.Type, b.DocumentDate, b.SupplierReference, b.Reason, b.SupplierInvoiceId, b.Notes, b.Lines), ct)).RequirePermission(Permissions.Purchasing.ManageInvoices);
+        g.MapPost("/credit-notes/from-return", (FromReturnRequest b, IDispatcher d, CancellationToken ct) => d.Send(new CreateSupplierCreditNoteFromReturn(b.SupplierReturnId), ct)).RequirePermission(Permissions.Purchasing.ManageInvoices);
+        g.MapPost("/credit-notes/from-invoice", (FromInvoiceRequest b, IDispatcher d, CancellationToken ct) => d.Send(new CreateSupplierCreditNoteFromInvoice(b.SupplierInvoiceId), ct)).RequirePermission(Permissions.Purchasing.ManageInvoices);
+        g.MapPost("/credit-notes/{id:guid}/validate", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new ValidateSupplierCreditNote(id), ct)).RequirePermission(Permissions.Purchasing.ManageInvoices);
+        g.MapPost("/credit-notes/{id:guid}/cancel", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new CancelSupplierCreditNote(id), ct)).RequirePermission(Permissions.Purchasing.ManageInvoices);
+        g.MapPost("/credit-notes/{id:guid}/allocate", (Guid id, AllocateRequest b, IDispatcher d, CancellationToken ct) => d.Send(new AllocateSupplierCreditNote(id, b.Allocations), ct)).RequirePermission(Permissions.Purchasing.ManageInvoices);
+
+        g.MapGet("/price-variances", ([AsParameters] PageRequest page, Guid? supplierInvoiceId, Guid? supplierCreditNoteId, DateOnly? from, DateOnly? to, IDispatcher d, CancellationToken ct) =>
+            d.Query(new ListPriceVariances(page, supplierInvoiceId, supplierCreditNoteId, from, to), ct)).RequirePermission(Permissions.Purchasing.View);
     }
 }

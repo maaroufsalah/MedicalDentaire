@@ -88,6 +88,9 @@ PurchaseOrder 1─< PurchaseOrderLine
 GoodsReceipt(→ Supplier, Warehouse, PurchaseOrder?) 1─< GoodsReceiptLine(→ PurchaseOrderLine?, Variant, Lot?, Location) >─< SerialNumber
 SupplierInvoice 1─< SupplierInvoiceLine(→ GoodsReceiptLine?)
 SupplierReturn(→ GoodsReceipt) 1─< SupplierReturnLine(→ GoodsReceiptLine)
+SupplierCreditNote(→ Supplier, SupplierInvoice?, SupplierReturn?) 1─< SupplierCreditNoteLine(→ GoodsReceiptLine?)
+SupplierCreditAllocation(→ SupplierCreditNote, SupplierInvoice)
+PurchasePriceVariance(→ Variant, GoodsReceipt?, GoodsReceiptLine?, SupplierInvoice?, SupplierCreditNote?)
 ```
 
 | Entity | Fields |
@@ -96,10 +99,15 @@ SupplierReturn(→ GoodsReceipt) 1─< SupplierReturnLine(→ GoodsReceiptLine)
 | `PurchaseOrderLine` | VariantId, Quantity, ReceivedQuantity, UnitPriceHt, DiscountPercent, TaxRate, totals |
 | `GoodsReceipt` | Number, SupplierId, WarehouseId, PurchaseOrderId? (null = without order, permission `Purchasing.ReceiveWithoutOrder`), Status (Draft, Validated, Cancelled), ReceiptDate, SupplierDeliveryRef, Notes |
 | `GoodsReceiptLine` | PurchaseOrderLineId?, VariantId, ExpectedQuantity, ReceivedQuantity, AcceptedQuantity, LotNumber/ExpiryDate → LotId (resolved at validation), LocationId, UnitCost, DiscrepancyType (None, Missing, Excess, Damaged, NonCompliant), DiscrepancyReason?, PhotoFileId?; serials via join table `goods_receipt_line_serials` |
-| `SupplierInvoice` + lines | Number (internal), SupplierRef, InvoiceDate, DueDate, Status (Draft, Validated, PartiallyPaid, Paid, Cancelled); line → GoodsReceiptLine? |
+| `SupplierInvoice` + lines | Number (internal), SupplierRef, InvoiceDate, DueDate, Status (Draft, Validated, PartiallyPaid, Paid, Cancelled), PaidAmount, CreditedAmount (supplier credit notes applied); Balance = TotalTtc − Paid − Credited; line → GoodsReceiptLine? |
+| `SupplierCreditNote` + lines | Number (prefix AVF, `DocumentType.SupplierCreditNote`), SupplierId, Type (Return, Discount), Status (Draft, Validated, Cancelled), SupplierReference, Reason, SupplierInvoiceId?, SupplierReturnId? (unique while not cancelled), ValidatedAt, totals, AllocatedAmount; Available = TotalTtc − Allocated; line → GoodsReceiptLine? |
+| `SupplierCreditAllocation` | SupplierCreditNoteId, SupplierInvoiceId, Amount (> 0), AllocationDate |
+| `PurchasePriceVariance` | VariantId, GoodsReceiptId?, GoodsReceiptLineId?, SupplierInvoiceId?, SupplierCreditNoteId?, VarianceDate, Quantity, StockQuantity (part still in stock), UnitDifference, StockAdjustment (CUMP revaluation), Amount (variance = Quantity × UnitDifference − StockAdjustment), AverageCostBefore/After |
 | `SupplierReturn` + lines | GoodsReceiptId, Reason, Status; line → GoodsReceiptLine, Quantity, LotId?, serials |
 
 Receipt validation (one transaction): lots/serials created → `StockMovement` (Receipt, To = location) → `StockLevel` → CUMP `(Q×C + q×c)/(Q+q)` on the variant → PO line `ReceivedQuantity` and PO status → audit → labels suggested.
+
+Cost known after the receipt (supplier invoice at another price, discount credit note, D56): units still in stock `s = min(q, accepted − returned, lot/variant on hand)`; new CUMP `(Q×C + s×d)/Q` (≥ 0); `StockAdjustment = (C' − C) × Q`; the rest is a `PurchasePriceVariance.Amount`.
 
 ## 6. Sales
 
@@ -116,20 +124,22 @@ Every document line: VariantId, Description, Quantity, UnitPriceHt, DiscountPerc
 | Document | Statuses | Notes |
 |---|---|---|
 | Quote | Draft, Sent, Accepted, Rejected, Expired, Converted | → order (full) |
-| SalesOrder | Draft, Confirmed, PartiallyDelivered, Delivered, Invoiced, Cancelled | Confirmation reserves stock; `Channel` (Direct, Pos, WooCommerce) |
+| SalesOrder | Draft, Confirmed, PartiallyDelivered, Delivered, Invoiced, Cancelled | Confirmation reserves stock; `Channel` (Direct, Pos, WooCommerce); `CreditOverrideReason` (credit limit forced at confirmation, D59) |
 | DeliveryNote | Draft, Validated, Cancelled | Partial quantities; lot/serial per line; validation = movements + release reservation |
 | Invoice | Draft, Issued, PartiallyPaid, Paid, Cancelled | Number assigned at issue (gapless); immutable once issued; DGI fields: Uuid, DgiStatus, UblXml? |
-| CreditNote | Draft, Issued, Refunded | Optional restock (CustomerReturn movement) |
+| CreditNote | Draft, Issued, Cancelled | Optional restock (CustomerReturn movement); AllocatedAmount (applied to invoices, rows in `CreditNoteAllocation`), RefundedAmount (paid back by outgoing payments); Available = TotalTtc − Allocated − Refunded (D62) |
+
+`CreditNoteAllocation`: CreditNoteId, InvoiceId, Amount, AllocationDate. Customer outstanding (encours) for the credit limit: see D58.
 
 ## 7. Payments & cash
 
 | Entity | Fields / relations |
 |---|---|
 | `Payment` | Number, Direction (In, Out), CustomerId? / SupplierId?, Method (Cash, Transfer, Cheque, Card, CashOnDelivery), Amount, PaymentDate, Reference, ChequeDueDate?, CashSessionId? → CashSession, Status (Validated, Cancelled) |
-| `PaymentAllocation` | PaymentId, InvoiceId? / SupplierInvoiceId?, Amount |
+| `PaymentAllocation` | PaymentId, exactly one of InvoiceId / SupplierInvoiceId / CreditNoteId (refund of customer credit, outgoing payment), Amount |
 | `CashRegister` | Code, Name, WarehouseId → Warehouse, IsActive |
 | `CashSession` | CashRegisterId, OpenedBy, OpenedAt, OpeningFloat, ClosedBy?, ClosedAt?, ExpectedAmount, CountedAmount?, Difference?, Status (Open, Closed) — one open session per register |
-| `CashMovement` | CashSessionId, Type (Sale, Collection, Expense, CashIn, CashOut), Amount (signed), PaymentId?, Reason, At, UserId |
+| `CashMovement` | CashSessionId, Type (Sale, Collection, Expense, CashIn, CashOut, Refund…), Amount (signed), PaymentId?, Reason, At, UserId |
 
 POS sale = SalesOrder (Channel Pos) + Invoice + DeliveryNote validated immediately + Payment(s) + CashMovement, in one transaction.
 

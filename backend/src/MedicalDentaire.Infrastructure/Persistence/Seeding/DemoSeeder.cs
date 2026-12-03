@@ -30,6 +30,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         ("achats@demo.ma", "Acheteur Démo", "Purchasing"),
         ("caisse@demo.ma", "Caissier Démo", "Cashier"),
         ("compta@demo.ma", "Comptable Démo", "Accounting"),
+        ("stock@demo.ma", "Responsable stock Démo", "StockManager"),
     ];
 
     public async Task<Tenant> SeedAsync(CancellationToken cancellationToken)
@@ -102,13 +103,21 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         [
             Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Catalog.PrintLabels, Permissions.Partners.View,
             Permissions.Stock.View, Permissions.Stock.Transfer, Permissions.Stock.Count, Permissions.Stock.Recall,
-            Permissions.Purchasing.View, Permissions.Purchasing.Receive, Permissions.Sales.View, Permissions.Sales.Deliver,
+            Permissions.Purchasing.View, Permissions.Purchasing.Receive, Permissions.Purchasing.ValidateReceipt, Permissions.Sales.View, Permissions.Sales.Deliver,
+        ],
+        // Responsable stock: validates counts and adjustments drafted by the warehouse team.
+        ["StockManager"] =
+        [
+            Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Catalog.PrintLabels, Permissions.Partners.View,
+            Permissions.Stock.View, Permissions.Stock.Adjust, Permissions.Stock.ValidateAdjustment, Permissions.Stock.Transfer,
+            Permissions.Stock.Count, Permissions.Stock.ValidateCount, Permissions.Stock.ViewValuation, Permissions.Stock.Recall,
+            Permissions.Purchasing.View, Permissions.Purchasing.Receive, Permissions.Purchasing.ValidateReceipt, Permissions.Sales.View, Permissions.Sales.Deliver,
         ],
         ["Sales"] =
         [
             Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Partners.View, Permissions.Partners.Manage,
             Permissions.Stock.View, Permissions.Sales.View, Permissions.Sales.ManageQuotes, Permissions.Sales.ManageOrders,
-            Permissions.Sales.Deliver, Permissions.Sales.Invoice, Permissions.Payments.View, Permissions.Payments.Collect,
+            Permissions.Sales.Deliver, Permissions.Sales.Invoice, Permissions.Sales.CreditNote, Permissions.Payments.View, Permissions.Payments.Collect,
         ],
         ["Purchasing"] =
         [
@@ -127,7 +136,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         [
             Permissions.Dashboard.View, Permissions.Partners.View, Permissions.Stock.View, Permissions.Stock.ViewValuation,
             Permissions.Purchasing.View, Permissions.Purchasing.ManageInvoices, Permissions.Sales.View, Permissions.Sales.Invoice,
-            Permissions.Sales.CreditNote, Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Payments.Disburse,
+            Permissions.Sales.CreditNote, Permissions.Sales.ValidateCreditNote, Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Payments.Disburse,
             Permissions.Cash.View, Permissions.Audit.View, Permissions.Settings.View,
         ],
     };

@@ -20,7 +20,7 @@ import { useApiErrorHandler } from '@/lib/errors';
 import { todayIso, useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-type EntryKind = 'Invoice' | 'CreditNote' | 'Payment' | 'PaymentCancellation' | 'SupplierInvoice';
+type EntryKind = 'Invoice' | 'CreditNote' | 'Payment' | 'PaymentCancellation' | 'SupplierInvoice' | 'SupplierCreditNote' | 'Refund' | 'RefundCancellation';
 
 type Entry = {
   date: string; kind: EntryKind; documentId: string; number: string; reference: string | null; method: string | null;
@@ -38,6 +38,7 @@ function hrefOf(e: Entry): string {
     case 'Invoice': return `/sales/invoices/${e.documentId}`;
     case 'CreditNote': return `/sales/credit-notes/${e.documentId}`;
     case 'SupplierInvoice': return `/purchasing/invoices/${e.documentId}`;
+    case 'SupplierCreditNote': return `/purchasing/credit-notes/${e.documentId}`;
     default: return `/cash/payments?q=${encodeURIComponent(e.number)}`;
   }
 }
@@ -129,7 +130,7 @@ export function PartnerStatement({ kind, id }: { kind: 'customers' | 'suppliers'
                   <TableRow><TableCell colSpan={7} className="text-muted-foreground py-6 text-center">{t('empty')}</TableCell></TableRow>
                 )}
                 {data.entries.map((e) => (
-                  <TableRow key={`${e.kind}-${e.documentId}`} className={cn(e.kind === 'PaymentCancellation' && 'text-muted-foreground')}>
+                  <TableRow key={`${e.kind}-${e.documentId}`} className={cn((e.kind === 'PaymentCancellation' || e.kind === 'RefundCancellation') && 'text-muted-foreground')}>
                     <TableCell className="whitespace-nowrap">{fmt.date(e.date)}</TableCell>
                     <TableCell>{t(`kinds.${e.kind}`)}</TableCell>
                     <TableCell><Link href={hrefOf(e)} className="font-mono text-xs underline-offset-4 hover:underline" dir="ltr">{e.number}</Link></TableCell>

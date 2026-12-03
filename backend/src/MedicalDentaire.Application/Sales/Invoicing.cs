@@ -20,7 +20,7 @@ public sealed record CreateInvoiceFromDeliveries(IReadOnlyList<Guid> DeliveryIds
 public sealed record SaveInvoice(Guid? Id, Guid CustomerId, DateOnly DocumentDate, DateOnly? DueDate, string? Notes, IReadOnlyList<LineInput> Lines) : ICommand<SalesDocumentDto>;
 
 /// <summary>Assigns the legal number (gapless) and locks the invoice.</summary>
-public sealed record IssueInvoice(Guid Id) : ICommand<SalesDocumentDto>;
+public sealed record IssueInvoice(Guid Id, string? CreditOverrideReason = null) : ICommand<SalesDocumentDto>;
 public sealed record DeleteDraftInvoice(Guid Id) : ICommand<Unit>;
 
 public sealed record CreditLineInput(Guid InvoiceLineId, decimal Quantity);
@@ -28,6 +28,18 @@ public sealed record ListCreditNotes(PageRequest Page, CreditNoteStatus? Status,
 public sealed record GetCreditNote(Guid Id) : IQuery<SalesDocumentDto>;
 public sealed record CreateCreditNote(Guid InvoiceId, string Reason, bool Restock, IReadOnlyList<CreditLineInput> Lines) : ICommand<SalesDocumentDto>;
 public sealed record IssueCreditNote(Guid Id) : ICommand<SalesDocumentDto>;
+
+/// <summary>Q4: applies the available excess of an issued credit note (customer credit) to later open invoices of the same customer.</summary>
+public sealed record AllocateCreditNote(Guid Id, IReadOnlyList<CreditAllocationInput> Allocations) : ICommand<SalesDocumentDto>;
+
+internal sealed class AllocateCreditNoteValidator : AbstractValidator<AllocateCreditNote>
+{
+    public AllocateCreditNoteValidator()
+    {
+        RuleFor(x => x.Allocations).NotEmpty();
+        RuleForEach(x => x.Allocations).ChildRules(a => a.RuleFor(x => x.Amount).GreaterThan(0));
+    }
+}
 
 internal sealed class SaveInvoiceValidator : AbstractValidator<SaveInvoice>
 {
@@ -57,11 +69,11 @@ internal sealed class CreateCreditNoteValidator : AbstractValidator<CreateCredit
     }
 }
 
-internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence numbers, IStockEngine stock, IAuditTrail audit)
+internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence numbers, IStockEngine stock, IAuditTrail audit, ICustomerCredit credit)
     : IQueryHandler<ListInvoices, PagedResult<DocumentRow>>, IQueryHandler<GetInvoice, SalesDocumentDto>, ICommandHandler<CreateInvoiceFromDeliveries, SalesDocumentDto>,
         ICommandHandler<SaveInvoice, SalesDocumentDto>, ICommandHandler<IssueInvoice, SalesDocumentDto>, ICommandHandler<DeleteDraftInvoice, Unit>,
         IQueryHandler<ListCreditNotes, PagedResult<DocumentRow>>, IQueryHandler<GetCreditNote, SalesDocumentDto>, ICommandHandler<CreateCreditNote, SalesDocumentDto>,
-        ICommandHandler<IssueCreditNote, SalesDocumentDto>
+        ICommandHandler<IssueCreditNote, SalesDocumentDto>, ICommandHandler<AllocateCreditNote, SalesDocumentDto>
 {
     private static string DraftNumber() => "PROV-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
 
@@ -186,6 +198,19 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         var deliveryLines = await db.DeliveryNoteLines.Where(l => deliveryLineIds.Contains(l.Id)).ToListAsync(ct);
         var orderLineIds = x.Lines.Where(l => l.SalesOrderLineId != null).Select(l => l.SalesOrderLineId!.Value).Distinct().ToList();
         var orders = await db.SalesOrders.Include(o => o.Lines).Where(o => o.Lines.Any(l => orderLineIds.Contains(l.Id))).ToListAsync(ct);
+
+        // Q3: what comes from order lines is already in the outstanding; only the rest (manual lines, a higher price) is new.
+        // An invoice made only of orders confirmed with an override is covered by that override.
+        var orderLines = orders.SelectMany(o => o.Lines).ToDictionary(l => l.Id);
+        var covered = x.Lines.All(l => l.SalesOrderLineId is { } ol && orders.First(o => o.Lines.Any(i => i.Id == ol)).CreditOverrideReason is not null);
+        if (!covered)
+        {
+            var extra = x.Lines.Sum(l => l.SalesOrderLineId is { } ol && orderLines.TryGetValue(ol, out var o) && o.Quantity > 0
+                ? Math.Max(0, l.TotalTtc - (l.Quantity * o.TotalTtc / o.Quantity))
+                : l.TotalTtc);
+            await credit.EnsureWithinLimitAsync(x.CustomerId, Domain.Common.Money.Round(extra), c.CreditOverrideReason, nameof(Invoice), x.Id, x.Number, ct);
+        }
+
         await IssueAsync(x, deliveryLines, orders, ct);
         await db.SaveChangesAsync(ct);
         return await Handle(new GetInvoice(x.Id), ct);
@@ -247,7 +272,8 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         return (from x in src
                 join i in db.Invoices on x.InvoiceId equals i.Id
                 orderby x.DocumentDate descending, x.Number descending
-                select new DocumentRow(x.Id, x.Number, x.DocumentDate, x.CustomerId, x.Customer!.Name, x.TotalTtc, x.Status.ToString(), 0, i.Number, x.TotalTtc - x.RefundedAmount))
+                select new DocumentRow(x.Id, x.Number, x.DocumentDate, x.CustomerId, x.Customer!.Name, x.TotalTtc, x.Status.ToString(),
+                    x.TotalTtc == 0 ? 0 : (x.AllocatedAmount + x.RefundedAmount) / x.TotalTtc, i.Number, x.TotalTtc - x.AllocatedAmount - x.RefundedAmount))
             .ToPageAsync(q.Page, ct);
     }
 
@@ -255,9 +281,21 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
     {
         var x = await db.CreditNotes.AsNoTracking().Include(d => d.Lines).Include(d => d.Customer).FirstOrDefaultAsync(d => d.Id == q.Id, ct) ?? throw new NotFoundException("CreditNote", q.Id);
         var invoiceNumber = await db.Invoices.Where(i => i.Id == x.InvoiceId).Select(i => i.Number).FirstAsync(ct);
+        var allocations = await (from a in db.CreditNoteAllocations.AsNoTracking()
+                                 where a.CreditNoteId == x.Id
+                                 join i in db.Invoices on a.InvoiceId equals i.Id
+                                 select new CreditAllocationDto(a.Id, i.Id, i.Number, a.AllocationDate, a.Amount, "Invoice")).ToListAsync(ct);
+        var refunds = await (from a in db.PaymentAllocations.AsNoTracking()
+                             where a.CreditNoteId == x.Id
+                             join p in db.Payments on a.PaymentId equals p.Id
+                             where p.Status == Domain.Payments.PaymentStatus.Validated
+                             select new CreditAllocationDto(a.Id, p.Id, p.Number, p.PaymentDate, a.Amount, "Refund")).ToListAsync(ct);
+
+        // Credited = applied to invoices, Paid = refunded, Balance = customer credit still available.
         return new SalesDocumentDto(x.Id, x.Number, x.CustomerId, x.Customer!.Name, x.DocumentDate, x.Status.ToString(), x.Notes, x.TotalHt, x.TotalTax, x.TotalTtc,
             await SalesMapping.LinesAsync(db, x.Lines, _ => 0, ct), WarehouseId: x.WarehouseId, SourceId: x.InvoiceId, SourceNumber: invoiceNumber,
-            PaidAmount: x.RefundedAmount, Balance: x.TotalTtc - x.RefundedAmount, Reason: x.Reason, Restock: x.Restock);
+            PaidAmount: x.RefundedAmount, CreditedAmount: x.AllocatedAmount, Balance: x.Available, Reason: x.Reason, Restock: x.Restock,
+            Allocations: [.. allocations.OrderBy(a => a.Date), .. refunds.OrderBy(a => a.Date)]);
     }
 
     public async Task<SalesDocumentDto> Handle(CreateCreditNote c, CancellationToken ct)
@@ -305,10 +343,9 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
             il.CreditedQuantity += line.Quantity;
         }
 
-        // The credit reduces what the customer owes on that invoice; any excess stays as a customer credit to refund.
+        // The credit reduces what the customer owes on that invoice; any excess stays as customer credit (allocated later or refunded).
         var applied = Math.Min(credit.TotalTtc, Math.Max(0, invoice.Balance));
-        invoice.CreditedAmount += applied;
-        invoice.RefreshPaymentStatus();
+        if (applied > 0) Allocate(credit, invoice, applied);
 
         if (credit.Restock && credit.WarehouseId is { } wh)
         {
@@ -321,10 +358,40 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
 
         credit.Status = CreditNoteStatus.Issued;
         credit.IssuedAt = DateTime.UtcNow;
-        credit.RefundedAmount = applied;
         audit.Record("CreditNoteIssued", nameof(CreditNote), credit.Id, new { credit.Number, Invoice = invoice.Number, credit.TotalTtc, credit.Restock });
         await db.SaveChangesAsync(ct);
         return await Handle(new GetCreditNote(credit.Id), ct);
+    }
+
+    public async Task<SalesDocumentDto> Handle(AllocateCreditNote c, CancellationToken ct)
+    {
+        var credit = await db.CreditNotes.FirstOrDefaultAsync(x => x.Id == c.Id, ct) ?? throw new NotFoundException("CreditNote", c.Id);
+        Domain.Common.Transitions.EnsureIn(credit.Status, CreditNoteStatus.Issued);
+        if (c.Allocations.Sum(a => a.Amount) > credit.Available) throw new DomainException("ALLOCATION_EXCEEDS_REMAINDER", "Allocations exceed the available amount of the credit note.");
+        if (c.Allocations.Select(a => a.DocumentId).Distinct().Count() != c.Allocations.Count) throw new DomainException("ALLOCATION_DUPLICATE", "An invoice appears twice.");
+        foreach (var a in c.Allocations)
+        {
+            var invoice = await db.Invoices.FirstOrDefaultAsync(i => i.Id == a.DocumentId && i.CustomerId == credit.CustomerId, ct) ?? throw new NotFoundException("Invoice", a.DocumentId);
+            if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only issued invoices can be settled.");
+            if (a.Amount > invoice.Balance)
+            {
+                throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.", new Dictionary<string, object?> { ["number"] = invoice.Number, ["balance"] = invoice.Balance });
+            }
+
+            Allocate(credit, invoice, a.Amount);
+        }
+
+        audit.Record("CreditNoteAllocated", nameof(CreditNote), credit.Id, new { credit.Number, Allocations = c.Allocations });
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetCreditNote(credit.Id), ct);
+    }
+
+    private void Allocate(CreditNote credit, Invoice invoice, decimal amount)
+    {
+        credit.AllocatedAmount += amount;
+        invoice.CreditedAmount += amount;
+        invoice.RefreshPaymentStatus();
+        db.CreditNoteAllocations.Add(new CreditNoteAllocation { CreditNoteId = credit.Id, InvoiceId = invoice.Id, Amount = amount, AllocationDate = DateOnly.FromDateTime(DateTime.UtcNow) });
     }
 
     private static T Add<T>(List<T> list, T item)

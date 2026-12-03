@@ -238,8 +238,8 @@ internal sealed class DashboardHandler(IAppDbContext db, ICurrentUser user) : IQ
             .Select(g => new BalanceSummary(g.Sum(x => x.Balance), g.Sum(x => x.Overdue ? x.Balance : 0), g.Count(), g.Count(x => x.Overdue)))
             .FirstOrDefaultAsync(ct);
         var payables = await db.SupplierInvoices.AsNoTracking()
-            .Where(i => (i.Status == SupplierInvoiceStatus.Validated || i.Status == SupplierInvoiceStatus.PartiallyPaid) && i.TotalTtc - i.PaidAmount > 0)
-            .Select(i => new { Balance = i.TotalTtc - i.PaidAmount, Overdue = i.DueDate != null && i.DueDate < today })
+            .Where(i => (i.Status == SupplierInvoiceStatus.Validated || i.Status == SupplierInvoiceStatus.PartiallyPaid) && i.TotalTtc - i.PaidAmount - i.CreditedAmount > 0)
+            .Select(i => new { Balance = i.TotalTtc - i.PaidAmount - i.CreditedAmount, Overdue = i.DueDate != null && i.DueDate < today })
             .GroupBy(_ => 1)
             .Select(g => new BalanceSummary(g.Sum(x => x.Balance), g.Sum(x => x.Overdue ? x.Balance : 0), g.Count(), g.Count(x => x.Overdue)))
             .FirstOrDefaultAsync(ct);

@@ -25,6 +25,7 @@ import { useApiErrorHandler } from '@/lib/errors';
 import { todayIso, useFormat } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import { CreditNoteDialog } from './credit-note-dialog';
+import { CustomerCreditSummary, useCreditLimitGuard } from './credit-limit';
 import { ConvertQuoteDialog } from './convert-quote-dialog';
 import { customerPrice, customerPriceById, type SalesDoc } from './types';
 
@@ -54,6 +55,7 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
   const queryClient = useQueryClient();
   const onError = useApiErrorHandler();
   const { defaultWarehouse } = useWarehouses();
+  const { guard, dialog: creditDialog } = useCreditLimitGuard();
   const endpoint = ENDPOINT[kind];
   const [customerId, setCustomerId] = useState<string | null>(doc?.customerId ?? null);
   const [customerName, setCustomerName] = useState(doc?.customerName ?? null);
@@ -75,8 +77,10 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
   const run = async (action: () => Promise<unknown>, success?: string) => {
     setBusy(true);
     try {
-      await action();
+      // An action may end without effect (the credit limit dialog was dismissed): no success message then.
+      const result = await action();
       await invalidate();
+      if (result === false) return false;
       if (success) toast.success(success);
       return true;
     } catch (e) {
@@ -115,7 +119,17 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
     if (!(await confirm({ title, destructive: options?.destructive, description: options?.description }))) return;
     const id = editable ? await save() : doc?.id;
     if (!id) return;
-    await run(async () => queryClient.setQueryData([endpoint, id], await api.post<SalesDoc>(`${endpoint}/${id}/${path}`, body)), success);
+    // Confirming an order and issuing an invoice are checked against the customer's credit limit (override dialog).
+    const checked = path === 'confirm' || path === 'issue';
+    await run(async () => {
+      const result = checked
+        ? await guard((reason) => api.post<SalesDoc>(`${endpoint}/${id}/${path}`, reason ? { creditOverrideReason: reason } : body))
+        : await api.post<SalesDoc>(`${endpoint}/${id}/${path}`, body);
+      if (!result) return false;
+      queryClient.setQueryData([endpoint, id], result);
+      if (checked) await queryClient.invalidateQueries({ queryKey: ['/sales/customers'] });
+      return true;
+    }, success);
   };
 
   const prepareDelivery = () => run(async () => {
@@ -220,6 +234,12 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
               <Link href={`${kind === 'order' ? '/sales/quotes' : '/sales/orders'}/${doc.sourceId}`} className="text-primary h-9 font-mono text-sm leading-9 underline-offset-4 hover:underline" dir="ltr">{doc.sourceNumber}</Link>
             </div>
           )}
+          {kind !== 'quote' && customerId && doc?.channel !== 'Pos' && (
+            <CustomerCreditSummary customerId={customerId} className="sm:col-span-2 lg:col-span-4" />
+          )}
+          {doc?.creditOverrideReason && (
+            <p className="text-warning text-sm sm:col-span-2 lg:col-span-4">{t('creditOverridden', { reason: doc.creditOverrideReason })}</p>
+          )}
           <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-4"><Label>{tc('notes')}</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} disabled={!editable} /></div>
           {kind === 'invoice' && doc && doc.status !== 'Draft' && (
             <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm sm:col-span-2 lg:col-span-4">
@@ -237,6 +257,7 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
 
       {doc && converting && <ConvertQuoteDialog quoteId={doc.id} onClose={() => setConverting(false)} />}
       {doc && crediting && <CreditNoteDialog invoice={doc} onClose={() => setCrediting(false)} />}
+      {creditDialog}
     </>
   );
 }

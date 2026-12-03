@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
+import { useCan } from '@/lib/session';
 import { todayIso } from '@/lib/format';
 import type { VariantInfo } from '@/lib/types';
 
@@ -52,7 +53,10 @@ function AdjustmentEditor({ id, doc }: { id: string; doc?: Doc }) {
     ...l, lotNumber: l.lotNumber ?? '', expiryDate: l.expiryDate ?? '', serials: l.serials.join(', '), trackLots: !!l.lotNumber, trackExpiry: !!l.expiryDate, trackSerials: l.serials.length > 0,
   })));
   const [busy, setBusy] = useState(false);
-  const readOnly = !!doc && doc.status !== 'Draft';
+  const can = useCan();
+  // Drafting needs Stock.Adjust; posting to stock is a separate right (Stock.ValidateAdjustment, "Responsable stock").
+  const readOnly = (!!doc && doc.status !== 'Draft') || !can('Stock.Adjust');
+  const canValidate = can('Stock.ValidateAdjustment');
 
   const defaultLocation = byId(warehouseId)?.locations.find((l) => l.isDefault)?.id ?? '';
   const add = (v: VariantInfo, lot = '', expiry = '', serial = '') =>
@@ -91,7 +95,8 @@ function AdjustmentEditor({ id, doc }: { id: string; doc?: Doc }) {
           {!readOnly && (
             <>
               <Button variant="outline" size="sm" disabled={busy} onClick={() => save(false)}><Save className="size-4" />{tc('save')}</Button>
-              <Button size="sm" disabled={busy || lines.length === 0 || !reason.trim()} onClick={() => save(true)}>{busy ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}{tc('validate')}</Button>
+              {canValidate && <Button size="sm" disabled={busy || lines.length === 0 || !reason.trim()} onClick={() => save(true)}>{busy ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}{tc('validate')}</Button>}
+              {!canValidate && <span className="text-muted-foreground text-xs">{t('awaitingValidation')}</span>}
             </>
           )}
         </>

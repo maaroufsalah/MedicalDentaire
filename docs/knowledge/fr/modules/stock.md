@@ -2,9 +2,9 @@
 module: stock
 titre: Stock — entrepôts, niveaux, mouvements, inventaires, alertes et rappel de lot
 rôles: [administrateur, magasinier, acheteur, commercial, caissier]
-mots-clés: [stock, entrepôt, emplacement, quarantaine, physique, réservé, disponible, mouvement, ajustement, transfert, inventaire, comptage, scan, écart, alerte, rupture, stock bas, péremption, DLC, lot, numéro de série, rappel de lot, blocage, réservation, FEFO, CUMP, coût moyen, valorisation]
+mots-clés: [stock, entrepôt, emplacement, quarantaine, physique, réservé, disponible, mouvement, ajustement, transfert, inventaire, comptage, scan, écart, alerte, rupture, stock bas, péremption, DLC, lot, numéro de série, rappel de lot, blocage, réservation, FEFO, CUMP, coût moyen, valorisation, valider un ajustement, en attente de validation, responsable stock, écart de prix d'achat, revalorisation]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # Stock
@@ -63,7 +63,10 @@ Pour une casse, un produit périmé détruit, un stock initial, une erreur const
 2. Choisissez l'**Entrepôt**, la **Date** et un **Motif** (obligatoire, ex. « Casse », « Péremption », « Stock initial »).
 3. Scannez les produits (« Scannez un produit pour l'ajouter… ») ou choisissez-les dans « Ou choisir un produit… ». Un code GS1 remplit automatiquement le lot et la DLC.
 4. Pour chaque ligne : **Emplacement**, **Lot**, **DLC** (pour une entrée), **N° de série** si le produit en a, et la **Quantité**. Le bouton **Sortie** (−) ou **Entrée** (+) fixe le sens.
-5. **Enregistrer** garde un brouillon modifiable. **Valider** demande confirmation (« Valider et mouvementer le stock ? ») puis crée les mouvements, qui deviennent définitifs.
+5. **Enregistrer** garde un brouillon modifiable.
+6. **Valider** demande confirmation (« Valider et mouvementer le stock ? ») puis crée les mouvements, qui deviennent définitifs. Ce bouton est réservé aux utilisateurs ayant le droit « Valider un ajustement » (Responsable stock, Administrateur).
+
+Un utilisateur qui peut seulement « Ajuster le stock » prépare l'ajustement en brouillon : à la place du bouton **Valider**, il lit « En attente de validation par le responsable stock. ». Le responsable stock ouvre ensuite l'ajustement depuis **Stock › Ajustements**, le contrôle et clique **Valider**.
 
 ### 3.5 Transférer du stock (entre entrepôts ou entre emplacements)
 1. Menu **Stock › Transferts**, puis **Nouveau transfert**.
@@ -84,7 +87,7 @@ Pour une casse, un produit périmé détruit, un stock initial, une erreur const
    - Si le produit n'a pas de code GS1, saisissez le lot dans le champ **Lot** (« si pas de GS1 »).
    - Vous pouvez aussi corriger directement la colonne **Compté** d'une ligne : la valeur saisie **remplace** le comptage.
 5. Le compteur indique « x / y lignes comptées » et le nombre d'**écart(s)**. Les lignes en écart sont surlignées, la colonne **Écart** est en vert (surplus) ou en rouge (manque).
-6. Un responsable clique **Valider** (« Valider l'inventaire et corriger le stock ? ») : les écarts deviennent des mouvements **Inventaire +** ou **Inventaire −**. **Annuler** abandonne l'inventaire sans toucher au stock.
+6. Un utilisateur ayant le droit « Valider un inventaire » (Responsable stock, Administrateur) clique **Valider** (« Valider l'inventaire et corriger le stock ? ») : les écarts deviennent des mouvements **Inventaire +** ou **Inventaire −**. **Annuler** abandonne l'inventaire sans toucher au stock.
 
 Un seul inventaire peut être en cours par entrepôt.
 
@@ -123,7 +126,8 @@ Un seul inventaire peut être en cours par entrepôt.
 *Exemple* (aujourd'hui 02/12/2026) : composite A2, stock au Dépôt Casablanca : lot L-2611 (DLC 30/11/2026, 10 unités, périmé), lot L-2703 (DLC 31/03/2027, 30 unités), lot L-2709 (DLC 30/09/2027, 100 unités), lot L-2705 bloqué (20 unités). Commande de 50 unités confirmée : 30 réservées sur L-2703 puis 20 sur L-2709. L-2611 et L-2705 sont ignorés.
 
 ### 4.3 CUMP (coût unitaire moyen pondéré)
-- Recalculé **uniquement à la validation d'une réception fournisseur**, avec le prix d'achat HT net de remise de la ligne reçue.
+- Recalculé à la validation d'une réception fournisseur, avec le prix d'achat HT net de remise de la ligne reçue.
+- Corrigé aussi à la validation d'une **facture fournisseur** dont le prix diffère du coût de la réception, ou d'un **avoir fournisseur de remise** : seule la part qui concerne les unités encore en stock modifie le CUMP ; la part des unités déjà vendues est enregistrée comme **écart de prix d'achat** (menu **Achats › Écarts de prix d'achat**). Calcul détaillé et exemples : [Achats et réception](achats-reception.md), § 4.7 et 4.8.
 - Formule : nouveau CUMP = (quantité en stock × ancien CUMP + quantité reçue × prix d'achat) ÷ (quantité en stock + quantité reçue).
 - La quantité en stock est celle de **tous les entrepôts** réunis : le CUMP est unique par article.
 - Si le stock était à zéro (ou négatif), le nouveau CUMP est simplement le prix de la réception.
@@ -164,7 +168,7 @@ Fenêtre fixe de 90 jours. Paliers : J-90 à J-31 (information), J-30 à J-0 (or
 
 | Document | Statuts | Transitions |
 |---|---|---|
-| Ajustement | Brouillon → Validé | Modifiable seulement en Brouillon. Validé = définitif. |
+| Ajustement | Brouillon → Validé | Préparé en Brouillon (droit « Ajuster le stock »), validé par le responsable stock (droit « Valider un ajustement »). Modifiable seulement en Brouillon. Validé = définitif. |
 | Transfert | Brouillon → Validé | Idem. |
 | Inventaire | En cours → Validé ou Annulé | Les comptages ne sont possibles qu'En cours. Annulé = aucun effet sur le stock. |
 | Lot | Actif ⇄ Bloqué | Bloquer / Débloquer depuis Rappel de lot. |
@@ -176,16 +180,17 @@ Un mouvement validé ne se supprime pas : pour corriger, faites un ajustement ou
 
 | Droit (écran Utilisateurs & rôles) | Ce qu'il permet | Rôles de démonstration |
 |---|---|---|
-| Voir le stock | Niveaux de stock, Mouvements, Alertes, Entrepôts (consultation) | Administrateur, Magasinier, Acheteur, Commercial, Caissier |
+| Voir le stock | Niveaux de stock, Mouvements, Alertes, Entrepôts (consultation) | Administrateur, Responsable stock, Magasinier, Acheteur, Commercial, Caissier, Comptable |
 | Gérer les entrepôts | Créer / modifier entrepôts et emplacements | Administrateur |
-| Ajuster le stock | Menu Ajustements | Administrateur |
-| Transférer du stock | Menu Transferts | Administrateur, Magasinier |
-| Compter (inventaire) | Menu Inventaires, ouvrir un inventaire et scanner | Administrateur, Magasinier |
-| Valider un inventaire | Boutons Valider / Annuler d'un inventaire | Administrateur |
-| Voir la valorisation | Colonnes CUMP et Valeur, total Valeur du stock | Administrateur |
-| Rappel de lot | Recherche de lot, Bloquer / Débloquer, export CSV | Administrateur, Magasinier |
+| Ajuster le stock | Menu Ajustements : créer et modifier un ajustement en brouillon | Administrateur, Responsable stock |
+| Valider un ajustement | Bouton **Valider** d'un ajustement | Administrateur, Responsable stock |
+| Transférer du stock | Menu Transferts | Administrateur, Responsable stock, Magasinier |
+| Compter (inventaire) | Menu Inventaires, ouvrir un inventaire et scanner | Administrateur, Responsable stock, Magasinier |
+| Valider un inventaire | Boutons Valider / Annuler d'un inventaire | Administrateur, Responsable stock |
+| Voir la valorisation | Colonnes CUMP et Valeur, total Valeur du stock | Administrateur, Responsable stock, Comptable |
+| Rappel de lot | Recherche de lot, Bloquer / Débloquer, export CSV | Administrateur, Responsable stock, Magasinier |
 
-Le menu n'affiche que les écrans autorisés. Un administrateur peut accorder un droit supplémentaire à un rôle (par exemple « Ajuster le stock » au magasinier en chef) depuis **Paramètres › Utilisateurs & rôles**.
+Le menu n'affiche que les écrans autorisés. Un administrateur peut accorder un droit supplémentaire à un rôle (par exemple « Ajuster le stock » au magasinier en chef, pour qu'il prépare les ajustements que le responsable stock validera) depuis **Paramètres › Utilisateurs & rôles**.
 
 ## 7. Erreurs fréquentes
 
@@ -210,12 +215,12 @@ Le menu n'affiche que les écrans autorisés. Un administrateur peut accorder un
 ## 8. Liens avec les autres modules
 
 - [Catalogue](catalogue.md) : suivi par lot, DLC et n° de série, Stock min / Stock max, prix Achat HT (CUMP de départ), codes-barres.
-- [Achats et réception](achats-reception.md) : la réception validée fait entrer le stock, crée les lots et recalcule le CUMP ; le retour fournisseur fait sortir le stock.
+- [Achats et réception](achats-reception.md) : la réception validée fait entrer le stock, crée les lots et recalcule le CUMP ; la facture fournisseur et l'avoir de remise corrigent le CUMP au prorata du stock restant (écarts de prix d'achat) ; le retour fournisseur fait sortir le stock.
 - [Ventes](ventes.md) : la confirmation de commande réserve (FEFO), le bon de livraison sort le stock, l'avoir avec « Retour en stock » le fait revenir.
 - [Caisse et comptoir](caisse-comptoir.md) : chaque vente comptoir sort le stock immédiatement.
 - [Tableau de bord](tableau-de-bord.md) : valeur du stock, ruptures, péremptions, marge calculée au CUMP.
 - [Paramètres](parametres.md) : droits des rôles, journal d'audit (validations d'ajustement, de transfert, d'inventaire, blocages de lot).
-- Rôles : [magasinier](../roles/magasinier.md), [administrateur](../roles/administrateur.md), [acheteur](../roles/acheteur.md).
+- Rôles : [responsable stock](../roles/responsable-stock.md), [magasinier](../roles/magasinier.md), [administrateur](../roles/administrateur.md), [acheteur](../roles/acheteur.md).
 - FAQ détaillée : [Stock et coûts](../faq/stock-et-couts.md).
 
 ## 9. FAQ
@@ -230,7 +235,13 @@ Non, il est unique par article, calculé sur le stock de tous les entrepôts. Un
 Oui, par un ajustement d'entrée (motif « Stock initial »). Il est valorisé au CUMP de la fiche (le prix Achat HT si l'article n'a jamais été reçu).
 
 **Le magasinier peut-il valider un inventaire ?**
-Pas avec le rôle de démonstration : il compte, un administrateur valide. Le droit « Valider un inventaire » peut lui être accordé.
+Pas avec le rôle de démonstration : il compte, le responsable stock (ou un administrateur) valide. Le droit « Valider un inventaire » peut lui être accordé.
+
+**J'ai préparé un ajustement mais je ne vois pas le bouton Valider : pourquoi ?**
+Votre rôle peut préparer les ajustements mais pas les valider : le message « En attente de validation par le responsable stock. » s'affiche. Prévenez le responsable stock, qui validera depuis **Stock › Ajustements**. Tant qu'il n'est pas validé, l'ajustement ne touche pas au stock.
+
+**Pourquoi le CUMP a-t-il changé sans nouvelle réception ?**
+Une facture fournisseur à un prix différent de la réception, ou un avoir de remise, a été validé : le CUMP est corrigé pour les unités encore en stock. Le détail est dans **Achats › Écarts de prix d'achat**.
 
 **Que se passe-t-il si un mouvement a lieu pendant un inventaire total ?**
 Les quantités théoriques sont figées à l'ouverture. Si 10 boîtes sont livrées pendant le comptage, le compté sera inférieur de 10 au théorique et la validation enregistrera un manque de 10 en plus de la livraison. Bloquez les sorties de l'entrepôt pendant un inventaire total, ou utilisez un inventaire tournant par zone.

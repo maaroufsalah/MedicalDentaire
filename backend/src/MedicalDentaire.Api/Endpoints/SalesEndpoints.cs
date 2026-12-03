@@ -18,6 +18,7 @@ internal static class SalesEndpoints
     public sealed record PickRequest(Guid VariantId, string? LotNumber, string? Serial);
     public sealed record InvoiceRequest(Guid CustomerId, DateOnly DocumentDate, DateOnly? DueDate, string? Notes, IReadOnlyList<LineInput> Lines);
     public sealed record FromDeliveriesRequest(IReadOnlyList<Guid> DeliveryIds);
+    public sealed record AllocateRequest(IReadOnlyList<CreditAllocationInput> Allocations);
 
     public static void MapSales(this IEndpointRouteBuilder api)
     {
@@ -35,7 +36,7 @@ internal static class SalesEndpoints
         g.MapGet("/orders/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetSalesOrder(id), ct)).RequirePermission(Permissions.Sales.View);
         g.MapPost("/orders", (OrderRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveSalesOrder(null, b.CustomerId, b.WarehouseId, b.DocumentDate, b.Notes, b.Lines), ct)).RequirePermission(Permissions.Sales.ManageOrders);
         g.MapPut("/orders/{id:guid}", (Guid id, OrderRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveSalesOrder(id, b.CustomerId, b.WarehouseId, b.DocumentDate, b.Notes, b.Lines), ct)).RequirePermission(Permissions.Sales.ManageOrders);
-        g.MapPost("/orders/{id:guid}/confirm", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new ConfirmSalesOrder(id), ct)).RequirePermission(Permissions.Sales.ManageOrders);
+        g.MapPost("/orders/{id:guid}/confirm", async (Guid id, HttpRequest req, IDispatcher d, CancellationToken ct) => await d.Send(new ConfirmSalesOrder(id, await CreditOverride.ReadAsync(req, ct)), ct)).RequirePermission(Permissions.Sales.ManageOrders);
         g.MapPost("/orders/{id:guid}/cancel", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new CancelSalesOrder(id), ct)).RequirePermission(Permissions.Sales.ManageOrders);
         g.MapPost("/orders/{id:guid}/close", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new CloseSalesOrder(id), ct)).RequirePermission(Permissions.Sales.ManageOrders);
 
@@ -44,7 +45,8 @@ internal static class SalesEndpoints
         g.MapPost("/orders/{id:guid}/deliveries", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new CreateDelivery(id), ct)).RequirePermission(Permissions.Sales.Deliver);
         g.MapPut("/deliveries/{id:guid}", (Guid id, DeliveryRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveDelivery(id, b.DeliveryDate, b.Notes, b.Lines), ct)).RequirePermission(Permissions.Sales.Deliver);
         g.MapPost("/deliveries/{id:guid}/pick", (Guid id, PickRequest b, IDispatcher d, CancellationToken ct) => d.Send(new PickDelivery(id, b.VariantId, b.LotNumber, b.Serial), ct)).RequirePermission(Permissions.Sales.Deliver);
-        g.MapPost("/deliveries/{id:guid}/validate", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new ValidateDelivery(id), ct)).RequirePermission(Permissions.Sales.Deliver);
+        g.MapPost("/deliveries/{id:guid}/validate", async (Guid id, HttpRequest req, IDispatcher d, CancellationToken ct) =>
+            await d.Send(new ValidateDelivery(id, CreditOverrideReason: await CreditOverride.ReadAsync(req, ct)), ct)).RequirePermission(Permissions.Sales.Deliver);
         g.MapPost("/deliveries/{id:guid}/cancel", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new CancelDelivery(id), ct)).RequirePermission(Permissions.Sales.Deliver);
 
         g.MapGet("/invoices", ([AsParameters] PageRequest page, InvoiceStatus? status, Guid? customerId, bool? overdue, IDispatcher d, CancellationToken ct) => d.Query(new ListInvoices(page, status, customerId, overdue), ct)).RequirePermission(Permissions.Sales.View);
@@ -52,12 +54,15 @@ internal static class SalesEndpoints
         g.MapPost("/invoices/from-deliveries", (FromDeliveriesRequest b, IDispatcher d, CancellationToken ct) => d.Send(new CreateInvoiceFromDeliveries(b.DeliveryIds), ct)).RequirePermission(Permissions.Sales.Invoice);
         g.MapPost("/invoices", (InvoiceRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveInvoice(null, b.CustomerId, b.DocumentDate, b.DueDate, b.Notes, b.Lines), ct)).RequirePermission(Permissions.Sales.Invoice);
         g.MapPut("/invoices/{id:guid}", (Guid id, InvoiceRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveInvoice(id, b.CustomerId, b.DocumentDate, b.DueDate, b.Notes, b.Lines), ct)).RequirePermission(Permissions.Sales.Invoice);
-        g.MapPost("/invoices/{id:guid}/issue", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new IssueInvoice(id), ct)).RequirePermission(Permissions.Sales.Invoice);
+        g.MapPost("/invoices/{id:guid}/issue", async (Guid id, HttpRequest req, IDispatcher d, CancellationToken ct) => await d.Send(new IssueInvoice(id, await CreditOverride.ReadAsync(req, ct)), ct)).RequirePermission(Permissions.Sales.Invoice);
         g.MapDelete("/invoices/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new DeleteDraftInvoice(id), ct)).RequirePermission(Permissions.Sales.Invoice);
 
         g.MapGet("/credit-notes", ([AsParameters] PageRequest page, CreditNoteStatus? status, Guid? customerId, IDispatcher d, CancellationToken ct) => d.Query(new ListCreditNotes(page, status, customerId), ct)).RequirePermission(Permissions.Sales.View);
         g.MapGet("/credit-notes/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetCreditNote(id), ct)).RequirePermission(Permissions.Sales.View);
         g.MapPost("/credit-notes", (CreateCreditNote b, IDispatcher d, CancellationToken ct) => d.Send(b, ct)).RequirePermission(Permissions.Sales.CreditNote);
-        g.MapPost("/credit-notes/{id:guid}/issue", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new IssueCreditNote(id), ct)).RequirePermission(Permissions.Sales.CreditNote);
+        g.MapPost("/credit-notes/{id:guid}/issue", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new IssueCreditNote(id), ct)).RequirePermission(Permissions.Sales.ValidateCreditNote);
+        g.MapPost("/credit-notes/{id:guid}/allocate", (Guid id, AllocateRequest b, IDispatcher d, CancellationToken ct) => d.Send(new AllocateCreditNote(id, b.Allocations), ct)).RequirePermission(Permissions.Sales.ValidateCreditNote);
+
+        g.MapGet("/customers/{id:guid}/credit", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetCustomerCredit(id), ct)).RequirePermission(Permissions.Sales.View);
     }
 }

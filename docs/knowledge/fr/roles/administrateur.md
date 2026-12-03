@@ -2,9 +2,9 @@
 module: role-administrateur
 titre: Guide de l'administrateur
 rôles: [administrateur]
-mots-clés: [administrateur, paramètres, société, utilisateurs, rôles, permissions, TVA, numérotation, audit, mise en route]
+mots-clés: [administrateur, paramètres, société, utilisateurs, rôles, permissions, TVA, numérotation, audit, mise en route, dérogation plafond, plafond de crédit, forcer avec dérogation, responsable stock, valider un ajustement]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # Guide de l'administrateur
@@ -15,22 +15,24 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 ## Ce que je peux faire
 - Le rôle **Administrator** a **toutes les permissions**, y compris celles ajoutées plus tard. Tous les menus sont visibles.
 - Ce rôle est protégé : il ne peut être ni modifié ni supprimé (message « Le rôle administrateur ne peut pas être modifié. »).
-- Je suis le seul, par défaut, à pouvoir : modifier les paramètres, gérer les utilisateurs et les rôles, voir le journal d'audit, gérer les entrepôts, ajuster le stock, valider un inventaire, voir la valorisation du stock, gérer les prix, importer des produits, émettre des avoirs, faire une réception sans commande et gérer les caisses.
+- Je suis le seul, par défaut, à pouvoir : modifier les paramètres, gérer les utilisateurs et les rôles, gérer les entrepôts, gérer les prix, importer des produits, faire une réception sans commande, gérer les caisses et **déroger au plafond de crédit** d'un client (« Dérogation plafond »).
+- Je partage avec d'autres rôles : la validation des inventaires et des ajustements (avec le **Responsable stock**), l'émission et l'affectation des avoirs clients (avec le **Comptable**), le journal d'audit et la valorisation du stock (avec le Comptable).
 
 ## Ma première journée
 1. **Se connecter** : saisir l'**Adresse e-mail** et le **Mot de passe**, puis **Se connecter**.
 2. **Renseigner la société** : Paramètres → Société. Compléter la **Raison sociale**, le **Nom commercial**, l'**ICE**, l'**Identifiant fiscal (IF)**, le **Registre de commerce (RC)**, la **Patente**, la **CNSS**, l'adresse, la **Banque** et le **RIB**. Ces mentions sont imprimées sur tous les documents. **Enregistrer**.
 3. **Vérifier la TVA et les conditions** : Paramètres → TVA & conditions. Onglet **TVA** : les taux 20 % (par défaut), 14 %, 10 %, 7 % et 0 % sont prêts. Onglet **Conditions de paiement** : Comptant, 30 jours, 60 jours, 30 jours fin de mois. Onglet **Numérotation** : ajuster si besoin le **Préfixe** et le **Nombre de chiffres** de chaque type de document.
 4. **Créer les entrepôts et emplacements** : Stock → Entrepôts → **Nouvel entrepôt**, puis ajouter les emplacements (stockage, réception, quarantaine, expédition).
-5. **Créer les rôles** : Paramètres → Utilisateurs & rôles → onglet **Rôles** → **Ajouter**. Donner un nom (par exemple « Comptable ») et cocher les **Permissions**. Les rôles de démonstration **Warehouse**, **Purchasing**, **Sales** et **Cashier** peuvent servir de modèles.
-6. **Créer les utilisateurs** : onglet **Utilisateurs** → **Ajouter**. Saisir nom, **E-mail**, **Mot de passe** (8 caractères minimum, une majuscule, un chiffre), **Langue** et **Rôles**.
-7. **Créer une caisse** si l'entreprise vend au comptoir : Caisse & paiements → Sessions de caisse → **Nouvelle caisse**.
+5. **Renseigner les plafonds de crédit** des clients à risque : Tiers → Clients → ouvrir le client → **Plafond de crédit** (0 = aucun plafond).
+6. **Créer les rôles** : Paramètres → Utilisateurs & rôles → onglet **Rôles** → **Ajouter**. Donner un nom (par exemple « Comptable ») et cocher les **Permissions**. Les rôles de démonstration **Magasinier**, **Responsable stock**, **Acheteur**, **Commercial**, **Caissier** et **Comptable** peuvent servir de modèles. Le **Responsable stock** (utilisateur de démonstration stock@demo.ma) valide les inventaires et les ajustements préparés par l'équipe du magasin.
+7. **Créer les utilisateurs** : onglet **Utilisateurs** → **Ajouter**. Saisir nom, **E-mail**, **Mot de passe** (8 caractères minimum, une majuscule, un chiffre), **Langue** et **Rôles**.
+8. **Créer une caisse** si l'entreprise vend au comptoir : Caisse & paiements → Sessions de caisse → **Nouvelle caisse**.
 
 ## Mes tâches quotidiennes
-- Contrôler le **Journal d'audit** (Paramètres → Journal d'audit) avec les filtres **Du** / **Au** : réceptions sans commande, annulations, modifications de prix.
-- Valider les **inventaires** comptés par les magasiniers (Stock → Inventaires → ouvrir l'inventaire → **Valider**).
-- Passer les **ajustements** de stock (casse, périmés) : Stock → Ajustements → **Nouvel ajustement**.
-- Émettre les **avoirs** demandés par les commerciaux : Ventes → Factures → ouvrir la facture → **Faire un avoir**.
+- Contrôler le **Journal d'audit** (Paramètres → Journal d'audit) avec les filtres **Du** / **Au** : réceptions sans commande, annulations, modifications de prix, dérogations au plafond de crédit.
+- En l'absence du responsable stock : valider les **inventaires** (Stock → Inventaires → ouvrir l'inventaire → **Valider**) et les **ajustements** en attente (Stock → Ajustements → ouvrir l'ajustement → **Valider**).
+- En l'absence du comptable : émettre les **avoirs** préparés par les commerciaux (Ventes → Avoirs → ouvrir l'avoir → **Émettre l'avoir**).
+- **Dérogation au plafond de crédit** : quand la fenêtre « Plafond de crédit dépassé » s'affiche (commande, bon de livraison ou facture), vérifier **Encours**, **Montant de l'opération**, **Encours après opération** et **Plafond**, saisir le **Motif de la dérogation** puis **Forcer avec dérogation**. Exemple : Cabinet Dr Benali, plafond 20 000,00 MAD, encours 13 500,00 MAD, commande de 8 000,00 MAD → 21 500,00 MAD ; motif « Règlement promis le 15 ». La commande affiche « Plafond de crédit dérogé : … ».
 - Réinitialiser un mot de passe oublié : Utilisateurs & rôles → ligne de l'utilisateur → **Réinitialiser le mot de passe**.
 
 ## Pièges fréquents
@@ -39,10 +41,14 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 - **« Vous ne pouvez pas désactiver votre propre compte. »** : passer par un autre administrateur.
 - **Numérotation** : le compteur ne recule jamais. Ne pas modifier le préfixe en cours d'année sans raison.
 - **Garder au moins deux administrateurs** pour ne jamais être bloqué.
+- **Dérogation plafond** : ne pas donner ce droit largement ; chaque dérogation est tracée avec son motif. Une commande confirmée avec dérogation n'est plus contrôlée à la livraison ni à la facturation.
+- **Ajustement « En attente de validation par le responsable stock. »** : un ajustement préparé n'a aucun effet tant qu'il n'est pas validé ; vérifier qu'un responsable stock est bien désigné.
 
 ## Pour aller plus loin
 - [Paramètres](../modules/parametres.md)
 - [Stock](../modules/stock.md)
+- [Ventes](../modules/ventes.md) (plafond de crédit, avoirs)
+- [Guide du responsable stock](responsable-stock.md)
 - [Catalogue](../modules/catalogue.md)
 - [Caisse et comptoir](../modules/caisse-comptoir.md)
 - [Tableau de bord](../modules/tableau-de-bord.md)

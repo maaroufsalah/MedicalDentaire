@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MedicalDentaire.Application.Partners;
 
-public enum StatementEntryKind { Invoice, CreditNote, Payment, PaymentCancellation, SupplierInvoice }
+public enum StatementEntryKind { Invoice, CreditNote, Payment, PaymentCancellation, SupplierInvoice, SupplierCreditNote, Refund, RefundCancellation }
 
 /// <summary>
 /// One movement of the account. For a customer the balance grows with debits (invoices) and falls with credits
@@ -90,8 +90,9 @@ internal sealed class PartnerStatements(IAppDbContext db) : IPartnerStatements
     }
 
     /// <summary>
-    /// Mirrors the partners list balance: issued invoices, minus the part of each credit note applied to its invoice,
-    /// minus every validated payment. A cancelled payment shows twice (received, then reversed) so the history stays readable.
+    /// Mirrors the partners list balance: issued invoices, minus issued credit notes (their full amount: an excess is customer
+    /// credit), minus payments received, plus refunds paid back. A cancelled payment shows twice (received, then reversed) so the
+    /// history stays readable.
     /// </summary>
     private async Task<List<Movement>> CustomerMovementsAsync(Guid id, DateOnly to, CancellationToken ct)
     {
@@ -99,12 +100,11 @@ internal sealed class PartnerStatements(IAppDbContext db) : IPartnerStatements
             .Where(i => i.CustomerId == id && i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Cancelled && i.DocumentDate <= to)
             .Select(i => new Movement(i.DocumentDate, StatementEntryKind.Invoice, i.Id, i.Number, null, null, i.TotalTtc, i.CreatedAt)).ToListAsync(ct);
 
-        // RefundedAmount holds the part applied to the invoice when the credit note was issued; an excess is not owed back here.
         var credits = await (from c in db.CreditNotes.AsNoTracking()
                              where c.CustomerId == id && c.Status == CreditNoteStatus.Issued && c.DocumentDate <= to
                              join i in db.Invoices on c.InvoiceId equals i.Id
-                             select new Movement(c.DocumentDate, StatementEntryKind.CreditNote, c.Id, c.Number, i.Number, null, -c.RefundedAmount, c.CreatedAt)).ToListAsync(ct);
-        var payments = await PaymentMovementsAsync(db.Payments.Where(p => p.CustomerId == id), ct);
+                             select new Movement(c.DocumentDate, StatementEntryKind.CreditNote, c.Id, c.Number, i.Number, null, -c.TotalTtc, c.CreatedAt)).ToListAsync(ct);
+        var payments = await PaymentMovementsAsync(db.Payments.Where(p => p.CustomerId == id), PaymentDirection.In, ct);
         return [.. invoices, .. credits, .. payments];
     }
 
@@ -113,23 +113,30 @@ internal sealed class PartnerStatements(IAppDbContext db) : IPartnerStatements
         var invoices = await db.SupplierInvoices.AsNoTracking()
             .Where(i => i.SupplierId == id && i.Status != SupplierInvoiceStatus.Draft && i.Status != SupplierInvoiceStatus.Cancelled && i.DocumentDate <= to)
             .Select(i => new Movement(i.DocumentDate, StatementEntryKind.SupplierInvoice, i.Id, i.Number, i.SupplierReference, null, i.TotalTtc, i.CreatedAt)).ToListAsync(ct);
-        var payments = await PaymentMovementsAsync(db.Payments.Where(p => p.SupplierId == id), ct);
-        return [.. invoices, .. payments];
+        var credits = await db.SupplierCreditNotes.AsNoTracking()
+            .Where(c => c.SupplierId == id && c.Status == SupplierCreditNoteStatus.Validated && c.DocumentDate <= to)
+            .Select(c => new Movement(c.DocumentDate, StatementEntryKind.SupplierCreditNote, c.Id, c.Number, c.SupplierReference, null, -c.TotalTtc, c.CreatedAt)).ToListAsync(ct);
+        var payments = await PaymentMovementsAsync(db.Payments.Where(p => p.SupplierId == id), PaymentDirection.Out, ct);
+        return [.. invoices, .. credits, .. payments];
     }
 
     /// <summary>The cancellation date is the payment's last update: a cancelled payment can no longer be changed.</summary>
-    private static async Task<List<Movement>> PaymentMovementsAsync(IQueryable<Payment> source, CancellationToken ct)
+    /// <remarks>A payment in the settling direction reduces the balance; one the other way (a customer refund) increases it.</remarks>
+    private static async Task<List<Movement>> PaymentMovementsAsync(IQueryable<Payment> source, PaymentDirection settling, CancellationToken ct)
     {
         var rows = await source.AsNoTracking()
-            .Select(p => new { p.Id, p.Number, p.Reference, p.Method, p.Amount, p.PaymentDate, p.Status, p.CreatedAt, p.UpdatedAt }).ToListAsync(ct);
+            .Select(p => new { p.Id, p.Number, p.Reference, p.Method, p.Amount, p.PaymentDate, p.Status, p.Direction, p.CreatedAt, p.UpdatedAt }).ToListAsync(ct);
         var list = new List<Movement>();
         foreach (var p in rows)
         {
-            list.Add(new Movement(p.PaymentDate, StatementEntryKind.Payment, p.Id, p.Number, p.Reference, p.Method, -p.Amount, p.CreatedAt));
+            var settles = p.Direction == settling;
+            var amount = settles ? -p.Amount : p.Amount;
+            list.Add(new Movement(p.PaymentDate, settles ? StatementEntryKind.Payment : StatementEntryKind.Refund, p.Id, p.Number, p.Reference, p.Method, amount, p.CreatedAt));
             if (p.Status != PaymentStatus.Cancelled) continue;
             var at = p.UpdatedAt ?? p.CreatedAt;
             var date = DateOnly.FromDateTime(at);
-            list.Add(new Movement(date < p.PaymentDate ? p.PaymentDate : date, StatementEntryKind.PaymentCancellation, p.Id, p.Number, p.Reference, p.Method, p.Amount, at));
+            list.Add(new Movement(date < p.PaymentDate ? p.PaymentDate : date, settles ? StatementEntryKind.PaymentCancellation : StatementEntryKind.RefundCancellation,
+                p.Id, p.Number, p.Reference, p.Method, -amount, at));
         }
 
         return list;

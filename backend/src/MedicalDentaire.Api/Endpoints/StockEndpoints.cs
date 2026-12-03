@@ -46,7 +46,7 @@ internal static class StockEndpoints
         g.MapGet("/adjustments/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetAdjustment(id), ct)).RequirePermission(Permissions.Stock.View);
         g.MapPost("/adjustments", (AdjustmentDto b, IDispatcher d, CancellationToken ct) => d.Send(new SaveAdjustment(b with { Id = null }), ct)).RequirePermission(Permissions.Stock.Adjust);
         g.MapPut("/adjustments/{id:guid}", (Guid id, AdjustmentDto b, IDispatcher d, CancellationToken ct) => d.Send(new SaveAdjustment(b with { Id = id }), ct)).RequirePermission(Permissions.Stock.Adjust);
-        g.MapPost("/adjustments/{id:guid}/validate", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new ValidateAdjustment(id), ct)).RequirePermission(Permissions.Stock.Adjust);
+        g.MapPost("/adjustments/{id:guid}/validate", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new ValidateAdjustment(id), ct)).RequirePermission(Permissions.Stock.ValidateAdjustment);
 
         g.MapGet("/transfers", ([AsParameters] PageRequest page, IDispatcher d, CancellationToken ct) => d.Query(new ListTransfers(page), ct)).RequirePermission(Permissions.Stock.View);
         g.MapGet("/transfers/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetTransfer(id), ct)).RequirePermission(Permissions.Stock.View);

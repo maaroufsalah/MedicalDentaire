@@ -46,6 +46,9 @@ public static class Permissions
         public const string View = "Stock.View";
         public const string ManageWarehouses = "Stock.ManageWarehouses";
         public const string Adjust = "Stock.Adjust";
+
+        /// <summary>Posts a drafted adjustment to stock (four-eyes: the one who drafts is not necessarily the one who posts).</summary>
+        public const string ValidateAdjustment = "Stock.ValidateAdjustment";
         public const string Transfer = "Stock.Transfer";
         public const string Count = "Stock.Count";
         public const string ValidateCount = "Stock.ValidateCount";
@@ -71,7 +74,14 @@ public static class Permissions
         public const string ManageOrders = "Sales.ManageOrders";
         public const string Deliver = "Sales.Deliver";
         public const string Invoice = "Sales.Invoice";
+        /// <summary>Drafts customer credit notes.</summary>
         public const string CreditNote = "Sales.CreditNote";
+
+        /// <summary>Issues customer credit notes and allocates their excess to invoices.</summary>
+        public const string ValidateCreditNote = "Sales.ValidateCreditNote";
+
+        /// <summary>Forces a sale beyond the customer's credit limit, with a mandatory reason (audited).</summary>
+        public const string OverrideCreditLimit = "Sales.OverrideCreditLimit";
     }
 
     public static class Payments

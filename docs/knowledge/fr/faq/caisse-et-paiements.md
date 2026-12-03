@@ -2,9 +2,9 @@
 module: tresorerie-paiements
 titre: FAQ Caisse et paiements — questions complexes avec exemples chiffrés
 rôles: [caissier, comptable, commercial, administrateur]
-mots-clés: [écart de caisse, manque, excédent, espèces attendues, imputation, deux factures, avance, non imputé, solde client, chèque impayé, annulation, client comptoir, voir les tiers, session déjà ouverte, deux caisses, paiement mixte, monnaie]
+mots-clés: [écart de caisse, manque, excédent, espèces attendues, imputation, deux factures, avance, non imputé, solde client, chèque impayé, annulation, client comptoir, voir les tiers, session déjà ouverte, deux caisses, paiement mixte, monnaie, rembourser, remboursement, avoir, crédit disponible, crédit client, affecter un avoir, annulation de remboursement, relevé client]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # FAQ Caisse et paiements
@@ -118,3 +118,28 @@ Note : un encaissement en espèces saisi dans **Paiements** ne va que dans une s
 - **Monnaie à rendre** : 500,00 − 450,00 = **50,00 DH**.
 
 Si le caissier saisit par erreur 1 500,00 DH en carte, le message « Carte, chèque ou virement ne peuvent pas dépasser le total. » bloque l'encaissement.
+
+## 8. Comment rembourser un avoir à un client ?
+
+**Situation.** Clinique Atlas a une facture de **1 200,00 MAD TTC**, payée en totalité. Elle renvoie de la marchandise : un avoir de **300,00 MAD TTC** est émis.
+
+1. **À l'émission de l'avoir** : la facture est déjà payée, rien ne peut lui être imputé. Sur l'avoir : **Affecté aux factures** 0,00, **Remboursé** 0,00, **Crédit disponible** **300,00 MAD**. Le solde de la clinique baisse de 300,00 MAD.
+2. **Facture suivante de 1 000,00 MAD** : ouvrez l'avoir (**Ventes** → **Avoirs**) → **Affecter**, montant **200,00**.
+   - Reste dû de la nouvelle facture : 1 000,00 − 200,00 = **800,00 MAD**.
+   - Crédit disponible de l'avoir : 300,00 − 200,00 = **100,00 MAD**. La section **Utilisation de l'avoir** affiche « Imputé sur facture » 200,00.
+3. **La clinique demande le reste en argent** : sur l'avoir → **Rembourser** (ou **Tiers** → **Clients** → Clinique Atlas → **Rembourser**). Dans « Rembourser le client » : **Montant** 100,00, **Mode** **Espèces**, **Date**, **Notes**, puis **Rembourser**.
+   - Il faut avoir sa session de caisse ouverte : « Le remboursement en espèces sort de votre session de caisse ouverte. » Les espèces attendues baissent de **100,00 MAD** (mouvement **Remboursement**).
+   - Crédit disponible : **0,00**. L'avoir affiche **Remboursé** 100,00.
+   - Le relevé de la clinique affiche « Remboursement 100,00 » au débit ; le paiement sortant apparaît dans **Caisse & paiements** → **Paiements**.
+
+**Par chèque ou virement ?** Choisissez **Chèque** (saisissez le **N° de chèque**) ou **Virement** (saisissez la **Référence**) : la caisse n'est pas touchée.
+
+**Erreur de remboursement ?** Ouvrez le paiement de remboursement → **Annuler le paiement** avec un motif : le crédit revient sur l'avoir et le relevé affiche « Annulation de remboursement ». Si le remboursement était en espèces, la session doit encore être ouverte.
+
+**Messages possibles.**
+- « Ouvrez votre session de caisse pour rembourser en espèces. » : ouvrez la caisse ou changez de mode.
+- « Le montant dépasse le crédit disponible (100,00 MAD). » : réduisez le montant.
+- « Mode de remboursement : espèces, chèque ou virement. » : la carte n'est pas acceptée pour un remboursement.
+- « L'avoir n'est pas émis. » : l'avoir est encore en brouillon ; faites-le émettre par le comptable ou l'administrateur.
+
+**Qui peut rembourser ?** Les utilisateurs ayant le droit « Décaisser » (Comptable et Administrateur dans la démonstration).

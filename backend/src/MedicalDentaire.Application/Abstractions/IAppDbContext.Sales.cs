@@ -13,4 +13,5 @@ public partial interface IAppDbContext
     DbSet<Invoice> Invoices { get; }
     DbSet<InvoiceLine> InvoiceLines { get; }
     DbSet<CreditNote> CreditNotes { get; }
+    DbSet<CreditNoteAllocation> CreditNoteAllocations { get; }
 }

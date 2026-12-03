@@ -21,6 +21,7 @@ public static class ValidationCodes
     public const string ExpectedBeforeDate = "EXPECTED_BEFORE_DATE";
     public const string PaymentPartnerExclusive = "PAYMENT_PARTNER_EXCLUSIVE";
     public const string PaymentReferenceRequired = "PAYMENT_REFERENCE_REQUIRED";
+    public const string RefundMethod = "REFUND_METHOD";
     public const string AllocationsExceedAmount = "ALLOCATIONS_EXCEED_AMOUNT";
     public const string PermissionUnknown = "PERMISSION_UNKNOWN";
     public const string LabelsTooMany = "LABELS_TOO_MANY";

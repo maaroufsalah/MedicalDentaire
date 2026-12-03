@@ -2,7 +2,7 @@
 module: parametres
 titre: Paramètres — société, TVA, conditions de paiement, numérotation, utilisateurs et rôles, langue et thème, journal d'audit, recherche globale
 rôles: [administrateur, comptable]
-mots-clés: [paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'audit, recherche globale, Ctrl+K]
+mots-clés: [paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'audit, recherche globale, Ctrl+K, avoir fournisseur, AVF, responsable stock, valider un ajustement, préparer des avoirs, émettre et affecter des avoirs, dérogation plafond]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -117,6 +117,8 @@ Exemple : séquence des factures 2026, préfixe `FA`, prochain numéro 7, nombre
 
 Préfixes fournis : `FA` (facture), `FF` (facture fournisseur), `ENC` (encaissement), `DEC` (décaissement), `CS` (session de caisse), etc.
 
+- Avoir fournisseur — `AVF` (ex. `AVF-2026-00001`).
+
 ### 4.4 Règles de contrôle
 - ICE : exactement 15 chiffres. Préfixe des codes-barres internes : 20 à 29. E-mail au bon format.
 - Un utilisateur ne peut pas se désactiver lui-même.
@@ -141,7 +143,18 @@ Préfixes fournis : `FA` (facture), `FF` (facture fournisseur), `ENC` (encaissem
 | Gérer les rôles | Créer, modifier, supprimer un rôle |
 | Voir le journal d'audit | Accéder au **Journal d'audit** |
 
-Rôles de démonstration : seul l'**Administrateur** a ces permissions. Les rôles Warehouse (magasinier), Sales (commercial), Purchasing (acheteur) et Cashier (caissier) n'ont pas accès au menu Paramètres ; Accounting (comptable) peut le consulter sans le modifier. La langue, le thème et la recherche globale sont accessibles à tous.
+Rôles de démonstration : seul l'**Administrateur** a ces permissions. Les rôles Magasinier, Responsable stock, Commercial, Acheteur et Caissier n'ont pas accès au menu Paramètres ; le Comptable peut le consulter sans le modifier.
+
+Permissions ajoutées dans les autres modules (à cocher dans **Paramètres › Utilisateurs & rôles**, onglet **Rôles**) :
+
+| Permission | Module | Ce qu'elle permet | Rôles de démonstration |
+|---|---|---|---|
+| Valider un ajustement | Stock | Valider un ajustement préparé en brouillon | Responsable stock, Administrateur |
+| Préparer des avoirs | Ventes | Créer un avoir client en brouillon (**Faire un avoir**) | Commercial, Comptable, Administrateur |
+| Émettre et affecter des avoirs | Ventes | **Émettre l'avoir**, **Affecter** le crédit client | Comptable, Administrateur |
+| Dérogation plafond | Ventes | **Forcer avec dérogation** quand le plafond de crédit est dépassé | Administrateur |
+
+Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock Démo », stock@demo.ma) : Tableau de bord ; Catalogue (voir, imprimer les étiquettes) ; Voir les tiers ; Stock (voir, ajuster, valider un ajustement, transférer, compter, valider un inventaire, voir la valorisation, rappel de lot) ; Achats (voir, réceptionner, valider une réception) ; Ventes (voir, livrer). Le **Magasinier** a désormais aussi « Valider une réception ». La langue, le thème et la recherche globale sont accessibles à tous.
 
 ## 7. Erreurs fréquentes
 
@@ -169,7 +182,10 @@ Rôles de démonstration : seul l'**Administrateur** a ces permissions. Les rôl
 ## 9. FAQ
 
 **Comment donner au magasinier le droit de valider un inventaire ?**
-**Paramètres › Utilisateurs & rôles**, onglet **Rôles**, modifiez son rôle et cochez « Valider un inventaire » dans le module Stock.
+**Paramètres › Utilisateurs & rôles**, onglet **Rôles**, modifiez son rôle et cochez « Valider un inventaire » dans le module Stock. Vous pouvez aussi lui attribuer en plus le rôle **Responsable stock**, qui valide inventaires et ajustements.
+
+**Qui peut forcer une commande au-delà du plafond de crédit ?**
+Seuls les utilisateurs ayant « Dérogation plafond » (l'Administrateur dans la démonstration). Réservez ce droit à la direction : chaque dérogation est inscrite au journal d'audit avec son motif.
 
 **Pourquoi un collègue ne voit-il pas un menu ?**
 Le menu n'affiche que les écrans autorisés par ses rôles. Ajoutez la permission « Voir… » correspondante.
@@ -183,5 +199,5 @@ Décochez **Actif** sur son compte : il ne peut plus se connecter, et ses action
 **Comment savoir qui a annulé un paiement ?**
 **Paramètres › Journal d'audit** : l'action d'annulation indique l'utilisateur, la date et le motif dans **Détails**.
 
-**Les noms des rôles sont en anglais.**
-Les rôles de démonstration s'appellent Administrator, Warehouse, Sales, Purchasing, Cashier et Accounting. Vous pouvez créer vos propres rôles avec des noms en français.
+**Quels sont les rôles de démonstration ?**
+Administrateur, Magasinier, Responsable stock, Commercial, Acheteur, Caissier et Comptable (noms affichés dans la langue de l'interface). Vous pouvez créer vos propres rôles.

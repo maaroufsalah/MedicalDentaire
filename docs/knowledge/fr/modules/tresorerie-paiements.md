@@ -2,9 +2,9 @@
 module: tresorerie-paiements
 titre: Paiements et sessions de caisse — encaissements, règlements fournisseurs, imputation, avances, fond de caisse, clôture et écart
 rôles: [administrateur, caissier, commercial, acheteur, comptable]
-mots-clés: [paiement, encaissement, règlement fournisseur, décaissement, espèces, chèque, virement, carte, contre-remboursement, numéro de chèque, échéance, imputation, facture ouverte, reste dû, avance, non imputé, annulation, chèque impayé, caisse, session de caisse, fond de caisse, dépense, apport, retrait, remboursement, clôture, espèces attendues, espèces comptées, écart]
+mots-clés: [paiement, encaissement, règlement fournisseur, décaissement, espèces, chèque, virement, carte, contre-remboursement, numéro de chèque, échéance, imputation, facture ouverte, reste dû, avance, non imputé, annulation, chèque impayé, caisse, session de caisse, fond de caisse, dépense, apport, retrait, remboursement, clôture, espèces attendues, espèces comptées, écart, remboursement client, rembourser, crédit client, crédit disponible, avoir client, avoir fournisseur, avoirs imputés, relevé fournisseur, relevé client, solde, annulation de remboursement]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # Paiements et sessions de caisse
@@ -14,6 +14,7 @@ mis_à_jour: 2026-12-02
 Ce module enregistre l'argent qui entre et qui sort :
 - les **encaissements** des clients (chèque, virement, espèces, carte, contre-remboursement) ;
 - les **règlements fournisseurs** ;
+- les **remboursements** de crédit client (avoir non utilisé rendu au client) ;
 - le **tiroir-caisse** du comptoir, sous forme de **sessions de caisse** : ouverture avec un fond, mouvements de la journée, clôture avec comptage et calcul de l'écart.
 
 Chaque paiement est **imputé** sur les factures ouvertes du tiers. Ce qui n'est pas imputé reste une **avance** sur le compte. Tout se trouve dans le menu **Caisse & paiements** (entrées **Paiements** et **Sessions de caisse**). La vente au comptoir elle-même est décrite dans [caisse-comptoir.md](caisse-comptoir.md).
@@ -27,6 +28,9 @@ Chaque paiement est **imputé** sur les factures ouvertes du tiers. Ce qui n'est
 - **Factures ouvertes** : factures client émises (ou factures fournisseur validées) dont le reste dû est supérieur à zéro.
 - **Imputation** : la part du paiement affectée à une facture précise. Un paiement peut couvrir plusieurs factures.
 - **Avance** (colonne **Non imputé**) : la part du paiement qui n'est affectée à aucune facture. Elle diminue le solde du tiers.
+- **Crédit client** : la part des avoirs client émis qui n'est ni imputée sur une facture ni remboursée (**Crédit disponible** sur l'avoir).
+- **Remboursement client** : paiement **sortant** vers un client, qui consomme son crédit disponible. Il figure dans la liste des paiements et au relevé du client (« Remboursement »).
+- **Avoir fournisseur** : diminue ce que vous devez à un fournisseur ; imputé sur ses factures (**Avoirs imputés**) ou gardé en crédit disponible pour ses prochaines factures.
 - **Caisse** : un tiroir-caisse physique (ex. « Caisse comptoir Casablanca », code `CAISSE-1`), rattaché à un entrepôt.
 - **Session de caisse** : la période entre l'ouverture et la clôture d'une caisse. Numéro `CS-2026-00001`. Une seule session ouverte à la fois par caisse.
 - **Fond de caisse** : les espèces présentes dans le tiroir à l'ouverture.
@@ -76,25 +80,35 @@ Effets : les imputations s'ajoutent au paiement, les factures passent en **Parti
 
 Effets : le paiement passe en **Annulé**, chaque facture imputée retrouve son reste dû, le motif est ajouté aux notes et l'action est inscrite au journal d'audit. Si le paiement était en espèces dans une session encore ouverte, un mouvement **Remboursement** retire le montant des espèces attendues. Annuler un encaissement client demande le droit **Encaisser** ; annuler un règlement fournisseur demande le droit **Décaisser**.
 
-### 3.6 Créer une caisse
+### 3.6 Rembourser un client
+
+1. Depuis l'avoir (**Ventes › Avoirs** → ouvrez l'avoir émis → **Rembourser**) ou depuis la fiche client (**Tiers › Clients** → ouvrez le client → **Rembourser** : les avoirs disponibles sont utilisés, les plus anciens d'abord).
+2. Dans la fenêtre « Rembourser le client », saisissez le **Montant** (au plus le crédit disponible, rappelé en haut), le **Mode** (**Espèces**, **Chèque** ou **Virement**), la **Date**, la **Référence** (**N° de chèque** pour un chèque ; obligatoire pour un chèque ou un virement) et des **Notes** si besoin.
+3. Cliquez **Rembourser**. Le message « Remboursement … enregistré. » confirme.
+
+En **Espèces**, votre session de caisse doit être ouverte : « Le remboursement en espèces sort de votre session de caisse ouverte. » Un mouvement **Remboursement** diminue alors les espèces attendues.
+
+Le remboursement apparaît dans **Caisse & paiements › Paiements** comme un paiement client sortant. Il est inscrit au journal d'audit. Pour l'annuler : ouvrez-le, **Annuler le paiement** avec un motif ; le crédit revient sur l'avoir et le relevé du client affiche « Annulation de remboursement ».
+
+### 3.7 Créer une caisse
 1. Menu **Caisse & paiements › Sessions de caisse**.
 2. Cliquez **Nouvelle caisse**.
 3. Saisissez le **Code** (ex. `CAISSE-2`), le **Nom** et l'**Entrepôt** dont sortira le stock vendu au comptoir. Laissez **Actif** coché.
 4. Cliquez **Enregistrer**. Pour modifier une caisse, cliquez l'icône crayon sur sa carte.
 
-### 3.7 Ouvrir une session de caisse
+### 3.8 Ouvrir une session de caisse
 1. Menu **Caisse & paiements › Sessions de caisse**. Chaque caisse est une carte marquée **Ouverte** ou **Fermée**.
 2. Sur une caisse fermée, cliquez **Ouvrir la caisse** (le même bouton existe sur l'écran **Vente comptoir**).
 3. Comptez les espèces du tiroir et saisissez le **Fond de caisse** (0 est accepté).
 4. Cliquez **Ouvrir la caisse**. Le message « Session CS-2026-… ouverte » confirme.
 
-### 3.8 Saisir une dépense, un apport ou un retrait
+### 3.9 Saisir une dépense, un apport ou un retrait
 1. Ouvrez la session : sur la carte de la caisse, **Voir la session** (ou bouton **Session** depuis la Vente comptoir).
 2. Cliquez **Mouvement**.
 3. Choisissez le **Type** : **Dépense** (achat payé en espèces, ex. fournitures), **Apport** (espèces ajoutées, ex. monnaie), **Retrait** (espèces sorties, ex. dépôt à la banque).
 4. Saisissez le **Montant** et le **Motif** (tous deux obligatoires), puis **Enregistrer**.
 
-### 3.9 Clôturer la caisse
+### 3.10 Clôturer la caisse
 1. Dans la session, cliquez **Clôturer la caisse**.
 2. Le logiciel affiche les **Espèces attendues**.
 3. Comptez le tiroir et saisissez les **Espèces comptées**. L'**Écart** se calcule en direct : vert à zéro, rouge si négatif (manque), orange si positif (excédent).
@@ -127,15 +141,28 @@ Elle remet un chèque de **5 000,00 DH** :
 Avec un chèque de **8 000,00 DH**, les trois factures (7 800,00 DH) sont soldées et **200,00 DH** restent en avance (colonne **Non imputé**).
 
 ### 4.2 Solde d'un tiers
-Solde client = total des restes dus de ses factures émises − total de ses avances. Exemple : factures non payées 2 640,00 DH, avance 2 000,00 DH → solde **640,00 DH**.
+Solde client = total des restes dus de ses factures émises − total de ses avances − crédit disponible de ses avoirs. Exemple : factures non payées 2 640,00 DH, avance 2 000,00 DH, avoir disponible 140,00 DH → solde **500,00 DH**.
 
-### 4.3 Paiements en espèces et tiroir
+Solde fournisseur = total des restes dus de ses factures validées − avances versées − crédit disponible de ses avoirs fournisseur. Le reste dû d'une facture fournisseur = Total TTC − payé − avoirs imputés.
+
+### 4.3 Relevés client et fournisseur
+- Le **relevé client** montre les factures, les encaissements, les avoirs, les **Remboursements** (au débit, ils augmentent ce que le client doit puisqu'ils consomment son crédit) et les **Annulations de remboursement**.
+- Le **relevé fournisseur** montre les factures, les règlements et les lignes **Avoir fournisseur**, qui diminuent ce que vous devez.
+- Le remboursement par un fournisseur d'un surplus d'avoir (le fournisseur vous rend de l'argent) n'est pas encore géré : gardez ce crédit disponible pour ses prochaines factures (**Achats › Avoirs fournisseur** → **Affecter**).
+
+### 4.4 Remboursement d'un crédit client
+- Montant ≤ crédit disponible. Modes possibles : Espèces, Chèque, Virement.
+- En espèces, il faut une session de caisse ouverte à votre nom ; le montant sort du tiroir (mouvement **Remboursement**).
+- Exemple : Clinique Atlas a 100,00 MAD de crédit disponible. **Rembourser** 100,00 MAD en espèces → espèces attendues de la session −100,00 MAD, crédit disponible 0,00, relevé : « Remboursement 100,00 » au débit.
+
+### 4.5 Paiements en espèces et tiroir
 - Un encaissement en **Espèces** saisi dans **Paiements** est rattaché à la session ouverte **par vous** (mouvement **Encaissement**). Si vous n'avez pas de session ouverte, il est enregistré sans toucher à un tiroir.
 - Un règlement fournisseur en espèces crée un mouvement **Dépense** dans votre session ouverte.
+- Un remboursement client en espèces crée un mouvement **Remboursement** dans votre session ouverte (obligatoire).
 - Les ventes en espèces du comptoir créent un mouvement **Vente** (montant dû seulement, la monnaie rendue n'est pas comptée).
 - Chèque, virement et carte ne changent pas les espèces attendues. Payés au comptoir, ils sont tout de même rattachés à la session : le bloc **Ventes et encaissements par mode** de la session montre tous les modes.
 
-### 4.4 Espèces attendues et écart
+### 4.6 Espèces attendues et écart
 Espèces attendues = Fond de caisse + Ventes + Encaissements + Apports − Dépenses − Retraits − Remboursements.
 
 **Exemple.** Session CS-2026-00012 sur `CAISSE-1` :
@@ -152,11 +179,11 @@ Espèces attendues = Fond de caisse + Ventes + Encaissements + Apports − Dépe
 Une vente de 1 200,00 DH payée par carte ce jour-là n'entre pas dans ce calcul.
 À la clôture, le caissier compte **1 021,40 DH** : Écart = 1 021,40 − 1 024,60 = **− 3,20 DH** (manque, affiché en rouge).
 
-### 4.5 Autres règles
+### 4.7 Autres règles
 - Une seule session **Ouverte** par caisse ; plusieurs caisses peuvent être ouvertes en même temps.
 - Le fond de caisse ne peut pas être négatif.
 - Une **Dépense** ou un **Retrait** ne peut pas dépasser les espèces attendues du moment.
-- Seuls **Dépense**, **Apport** et **Retrait** se saisissent à la main ; Vente, Encaissement et Remboursement sont créés automatiquement.
+- Seuls **Dépense**, **Apport** et **Retrait** se saisissent à la main ; Vente, Encaissement et Remboursement sont créés automatiquement (Remboursement : annulation d'un paiement en espèces ou remboursement d'un avoir client en espèces).
 - Une session clôturée ne se rouvre pas et ne reçoit plus de mouvement.
 - Un paiement en espèces dont la session est déjà clôturée ne peut plus être annulé (son annulation devrait sortir l'argent d'un tiroir déjà compté). Un paiement par carte, chèque ou virement rattaché à une session clôturée reste annulable.
 - Le journal des paiements ne s'efface jamais : une erreur se corrige par une annulation avec motif.
@@ -181,9 +208,9 @@ Une vente de 1 200,00 DH payée par carte ce jour-là n'entre pas dans ce calcul
 
 | Permission (libellé à l'écran) | Ce qu'elle permet | Rôles de démonstration |
 |---|---|---|
-| Voir les paiements | Accéder à **Paiements**, voir le détail et les factures ouvertes | Administrateur, Commercial (Sales), Acheteur (Purchasing), Caissier (Cashier) |
+| Voir les paiements | Accéder à **Paiements**, voir le détail et les factures ouvertes | Administrateur, Commercial, Acheteur, Caissier, Comptable |
 | Encaisser | Bouton **Encaissement** ; **Affecter** et **Annuler le paiement** d'un encaissement client | Administrateur, Commercial, Caissier |
-| Décaisser | Bouton **Règlement fournisseur** ; **Affecter** et **Annuler le paiement** d'un règlement fournisseur | Administrateur, Acheteur |
+| Décaisser | Bouton **Règlement fournisseur** ; **Affecter** et **Annuler le paiement** d'un règlement fournisseur ; **Rembourser** un client et annuler un remboursement | Administrateur, Acheteur, Comptable |
 | Voir la caisse | Accéder à **Sessions de caisse** et au détail d'une session | Administrateur, Caissier |
 | Ouvrir / fermer la caisse | **Ouvrir la caisse**, **Mouvement**, **Clôturer la caisse** | Administrateur, Caissier |
 | Gérer les caisses | **Nouvelle caisse**, modifier une caisse | Administrateur |
@@ -206,12 +233,16 @@ Sans **Voir les tiers**, le formulaire affiche : « Encaissez depuis la facture 
 | Une session est déjà ouverte sur cette caisse. | Deux ouvertures de la même caisse (deux postes en même temps). | Utilisez la session existante (**Voir la session**) ou créez une deuxième caisse. |
 | Pas assez d'espèces dans la caisse. | Dépense ou retrait supérieur aux espèces attendues. | Vérifiez le montant ; faites d'abord un Apport si de l'argent a été ajouté. |
 | Le montant ne peut pas être négatif. | Fond de caisse négatif. | Saisissez 0 ou le montant réel. |
+| Ouvrez votre session de caisse pour rembourser en espèces. | Remboursement en espèces sans session ouverte à votre nom. | Ouvrez la caisse, ou remboursez par chèque ou virement. |
+| Le montant dépasse le crédit disponible (… MAD). | Remboursement supérieur au crédit disponible. | Réduisez le montant. |
+| Mode de remboursement : espèces, chèque ou virement. | Carte ou contre-remboursement choisi pour un remboursement. | Choisissez Espèces, Chèque ou Virement. |
+| L'avoir n'est pas émis. | Remboursement d'un avoir encore en brouillon. | Faites émettre l'avoir (comptable ou administrateur). |
 
 ## 8. Liens avec les autres modules
 
-- [Ventes](ventes.md) : le bouton **Encaisser** d'une facture émise ouvre l'encaissement prérempli ; les statuts Partiellement payée / Payée viennent des imputations.
-- [Achats et réception](achats-reception.md) : les factures fournisseur validées sont réglées par **Règlement fournisseur**.
-- [Tiers](tiers.md) : le solde client ou fournisseur tient compte des avances.
+- [Ventes](ventes.md) : le bouton **Encaisser** d'une facture émise ouvre l'encaissement prérempli ; les statuts Partiellement payée / Payée viennent des imputations ; les avoirs client donnent du crédit à affecter ou à rembourser.
+- [Achats et réception](achats-reception.md) : les factures fournisseur validées sont réglées par **Règlement fournisseur** ; les avoirs fournisseur réduisent leur reste dû.
+- [Tiers](tiers.md) : le solde client ou fournisseur tient compte des avances et du crédit disponible ; relevés ; bouton **Rembourser** sur la fiche client.
 - [Caisse comptoir](caisse-comptoir.md) : chaque vente au comptoir crée des paiements rattachés à la session ouverte.
 - [Paramètres](parametres.md) : droits des rôles, numérotation (ENC, DEC, CS), journal d'audit (paiements, annulations, ouvertures et clôtures de caisse, mouvements).
 - [Tableau de bord](tableau-de-bord.md) : chiffres d'encaissement.
@@ -225,6 +256,12 @@ Non. Un seul encaissement, réparti sur les deux factures dans la colonne **Impu
 
 **Je veux payer la facture la plus récente en premier.**
 Videz les montants proposés et saisissez vous-même l'imputation facture par facture avant d'enregistrer.
+
+**Comment rendre à un client le crédit d'un avoir ?**
+Avec **Rembourser** (depuis l'avoir ou la fiche client). Voir 3.6 et [../faq/caisse-et-paiements.md](../faq/caisse-et-paiements.md).
+
+**Le fournisseur doit me rembourser un avoir : comment l'enregistrer ?**
+Ce cas n'est pas encore géré. Gardez le crédit et imputez-le sur ses prochaines factures (**Affecter** sur l'avoir fournisseur).
 
 **Le client paie plus que ce qu'il doit.**
 Le surplus est enregistré comme **Avance** (colonne **Non imputé**) et diminue son solde.

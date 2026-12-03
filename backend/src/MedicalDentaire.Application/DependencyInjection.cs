@@ -15,6 +15,8 @@ public static class DependencyInjection
         services.AddScoped<Partners.ICustomerPricing, Partners.CustomerPricing>();
         services.AddScoped<Partners.IPartnerStatements, Partners.PartnerStatements>();
         services.AddScoped<Stock.IStockEngine, Stock.StockEngine>();
+        services.AddScoped<Purchasing.IPurchaseCostAdjuster, Purchasing.PurchaseCostAdjuster>();
+        services.AddScoped<Sales.ICustomerCredit, Sales.CustomerCredit>();
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
 
         // Register every command/query handler by convention.
@@ -29,7 +31,7 @@ public static class DependencyInjection
         }
 
         // Handlers whose steps are composed by another handler in the same unit of work (the counter sale).
-        foreach (var type in new[] { typeof(Sales.QuoteAndOrderHandlers), typeof(Sales.DeliveryHandlers), typeof(Sales.InvoicingHandlers), typeof(Payments.PaymentHandlers) })
+        foreach (var type in new[] { typeof(Sales.QuoteAndOrderHandlers), typeof(Sales.DeliveryHandlers), typeof(Sales.InvoicingHandlers), typeof(Payments.PaymentHandlers), typeof(Purchasing.SupplierReturnHandlers) })
         {
             services.AddScoped(type);
         }

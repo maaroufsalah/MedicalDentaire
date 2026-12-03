@@ -115,3 +115,52 @@ internal sealed class SupplierReturnLineConfiguration : IEntityTypeConfiguration
 {
     public void Configure(EntityTypeBuilder<SupplierReturnLine> b) => b.HasOne<GoodsReceiptLine>().WithMany().HasForeignKey(x => x.GoodsReceiptLineId);
 }
+
+internal sealed class SupplierCreditNoteConfiguration : IEntityTypeConfiguration<SupplierCreditNote>
+{
+    public void Configure(EntityTypeBuilder<SupplierCreditNote> b)
+    {
+        DocumentMapping.Header(b);
+        b.Property(x => x.SupplierReference).HasMaxLength(100);
+        b.Property(x => x.Reason).HasMaxLength(300);
+        b.HasOne(x => x.Supplier).WithMany().HasForeignKey(x => x.SupplierId);
+        b.HasOne<SupplierInvoice>().WithMany().HasForeignKey(x => x.SupplierInvoiceId);
+        b.HasOne<SupplierReturn>().WithMany().HasForeignKey(x => x.SupplierReturnId);
+
+        // A supplier return is credited once.
+        b.HasIndex(x => x.SupplierReturnId).IsUnique().HasFilter("supplier_return_id IS NOT NULL AND status <> 'Cancelled'");
+        b.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.SupplierCreditNoteId).OnDelete(DeleteBehavior.ClientCascade);
+    }
+}
+
+internal sealed class SupplierCreditNoteLineConfiguration : IEntityTypeConfiguration<SupplierCreditNoteLine>
+{
+    public void Configure(EntityTypeBuilder<SupplierCreditNoteLine> b)
+    {
+        DocumentMapping.Line(b);
+        b.HasOne<GoodsReceiptLine>().WithMany().HasForeignKey(x => x.GoodsReceiptLineId);
+    }
+}
+
+internal sealed class SupplierCreditAllocationConfiguration : IEntityTypeConfiguration<SupplierCreditAllocation>
+{
+    public void Configure(EntityTypeBuilder<SupplierCreditAllocation> b)
+    {
+        b.HasOne<SupplierCreditNote>().WithMany().HasForeignKey(x => x.SupplierCreditNoteId);
+        b.HasOne<SupplierInvoice>().WithMany().HasForeignKey(x => x.SupplierInvoiceId);
+        b.ToTable(t => t.HasCheckConstraint("ck_supplier_credit_allocations_amount", "amount > 0"));
+    }
+}
+
+internal sealed class PurchasePriceVarianceConfiguration : IEntityTypeConfiguration<PurchasePriceVariance>
+{
+    public void Configure(EntityTypeBuilder<PurchasePriceVariance> b)
+    {
+        b.HasOne<ProductVariant>().WithMany().HasForeignKey(x => x.VariantId);
+        b.HasOne<GoodsReceipt>().WithMany().HasForeignKey(x => x.GoodsReceiptId);
+        b.HasOne<GoodsReceiptLine>().WithMany().HasForeignKey(x => x.GoodsReceiptLineId);
+        b.HasOne<SupplierInvoice>().WithMany().HasForeignKey(x => x.SupplierInvoiceId);
+        b.HasOne<SupplierCreditNote>().WithMany().HasForeignKey(x => x.SupplierCreditNoteId);
+        b.HasIndex(x => new { x.TenantId, x.VarianceDate });
+    }
+}

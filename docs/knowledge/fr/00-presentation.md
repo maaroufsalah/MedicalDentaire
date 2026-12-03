@@ -2,9 +2,9 @@
 module: presentation
 titre: Présentation de Medical Dentaire
 rôles: [tous]
-mots-clés: [présentation, ERP, distribution médicale, dentaire, modules, circuit, traçabilité, CUMP, langues, thème, recherche]
+mots-clés: [présentation, ERP, distribution médicale, dentaire, modules, circuit, traçabilité, CUMP, langues, thème, recherche, responsable stock, plafond de crédit, avoir fournisseur, écart de prix d'achat]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # Présentation de Medical Dentaire
@@ -17,7 +17,7 @@ Le logiciel est la référence unique de l'entreprise : prix, stock, clients et 
 ## Pour qui ?
 - **Distributeurs B2B** qui vendent à des cabinets dentaires, médecins, cliniques, laboratoires et revendeurs (par exemple Dentalis Maroc qui livre la Clinique Atlas ou le Cabinet Dr Benali).
 - **Points de vente avec comptoir** qui servent aussi des particuliers ou des clients de passage (vente comptoir).
-- Chaque personne de l'équipe travaille avec un **rôle** : administrateur, magasinier, acheteur, commercial, caissier, comptable. Le menu n'affiche que ce que le rôle autorise.
+- Chaque personne de l'équipe travaille avec un **rôle** : administrateur, magasinier, responsable stock, acheteur, commercial, caissier, comptable. Le menu n'affiche que ce que le rôle autorise.
 
 ## Les modules
 Le menu latéral est organisé en sections :
@@ -28,7 +28,7 @@ Le menu latéral est organisé en sections :
 | **Catalogue** | Produits, Catégories, Marques, Listes de prix, Étiquettes |
 | **Tiers** | Clients, Fournisseurs |
 | **Stock** | Niveaux de stock, Mouvements, Ajustements, Transferts, Inventaires, Alertes, Rappel de lot, Entrepôts |
-| **Achats** | Commandes fournisseur, Réceptions, Factures fournisseur, Retours fournisseur |
+| **Achats** | Commandes fournisseur, Réceptions, Factures fournisseur, Retours fournisseur, Avoirs fournisseur, Écarts de prix d'achat |
 | **Ventes** | Devis, Commandes client, Bons de livraison, Factures, Avoirs |
 | **Caisse & paiements** | Vente comptoir, Sessions de caisse, Paiements |
 | **Paramètres** | Société, TVA & conditions, Utilisateurs & rôles, Journal d'audit |
@@ -44,7 +44,9 @@ Le circuit principal suit le trajet de la marchandise et de l'argent :
 6. **Facture** : la livraison est facturée, puis la facture est émise et reçoit son numéro légal.
 7. **Encaissement** : le paiement du client (espèces, chèque, virement, carte…) est imputé sur la facture ; le reste dû tombe à zéro.
 
-Côté fournisseur, le même principe s'applique : réception → facture fournisseur → règlement fournisseur.
+Côté fournisseur, le même principe s'applique : réception → facture fournisseur → règlement fournisseur. Si la facture porte un autre prix que la réception, le coût moyen est corrigé pour les unités encore en stock et le reste est suivi comme écart de prix d'achat. Les retours et remises du fournisseur sont enregistrés en **avoirs fournisseur**.
+
+Côté client, chaque client peut avoir un **plafond de crédit** : une commande qui le ferait dépasser est bloquée, sauf dérogation motivée.
 
 ### Le comptoir
 Pour les ventes immédiates, la **Vente comptoir** regroupe tout en une étape : on scanne les articles, on encaisse, le stock sort et la facture est créée automatiquement. Elle fonctionne avec une **session de caisse** : ouverture avec un fond de caisse, ventes, mouvements d'espèces, puis clôture avec comptage et calcul de l'écart.
@@ -77,3 +79,4 @@ Les documents (commandes, bons de livraison, factures, avoirs…) portent un num
 - Chaque utilisateur se connecte avec son e-mail et son mot de passe.
 - Les actions sensibles sont enregistrées dans le **Journal d'audit** (qui a fait quoi, quand).
 - Une facture émise ne se modifie plus : on la corrige par un avoir.
+- Les opérations sensibles sont validées par une deuxième personne : le responsable stock valide les ajustements et inventaires, le comptable émet les avoirs préparés par les commerciaux, seul un utilisateur habilité peut déroger au plafond de crédit.

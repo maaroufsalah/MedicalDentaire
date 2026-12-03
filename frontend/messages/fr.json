@@ -111,7 +111,9 @@
     "company": "Société",
     "taxes": "TVA & conditions",
     "users": "Utilisateurs & rôles",
-    "audit": "Journal d'audit"
+    "audit": "Journal d'audit",
+    "supplierCreditNotes": "Avoirs fournisseur",
+    "priceVariances": "Écarts de prix d'achat"
   },
   "search": {
     "title": "Recherche globale",
@@ -284,7 +286,7 @@
       "Sales_ManageOrders": "Gérer les commandes",
       "Sales_Deliver": "Livrer",
       "Sales_Invoice": "Facturer",
-      "Sales_CreditNote": "Émettre des avoirs",
+      "Sales_CreditNote": "Préparer des avoirs",
       "Payments_View": "Voir les paiements",
       "Payments_Collect": "Encaisser",
       "Payments_Disburse": "Décaisser",
@@ -292,7 +294,10 @@
       "Cash_Operate": "Ouvrir / fermer la caisse",
       "Cash_ManageRegisters": "Gérer les caisses",
       "Cash_Pos": "Vente comptoir",
-      "Dashboard_View": "Voir le tableau de bord"
+      "Dashboard_View": "Voir le tableau de bord",
+      "Stock_ValidateAdjustment": "Valider un ajustement",
+      "Sales_ValidateCreditNote": "Émettre et affecter des avoirs",
+      "Sales_OverrideCreditLimit": "Dérogation plafond"
     }
   },
   "documentTypes": {
@@ -313,7 +318,8 @@
     "CashSession": "Session de caisse",
     "Customer": "Client",
     "Supplier": "Fournisseur",
-    "InternalBarcode": "Code-barres interne"
+    "InternalBarcode": "Code-barres interne",
+    "SupplierCreditNote": "Avoir fournisseur"
   },
   "errors": {
     "UNKNOWN": "Une erreur est survenue.",
@@ -433,7 +439,19 @@
     "IMPORT_BARCODE_TAKEN": "Code-barres {code} déjà utilisé par un autre produit",
     "IMPORT_DEVICE_CLASS_UNKNOWN": "Classe {value} inconnue (I, IIa, IIb, III)",
     "LOGO_TOO_LARGE": "Le logo doit faire 500 Ko maximum.",
-    "LOGO_INVALID_TYPE": "Logo : image PNG, JPEG ou WebP uniquement."
+    "LOGO_INVALID_TYPE": "Logo : image PNG, JPEG ou WebP uniquement.",
+    "ALLOCATION_DIRECTION": "Ce document ne peut pas être réglé dans ce sens (encaissement ou décaissement).",
+    "CASH_SESSION_REQUIRED": "Ouvrez votre session de caisse pour rembourser en espèces.",
+    "CREDIT_LIMIT_EXCEEDED": "Plafond de crédit du client dépassé.",
+    "CREDIT_NOTE_NOT_ISSUED": "L'avoir n'est pas émis.",
+    "CREDIT_TYPE_LOCKED": "Le type d'un avoir ne peut plus changer.",
+    "REASON_REQUIRED": "Le motif est obligatoire.",
+    "REFUND_EXCEEDS_CREDIT": "Le montant dépasse le crédit disponible du client.",
+    "REFUND_METHOD": "Mode de remboursement : espèces, chèque ou virement.",
+    "RETURN_ALREADY_CREDITED": "Ce retour a déjà un avoir.",
+    "RETURN_CANCELLED": "Ce retour est annulé.",
+    "RETURN_LINES_LOCKED": "Les lignes d'un avoir de retour sont celles du retour : seul le prix peut changer.",
+    "RETURN_REQUIRED": "Un avoir de type retour se crée depuis un retour fournisseur."
   },
   "catalog": {
     "nameAr": "Nom en arabe",
@@ -527,7 +545,8 @@
         "Sales": "Commercial",
         "Purchasing": "Acheteur",
         "Cashier": "Caissier",
-        "Accounting": "Comptable"
+        "Accounting": "Comptable",
+        "StockManager": "Responsable stock"
       }
     },
     "audit": {
@@ -714,10 +733,14 @@
         "CreditNote": "Avoir",
         "Payment": "Règlement",
         "PaymentCancellation": "Annulation de règlement",
-        "SupplierInvoice": "Facture fournisseur"
+        "SupplierInvoice": "Facture fournisseur",
+        "SupplierCreditNote": "Avoir fournisseur",
+        "Refund": "Remboursement",
+        "RefundCancellation": "Annulation de remboursement"
       }
     },
-    "ice": "ICE"
+    "ice": "ICE",
+    "refund": "Rembourser"
   },
   "stock": {
     "warehouse": "Entrepôt",
@@ -882,7 +905,8 @@
       "stock": "Stock",
       "fileName": "rappel"
     },
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "awaitingValidation": "En attente de validation par le responsable stock."
   },
   "documents": {
     "number": "Numéro",
@@ -1008,6 +1032,52 @@
       "hint": "Retours créés depuis une réception.",
       "receipt": "Réception",
       "confirmValidate": "Valider le retour et sortir le stock ?"
+    },
+    "creditNotes": {
+      "title": "Avoirs fournisseur",
+      "hint": "Retours de marchandise et remises accordées par les fournisseurs.",
+      "new": "Nouvel avoir (remise)",
+      "empty": "Aucun avoir fournisseur. Ils se créent depuis un retour fournisseur ou une facture fournisseur.",
+      "supplierRef": "Réf. avoir fournisseur",
+      "createFromReturn": "Créer l'avoir",
+      "createDiscount": "Avoir (remise)",
+      "credited": "Avoirs imputés",
+      "allocate": "Affecter",
+      "allocateTitle": "Affecter {number}",
+      "allocateHint": "Le montant disponible réduit le reste dû des factures du fournisseur, de la plus ancienne à la plus récente.",
+      "allocations": "Factures soldées par cet avoir",
+      "allocatedAmount": "Affecté",
+      "available": "Disponible",
+      "confirmValidate": "Valider cet avoir fournisseur ?",
+      "validateReturnHint": "Le retour est validé s’il est encore en brouillon (sortie de stock) et le montant est imputé sur la facture d’origine.",
+      "validateDiscountHint": "Le coût moyen (CUMP) baisse pour la quantité encore en stock ; la part déjà vendue va en écart de prix.",
+      "confirmCancel": "Annuler cet avoir ?",
+      "cancelHint": "Le brouillon est annulé ; le retour lié peut recevoir un nouvel avoir.",
+      "type": "Type",
+      "types": {
+        "Return": "Retour",
+        "Discount": "Remise"
+      },
+      "reason": "Motif",
+      "invoice": "Facture fournisseur",
+      "return": "Retour fournisseur",
+      "returnLinesHint": "Les lignes sont celles du retour (lots et numéros de série) : seul le prix crédité peut changer.",
+      "discountLinesHint": "Indiquez, par ligne, la remise HT par unité accordée par le fournisseur."
+    },
+    "priceVariances": {
+      "title": "Écarts de prix d'achat",
+      "hint": "Écarts entre le coût de réception et le prix facturé ou crédité : la part en stock corrige le CUMP, la part déjà vendue est un écart.",
+      "empty": "Aucun écart de prix.",
+      "onInvoice": "Écart de prix",
+      "source": "Document",
+      "receipt": "Réception",
+      "inStock": "Qté en stock",
+      "unitDifference": "Écart unitaire HT",
+      "averageCost": "CUMP avant → après",
+      "stockAdjustment": "Revalorisation du stock",
+      "amount": "Écart de prix",
+      "from": "Du",
+      "to": "Au"
     }
   },
   "sales": {
@@ -1106,8 +1176,24 @@
       "confirmIssue": "Émettre cet avoir ?",
       "issueHint": "Le reste dû de la facture est réduit.",
       "issueRestockHint": "Le reste dû de la facture est réduit et les articles reviennent en stock.",
-      "toRefund": "Excédent à rembourser"
-    }
+      "toRefund": "Excédent à rembourser",
+      "allocate": "Affecter",
+      "allocated": "Avoir affecté.",
+      "refund": "Rembourser",
+      "allocatedAmount": "Affecté aux factures",
+      "refundedAmount": "Remboursé",
+      "available": "Crédit disponible",
+      "awaitingValidation": "Brouillon : l'émission est faite par un utilisateur habilité (comptable ou administrateur).",
+      "allocations": "Utilisation de l’avoir",
+      "usage": "Utilisation",
+      "usages": {
+        "Invoice": "Imputé sur facture",
+        "Refund": "Remboursement"
+      },
+      "allocateTitle": "Affecter {number}",
+      "allocateHint": "Le crédit disponible réduit le reste dû des factures ouvertes du client, de la plus ancienne à la plus récente."
+    },
+    "creditOverridden": "Plafond de crédit dérogé : {reason}"
   },
   "payments": {
     "partnerFromInvoice": "Encaissez depuis la facture (Ventes → Factures → Encaisser) : la liste des partenaires n'est pas accessible avec vos droits.",
@@ -1157,7 +1243,8 @@
     "allocate": "Affecter",
     "allocateTitle": "Affecter le paiement {number}",
     "allocateHint": "Reste à affecter : {amount}. Répartissez-le sur les factures ouvertes (les plus anciennes d'abord).",
-    "allocatedDone": "Paiement affecté."
+    "allocatedDone": "Paiement affecté.",
+    "remaining": "Reste à affecter"
   },
   "cash": {
     "register": "Caisse",
@@ -1260,6 +1347,31 @@
     "LOT_EXPIRY_MISMATCH": "Le lot {lot} existe déjà avec la péremption {expiry}.",
     "EXPIRY_REQUIRED": "{sku} : date de péremption obligatoire pour le lot {lot}.",
     "ALLOCATION_TOO_LARGE": "Facture {number} : reste dû {balance} seulement.",
-    "LOCATION_NOT_EMPTY": "L'emplacement {location} contient encore du stock."
+    "LOCATION_NOT_EMPTY": "L'emplacement {location} contient encore du stock.",
+    "CREDIT_LIMIT_EXCEEDED": "Plafond de crédit dépassé : encours {outstanding} + {amount} = {total} MAD pour un plafond de {limit} MAD.",
+    "REFUND_EXCEEDS_CREDIT": "Le montant dépasse le crédit disponible ({available} MAD)."
+  },
+  "creditLimit": {
+    "outstanding": "Encours",
+    "limit": "Plafond",
+    "noLimit": "Aucun plafond",
+    "remaining": "Disponible",
+    "availableCredit": "Crédit client",
+    "exceededTitle": "Plafond de crédit dépassé",
+    "exceededHint": "Cette opération porterait l'encours du client au-delà de son plafond.",
+    "newAmount": "Montant de l’opération",
+    "total": "Encours après opération",
+    "overrideReason": "Motif de la dérogation",
+    "overridePlaceholder": "Ex. : accord du gérant, règlement promis le 15",
+    "askManager": "Demandez à un utilisateur habilité (dérogation plafond) de valider cette opération, ou encaissez un règlement du client.",
+    "override": "Forcer avec dérogation"
+  },
+  "refunds": {
+    "title": "Rembourser le client",
+    "hint": "Crédit disponible : {amount}.",
+    "tooMuch": "Le montant dépasse le crédit disponible ({amount}).",
+    "cashHint": "Le remboursement en espèces sort de votre session de caisse ouverte.",
+    "submit": "Rembourser",
+    "done": "Remboursement {number} enregistré."
   }
 }

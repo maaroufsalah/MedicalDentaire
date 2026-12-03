@@ -71,3 +71,4 @@ services:
       Seed__Passwords__ventes: ${SEED_PASSWORD_VENTES:-}
       Seed__Passwords__caisse: ${SEED_PASSWORD_CAISSE:-}
       Seed__Passwords__compta: ${SEED_PASSWORD_COMPTA:-}
+      Seed__Passwords__stock: ${SEED_PASSWORD_STOCK:-}

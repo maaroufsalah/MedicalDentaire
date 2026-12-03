@@ -18,7 +18,8 @@ public sealed record SalesDocumentDto(
     Guid Id, string Number, Guid CustomerId, string CustomerName, DateOnly DocumentDate, string Status, string? Notes,
     decimal TotalHt, decimal TotalTax, decimal TotalTtc, IReadOnlyList<DocLineDto> Lines,
     DateOnly? ValidUntil = null, Guid? WarehouseId = null, Guid? SourceId = null, string? SourceNumber = null, DateOnly? DueDate = null,
-    decimal PaidAmount = 0, decimal CreditedAmount = 0, decimal Balance = 0, string? Reason = null, bool Restock = false, SalesChannel? Channel = null);
+    decimal PaidAmount = 0, decimal CreditedAmount = 0, decimal Balance = 0, string? Reason = null, bool Restock = false, SalesChannel? Channel = null,
+    IReadOnlyList<CreditAllocationDto>? Allocations = null, string? CreditOverrideReason = null);
 
 public sealed record CustomerPrice(Guid VariantId, decimal UnitPriceHt, Guid? PriceListId);
 
@@ -34,7 +35,8 @@ public sealed record ConvertQuoteToOrder(Guid Id, Guid WarehouseId) : ICommand<S
 public sealed record ListSalesOrders(PageRequest Page, SalesOrderStatus? Status, Guid? CustomerId, SalesChannel? Channel) : IQuery<PagedResult<DocumentRow>>;
 public sealed record GetSalesOrder(Guid Id) : IQuery<SalesDocumentDto>;
 public sealed record SaveSalesOrder(Guid? Id, Guid CustomerId, Guid WarehouseId, DateOnly DocumentDate, string? Notes, IReadOnlyList<LineInput> Lines) : ICommand<SalesDocumentDto>;
-public sealed record ConfirmSalesOrder(Guid Id) : ICommand<SalesDocumentDto>;
+/// <summary>Confirms a draft order; refused beyond the customer's credit limit unless <paramref name="CreditOverrideReason"/> is given with Sales.OverrideCreditLimit.</summary>
+public sealed record ConfirmSalesOrder(Guid Id, string? CreditOverrideReason = null) : ICommand<SalesDocumentDto>;
 public sealed record CancelSalesOrder(Guid Id) : ICommand<SalesDocumentDto>;
 
 /// <summary>Settles a partly delivered order: the rest is given up, its reservations released and its draft delivery notes cancelled.</summary>
@@ -105,7 +107,7 @@ internal static class SalesMapping
     }
 }
 
-internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence numbers, IStockEngine stock, IAuditTrail audit, ICustomerPricing pricing, IPriceResolver prices)
+internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence numbers, IStockEngine stock, IAuditTrail audit, ICustomerPricing pricing, IPriceResolver prices, ICustomerCredit credit)
     : IQueryHandler<GetCustomerPrice, CustomerPrice>,
         IQueryHandler<ListQuotes, PagedResult<DocumentRow>>, IQueryHandler<GetQuote, SalesDocumentDto>, ICommandHandler<SaveQuote, SalesDocumentDto>,
         ICommandHandler<ChangeQuoteStatus, SalesDocumentDto>, ICommandHandler<ConvertQuoteToOrder, SalesDocumentDto>,
@@ -220,7 +222,8 @@ internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence nu
         var x = await db.SalesOrders.AsNoTracking().Include(d => d.Lines).Include(d => d.Customer).FirstOrDefaultAsync(d => d.Id == q.Id, ct) ?? throw new NotFoundException("SalesOrder", q.Id);
         var quoteNumber = x.QuoteId is { } qid ? await db.Quotes.Where(d => d.Id == qid).Select(d => d.Number).FirstOrDefaultAsync(ct) : null;
         return new SalesDocumentDto(x.Id, x.Number, x.CustomerId, x.Customer!.Name, x.DocumentDate, x.Status.ToString(), x.Notes, x.TotalHt, x.TotalTax, x.TotalTtc,
-            await SalesMapping.LinesAsync(db, x.Lines, l => l.DeliveredQuantity, ct), WarehouseId: x.WarehouseId, SourceId: x.QuoteId, SourceNumber: quoteNumber, Channel: x.Channel);
+            await SalesMapping.LinesAsync(db, x.Lines, l => l.DeliveredQuantity, ct), WarehouseId: x.WarehouseId, SourceId: x.QuoteId, SourceNumber: quoteNumber, Channel: x.Channel,
+            CreditOverrideReason: x.CreditOverrideReason);
     }
 
     public async Task<SalesDocumentDto> Handle(SaveSalesOrder c, CancellationToken ct)
@@ -250,6 +253,10 @@ internal sealed class QuoteAndOrderHandlers(IAppDbContext db, INumberSequence nu
     public async Task<SalesDocumentDto> Handle(ConfirmSalesOrder c, CancellationToken ct)
     {
         var x = await db.SalesOrders.Include(d => d.Lines).FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("SalesOrder", c.Id);
+        Transitions.EnsureIn(x.Status, SalesOrderStatus.Draft);
+
+        // Q3: the whole order is new commitment (a draft is not part of the outstanding). The counter sale, paid on the spot, is not checked.
+        x.CreditOverrideReason = await credit.EnsureWithinLimitAsync(x.CustomerId, x.TotalTtc, c.CreditOverrideReason, nameof(SalesOrder), x.Id, x.Number, ct);
         await ConfirmAsync(x, reserve: true, ct);
         await db.SaveChangesAsync(ct);
         return await Handle(new GetSalesOrder(x.Id), ct);

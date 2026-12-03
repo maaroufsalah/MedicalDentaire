@@ -1817,6 +1817,10 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<Guid?>("CreditNoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("credit_note_id");
+
                     b.Property<Guid?>("InvoiceId")
                         .HasColumnType("uuid")
                         .HasColumnName("invoice_id");
@@ -1844,6 +1848,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_payment_allocations");
 
+                    b.HasIndex("CreditNoteId")
+                        .HasDatabaseName("ix_payment_allocations_credit_note_id");
+
                     b.HasIndex("InvoiceId")
                         .HasDatabaseName("ix_payment_allocations_invoice_id");
 
@@ -1858,7 +1865,7 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.ToTable("payment_allocations", null, t =>
                         {
-                            t.HasCheckConstraint("ck_payment_allocations_target", "(invoice_id IS NULL) <> (supplier_invoice_id IS NULL)");
+                            t.HasCheckConstraint("ck_payment_allocations_target", "num_nonnulls(invoice_id, supplier_invoice_id, credit_note_id) = 1");
                         });
                 });
 
@@ -2321,6 +2328,413 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.ToTable("purchase_order_lines", (string)null);
                 });
 
+            modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.PurchasePriceVariance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<decimal>("AverageCostAfter")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("average_cost_after");
+
+                    b.Property<decimal>("AverageCostBefore")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("average_cost_before");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid?>("GoodsReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("goods_receipt_id");
+
+                    b.Property<Guid?>("GoodsReceiptLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("goods_receipt_line_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("StockAdjustment")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("stock_adjustment");
+
+                    b.Property<decimal>("StockQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("stock_quantity");
+
+                    b.Property<Guid?>("SupplierCreditNoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_credit_note_id");
+
+                    b.Property<Guid?>("SupplierInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_invoice_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("UnitDifference")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("unit_difference");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<DateOnly>("VarianceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("variance_date");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_purchase_price_variances");
+
+                    b.HasIndex("GoodsReceiptId")
+                        .HasDatabaseName("ix_purchase_price_variances_goods_receipt_id");
+
+                    b.HasIndex("GoodsReceiptLineId")
+                        .HasDatabaseName("ix_purchase_price_variances_goods_receipt_line_id");
+
+                    b.HasIndex("SupplierCreditNoteId")
+                        .HasDatabaseName("ix_purchase_price_variances_supplier_credit_note_id");
+
+                    b.HasIndex("SupplierInvoiceId")
+                        .HasDatabaseName("ix_purchase_price_variances_supplier_invoice_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_purchase_price_variances_tenant_id");
+
+                    b.HasIndex("VariantId")
+                        .HasDatabaseName("ix_purchase_price_variances_variant_id");
+
+                    b.HasIndex("TenantId", "VarianceDate")
+                        .HasDatabaseName("ix_purchase_price_variances_tenant_id_variance_date");
+
+                    b.ToTable("purchase_price_variances", (string)null);
+                });
+
+            modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierCreditAllocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("AllocationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("allocation_date");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("SupplierCreditNoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_credit_note_id");
+
+                    b.Property<Guid>("SupplierInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_invoice_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_credit_allocations");
+
+                    b.HasIndex("SupplierCreditNoteId")
+                        .HasDatabaseName("ix_supplier_credit_allocations_supplier_credit_note_id");
+
+                    b.HasIndex("SupplierInvoiceId")
+                        .HasDatabaseName("ix_supplier_credit_allocations_supplier_invoice_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_supplier_credit_allocations_tenant_id");
+
+                    b.ToTable("supplier_credit_allocations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_supplier_credit_allocations_amount", "amount > 0");
+                        });
+                });
+
+            modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierCreditNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("AllocatedAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("allocated_amount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly>("DocumentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("document_date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_id");
+
+                    b.Property<Guid?>("SupplierInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_invoice_id");
+
+                    b.Property<string>("SupplierReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("supplier_reference");
+
+                    b.Property<Guid?>("SupplierReturnId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_return_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("TotalHt")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("total_ht");
+
+                    b.Property<decimal>("TotalTax")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("total_tax");
+
+                    b.Property<decimal>("TotalTtc")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("total_ttc");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<DateTime?>("ValidatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("validated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_credit_notes");
+
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("ix_supplier_credit_notes_supplier_id");
+
+                    b.HasIndex("SupplierInvoiceId")
+                        .HasDatabaseName("ix_supplier_credit_notes_supplier_invoice_id");
+
+                    b.HasIndex("SupplierReturnId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_credit_notes_supplier_return_id")
+                        .HasFilter("supplier_return_id IS NOT NULL AND status <> 'Cancelled'");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_supplier_credit_notes_tenant_id");
+
+                    b.HasIndex("TenantId", "DocumentDate")
+                        .HasDatabaseName("ix_supplier_credit_notes_tenant_id_document_date");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_credit_notes_tenant_id_number");
+
+                    b.ToTable("supplier_credit_notes", (string)null);
+                });
+
+            modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierCreditNoteLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<decimal>("DiscountPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("discount_percent");
+
+                    b.Property<Guid?>("GoodsReceiptLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("goods_receipt_line_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid>("SupplierCreditNoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_credit_note_id");
+
+                    b.Property<decimal>("TaxRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("tax_rate");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("TotalHt")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("total_ht");
+
+                    b.Property<decimal>("TotalTax")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("total_tax");
+
+                    b.Property<decimal>("TotalTtc")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("total_ttc");
+
+                    b.Property<decimal>("UnitPriceHt")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("unit_price_ht");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_credit_note_line");
+
+                    b.HasIndex("GoodsReceiptLineId")
+                        .HasDatabaseName("ix_supplier_credit_note_line_goods_receipt_line_id");
+
+                    b.HasIndex("SupplierCreditNoteId")
+                        .HasDatabaseName("ix_supplier_credit_note_line_supplier_credit_note_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_supplier_credit_note_line_tenant_id");
+
+                    b.HasIndex("VariantId")
+                        .HasDatabaseName("ix_supplier_credit_note_line_variant_id");
+
+                    b.ToTable("supplier_credit_note_line", (string)null);
+                });
+
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierInvoice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2334,6 +2748,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
+
+                    b.Property<decimal>("CreditedAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("credited_amount");
 
                     b.Property<DateOnly>("DocumentDate")
                         .HasColumnType("date")
@@ -2673,6 +3092,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<decimal>("AllocatedAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("allocated_amount");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2789,6 +3213,67 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_credit_notes_tenant_id_number");
 
                     b.ToTable("credit_notes", (string)null);
+                });
+
+            modelBuilder.Entity("MedicalDentaire.Domain.Sales.CreditNoteAllocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("AllocationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("allocation_date");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("CreditNoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("credit_note_id");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_credit_note_allocations");
+
+                    b.HasIndex("CreditNoteId")
+                        .HasDatabaseName("ix_credit_note_allocations_credit_note_id");
+
+                    b.HasIndex("InvoiceId")
+                        .HasDatabaseName("ix_credit_note_allocations_invoice_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_credit_note_allocations_tenant_id");
+
+                    b.ToTable("credit_note_allocations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_credit_note_allocations_amount", "amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Sales.CreditNoteLine", b =>
@@ -3545,6 +4030,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
+
+                    b.Property<string>("CreditOverrideReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("credit_override_reason");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid")
@@ -5616,6 +6106,12 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MedicalDentaire.Domain.Payments.PaymentAllocation", b =>
                 {
+                    b.HasOne("MedicalDentaire.Domain.Sales.CreditNote", null)
+                        .WithMany()
+                        .HasForeignKey("CreditNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_payment_allocations_credit_notes_credit_note_id");
+
                     b.HasOne("MedicalDentaire.Domain.Sales.Invoice", null)
                         .WithMany()
                         .HasForeignKey("InvoiceId")
@@ -5758,6 +6254,104 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_purchase_order_lines_variants_variant_id");
                 });
 
+            modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.PurchasePriceVariance", b =>
+                {
+                    b.HasOne("MedicalDentaire.Domain.Purchasing.GoodsReceipt", null)
+                        .WithMany()
+                        .HasForeignKey("GoodsReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_purchase_price_variances_goods_receipts_goods_receipt_id");
+
+                    b.HasOne("MedicalDentaire.Domain.Purchasing.GoodsReceiptLine", null)
+                        .WithMany()
+                        .HasForeignKey("GoodsReceiptLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_purchase_price_variances_goods_receipt_lines_goods_receipt_");
+
+                    b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierCreditNote", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierCreditNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_purchase_price_variances_supplier_credit_notes_supplier_cre");
+
+                    b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_purchase_price_variances_supplier_invoices_supplier_invoice");
+
+                    b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_purchase_price_variances_variants_variant_id");
+                });
+
+            modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierCreditAllocation", b =>
+                {
+                    b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierCreditNote", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierCreditNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_credit_allocations_supplier_credit_notes_supplier_");
+
+                    b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_credit_allocations_supplier_invoices_supplier_invo");
+                });
+
+            modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierCreditNote", b =>
+                {
+                    b.HasOne("MedicalDentaire.Domain.Partners.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_credit_notes_suppliers_supplier_id");
+
+                    b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_supplier_credit_notes_supplier_invoices_supplier_invoice_id");
+
+                    b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierReturn", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierReturnId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_supplier_credit_notes_supplier_returns_supplier_return_id");
+
+                    b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierCreditNoteLine", b =>
+                {
+                    b.HasOne("MedicalDentaire.Domain.Purchasing.GoodsReceiptLine", null)
+                        .WithMany()
+                        .HasForeignKey("GoodsReceiptLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_supplier_credit_note_line_goods_receipt_lines_goods_receipt");
+
+                    b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierCreditNote", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("SupplierCreditNoteId")
+                        .OnDelete(DeleteBehavior.ClientCascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_credit_note_line_supplier_credit_notes_supplier_cr");
+
+                    b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_credit_note_line_variants_variant_id");
+                });
+
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierInvoice", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Partners.Supplier", "Supplier")
@@ -5850,6 +6444,23 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_credit_notes_warehouses_warehouse_id");
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("MedicalDentaire.Domain.Sales.CreditNoteAllocation", b =>
+                {
+                    b.HasOne("MedicalDentaire.Domain.Sales.CreditNote", null)
+                        .WithMany()
+                        .HasForeignKey("CreditNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_credit_note_allocations_credit_notes_credit_note_id");
+
+                    b.HasOne("MedicalDentaire.Domain.Sales.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_credit_note_allocations_invoices_invoice_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Sales.CreditNoteLine", b =>
@@ -6427,6 +7038,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.PurchaseOrder", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierCreditNote", b =>
                 {
                     b.Navigation("Lines");
                 });

@@ -119,7 +119,10 @@ public sealed class SupplierInvoice : PricedDocument
     public DateOnly? DueDate { get; set; }
     public SupplierInvoiceStatus Status { get; set; } = SupplierInvoiceStatus.Draft;
     public decimal PaidAmount { get; set; }
-    public decimal Balance => TotalTtc - PaidAmount;
+
+    /// <summary>Part settled by supplier credit notes (avoirs fournisseur) allocated to this invoice.</summary>
+    public decimal CreditedAmount { get; set; }
+    public decimal Balance => TotalTtc - PaidAmount - CreditedAmount;
     public List<SupplierInvoiceLine> Lines { get; } = [];
 
     public void Recalculate() => SumLines(Lines);
@@ -127,7 +130,19 @@ public sealed class SupplierInvoice : PricedDocument
     public void ApplyPayment(decimal amount)
     {
         PaidAmount += amount;
-        Status = PaidAmount >= TotalTtc ? SupplierInvoiceStatus.Paid : PaidAmount > 0 ? SupplierInvoiceStatus.PartiallyPaid : SupplierInvoiceStatus.Validated;
+        RefreshStatus();
+    }
+
+    public void ApplyCredit(decimal amount)
+    {
+        CreditedAmount += amount;
+        RefreshStatus();
+    }
+
+    private void RefreshStatus()
+    {
+        if (Status is SupplierInvoiceStatus.Draft or SupplierInvoiceStatus.Cancelled) return;
+        Status = Balance <= 0 ? SupplierInvoiceStatus.Paid : PaidAmount + CreditedAmount > 0 ? SupplierInvoiceStatus.PartiallyPaid : SupplierInvoiceStatus.Validated;
     }
 }
 
@@ -155,4 +170,74 @@ public sealed class SupplierReturnLine : TenantEntity
     public Guid GoodsReceiptLineId { get; set; }
     public decimal Quantity { get; set; }
     public List<string> Serials { get; set; } = [];
+}
+
+public enum SupplierCreditNoteType { Return, Discount }
+
+public enum SupplierCreditNoteStatus { Draft, Validated, Cancelled }
+
+/// <summary>
+/// Supplier credit note (avoir fournisseur). "Return": goods sent back, the stock exit is the linked supplier
+/// return. "Discount": a price reduction without stock movement; it lowers the cost of what is still in stock
+/// (CUMP) and books the rest as a purchase price variance. Its amount is allocated to supplier invoices.
+/// </summary>
+public sealed class SupplierCreditNote : PricedDocument
+{
+    public Guid SupplierId { get; set; }
+    public Supplier? Supplier { get; set; }
+    public SupplierCreditNoteType Type { get; set; }
+    public SupplierCreditNoteStatus Status { get; set; } = SupplierCreditNoteStatus.Draft;
+    public string? SupplierReference { get; set; }
+    public string Reason { get; set; } = "";
+    public Guid? SupplierInvoiceId { get; set; }
+    public Guid? SupplierReturnId { get; set; }
+    public DateTime? ValidatedAt { get; set; }
+
+    /// <summary>Part allocated to supplier invoices; the rest stays available on the supplier account.</summary>
+    public decimal AllocatedAmount { get; set; }
+    public decimal Available => TotalTtc - AllocatedAmount;
+    public List<SupplierCreditNoteLine> Lines { get; } = [];
+
+    public void Recalculate() => SumLines(Lines);
+}
+
+public sealed class SupplierCreditNoteLine : PricedLine
+{
+    public Guid SupplierCreditNoteId { get; set; }
+    public Guid? GoodsReceiptLineId { get; set; }
+}
+
+/// <summary>Amount of a supplier credit note applied to a supplier invoice (reduces its balance).</summary>
+public sealed class SupplierCreditAllocation : TenantEntity
+{
+    public Guid SupplierCreditNoteId { get; set; }
+    public Guid SupplierInvoiceId { get; set; }
+    public decimal Amount { get; set; }
+    public DateOnly AllocationDate { get; set; }
+}
+
+/// <summary>
+/// Purchase price variance (écart de prix d'achat): a cost change known after the receipt (supplier invoice at another
+/// price, discount credit note). The part of the receipt still in stock moves the CUMP (<see cref="StockAdjustment"/>);
+/// the part already sold or consumed cannot be revalued and is booked here (<see cref="Amount"/>, + = extra cost, − = gain).
+/// </summary>
+public sealed class PurchasePriceVariance : TenantEntity
+{
+    public Guid VariantId { get; set; }
+    public Guid? GoodsReceiptId { get; set; }
+    public Guid? GoodsReceiptLineId { get; set; }
+    public Guid? SupplierInvoiceId { get; set; }
+    public Guid? SupplierCreditNoteId { get; set; }
+    public DateOnly VarianceDate { get; set; }
+
+    /// <summary>Quantity whose cost changed (invoiced or credited).</summary>
+    public decimal Quantity { get; set; }
+
+    /// <summary>Part of <see cref="Quantity"/> considered still in stock (revalued through the CUMP).</summary>
+    public decimal StockQuantity { get; set; }
+    public decimal UnitDifference { get; set; }
+    public decimal StockAdjustment { get; set; }
+    public decimal Amount { get; set; }
+    public decimal AverageCostBefore { get; set; }
+    public decimal AverageCostAfter { get; set; }
 }

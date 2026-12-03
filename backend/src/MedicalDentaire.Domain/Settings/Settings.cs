@@ -72,6 +72,7 @@ public enum DocumentType
     Customer,
     Supplier,
     InternalBarcode,
+    SupplierCreditNote,
 }
 
 /// <summary>
@@ -119,6 +120,7 @@ public sealed class DocumentSequence : TenantEntity
         DocumentType.Customer => "CL",
         DocumentType.Supplier => "FR",
         DocumentType.InternalBarcode => "",
+        DocumentType.SupplierCreditNote => "AVF",
         _ => "DOC",
     };
 }

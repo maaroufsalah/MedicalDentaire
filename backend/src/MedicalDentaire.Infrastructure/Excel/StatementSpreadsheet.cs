@@ -82,6 +82,9 @@ internal sealed class StatementSpreadsheet : IStatementSpreadsheet
             StatementEntryKind.CreditNote => ("Avoir", "إشعار دائن"),
             StatementEntryKind.Payment => ("Règlement", "أداء"),
             StatementEntryKind.PaymentCancellation => ("Annulation de règlement", "إلغاء أداء"),
+            StatementEntryKind.SupplierCreditNote => ("Avoir fournisseur", "إشعار دائن من المورد"),
+            StatementEntryKind.Refund => ("Remboursement", "استرداد"),
+            StatementEntryKind.RefundCancellation => ("Annulation de remboursement", "إلغاء استرداد"),
             _ => ("Facture fournisseur", "فاتورة المورد"),
         };
         return language == DocumentLanguage.Ar ? ar : fr;

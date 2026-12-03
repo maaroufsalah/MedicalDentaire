@@ -2,9 +2,9 @@
 module: glossaire
 titre: Glossaire
 rôles: [tous]
-mots-clés: [glossaire, définitions, vocabulaire, termes]
+mots-clés: [glossaire, définitions, vocabulaire, termes, écart de prix d'achat, avoir fournisseur, encours, plafond de crédit, dérogation, crédit client, remboursement, responsable stock]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # Glossaire
@@ -13,11 +13,13 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Acompte / Avance** — Somme payée par un client sans être rattachée à une facture, ou excédent d'un paiement après imputation. Elle apparaît comme **Avance** et reste au crédit du client jusqu'à la prochaine facture.
 
-**Ajustement** — Correction manuelle du stock (casse, perte, stock initial…) avec un motif obligatoire. Une entrée s'appelle **Ajustement +**, une sortie **Ajustement −**. Menu : Stock → Ajustements.
+**Ajustement** — Correction manuelle du stock (casse, perte, stock initial…) avec un motif obligatoire. Une entrée s'appelle **Ajustement +**, une sortie **Ajustement −**. Il est préparé en brouillon puis validé par un utilisateur ayant « Valider un ajustement » (responsable stock). Menu : Stock → Ajustements.
 
 **Alerte de stock** — Signal affiché dans Stock → Alertes : **Ruptures**, **Stocks bas** (sous le stock minimum) et **Péremptions à venir** à J-90, J-30 et J-0.
 
-**Avoir** — Document qui annule tout ou partie d'une facture émise (retour, erreur de prix…). Il réduit le reste dû de la facture et peut remettre les articles en stock. Numéro préfixé AV.
+**Avoir** — Document qui annule tout ou partie d'une facture émise (retour, erreur de prix…). Il réduit le reste dû de la facture et peut remettre les articles en stock. Préparé en brouillon (par exemple par un commercial), il est émis par le comptable ou l'administrateur. Numéro préfixé AV.
+
+**Avoir fournisseur** — Document d'un fournisseur qui diminue ce que vous lui devez. Type **Retour** (créé depuis un retour fournisseur) ou **Remise** (créé depuis une facture fournisseur, sans mouvement de stock). Il est imputé sur la facture d'origine, le surplus restant disponible pour ses autres factures. Numéro préfixé AVF. Menu : Achats → Avoirs fournisseur.
 
 **Bon de livraison (BL)** — Document de préparation et de sortie de stock pour une commande client. On le prépare au scan puis on le valide : le stock sort de l'entrepôt.
 
@@ -35,7 +37,11 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Condition de paiement** — Délai accordé pour payer une facture : Comptant, 30 jours, 60 jours, 30 jours fin de mois… Elle détermine l'échéance de la facture.
 
-**CUMP** — Coût unitaire moyen pondéré. Valeur d'achat moyenne d'un article, recalculée à chaque réception. Exemple : 10 unités à 100 DH + 20 reçues à 115 DH → CUMP = 110 DH.
+**Crédit client** — Partie d'un avoir client émis qui n'est ni imputée sur une facture ni remboursée, affichée **Crédit disponible** sur l'avoir. Elle se réutilise avec **Affecter** ou se rend avec **Rembourser**. Exemple : avoir de 300,00 MAD sur une facture déjà payée → crédit disponible 300,00 MAD.
+
+**CUMP** — Coût unitaire moyen pondéré. Valeur d'achat moyenne d'un article, recalculée à chaque réception, et corrigée quand une facture fournisseur ou une remise change le prix des unités encore en stock. Exemple : 10 unités à 100 DH + 20 reçues à 115 DH → CUMP = 110 DH.
+
+**Dérogation** — Autorisation exceptionnelle de dépasser le plafond de crédit d'un client, donnée avec un motif obligatoire par un utilisateur ayant « Dérogation plafond » (bouton **Forcer avec dérogation**). Elle est inscrite au journal d'audit.
 
 **Devis** — Proposition de prix envoyée à un client. Il peut être **Envoyé**, **Accepté**, **Refusé**, puis **Transformé en commande**. Numéro préfixé DV.
 
@@ -45,11 +51,15 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Écart de caisse** — Différence entre les espèces attendues et les espèces comptées à la clôture d'une session de caisse. Il est enregistré automatiquement.
 
+**Écart de prix d'achat** — Différence entre le prix facturé (ou crédité) par le fournisseur et le coût de réception, pour la part des unités déjà vendues. La part des unités encore en stock corrige le CUMP. Exemple : 100 unités reçues à 10,00 MAD, 60 vendues, facturées à 11,00 MAD → écart de prix 60,00 MAD, revalorisation du stock 40,00 MAD. Menu : Achats → Écarts de prix d'achat.
+
 **Écart d'inventaire** — Différence entre la quantité théorique et la quantité comptée lors d'un inventaire. La validation corrige le stock (**Inventaire +** ou **Inventaire −**).
 
 **Emplacement** — Endroit précis dans un entrepôt (rayon, étagère, quai de réception, zone de quarantaine). Le stock est suivi par emplacement et par lot.
 
 **Encaissement** — Paiement reçu d'un client, imputé sur une ou plusieurs factures. Numéro préfixé ENC.
+
+**Encours** — Ce qu'un client doit ou va devoir : reste dû de ses factures émises + commandes confirmées non encore facturées − avances non imputées − crédit disponible. Il est comparé au plafond de crédit. Exemple : 12 000 + 3 000 − 1 000 − 500 = 13 500,00 MAD.
 
 **Entrepôt** — Dépôt physique contenant des emplacements. Chaque document de stock indique son entrepôt.
 
@@ -89,7 +99,7 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Patente** — Numéro de taxe professionnelle de l'entreprise, repris dans les mentions légales.
 
-**Plafond de crédit** — Montant maximum de dettes autorisé pour un client, indiqué sur sa fiche.
+**Plafond de crédit** — Encours maximum autorisé pour un client, indiqué sur sa fiche (0 = **Aucun plafond**). Il est contrôlé à la confirmation d'une commande, à la validation d'un bon de livraison et à l'émission d'une facture ; au-delà, l'opération est refusée sauf dérogation. **Disponible** = Plafond − Encours.
 
 **Quarantaine** — Type d'emplacement destiné à la marchandise en attente de contrôle ou non conforme, pour la séparer du stock de vente.
 
@@ -99,11 +109,15 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Règlement fournisseur** — Paiement envoyé à un fournisseur, imputé sur ses factures. Il s'affiche comme un **Décaissement** (préfixe DEC).
 
+**Remboursement** — Argent rendu à un client à partir du crédit disponible de ses avoirs (bouton **Rembourser**), en espèces, par chèque ou par virement. En espèces, il sort de la session de caisse ouverte. Il apparaît au relevé du client.
+
 **Reliquat** — Quantité commandée pas encore reçue ou livrée. Clôturer une commande annule l'attente du reliquat.
 
 **Reste dû** — Montant TTC d'une facture encore à payer après encaissements et avoirs.
 
 **Réservation** — Quantité bloquée pour une commande client confirmée. **Disponible = Physique − Réservé**. Annuler la commande libère la réservation.
+
+**Responsable stock** — Rôle qui, en plus des tâches du magasinier, valide les inventaires et les ajustements de stock et voit la valorisation du stock.
 
 **Retour fournisseur** — Renvoi de marchandise à un fournisseur depuis une réception validée ; le stock sort. Numéro préfixé RF.
 

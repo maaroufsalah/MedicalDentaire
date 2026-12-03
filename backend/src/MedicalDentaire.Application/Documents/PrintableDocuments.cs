@@ -12,13 +12,13 @@ using Microsoft.EntityFrameworkCore;
 namespace MedicalDentaire.Application.Documents;
 
 /// <summary>Business documents that can be printed. The POS ticket is an 80 mm receipt; every other type uses the A4 template.</summary>
-public enum PrintableType { Quote, SalesOrder, DeliveryNote, Invoice, CreditNote, PurchaseOrder, GoodsReceipt, PosTicket, CustomerStatement, SupplierStatement }
+public enum PrintableType { Quote, SalesOrder, DeliveryNote, Invoice, CreditNote, PurchaseOrder, GoodsReceipt, PosTicket, CustomerStatement, SupplierStatement, SupplierCreditNote }
 
 /// <summary>Print language: French, Arabic (right to left) or bilingual labels "Facture / فاتورة".</summary>
 public enum DocumentLanguage { Fr, Ar, ArFr }
 
 /// <summary>Header facts printed under the title; the renderer owns their translated labels.</summary>
-public enum DocumentFieldKey { ValidUntil, DueDate, DeliveryDate, OrderNumber, InvoiceNumber, CustomerReference, Reason, ExpectedDate, Warehouse, SupplierDeliveryReference, Period }
+public enum DocumentFieldKey { ValidUntil, DueDate, DeliveryDate, OrderNumber, InvoiceNumber, CustomerReference, Reason, ExpectedDate, Warehouse, SupplierDeliveryReference, Period, SupplierReference, ReturnNumber }
 
 public sealed record DocumentField(DocumentFieldKey Key, string Value);
 
@@ -109,6 +109,7 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
             PrintableType.CreditNote => await CreditNote(q.Id, ct),
             PrintableType.PurchaseOrder => await PurchaseOrder(q.Id, ct),
             PrintableType.GoodsReceipt => await GoodsReceipt(q.Id, ct),
+            PrintableType.SupplierCreditNote => await SupplierCreditNote(q.Id, ct),
             _ => throw new NotFoundException("Document type", q.Type),
         };
         return new DocumentFile(renderer.Render(document, q.Language), $"{SafeName(document.Number)}.pdf");
@@ -131,6 +132,26 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
         if (x.ExpectedDate is { } expected) fields.Add(new(DocumentFieldKey.ExpectedDate, Date(expected)));
         if (x.Warehouse is not null) fields.Add(new(DocumentFieldKey.Warehouse, x.Warehouse));
         return await Build(PrintableType.PurchaseOrder, x.H, fields, lines, await LoadSupplier(x.H.PartnerId, ct), ct);
+    }
+
+    private async Task<PrintableDocument> SupplierCreditNote(Guid id, CancellationToken ct)
+    {
+        var x = await db.SupplierCreditNotes.AsNoTracking().Where(d => d.Id == id)
+            .Select(d => new
+            {
+                H = new Header(d.Number, d.DocumentDate, d.Status == SupplierCreditNoteStatus.Draft, d.SupplierId, d.TotalHt, d.TotalTax, d.TotalTtc, d.Notes),
+                d.Reason, d.SupplierReference,
+                Invoice = db.SupplierInvoices.Where(i => i.Id == d.SupplierInvoiceId).Select(i => i.Number).FirstOrDefault(),
+                Return = db.SupplierReturns.Where(r => r.Id == d.SupplierReturnId).Select(r => r.Number).FirstOrDefault(),
+            })
+            .FirstOrDefaultAsync(ct) ?? throw new NotFoundException("SupplierCreditNote", id);
+        var lines = await Priced(db.SupplierCreditNotes.Where(d => d.Id == id).SelectMany(d => d.Lines), ct);
+        var fields = new List<DocumentField>();
+        if (x.Invoice is not null) fields.Add(new(DocumentFieldKey.InvoiceNumber, x.Invoice));
+        if (x.Return is not null) fields.Add(new(DocumentFieldKey.ReturnNumber, x.Return));
+        if (!string.IsNullOrWhiteSpace(x.SupplierReference)) fields.Add(new(DocumentFieldKey.SupplierReference, x.SupplierReference));
+        if (!string.IsNullOrWhiteSpace(x.Reason)) fields.Add(new(DocumentFieldKey.Reason, x.Reason));
+        return await Build(PrintableType.SupplierCreditNote, x.H, fields, lines, await LoadSupplier(x.H.PartnerId, ct), ct);
     }
 
     /// <summary>Goods receipts are printed without prices: the dock checks quantities, lots, expiry and serials against the order.</summary>

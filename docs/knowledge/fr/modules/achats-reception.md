@@ -2,9 +2,9 @@
 module: achats-reception
 titre: Achats et réception — commandes fournisseur, réception par scan, factures et retours fournisseur
 rôles: [acheteur, magasinier, administrateur, comptable]
-mots-clés: [achat, commande fournisseur, bon de commande, réception, scan, GS1, DataMatrix, lot, DLC, péremption, numéro de série, réception partielle, reliquat, excédent, manquant, endommagé, non conforme, CUMP, coût moyen, facture fournisseur, retour fournisseur, règlement fournisseur, étiquettes]
+mots-clés: [achat, écart de prix d'achat, revalorisation, prorata, avoir fournisseur, AVF, remise fournisseur, avoir de retour, avoirs imputés, affecter un avoir, commande fournisseur, bon de commande, réception, scan, GS1, DataMatrix, lot, DLC, péremption, numéro de série, réception partielle, reliquat, excédent, manquant, endommagé, non conforme, CUMP, coût moyen, facture fournisseur, retour fournisseur, règlement fournisseur, étiquettes]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # Achats et réception
@@ -17,9 +17,10 @@ Le module **Achats** couvre tout le circuit d'approvisionnement auprès de vos f
 2. **réceptionner** la marchandise au scan, en totalité ou en plusieurs fois, avec lots, dates de péremption (DLC) et numéros de série ;
 3. **valider** la réception : le stock entre dans l'entrepôt et le **coût moyen (CUMP)** de chaque produit est recalculé ;
 4. enregistrer la **facture fournisseur** à partir de la réception, puis la **régler** ;
-5. renvoyer au fournisseur ce qui ne convient pas (**retour fournisseur**).
+5. renvoyer au fournisseur ce qui ne convient pas (**retour fournisseur**) ;
+6. enregistrer les **avoirs fournisseur** (retour ou remise) et suivre les **écarts de prix d'achat** entre le coût de réception et le prix facturé.
 
-Menu : **Achats** → **Commandes fournisseur**, **Réceptions**, **Factures fournisseur**, **Retours fournisseur**.
+Menu : **Achats** → **Commandes fournisseur**, **Réceptions**, **Factures fournisseur**, **Retours fournisseur**, **Avoirs fournisseur**, **Écarts de prix d'achat**.
 
 ## 2. Concepts clés
 
@@ -33,6 +34,9 @@ Menu : **Achats** → **Commandes fournisseur**, **Réceptions**, **Factures fou
 - **CUMP** (coût unitaire moyen pondéré) : valeur moyenne d'achat d'un produit, recalculée à chaque réception validée, tous entrepôts confondus. Il sert à valoriser le stock et à calculer la marge.
 - **Facture fournisseur** : la dette envers le fournisseur. Elle a son numéro interne et la **Réf. fournisseur** (le numéro inscrit sur la facture papier du fournisseur).
 - **Retour fournisseur** : sortie de stock de marchandise déjà réceptionnée, renvoyée au fournisseur.
+- **Écart de prix d'achat** : quand la facture fournisseur porte un prix HT différent du coût de la réception, la différence est répartie : la part qui concerne les unités **encore en stock** corrige le CUMP (revalorisation du stock), la part qui concerne les unités **déjà vendues** est enregistrée comme écart de prix.
+- **Avoir fournisseur** (numéro AVF-…) : document du fournisseur qui diminue ce que vous lui devez. Deux types : **Retour** (marchandise renvoyée, créé depuis un retour fournisseur) et **Remise** (geste commercial sur une facture, sans mouvement de stock).
+- **Avoirs imputés** : part des avoirs fournisseur déduite d'une facture fournisseur. Le **Reste dû** d'une facture = Total TTC − payé − avoirs imputés.
 
 ## 3. Procédures pas à pas
 
@@ -117,7 +121,43 @@ La facture passe en **Partiellement payée** ou **Payée** ; **Payé** et **Rest
 
 Le stock sort de l'emplacement et du lot d'origine de la réception.
 
-### 3.10 Imprimer une commande fournisseur ou un bon de réception
+### 3.10 Consulter les écarts de prix d'achat
+
+1. **Achats** → **Écarts de prix d'achat**.
+2. Filtrez par période (**Du** / **Au**) ou utilisez la recherche (produit, document).
+3. Colonnes : **Date**, **Produit**, **Document**, **Réception**, **Qté**, **Qté en stock**, **Écart unitaire HT**, **CUMP avant → après**, **Revalorisation du stock**, **Écart de prix**.
+
+Depuis une facture fournisseur validée, la ligne « Écart de prix : … » ouvre directement cette liste filtrée sur la facture.
+
+### 3.11 Créer un avoir fournisseur de retour
+
+1. **Achats** → **Retours fournisseur** → ouvrez le retour → **Créer l'avoir**.
+2. L'avoir s'ouvre en **Brouillon**, type **Retour**. Les lignes sont celles du retour (mêmes lots et numéros de série) : « Les lignes sont celles du retour (lots et numéros de série) : seul le prix crédité peut changer. »
+3. Saisissez la **Réf. avoir fournisseur** (numéro inscrit sur l'avoir papier), la **Date**, le **Motif** (obligatoire) et, si besoin, des **Notes**. Ajustez le prix crédité si le fournisseur ne rembourse pas le prix de réception.
+4. **Enregistrer**, puis **Valider**. Si le retour était encore en brouillon, il est validé en même temps (le stock sort).
+
+Un retour n'a qu'un seul avoir (sauf si l'avoir précédent a été annulé).
+
+### 3.12 Créer un avoir fournisseur de remise
+
+1. **Achats** → **Factures fournisseur** → ouvrez une facture **validée** → **Avoir (remise)**.
+2. L'avoir est prérempli avec les lignes de la facture, au prix 0 : « Indiquez, par ligne, la remise HT par unité accordée par le fournisseur. »
+3. Saisissez la remise HT par unité sur les lignes concernées (laissez 0 ailleurs), le **Motif**, la **Réf. avoir fournisseur** et la **Date**.
+4. **Enregistrer**, puis **Valider**.
+
+On peut aussi partir de **Achats** → **Avoirs fournisseur** → **Nouvel avoir (remise)**.
+
+### 3.13 Affecter un avoir fournisseur
+
+À la validation, l'avoir est automatiquement imputé sur la facture fournisseur d'origine, dans la limite de son reste dû. Le surplus reste disponible :
+
+1. **Achats** → **Avoirs fournisseur** → ouvrez l'avoir → **Affecter**.
+2. Les factures ouvertes du fournisseur sont proposées, les plus anciennes d'abord, avec un montant prérempli que vous pouvez modifier.
+3. Confirmez : le reste dû de ces factures diminue (ligne « Avoirs imputés » sur la facture).
+
+Pour imprimer l'avoir : **Imprimer** (PDF en français ou en arabe).
+
+### 3.14 Imprimer une commande fournisseur ou un bon de réception
 
 Sur la commande fournisseur ou la réception, cliquez **Imprimer** (PDF dans un nouvel onglet). La flèche à côté propose **Français**, **Arabe** ou **Bilingue (FR / AR)**. La commande est imprimée avec prix et le bloc **Fournisseur** ; le bon de réception est imprimé sans prix : quantités **Commandé** / **Reçu** / **Refusé**, **Écart** (Manquant, Excédent, Endommagé, Non conforme), lots, DLC, numéros de série et cadres de signature (livreur, réceptionnaire).
 
@@ -142,7 +182,7 @@ Le coût unitaire d'une ligne de réception = **prix net de la commande** = P.U.
 - Le stock total est celui de **tous les entrepôts**.
 - Si le stock était nul (ou négatif), le nouveau CUMP = coût de la réception.
 - Le CUMP est conservé avec 4 décimales.
-- Les retours fournisseur et les factures ne modifient **pas** le CUMP.
+- Les retours fournisseur ne modifient **pas** le CUMP. Une facture fournisseur ne le modifie que si son prix diffère du coût de la réception (voir 4.7).
 - Plusieurs lignes du même produit dans une réception (plusieurs lots) sont cumulées l'une après l'autre : stock 10 à 100,00 DH, lot A 10 à 120,00 DH, lot B 20 à 90,00 DH → (1 000 + 1 200 + 1 800) / 40 = **100,00 DH**.
 
 ### 4.4 Exemple chiffré
@@ -171,6 +211,38 @@ Commande BC-2026-00012 à Dentalis Maroc : 50 boîtes d'anesthésique à 120,00 
 - Recevoir plus que commandé est accepté (alerte orange « quantité supérieure à la commande ») : tout ce qui est accepté entre en stock.
 - Un produit non commandé scanné est ajouté avec l'alerte « … n'était pas commandé (excédent) » ; il entre en stock mais ne compte pas sur la commande.
 
+### 4.7 Écart de prix à la validation d'une facture fournisseur
+
+Quand une ligne de facture a un P.U. HT différent du coût de la réception, l'**écart unitaire** = prix facturé − coût de réception. On suppose que les unités vendues en premier sont les plus anciennes.
+
+- **Unités encore en stock** = la plus petite des valeurs : quantité facturée ; quantité reçue sur la ligne de réception (moins ce qui a été retourné) ; stock du lot (produit suivi par lot) ou du produit ; stock total du produit.
+- **Nouveau CUMP** = (stock total × CUMP actuel + unités encore en stock × écart unitaire) / stock total — jamais négatif, arrondi à 4 décimales.
+- **Revalorisation du stock** = (nouveau CUMP − ancien CUMP) × stock total, arrondie au centime.
+- **Écart de prix** = quantité facturée × écart unitaire − revalorisation du stock.
+- Ligne de facture sans réception : rien n'est revalorisé, tout va en écart de prix.
+
+**Exemple 1 — stock issu de cette seule réception.** Réception de 100 unités à 10,00 MAD HT ; stock nul avant, donc CUMP = 10,00 MAD. 60 unités sont vendues. La facture arrive à 11,00 MAD HT pour 100 unités → écart unitaire +1,00 MAD.
+
+- Stock total 40, unités encore en stock 40.
+- Nouveau CUMP = (40 × 10,00 + 40 × 1,00) / 40 = **11,00 MAD**.
+- Revalorisation = (11,00 − 10,00) × 40 = **40,00 MAD**.
+- Écart de prix = 100 × 1,00 − 40,00 = **60,00 MAD** (les 60 unités déjà vendues).
+
+**Exemple 2 — stock mélangé.** Même réception, mais le stock total est de 50 : 40 unités de cette réception + 10 unités plus anciennes achetées à 9,00 MAD. CUMP avant = (40 × 10,00 + 10 × 9,00) / 50 = **9,80 MAD**. Facture +1,00 MAD sur 100 unités :
+
+- Nouveau CUMP = (50 × 9,80 + 40 × 1,00) / 50 = 530,00 / 50 = **10,60 MAD**.
+- Revalorisation = 0,80 × 50 = **40,00 MAD**.
+- Écart de prix = 100 × 1,00 − 40,00 = **60,00 MAD**.
+
+### 4.8 Avoirs fournisseur
+
+- **Avoir de retour** : il reprend les lignes du retour ; seul le prix crédité peut changer. Si ce prix diffère du coût de la réception, la différence va en écart de prix d'achat. La marchandise est déjà sortie : le CUMP ne bouge pas.
+- **Avoir de remise** : aucun mouvement de stock. À la validation, la même règle qu'en 4.7 s'applique avec un écart unitaire **négatif** (= − remise par unité) : la part encore en stock baisse le CUMP, le reste va en écart de prix.
+- Exemple : 100 unités reçues à 10,00 MAD, 60 vendues, remise de 0,50 MAD par unité sur 100 unités. Nouveau CUMP = (40 × 10,00 − 40 × 0,50) / 40 = **9,50 MAD** ; revalorisation = **−20,00 MAD** ; écart de prix = −50,00 − (−20,00) = **−30,00 MAD** (écart favorable sur les unités déjà vendues).
+- **Imputation** : à la validation, l'avoir est imputé sur la facture d'origine dans la limite de son reste dû ; le surplus reste disponible pour les autres factures du fournisseur (**Affecter**).
+- Reste dû d'une facture fournisseur = Total TTC − payé − avoirs imputés.
+- Les avoirs fournisseur apparaissent dans le relevé du fournisseur (ligne « Avoir fournisseur ») et diminuent ce que vous lui devez.
+
 ## 5. Statuts et transitions
 
 ### Commande fournisseur
@@ -196,22 +268,26 @@ Brouillon → **Validé** → **Partiellement payée** → **Payée** (automatiq
 
 ### Retour fournisseur
 
-Brouillon → **Validé** (le stock sort).
+Brouillon → **Validé** (le stock sort). La validation peut aussi se faire en validant l'avoir de retour créé depuis ce retour.
+
+### Avoir fournisseur
+
+Brouillon → **Validé** (imputation sur la facture d'origine, écart de prix et CUMP mis à jour) ou Brouillon → **Annulé**. Le type (Retour ou Remise) ne peut plus changer une fois l'avoir créé.
 
 ## 6. Permissions
 
 | Droit (Paramètres → Utilisateurs & rôles) | Permet | Rôles de démonstration |
 |---|---|---|
-| Voir les achats | Consulter commandes, réceptions, factures, retours | Acheteur, Magasinier, Administrateur |
+| Voir les achats | Consulter commandes, réceptions, factures, retours, avoirs fournisseur, écarts de prix d'achat | Acheteur, Magasinier, Responsable stock, Comptable, Administrateur |
 | Gérer les commandes fournisseur | Créer, confirmer, clôturer, annuler une commande | Acheteur, Administrateur |
-| Réceptionner | Démarrer une réception, scanner, corriger les lignes, annuler un brouillon | Acheteur, Magasinier, Administrateur |
-| Valider une réception | Bouton **Valider** de la réception | Acheteur, Administrateur |
+| Réceptionner | Démarrer une réception, scanner, corriger les lignes, annuler un brouillon | Acheteur, Magasinier, Responsable stock, Administrateur |
+| Valider une réception | Bouton **Valider** de la réception | Acheteur, Magasinier, Responsable stock, Administrateur |
 | Réception sans commande | Bouton **Réception sans commande** | Administrateur uniquement |
-| Factures fournisseur | Créer, modifier, valider une facture fournisseur | Acheteur, Administrateur |
-| Retours fournisseur | Créer et valider un retour | Acheteur, Administrateur |
+| Factures fournisseur | Créer, modifier, valider une facture fournisseur ; créer, valider et affecter un avoir fournisseur | Acheteur, Comptable, Administrateur |
+| Retours fournisseur | Créer et valider un retour ; nécessaire en plus pour créer un avoir depuis un retour encore en brouillon | Acheteur, Administrateur |
 | Décaisser | Bouton **Régler** et règlement fournisseur | Acheteur, Administrateur |
 
-Organisation typique : le magasinier scanne la marchandise, l'acheteur contrôle les écarts et valide. Voir [../roles/acheteur.md](../roles/acheteur.md), [../roles/magasinier.md](../roles/magasinier.md), [../roles/administrateur.md](../roles/administrateur.md).
+Organisation typique : le magasinier scanne la marchandise et valide la réception ; l'acheteur contrôle les écarts, la facture et les avoirs. Voir [../roles/acheteur.md](../roles/acheteur.md), [../roles/magasinier.md](../roles/magasinier.md), [../roles/administrateur.md](../roles/administrateur.md).
 
 ## 7. Erreurs fréquentes
 
@@ -235,27 +311,39 @@ Organisation typique : le magasinier scanne la marchandise, l'acheteur contrôle
 | Rien à facturer. | Réception déjà entièrement facturée ou retournée | Ouvrez la facture existante dans **Factures fournisseur**. |
 | La réception doit être validée. | Retour sur une réception en brouillon | Validez d'abord la réception. |
 | Impossible de retourner plus que reçu. | Quantité retournée > acceptée − déjà retournée | Réduisez la quantité. |
+| Ce retour a déjà un avoir. | **Créer l'avoir** sur un retour qui a déjà un avoir non annulé | Ouvrez l'avoir existant dans **Achats** → **Avoirs fournisseur**. |
+| Ce retour est annulé. | Avoir demandé sur un retour annulé | Créez un nouveau retour si la marchandise repart. |
+| Les lignes d'un avoir de retour sont celles du retour : seul le prix peut changer. | Ajout, suppression ou changement de quantité sur un avoir de retour | Ne modifiez que le prix crédité ; pour une autre quantité, corrigez le retour. |
+| Un avoir de type retour se crée depuis un retour fournisseur. | Tentative de créer un avoir **Retour** depuis la liste des avoirs | Passez par **Achats** → **Retours fournisseur** → **Créer l'avoir**. |
+| Le motif est obligatoire. | Avoir enregistré sans **Motif** | Saisissez le motif. |
+| Le type d'un avoir ne peut plus changer. | Changement Retour ↔ Remise sur un avoir existant | Annulez l'avoir et créez-en un nouveau du bon type. |
 
 ## 8. Liens avec les autres modules
 
 - [catalogue.md](catalogue.md) : codes-barres, prix d'achat proposé, TVA, suivi par lot / péremption / série, impression des étiquettes.
 - [tiers.md](tiers.md) : fiche fournisseur, conditions de paiement (échéance des factures), solde.
 - [stock.md](stock.md) : entrée en stock, emplacements, lots, CUMP et valorisation, mouvements, rappel de lot.
-- [tresorerie-paiements.md](tresorerie-paiements.md) : règlement fournisseur, imputation sur les factures, avances.
+- [tresorerie-paiements.md](tresorerie-paiements.md) : règlement fournisseur, imputation sur les factures, avances, avoirs fournisseur dans le relevé et le solde du fournisseur.
 - [ventes.md](ventes.md) : la marge des ventes est calculée sur le CUMP issu des réceptions ; les lots reçus sont servis en FEFO.
 - [tableau-de-bord.md](tableau-de-bord.md) : indicateurs d'achat et de stock.
 - [parametres.md](parametres.md) : rôles et droits, entrepôts, TVA.
 
 ## 9. FAQ
 
-**Le magasinier ne voit pas le bouton Valider, est-ce normal ?**
-Oui. Le rôle Magasinier peut réceptionner et scanner, mais la validation (qui touche au stock et au coût) est réservée à l'acheteur ou à l'administrateur.
+**Le magasinier peut-il valider une réception ?**
+Oui. Le rôle Magasinier (comme le Responsable stock) a le droit « Valider une réception ». Si un utilisateur ne voit pas le bouton **Valider**, son rôle n'a pas ce droit : demandez-le à l'administrateur.
 
 **Je scanne un EAN-13 simple, sans GS1 : que se passe-t-il ?**
 La quantité augmente, mais le lot et la DLC ne sont pas remplis. Saisissez-les à la main sur la ligne avant de valider.
 
 **Peut-on modifier le prix d'achat sur la réception ?**
-Non. Le coût de la réception est le prix net de la commande. Un prix différent sur la facture du fournisseur se corrige sur la facture fournisseur (voir [../faq/achats.md](../faq/achats.md)).
+Non. Le coût de la réception est le prix net de la commande. Un prix différent sur la facture du fournisseur se saisit sur la facture fournisseur : à sa validation, le CUMP est corrigé pour les unités encore en stock et le reste va en écart de prix (voir 4.7 et [../faq/achats.md](../faq/achats.md)).
+
+**Le fournisseur a un avoir plus élevé que ce que je lui dois : peut-il me rembourser ?**
+Le remboursement par le fournisseur d'un surplus d'avoir n'est pas encore géré. Gardez le crédit disponible : il sera imputé sur ses prochaines factures avec **Affecter**.
+
+**Où voir ce qui reste disponible sur un avoir fournisseur ?**
+Ouvrez l'avoir (**Achats** → **Avoirs fournisseur**) : le montant imputé et le disponible y figurent ; **Affecter** répartit le disponible sur les factures ouvertes du fournisseur.
 
 **Où trouver les réceptions d'une commande ?**
 **Achats** → **Réceptions** : la colonne **Commande** indique la commande d'origine ; la recherche fonctionne aussi sur le N° BL fournisseur.

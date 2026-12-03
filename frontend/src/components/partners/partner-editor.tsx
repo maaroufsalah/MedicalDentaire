@@ -2,15 +2,17 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, FileText, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Banknote, FileText, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { useConfirm } from '@/components/data/confirm';
 import { NumberField, SelectField, SwitchField, TextareaField, TextField } from '@/components/forms/fields';
 import { PageHeader } from '@/components/layout/page-header';
+import { RefundDialog } from '@/components/payments/refund-dialog';
+import { CustomerCreditSummary, useCustomerCredit } from '@/components/sales/credit-limit';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
@@ -44,6 +46,8 @@ export function PartnerEditor({ kind, id }: { kind: 'customers' | 'suppliers'; i
   const queryClient = useQueryClient();
   const onError = useApiErrorHandler();
   const readOnly = !can('Partners.Manage');
+  const [refunding, setRefunding] = useState(false);
+  const { data: credit } = useCustomerCredit(isCustomer && !isNew ? id : null);
   const { data } = useQuery({ queryKey: [endpoint, id], queryFn: () => api.get<Values & { id: string }>(`${endpoint}/${id}`), enabled: !isNew });
   const { data: terms = [] } = useQuery({ queryKey: ['/settings/payment-terms'], queryFn: () => api.get<{ id: string; name: string }[]>('/settings/payment-terms') });
   const { data: lists = [] } = useQuery({ queryKey: ['/catalog/price-lists'], queryFn: () => api.get<{ id: string; name: string }[]>('/catalog/price-lists'), enabled: isCustomer });
@@ -72,6 +76,9 @@ export function PartnerEditor({ kind, id }: { kind: 'customers' | 'suppliers'; i
             <Button variant="outline" size="sm" asChild><Link href={endpoint}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
             {!isNew && can('Payments.View') && (
               <Button variant="outline" size="sm" asChild><Link href={`${endpoint}/${id}/statement`}><FileText className="size-4" />{t('statement.open')}</Link></Button>
+            )}
+            {isCustomer && !!credit && credit.availableCredit > 0 && can('Payments.Disburse') && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setRefunding(true)}><Banknote className="size-4" />{t('refund')}</Button>
             )}
             {!isNew && !readOnly && (
               <Button type="button" variant="outline" size="sm" className="text-destructive" onClick={async () => {
@@ -105,6 +112,7 @@ export function PartnerEditor({ kind, id }: { kind: 'customers' | 'suppliers'; i
                 <>
                   <SelectField control={form.control} name="priceListId" label={t('priceList')} allowEmpty placeholder={t('defaultList')} options={lists.map((x) => ({ value: x.id, label: x.name }))} />
                   <NumberField control={form.control} name="creditLimit" label={t('creditLimit')} />
+                  {!isNew && <CustomerCreditSummary customerId={id} className="flex-col items-start gap-y-1" />}
                 </>
               )}
               <SwitchField control={form.control} name="isActive" label={tc('active')} />
@@ -146,6 +154,7 @@ export function PartnerEditor({ kind, id }: { kind: 'customers' | 'suppliers'; i
           </Card>
         </fieldset>
       </form>
+      {refunding && <RefundDialog customerId={id} available={credit?.availableCredit ?? 0} onClose={() => setRefunding(false)} />}
     </Form>
   );
 }

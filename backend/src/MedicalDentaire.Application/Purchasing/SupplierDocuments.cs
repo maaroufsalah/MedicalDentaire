@@ -14,7 +14,8 @@ namespace MedicalDentaire.Application.Purchasing;
 // ---------- Supplier invoices ----------
 
 public sealed record SupplierInvoiceDto(Guid Id, string Number, Guid SupplierId, string SupplierName, string? SupplierReference, DateOnly DocumentDate, DateOnly? DueDate,
-    SupplierInvoiceStatus Status, string? Notes, decimal TotalHt, decimal TotalTax, decimal TotalTtc, decimal PaidAmount, decimal Balance, IReadOnlyList<DocLineDto> Lines);
+    SupplierInvoiceStatus Status, string? Notes, decimal TotalHt, decimal TotalTax, decimal TotalTtc, decimal PaidAmount, decimal Balance, IReadOnlyList<DocLineDto> Lines,
+    decimal CreditedAmount = 0, decimal PriceVariance = 0);
 
 public sealed record ListSupplierInvoices(PageRequest Page, SupplierInvoiceStatus? Status, Guid? SupplierId) : IQuery<PagedResult<DocumentRow>>;
 
@@ -44,7 +45,7 @@ internal sealed class SaveSupplierInvoiceValidator : AbstractValidator<SaveSuppl
     }
 }
 
-internal sealed class SupplierInvoiceHandlers(IAppDbContext db, INumberSequence numbers, IAuditTrail audit)
+internal sealed class SupplierInvoiceHandlers(IAppDbContext db, INumberSequence numbers, IAuditTrail audit, IPurchaseCostAdjuster costs)
     : IQueryHandler<ListSupplierInvoices, PagedResult<DocumentRow>>, IQueryHandler<GetSupplierInvoice, SupplierInvoiceDto>,
         ICommandHandler<CreateSupplierInvoiceFromReceipts, SupplierInvoiceDto>, ICommandHandler<SaveSupplierInvoice, SupplierInvoiceDto>, ICommandHandler<ValidateSupplierInvoice, SupplierInvoiceDto>
 {
@@ -55,7 +56,7 @@ internal sealed class SupplierInvoiceHandlers(IAppDbContext db, INumberSequence 
         if (q.SupplierId is { } supplier) src = src.Where(i => i.SupplierId == supplier);
         if (q.Page.Like is { } like) src = src.Where(i => EF.Functions.ILike(i.Number, like) || EF.Functions.ILike(i.Supplier!.Name, like) || (i.SupplierReference != null && EF.Functions.ILike(i.SupplierReference, like)));
         return src.OrderByDescending(i => i.DocumentDate).ThenByDescending(i => i.Number)
-            .Select(i => new DocumentRow(i.Id, i.Number, i.DocumentDate, i.SupplierId, i.Supplier!.Name, i.TotalTtc, i.Status.ToString(), i.TotalTtc == 0 ? 0 : i.PaidAmount / i.TotalTtc, i.SupplierReference, i.TotalTtc - i.PaidAmount))
+            .Select(i => new DocumentRow(i.Id, i.Number, i.DocumentDate, i.SupplierId, i.Supplier!.Name, i.TotalTtc, i.Status.ToString(), i.TotalTtc == 0 ? 0 : (i.PaidAmount + i.CreditedAmount) / i.TotalTtc, i.SupplierReference, i.TotalTtc - i.PaidAmount - i.CreditedAmount))
             .ToPageAsync(q.Page, ct);
     }
 
@@ -63,8 +64,10 @@ internal sealed class SupplierInvoiceHandlers(IAppDbContext db, INumberSequence 
     {
         var i = await db.SupplierInvoices.AsNoTracking().Include(x => x.Lines).Include(x => x.Supplier).FirstOrDefaultAsync(x => x.Id == q.Id, ct) ?? throw new NotFoundException("SupplierInvoice", q.Id);
         var variants = await LineFiller.VariantsAsync(db, i.Lines.Select(l => l.VariantId), ct);
+        var variance = await db.PurchasePriceVariances.Where(v => v.SupplierInvoiceId == i.Id).SumAsync(v => (decimal?)v.Amount, ct) ?? 0;
         return new SupplierInvoiceDto(i.Id, i.Number, i.SupplierId, i.Supplier!.Name, i.SupplierReference, i.DocumentDate, i.DueDate, i.Status, i.Notes, i.TotalHt, i.TotalTax, i.TotalTtc, i.PaidAmount, i.Balance,
-            i.Lines.OrderBy(l => l.Position).Select(l => new DocLineDto(l.Id, l.VariantId, variants.GetValueOrDefault(l.VariantId).Sku ?? "", l.Description, l.Quantity, l.UnitPriceHt, l.DiscountPercent, l.TaxRate, l.TotalHt, l.TotalTax, l.TotalTtc, 0)).ToList());
+            i.Lines.OrderBy(l => l.Position).Select(l => new DocLineDto(l.Id, l.VariantId, variants.GetValueOrDefault(l.VariantId).Sku ?? "", l.Description, l.Quantity, l.UnitPriceHt, l.DiscountPercent, l.TaxRate, l.TotalHt, l.TotalTax, l.TotalTtc, 0)).ToList(),
+            i.CreditedAmount, variance);
     }
 
     public async Task<SupplierInvoiceDto> Handle(CreateSupplierInvoiceFromReceipts c, CancellationToken ct)
@@ -140,7 +143,11 @@ internal sealed class SupplierInvoiceHandlers(IAppDbContext db, INumberSequence 
         var receiptLines = await db.GoodsReceiptLines.Where(l => receiptLineIds.Contains(l.Id)).ToListAsync(ct);
         foreach (var line in i.Lines.Where(l => l.GoodsReceiptLineId != null))
         {
-            receiptLines.First(r => r.Id == line.GoodsReceiptLineId).InvoicedQuantity += line.Quantity;
+            var receiptLine = receiptLines.First(r => r.Id == line.GoodsReceiptLineId);
+            receiptLine.InvoicedQuantity += line.Quantity;
+
+            // Invoiced at another price than received (Q1): the CUMP follows for what is still in stock, the rest is a variance.
+            await costs.AdjustAsync(receiptLine, line.VariantId, line.Quantity, line.NetUnitPrice - receiptLine.UnitCost, i.Id, null, i.DocumentDate, ct);
         }
 
         i.Status = SupplierInvoiceStatus.Validated;
@@ -161,7 +168,7 @@ internal sealed class SupplierInvoiceHandlers(IAppDbContext db, INumberSequence 
 public sealed record SupplierReturnLineInput(Guid GoodsReceiptLineId, decimal Quantity, IReadOnlyList<string> Serials);
 
 public sealed record SupplierReturnDto(Guid Id, string Number, Guid GoodsReceiptId, string ReceiptNumber, string SupplierName, DateOnly ReturnDate, string Reason, ReceiptStatus Status,
-    IReadOnlyList<SupplierReturnLineDto> Lines);
+    IReadOnlyList<SupplierReturnLineDto> Lines, Guid SupplierId = default, Guid? CreditNoteId = null, string? CreditNoteNumber = null);
 
 public sealed record SupplierReturnLineDto(Guid Id, Guid GoodsReceiptLineId, string Sku, string Name, string? LotNumber, decimal Quantity, IReadOnlyList<string> Serials);
 
@@ -199,13 +206,15 @@ internal sealed class SupplierReturnHandlers(IAppDbContext db, INumberSequence n
         var r = await db.SupplierReturns.AsNoTracking().Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == q.Id, ct) ?? throw new NotFoundException("SupplierReturn", q.Id);
         var receipt = await db.GoodsReceipts.AsNoTracking().Include(g => g.Lines).Include(g => g.Supplier).FirstAsync(g => g.Id == r.GoodsReceiptId, ct);
         var variants = await LineFiller.VariantsAsync(db, receipt.Lines.Select(l => l.VariantId), ct);
+        var credit = await db.SupplierCreditNotes.AsNoTracking().Where(c => c.SupplierReturnId == r.Id && c.Status != SupplierCreditNoteStatus.Cancelled)
+            .Select(c => new { c.Id, c.Number }).FirstOrDefaultAsync(ct);
         return new SupplierReturnDto(r.Id, r.Number, r.GoodsReceiptId, receipt.Number, receipt.Supplier!.Name, r.ReturnDate, r.Reason, r.Status,
             r.Lines.Select(l =>
             {
                 var rl = receipt.Lines.First(x => x.Id == l.GoodsReceiptLineId);
                 var v = variants[rl.VariantId];
                 return new SupplierReturnLineDto(l.Id, l.GoodsReceiptLineId, v.Sku, v.Name, rl.LotNumber, l.Quantity, l.Serials);
-            }).ToList());
+            }).ToList(), r.SupplierId, credit?.Id, credit?.Number);
     }
 
     public async Task<SupplierReturnDto> Handle(CreateSupplierReturn c, CancellationToken ct)
@@ -229,6 +238,14 @@ internal sealed class SupplierReturnHandlers(IAppDbContext db, INumberSequence n
     public async Task<SupplierReturnDto> Handle(ValidateSupplierReturn c, CancellationToken ct)
     {
         var ret = await db.SupplierReturns.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == c.Id, ct) ?? throw new NotFoundException("SupplierReturn", c.Id);
+        await ValidateAsync(ret, ct);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetSupplierReturn(ret.Id), ct);
+    }
+
+    /// <summary>Posts the stock exit of a draft return (also called by a "return" supplier credit note); the caller saves.</summary>
+    internal async Task ValidateAsync(SupplierReturn ret, CancellationToken ct)
+    {
         if (ret.Status != ReceiptStatus.Draft) throw new DomainException("DOCUMENT_LOCKED", "Already validated.");
         var receipt = await db.GoodsReceipts.Include(g => g.Lines).FirstAsync(g => g.Id == ret.GoodsReceiptId, ct);
         var supplier = await db.Suppliers.Where(s => s.Id == ret.SupplierId).Select(s => s.Name).FirstAsync(ct);
@@ -241,7 +258,5 @@ internal sealed class SupplierReturnHandlers(IAppDbContext db, INumberSequence n
         await stock.PostAsync(new StockPosting(MovementType.SupplierReturn, nameof(SupplierReturn), ret.Id, ret.Number, stockLines, ret.SupplierId, supplier, ret.Reason), ct);
         ret.Status = ReceiptStatus.Validated;
         audit.Record("SupplierReturnValidated", nameof(SupplierReturn), ret.Id, new { ret.Number, ret.Reason });
-        await db.SaveChangesAsync(ct);
-        return await Handle(new GetSupplierReturn(ret.Id), ct);
     }
 }

@@ -8,16 +8,16 @@ This file is the single source for resuming work. Read it first, then `ARCHITECT
 |---|---|
 | Branch | `develop` (pushed). No parked branch (`wip/pos-serials` merged and deleted) |
 | Phase | **Phase 1 complete** — waiting for your validation before Phase 2 (D53) |
-| Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived` — all applied on `medicaldentaire_dev` |
+| Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived`, `SupplierCreditNotesAndCreditLimit` (DEC-01, data migration of credit notes + permission grants) — all applied on `medicaldentaire_dev` |
 | Backend tests | 130/130 green (incl. endpoint-permission guard and no-5xx smoke test) |
-| Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1088 keys), build, E2E 7 passed / 3 skipped |
+| Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1189 keys), build, E2E 7 passed / 3 skipped |
 | Servers | Local API, web and SSH tunnel stopped. **Recette online: https://medical.nocido.com** (HOSTING-01, see §5) |
 | Database | Still through the SSH tunnel: VPS port 5432 is closed (I1, D54) |
 | Demo data | CAISSE-1 has no open session; E2E runs add +1 stock per run on the items they sell |
 
 Session commits: POS serials · tier prices + payer name · PDF sales · PDF purchasing/POS/labels/logo · knowledge base FR · dashboard · FIX-01 ×2 · statements + scan focus/mute · E2E · POS perf · backend hardening · UI quality · stock 500 fix.
 
-Demo accounts: see `backend/src/MedicalDentaire.Infrastructure/Persistence/Seeding/DemoSeeder.cs` (admin, magasin, ventes, achats, caisse @demo.ma; dev password in the same file).
+Demo accounts: see `backend/src/MedicalDentaire.Infrastructure/Persistence/Seeding/DemoSeeder.cs` (admin, magasin, stock, ventes, achats, caisse, compta @demo.ma; dev password in the same file).
 
 ## 2. What works and how to test it
 
@@ -41,6 +41,7 @@ Menu after an API restart: the sidebar shows a skeleton while the API boots, the
 | **Payments** | Trésorerie → Paiements: Encaissement / Règlement fournisseur, allocation to open invoices (oldest first, editable), remainder = advance; cheque/transfer need a number; row click → detail, allocations, cancel with reason |
 | **Cash sessions** | Trésorerie → Sessions: register cards (open with float / view session), new register; session: expected cash, totals by method, Mouvement (dépense/apport/retrait), Clôturer with counted amount → difference |
 | **POS** | Trésorerie → Caisse comptoir: closed → "Ouvrir la caisse"; scan `6110000010122` and `6110000010092`, type 200 in "Montant reçu" → change 66,80 → F9 or Encaisser → receipt (invoice link, change, 80 mm ticket print); split payment; optional customer (reprices the cart) |
+| **DEC-01 — supplier credit notes, price variance, credit limit, refunds** | Achats → Factures fournisseur → validate an invoice at a price ≠ receipt cost → « Écart de prix » link (Achats → Écarts de prix d'achat: CUMP before → after, revaluation, variance) · « Avoir (remise) » on the invoice, or Achats → Retours fournisseur → « Créer l'avoir » → Valider (auto-allocated to the invoice, « Affecter » for the rest, PDF, supplier statement) · Ventes → Commandes → Confirmer for a customer over its plafond → dialog (admin: « Forcer avec dérogation » + motif) · Ventes → Avoirs → « Émettre l'avoir » (compta/admin) → « Affecter » / « Rembourser » · Tiers → Clients → encours / plafond card + « Rembourser » · Stock → Ajustements validated by `stock@demo.ma` only |
 
 Every new screen: FR/AR (RTL)/EN, light/dark, permission gate on the page, loading skeleton, error state with Réessayer, empty state. Checked in the browser: FR dark for the whole chain, AR light for the POS.
 
@@ -63,25 +64,36 @@ Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → con
 | B11 | CUMP slightly off when one receipt holds two lines (two lots) of the same product | Second line's average ignores the first line's quantity | **Fixed** (FIX-01) |
 | B12 | Role names not translated ("Administrator", "Warehouse"…); "Ajouter" used for both new user and new role | — | Quality pass |
 | B13 | Backend validation messages (SKU, Excel import report) are English text, not translated | Messages built server-side | Quality pass: return codes, translate in the UI |
-| Q3 | Decision: customer credit limit is stored but not enforced (block or warn at order confirmation?) | — | **Your decision** |
+| Q3 | Decision: customer credit limit is stored but not enforced | — | **Done** (DEC-01, D58/D59): enforced at order confirmation, delivery validation and invoice issue; override « Dérogation plafond » with audited reason |
 | B14 | Transfer refused within one warehouse (can't move to a quarantine location of the same warehouse) | Origin = destination check on warehouses, not locations | **Fixed** (FIX-01) |
 | B15 | Full count freezes expected quantities at opening: a delivery during the count is counted as a loss again | Snapshot not adjusted for movements | **Fixed at validation; residual: a location counted before a movement on it would show a false gain → proper fix = per-line count timestamp** (FIX-01) |
 | B16 | Stock CSV export button label hard-coded | — | Quality pass |
 | B17 | Partly delivered order cannot be cancelled or closed: reservations on the rest stay stuck; a draft delivery note survives its order's cancellation | No "Solder"/close action | **Fixed: "Solder la commande" (status Clôturée)** (FIX-01) |
 | B18 | Invoice due date computed when the draft is created, but the invoice date is reset at issue → due date too early on old drafts | — | **Fixed** (FIX-01) |
 | B19 | Quote status "Expiré" never set | — | **Fixed (Expiré computed; accept/convert refused until the validity date is extended)** (FIX-01) |
-| Q4 | Decision: credit-note excess "Excédent à rembourser" has no refund screen (outgoing customer payment) | — | **Your decision** (proposal: refund = customer payment out, allocated to the credit note) |
+| Q4 | Decision: credit-note excess "Excédent à rembourser" has no refund screen (outgoing customer payment) | — | **Done** (DEC-01, D61/D62): excess stays as customer credit (« Affecter » to later invoices) or « Rembourser » (cash/cheque/transfer, outgoing payment) |
 | B20 | POS card/cheque/transfer payments seem not attached to the cash session (only cash) → "Ventes et encaissements par mode" shows only Espèces | — | **Fixed (all POS payments attached to the session)** (FIX-01) |
 | B21 | An existing advance cannot be applied to a later invoice (workaround: cancel and re-record the payment) | No re-allocation action | **Fixed ("Affecter" on a payment)** (FIX-01) |
 | B22 | No logo field on Paramètres → Société (needed by PDFs) | — | NIGHT-02 part B |
 | B23 | "Annuler le paiement" requires the Encaisser permission even for supplier payments; closed-session error says "ouvrez la caisse" | — | **Fixed** (FIX-01) |
-| B24 | Statements: supplier returns carry no amount (absent from supplier statement); credit-note excess not shown; payment cancellation dated by last update | Model gaps | Later (needs supplier credit note, Q1/Q4) |
-| Q1 | Decision: supplier invoice price ≠ receipt price changes only the debt, not the CUMP; no supplier credit note | — | **Your decision** |
-| Q2 | Decision: demo role "Warehouse" cannot validate receipts/inventories; "Sales" cannot issue credit notes | Demo role templates | **Your decision** |
+| B24 | Statements: supplier returns carry no amount (absent from supplier statement); credit-note excess not shown; payment cancellation dated by last update | Model gaps | **Done** (DEC-01, D57/D61): supplier credit notes and customer refunds/credit in the statements. Residual: supplier returns without credit note still carry no amount; payment cancellation still dated by last update |
+| Q1 | Decision: supplier invoice price ≠ receipt price changes only the debt, not the CUMP; no supplier credit note | — | **Done** (DEC-01, D56/D57): CUMP pro rata of what is still in stock + traced price variance; supplier credit notes Retour / Remise |
+| Q2 | Decision: demo role "Warehouse" cannot validate receipts/inventories; "Sales" cannot issue credit notes | Demo role templates | **Done** (DEC-01, D60): Warehouse validates receipts; new role Responsable stock; Sales drafts credit notes, Accounting/admin issue |
+| G3 | Supplier refund of excess supplier credit (supplier pays us back) | Not in DEC-01 scope | Credit stays available for later invoices; add an incoming supplier payment allocated to the supplier credit note if needed |
+| G4 | Price variances have no accounting entry | No accounting export yet | Phase 2 accounting export (variance and revaluation amounts are stored per line) |
 | I1 | SSH tunnel still required | Port 5432 of the VPS is closed from outside (checked 2026-12-02); EduPro also uses `localhost` in dev. A direct connection would need a VPS change (`listen_addresses`, `pg_hba.conf`, firewall), which is out of bounds | Keep the tunnel with keep-alive (`-o ServerAliveInterval=30`). Your decision: open 5432 to your IP only (+ SSL) if you want a direct connection |
 | I3 | `dotnet build` fails with "file locked" while the API runs | Running API holds the DLLs | Stop the API before backend builds |
 | G1 | QuestPDF Community licence | — | Validate with the client |
 | G2 | Playwright | — | **Done**: 4 journeys (reception, sale→invoice, POS, dashboard/statement) — `pnpm test:e2e` 7 passed, 3 skipped (fr-only in ar) |
+
+### À couvrir par MONEY-01
+Money rules to cover with dedicated tests (one numeric case each, rounding included):
+- CUMP pro rata on a supplier invoice price ≠ receipt cost: units still in stock = min(qty, accepted − returned, lot/variant on hand); new CUMP = (Q×C + s×d)/Q (≥ 0, 4 decimals); revaluation = (C' − C) × Q (2 decimals) — D56.
+- Purchase price variance = round2(qty × d) − revaluation; invoice line without receipt → all variance; return credited at another price → variance without CUMP change — D56/D57.
+- Supplier credit note allocation: auto to the origin invoice = min(available, balance); manual « Affecter » ≤ available and ≤ each balance; supplier invoice balance = TTC − paid − credited; supplier balance and statement signs — D57.
+- Customer outstanding: issued invoices balance + uninvoiced confirmed order lines (closed orders: delivered − invoiced) − unallocated advances − available credit notes, floored at 0 — D58.
+- Credit limit check: confirm (order TTC), delivery (0, skipped if overridden order), invoice (uncovered part); limit 0 = none; override needs permission + reason — D59.
+- Customer credit balance and refund: available = TTC − allocated − refunded; refund ≤ available, oldest credit notes first; cash refund → cash session −amount; cancelling the refund restores the credit; statement signs (credit note −TTC, refund +amount) — D61/D62.
 
 ## 4. Remaining work
 
@@ -142,7 +154,7 @@ WooCommerce integration (designed in ARCHITECTURE §5), shipping & carriers, adv
 | Item | Value |
 |---|---|
 | URL | https://medical.nocido.com (`/` web, `/api` API, `/health` API + PostgreSQL) |
-| Test accounts | `admin@demo.ma` (Administrateur), `achats@demo.ma` (Acheteur), `magasin@demo.ma` (Magasinier), `ventes@demo.ma` (Commercial), `caisse@demo.ma` (Caissier), `compta@demo.ma` (Comptable) — tenant « Medical Dentaire Démo », fictitious data |
+| Test accounts | `admin@demo.ma` (Administrateur), `achats@demo.ma` (Acheteur), `magasin@demo.ma` (Magasinier), `ventes@demo.ma` (Commercial), `caisse@demo.ma` (Caissier), `compta@demo.ma` (Comptable), `stock@demo.ma` (Responsable stock — password `SEED_PASSWORD_STOCK` in `.env.prod`, to add before the next recette seed) — tenant « Medical Dentaire Démo », fictitious data |
 | Passwords | on the VPS only: `/opt/medicaldentaire/recette-accounts.txt` (mode 600) — `ssh nocido 'cat /opt/medicaldentaire/recette-accounts.txt'` |
 | Database | `medicaldentaire_recette` (role of the same name, no superuser) on the host PostgreSQL, separate from `_dev`; daily dump by the host backup script + dump before each deployment |
 | Containers | `medicaldentaire-api-1` (127.0.0.1:4131, host network), `medicaldentaire-web-1` (127.0.0.1:4133) |

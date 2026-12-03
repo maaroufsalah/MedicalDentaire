@@ -8,7 +8,13 @@ export type SalesDoc = {
   totalHt: number; totalTax: number; totalTtc: number; lines: (EditLine & { id: string; processed: number })[];
   validUntil: string | null; warehouseId: string | null; sourceId: string | null; sourceNumber: string | null; dueDate: string | null;
   paidAmount: number; creditedAmount: number; balance: number; reason: string | null; restock: boolean; channel: 'Direct' | 'Pos' | 'WooCommerce' | null;
+  /** Credit notes: where the amount went (invoices settled, refunds paid). */
+  allocations: CreditAllocation[] | null;
+  /** Orders confirmed beyond the customer's credit limit. */
+  creditOverrideReason: string | null;
 };
+
+export type CreditAllocation = { id: string; documentId: string; number: string; date: string; amount: number; kind: 'Invoice' | 'Refund' };
 
 /** Unit HT price for a customer (own price list → type → default, quantity breaks); base sale price without a customer. */
 export async function customerPrice(customerId: string | null, v: VariantInfo, quantity: number) {

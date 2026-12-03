@@ -12,4 +12,7 @@ public partial interface IAppDbContext
     DbSet<GoodsReceiptLineSerial> GoodsReceiptLineSerials { get; }
     DbSet<SupplierInvoice> SupplierInvoices { get; }
     DbSet<SupplierReturn> SupplierReturns { get; }
+    DbSet<SupplierCreditNote> SupplierCreditNotes { get; }
+    DbSet<SupplierCreditAllocation> SupplierCreditAllocations { get; }
+    DbSet<PurchasePriceVariance> PurchasePriceVariances { get; }
 }

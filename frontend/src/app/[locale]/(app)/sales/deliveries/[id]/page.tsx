@@ -12,6 +12,7 @@ import { PrintButton } from '@/components/documents/print-button';
 import { Progress } from '@/components/documents/progress';
 import { PageHeader } from '@/components/layout/page-header';
 import { PermissionGate } from '@/components/layout/permission-gate';
+import { CustomerCreditSummary, useCreditLimitGuard } from '@/components/sales/credit-limit';
 import { ScanInput } from '@/components/scan/scan-input';
 import { useScanVariant } from '@/components/stock/use-scan-variant';
 import { Button } from '@/components/ui/button';
@@ -58,6 +59,7 @@ function DeliveryView({ delivery }: { delivery: Delivery }) {
   const queryClient = useQueryClient();
   const onError = useApiErrorHandler();
   const scanVariant = useScanVariant();
+  const { guard, dialog: creditDialog } = useCreditLimitGuard();
   const [busy, setBusy] = useState(false);
   const key = ['/sales/deliveries', delivery.id];
   const draft = delivery.status === 'Draft';
@@ -102,7 +104,10 @@ function DeliveryView({ delivery }: { delivery: Delivery }) {
     }
     setBusy(true);
     try {
-      set(await api.post<Delivery>(`/sales/deliveries/${delivery.id}/validate`));
+      // Refused beyond the customer's credit limit (unless its order was forced): the dialog offers the override.
+      const validated = await guard((reason) => api.post<Delivery>(`/sales/deliveries/${delivery.id}/validate`, reason ? { creditOverrideReason: reason } : undefined));
+      if (!validated) return;
+      set(validated);
       await queryClient.invalidateQueries({ queryKey: ['/sales/deliveries'] });
       await queryClient.invalidateQueries({ queryKey: ['/sales/orders'] });
       beep('ok');
@@ -156,9 +161,11 @@ function DeliveryView({ delivery }: { delivery: Delivery }) {
             <span>{td('date')}: {fmt.date(delivery.deliveryDate)}</span>
             <span className="flex items-center gap-2">{t('deliveries.picked')}: <span className="tabular font-medium">{fmt.qty(picked)} / {fmt.qty(total)}</span><Progress value={total ? picked / total : 0} className="w-40" /></span>
           </div>
+          {draft && <CustomerCreditSummary customerId={delivery.customerId} />}
           {canDeliver && <ScanInput sticky onScan={onScan} placeholder={t('deliveries.scanHint')} />}
         </CardContent>
       </Card>
+      {creditDialog}
 
       <div className="bg-card overflow-x-auto rounded-xl border">
         <Table>
