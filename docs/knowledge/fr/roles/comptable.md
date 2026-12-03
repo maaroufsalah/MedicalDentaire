@@ -4,7 +4,7 @@ titre: Guide du comptable
 rôles: [comptable]
 mots-clés: [comptable, factures, avoirs, encaissements, règlements, imputation, avance, reste dû, retard, TVA, HT, TTC, sessions de caisse, valorisation, CUMP, audit]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # Guide du comptable
@@ -13,7 +13,7 @@ mis_à_jour: 2026-12-02
 Le comptable contrôle les factures clients et fournisseurs, émet les avoirs, suit les encaissements et règlements, surveille les impayés, vérifie les caisses et la valeur du stock.
 
 ## Ce que je peux faire
-Il n'existe **pas de rôle de démonstration « comptable »**. L'administrateur le crée dans Paramètres → Utilisateurs & rôles → onglet **Rôles** → **Ajouter**, nommé par exemple « Comptable », avec ces **Permissions** recommandées :
+Le rôle de démonstration **Comptable** (nom technique Accounting) est fourni avec ces **Permissions**. Pour créer un rôle équivalent, l'administrateur passe par Paramètres → Utilisateurs & rôles → onglet **Rôles** → **Ajouter** et coche :
 
 | Module | Permissions à cocher |
 |---|---|

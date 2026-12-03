@@ -526,7 +526,8 @@
         "Warehouse": "Warehouse",
         "Sales": "Sales",
         "Purchasing": "Purchasing",
-        "Cashier": "Cashier"
+        "Cashier": "Cashier",
+        "Accounting": "Accounting"
       }
     },
     "audit": {

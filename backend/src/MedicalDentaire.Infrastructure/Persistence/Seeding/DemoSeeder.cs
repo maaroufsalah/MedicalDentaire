@@ -6,6 +6,7 @@ using MedicalDentaire.Domain.Tenancy;
 using MedicalDentaire.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace MedicalDentaire.Infrastructure.Persistence.Seeding;
 
@@ -13,11 +14,12 @@ namespace MedicalDentaire.Infrastructure.Persistence.Seeding;
 /// Idempotent demo data for the dev database: one tenant, its legal profile, Moroccan VAT rates,
 /// payment terms, the standard roles and one user per role. Safe to run repeatedly.
 /// </summary>
-public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users, ITenantContext tenantContext, INumberSequence numbers, Application.Messaging.IDispatcher dispatcher)
+public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users, ITenantContext tenantContext, INumberSequence numbers, Application.Messaging.IDispatcher dispatcher, IConfiguration configuration)
 {
     public const string DemoTenantSlug = "demo";
 
-    /// <summary>Demo-only password shared by the seeded accounts (dev database only, never production).</summary>
+    /// <summary>Demo-only password shared by the seeded accounts on the dev database.</summary>
+    /// <remarks>Shared environments override it per account with <c>Seed:Passwords:&lt;local part&gt;</c> (env <c>Seed__Passwords__admin</c>...).</remarks>
     public const string DemoPassword = "Demo@2026!";
 
     public static readonly (string Email, string Name, string Role)[] DemoUsers =
@@ -27,6 +29,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         ("ventes@demo.ma", "Commercial Démo", "Sales"),
         ("achats@demo.ma", "Acheteur Démo", "Purchasing"),
         ("caisse@demo.ma", "Caissier Démo", "Cashier"),
+        ("compta@demo.ma", "Comptable Démo", "Accounting"),
     ];
 
     public async Task<Tenant> SeedAsync(CancellationToken cancellationToken)
@@ -119,6 +122,14 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
             Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Partners.View, Permissions.Stock.View, Permissions.Sales.View,
             Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Cash.View, Permissions.Cash.Operate, Permissions.Cash.Pos,
         ],
+        // Matches the permissions recommended in the accountant guide of the knowledge base.
+        ["Accounting"] =
+        [
+            Permissions.Dashboard.View, Permissions.Partners.View, Permissions.Stock.View, Permissions.Stock.ViewValuation,
+            Permissions.Purchasing.View, Permissions.Purchasing.ManageInvoices, Permissions.Sales.View, Permissions.Sales.Invoice,
+            Permissions.Sales.CreditNote, Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Payments.Disburse,
+            Permissions.Cash.View, Permissions.Audit.View, Permissions.Settings.View,
+        ],
     };
 
     private async Task SeedRolesAndUsersAsync(Guid tenantId, CancellationToken cancellationToken)
@@ -149,7 +160,8 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
             }
 
             var user = new User { TenantId = tenantId, Email = email, UserName = email, FullName = fullName, EmailConfirmed = true };
-            var created = await users.CreateAsync(user, DemoPassword);
+            var password = configuration[$"Seed:Passwords:{email.Split('@')[0]}"];
+            var created = await users.CreateAsync(user, string.IsNullOrEmpty(password) ? DemoPassword : password);
             if (!created.Succeeded)
             {
                 throw new InvalidOperationException(string.Join("; ", created.Errors.Select(e => e.Description)));

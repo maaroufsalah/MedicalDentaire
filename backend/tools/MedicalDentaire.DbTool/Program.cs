@@ -27,6 +27,15 @@ switch (command)
         Console.WriteLine("Migrations applied.");
         break;
     case "seed":
+        // Outside development the shared demo password is refused: every account needs its own (Seed__Passwords__<local part>).
+        var missing = DemoSeeder.DemoUsers.Select(u => u.Email.Split('@')[0])
+            .Where(local => string.IsNullOrEmpty(builder.Configuration[$"Seed:Passwords:{local}"])).ToList();
+        if (!builder.Environment.IsDevelopment() && missing.Count > 0)
+        {
+            Console.Error.WriteLine($"Missing seed passwords for: {string.Join(", ", missing)}.");
+            return 1;
+        }
+
         await db.Database.MigrateAsync();
         var tenant = await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync(CancellationToken.None);
         Console.WriteLine($"Demo data ready for tenant '{tenant.Slug}'.");

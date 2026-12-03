@@ -76,6 +76,11 @@ internal static class Setup
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
         services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, ProblemAuthorizationResultHandler>();
 
+        // Behind Nginx on the same host: trust X-Forwarded-* from loopback (the default known proxy) so the
+        // auth rate limit partitions by the real client IP instead of 127.0.0.1.
+        services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+            o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto);
+
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -99,9 +104,11 @@ internal static class Setup
     public static void SetAuthCookies(HttpContext context, IssuedTokens tokens)
     {
         var secure = !context.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
+        // Same-origin app (web and API behind one host): Strict costs nothing outside development.
+        var sameSite = secure ? SameSiteMode.Strict : SameSiteMode.Lax;
         context.Response.Cookies.Append(AccessCookie, tokens.AccessToken, new CookieOptions
         {
-            HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Lax, Path = "/", Expires = tokens.AccessExpiresAt, IsEssential = true,
+            HttpOnly = true, Secure = secure, SameSite = sameSite, Path = "/", Expires = tokens.AccessExpiresAt, IsEssential = true,
         });
         context.Response.Cookies.Append(RefreshCookie, tokens.RefreshToken, new CookieOptions
         {
@@ -110,7 +117,7 @@ internal static class Setup
         });
         context.Response.Cookies.Append(SessionMarkerCookie, "1", new CookieOptions
         {
-            HttpOnly = false, Secure = secure, SameSite = SameSiteMode.Lax, Path = "/", Expires = tokens.RefreshExpiresAt, IsEssential = true,
+            HttpOnly = false, Secure = secure, SameSite = sameSite, Path = "/", Expires = tokens.RefreshExpiresAt, IsEssential = true,
         });
     }
 

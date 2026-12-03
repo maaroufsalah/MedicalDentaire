@@ -526,7 +526,8 @@
         "Warehouse": "أمين المخزن",
         "Sales": "مندوب مبيعات",
         "Purchasing": "مسؤول المشتريات",
-        "Cashier": "أمين الصندوق"
+        "Cashier": "أمين الصندوق",
+        "Accounting": "محاسب"
       }
     },
     "audit": {

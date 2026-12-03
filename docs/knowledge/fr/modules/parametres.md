@@ -4,7 +4,7 @@ titre: Paramètres — société, TVA, conditions de paiement, numérotation, ut
 rôles: [administrateur, comptable]
 mots-clés: [paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'audit, recherche globale, Ctrl+K]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # Paramètres
@@ -141,7 +141,7 @@ Préfixes fournis : `FA` (facture), `FF` (facture fournisseur), `ENC` (encaissem
 | Gérer les rôles | Créer, modifier, supprimer un rôle |
 | Voir le journal d'audit | Accéder au **Journal d'audit** |
 
-Rôles de démonstration : seul l'**Administrateur** a ces permissions. Les rôles Warehouse (magasinier), Sales (commercial), Purchasing (acheteur) et Cashier (caissier) n'ont pas accès au menu Paramètres. La langue, le thème et la recherche globale sont accessibles à tous.
+Rôles de démonstration : seul l'**Administrateur** a ces permissions. Les rôles Warehouse (magasinier), Sales (commercial), Purchasing (acheteur) et Cashier (caissier) n'ont pas accès au menu Paramètres ; Accounting (comptable) peut le consulter sans le modifier. La langue, le thème et la recherche globale sont accessibles à tous.
 
 ## 7. Erreurs fréquentes
 
@@ -184,4 +184,4 @@ Décochez **Actif** sur son compte : il ne peut plus se connecter, et ses action
 **Paramètres › Journal d'audit** : l'action d'annulation indique l'utilisateur, la date et le motif dans **Détails**.
 
 **Les noms des rôles sont en anglais.**
-Les rôles de démonstration s'appellent Administrator, Warehouse, Sales, Purchasing et Cashier. Vous pouvez créer vos propres rôles avec des noms en français.
+Les rôles de démonstration s'appellent Administrator, Warehouse, Sales, Purchasing, Cashier et Accounting. Vous pouvez créer vos propres rôles avec des noms en français.

@@ -526,7 +526,8 @@
         "Warehouse": "Magasinier",
         "Sales": "Commercial",
         "Purchasing": "Acheteur",
-        "Cashier": "Caissier"
+        "Cashier": "Caissier",
+        "Accounting": "Comptable"
       }
     },
     "audit": {
