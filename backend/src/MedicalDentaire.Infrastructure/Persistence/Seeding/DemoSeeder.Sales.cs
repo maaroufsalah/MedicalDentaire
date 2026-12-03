@@ -14,13 +14,7 @@ public sealed partial class DemoSeeder
     private async partial Task SeedSalesAsync(CancellationToken cancellationToken)
     {
         var ct = cancellationToken;
-        if (!await db.CashRegisters.AnyAsync(ct))
-        {
-            var warehouse = await db.Warehouses.FirstAsync(w => w.IsDefault, ct);
-            db.CashRegisters.Add(new CashRegister { Code = "CAISSE-1", Name = "Caisse comptoir", WarehouseId = warehouse.Id });
-            await db.SaveChangesAsync(ct);
-        }
-
+        await SeedCashRegisterAsync(ct);
         if (await db.SalesOrders.AnyAsync(ct)) return;
         var mainWarehouse = await db.Warehouses.FirstAsync(w => w.IsDefault, ct);
         var customers = await db.Customers.Where(c => c.Code != "COMPTOIR").OrderBy(c => c.Code).ToListAsync(ct);
@@ -64,5 +58,14 @@ public sealed partial class DemoSeeder
 
         var quote = await dispatcher.Send(new SaveQuote(null, quoteCustomer.Id, today, today.AddDays(30), "Devis annuel consommables", quoteLines), ct);
         await dispatcher.Send(new ChangeQuoteStatus(quote.Id, QuoteStatus.Sent), ct);
+    }
+
+    /// <summary>Counter cash register CAISSE-1 on the default warehouse.</summary>
+    private async Task SeedCashRegisterAsync(CancellationToken ct)
+    {
+        if (await db.CashRegisters.AnyAsync(ct)) return;
+        var warehouse = await db.Warehouses.FirstAsync(w => w.IsDefault, ct);
+        db.CashRegisters.Add(new CashRegister { Code = "CAISSE-1", Name = "Caisse comptoir", WarehouseId = warehouse.Id });
+        await db.SaveChangesAsync(ct);
     }
 }

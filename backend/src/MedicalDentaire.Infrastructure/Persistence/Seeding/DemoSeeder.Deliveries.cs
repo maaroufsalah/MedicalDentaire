@@ -9,7 +9,8 @@ public sealed partial class DemoSeeder
     /// <summary>Two fictitious carriers and the « Frais de livraison » service item used to invoice delivery fees.</summary>
     private async Task SeedDeliveriesAsync(CancellationToken ct)
     {
-        if (!await db.Carriers.IgnoreQueryFilters().AnyAsync(ct))
+        // Soft-deleted carriers count (never recreate the demo ones), but only those of this tenant.
+        if (!await db.Carriers.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).AnyAsync(ct))
         {
             db.Carriers.AddRange(
                 new Carrier

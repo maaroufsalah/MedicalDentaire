@@ -137,6 +137,7 @@ Docker logs rotate (10 MB × 5 files per container).
 | `APP_ENVIRONMENT` | `Production` (default) or `Recette`. Only `Recette` lets the seed store simple test passwords and honour `SEED_RESET_PASSWORDS` |
 | `SEED_ADMIN_EMAIL` | administrator sign-in address (recette: `admin@gmail.com`); an existing `admin@demo.ma` is renamed on the next seed |
 | `SEED_RESET_PASSWORDS` | recette only: re-apply `SEED_PASSWORD_*` to existing accounts on the next seed (refused in Production) |
+| `GUIDE_PASSWORD` | password of `admin@md-guide.test` and of every account the demo guide creates (`deploy/reset-demo.sh`, passed to the dbtool as `Seed__Passwords__guide`) |
 
 Sign-in protection: 5 failed sign-ins on one account lock it for 15 minutes; 5 failures from one IP block that IP for
 15 minutes (HTTP 429). Re-seed the recette passwords: set `SEED_RESET_PASSWORDS=true`, run
@@ -157,3 +158,20 @@ In production the auth cookies are `Secure`, `HttpOnly` (except the non-secret s
 - WooCommerce webhooks reach the API through the same vhost (`/api/...`); `PUBLIC_URL` gives the callback base.
 - The in-app assistant can be added as another container on a loopback port with its own `location ^~ /api/assistant/`
   block, the same pattern as the other projects of the VPS.
+
+## 10. Remise à zéro de la démo
+
+```bash
+ssh nocido /opt/medicaldentaire/app/deploy/reset-demo.sh
+```
+
+The demo guide (`docs/recette/SCENARIO.md`) runs in its own tenant « Démo Guide » (slug `guide`, accounts
+`@md-guide.test`), separate from the `demo` tenant used by the end-to-end tests. The script dumps the database into
+`/opt/medicaldentaire/backups/prereset_*.dump` (last 10), then runs `dbtool reset-demo` with the images of the current
+deployment (no pull, build or migration): in one transaction it hard-deletes every row of the `guide` tenant (every
+table carrying `tenant_id`, found from the EF model, plus the Identity links of its users and roles), then recreates
+the starting state — administrator `admin@md-guide.test`, the standard roles except Livreur, VAT rates, payment terms,
+default account mappings, warehouse `CAS` with its five locations and register `CAISSE-1`; no company profile,
+product, partner or document. Only the `guide` slug can be purged (hard-coded); other tenants are never touched. A
+failure rolls everything back. `GUIDE_PASSWORD` must be set in `.env.prod`; the stock journal's append-only trigger
+is switched off for the purge inside the transaction only (the table is locked for the few seconds it lasts).

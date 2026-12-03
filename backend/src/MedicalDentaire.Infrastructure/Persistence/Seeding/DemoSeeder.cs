@@ -52,8 +52,10 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         }
 
         using var _ = tenantContext.Enter(tenant.Id);
-        await SeedSettingsAsync(cancellationToken);
-        await SeedRolesAndUsersAsync(tenant.Id, cancellationToken);
+        await SeedCompanyProfileAsync(cancellationToken);
+        await SeedReferenceDataAsync(cancellationToken);
+        await SeedRolesAsync(tenant.Id, RoleTemplates.Keys, cancellationToken);
+        await SeedUsersAsync(tenant.Id, cancellationToken);
         await SeedExtensions(tenant.Id, cancellationToken);
         return tenant;
     }
@@ -61,7 +63,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
     /// <summary>Module seeds (catalogue, partners, stock...) plug in here as they are built.</summary>
     private partial Task SeedExtensions(Guid tenantId, CancellationToken cancellationToken);
 
-    private async Task SeedSettingsAsync(CancellationToken cancellationToken)
+    private async Task SeedCompanyProfileAsync(CancellationToken cancellationToken)
     {
         if (!await db.CompanyProfiles.AnyAsync(cancellationToken))
         {
@@ -81,8 +83,16 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
                 BankName = "Banque Démo",
                 Rib = "000 000 0000000000000000 00",
             });
+            await db.SaveChangesAsync(cancellationToken);
         }
+    }
 
+    /// <summary>
+    /// What any tenant needs before its first document, in the tenant entered by the caller: Moroccan VAT rates, payment
+    /// terms, the default chart of account mappings and the accounting settings. Each part is skipped when already there.
+    /// </summary>
+    private async Task SeedReferenceDataAsync(CancellationToken cancellationToken)
+    {
         if (!await db.TaxRates.AnyAsync(cancellationToken))
         {
             foreach (var (rate, isDefault) in new[] { (20m, true), (14m, false), (10m, false), (7m, false), (0m, false) })
@@ -166,10 +176,12 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         ["Driver"] = [Permissions.Deliveries.Drive],
     };
 
-    private async Task SeedRolesAndUsersAsync(Guid tenantId, CancellationToken cancellationToken)
+    /// <summary>Creates the listed role templates of <paramref name="tenantId"/> (entered by the caller) and completes their permissions.</summary>
+    private async Task SeedRolesAsync(Guid tenantId, IEnumerable<string> roleNames, CancellationToken cancellationToken)
     {
-        foreach (var (name, permissions) in RoleTemplates)
+        foreach (var name in roleNames)
         {
+            var permissions = RoleTemplates[name];
             var normalized = name.ToUpperInvariant();
             var role = await db.Roles.Include(r => r.Permissions).FirstOrDefaultAsync(r => r.NormalizedName == normalized, cancellationToken);
             if (role is null)
@@ -185,7 +197,10 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         }
 
         await db.SaveChangesAsync(cancellationToken);
+    }
 
+    private async Task SeedUsersAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
         var recette = environment.IsEnvironment(RecetteEnvironment);
         var resetPasswords = recette && configuration.GetValue("Seed:ResetPasswords", false);
         foreach (var (defaultEmail, fullName, roleName) in DemoUsers)
@@ -213,21 +228,30 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
                 continue;
             }
 
-            var user = new User { TenantId = tenantId, Email = email, UserName = email, FullName = fullName, EmailConfirmed = true };
-            if (recette)
-            {
-                user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
-                Ensure(await users.CreateAsync(user));
-            }
-            else
-            {
-                Ensure(await users.CreateAsync(user, password));
-            }
-
-            var role = await db.Roles.FirstAsync(r => r.NormalizedName == roleName.ToUpperInvariant(), cancellationToken);
-            db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = role.Id });
-            await db.SaveChangesAsync(cancellationToken);
+            await CreateUserAsync(tenantId, email, fullName, roleName, password, recette, cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// New confirmed account in <paramref name="tenantId"/> with one role of that tenant (entered by the caller).
+    /// <paramref name="skipPolicy"/> (Recette only) stores a simple test password without the password policy.
+    /// </summary>
+    private async Task CreateUserAsync(Guid tenantId, string email, string fullName, string roleName, string password, bool skipPolicy, CancellationToken cancellationToken)
+    {
+        var user = new User { TenantId = tenantId, Email = email, UserName = email, FullName = fullName, EmailConfirmed = true };
+        if (skipPolicy)
+        {
+            user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
+            Ensure(await users.CreateAsync(user));
+        }
+        else
+        {
+            Ensure(await users.CreateAsync(user, password));
+        }
+
+        var role = await db.Roles.FirstAsync(r => r.NormalizedName == roleName.ToUpperInvariant(), cancellationToken);
+        db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = role.Id });
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private Task<User?> FindUserAsync(string email, CancellationToken cancellationToken) =>

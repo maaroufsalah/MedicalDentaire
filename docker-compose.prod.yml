@@ -55,7 +55,7 @@ services:
       start_period: 20s
     depends_on: [api]
 
-  # One-off: docker compose --env-file ../.env.prod -f docker-compose.prod.yml run --rm dbtool migrate|seed
+  # One-off: docker compose --env-file ../.env.prod -f docker-compose.prod.yml run --rm dbtool migrate|seed|reset-demo
   dbtool:
     build: { context: ./backend, target: dbtool }
     image: medicaldentaire-dbtool:${IMAGE_TAG:-latest}
@@ -78,3 +78,5 @@ services:
       Seed__Passwords__compta: ${SEED_PASSWORD_COMPTA:-}
       Seed__Passwords__stock: ${SEED_PASSWORD_STOCK:-}
       Seed__Passwords__livreur: ${SEED_PASSWORD_LIVREUR:-}
+      # Demo guide tenant (dbtool reset-demo): one password shared by every guide account.
+      Seed__Passwords__guide: ${GUIDE_PASSWORD:-}

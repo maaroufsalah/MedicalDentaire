@@ -18,6 +18,16 @@ public sealed partial class DemoSeeder
     private async Task SeedWarehousesAsync(CancellationToken ct)
     {
         if (await db.Warehouses.AnyAsync(ct)) return;
+        var main = MainWarehouse();
+        var rabat = new Warehouse { Code = "RBA", Name = "Agence Rabat", Address = "Hay Riad, Rabat" };
+        rabat.Locations.Add(new Location { Code = "STOCK", Name = "Stock agence", IsDefault = true });
+        db.Warehouses.AddRange(main, rabat);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Default warehouse « Dépôt Casablanca »: receiving dock, default shelf A-01, two more shelves and the quarantine.</summary>
+    private static Warehouse MainWarehouse()
+    {
         var main = new Warehouse { Code = "CAS", Name = "Dépôt Casablanca", Address = "Zone industrielle, Casablanca", IsDefault = true };
         main.Locations.AddRange(
         [
@@ -27,9 +37,6 @@ public sealed partial class DemoSeeder
             new Location { Code = "B-01", Name = "Allée B, étagère 1" },
             new Location { Code = "QUAR", Name = "Quarantaine", Kind = LocationKind.Quarantine },
         ]);
-        var rabat = new Warehouse { Code = "RBA", Name = "Agence Rabat", Address = "Hay Riad, Rabat" };
-        rabat.Locations.Add(new Location { Code = "STOCK", Name = "Stock agence", IsDefault = true });
-        db.Warehouses.AddRange(main, rabat);
-        await db.SaveChangesAsync(ct);
+        return main;
     }
 }

@@ -7,7 +7,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-// Database maintenance: `migrate` applies EF migrations, `seed` loads idempotent demo data.
+// Database maintenance: `migrate` applies EF migrations, `seed` loads idempotent demo data, `reset-demo` wipes and
+// recreates the demo guide tenant (slug "guide") without touching any other tenant.
 // Reads the same configuration as the API (user-secrets in development, env vars in production).
 var command = args.FirstOrDefault() ?? "migrate";
 var builder = Host.CreateApplicationBuilder(args);
@@ -48,8 +49,30 @@ switch (command)
         var tenant = await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync(CancellationToken.None);
         Console.WriteLine($"Demo data ready for tenant '{tenant.Slug}'.");
         break;
+    case "reset-demo":
+    {
+        // Every account of the guide shares one password (Seed:Passwords:guide, env Seed__Passwords__guide); only a
+        // developer machine may fall back to the demo password.
+        var password = builder.Configuration["Seed:Passwords:guide"];
+        if (string.IsNullOrEmpty(password))
+        {
+            if (!builder.Environment.IsDevelopment())
+            {
+                Console.Error.WriteLine("Missing the guide password (Seed:Passwords:guide).");
+                return 1;
+            }
+
+            password = DemoSeeder.DemoPassword;
+        }
+
+        // No migration here: the schema is the one the running version deployed (deploy.sh migrates).
+        var guide = await scope.ServiceProvider.GetRequiredService<DemoSeeder>().ResetGuideAsync(password, CancellationToken.None);
+        Console.WriteLine($"Tenant '{guide.Slug}' reset to its starting state ({DemoSeeder.GuideAdminEmail}).");
+        break;
+    }
+
     default:
-        Console.Error.WriteLine("Usage: dbtool migrate|seed");
+        Console.Error.WriteLine("Usage: dbtool migrate|seed|reset-demo");
         return 1;
 }
 
