@@ -5,6 +5,9 @@ import { expect, type APIRequestContext, type Page, type TestInfo } from '@playw
 /** Journeys run against the dev stack with its demo data: they create their own documents and never rely on counts. */
 export const PASSWORD = process.env.E2E_PASSWORD ?? 'Demo@2026!';
 
+/** Administrator sign-in address (the recette uses its own: E2E_ADMIN_EMAIL). */
+export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'admin@demo.ma';
+
 /** Shared environments give each account its own password: E2E_PASSWORD_ADMIN, E2E_PASSWORD_CAISSE... */
 export const passwordFor = (email: string) => process.env[`E2E_PASSWORD_${email.split('@')[0].toUpperCase()}`] ?? PASSWORD;
 
@@ -27,10 +30,10 @@ export function messages(locale: string) {
 export const exact = (label: string) => new RegExp(`^\\s*${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
 
 /** Signs in through the API: the auth cookies land in the page's context, so the browser is signed in too. */
-export const login = (page: Page, email = 'admin@demo.ma') => apiLogin(page.request, email);
+export const login = (page: Page, email = ADMIN_EMAIL) => apiLogin(page.request, email);
 
 /** Signs a standalone request context in (e.g. the `request` fixture, for setup as another user than the page's). */
-export async function apiLogin(api: APIRequestContext, email = 'admin@demo.ma') {
+export async function apiLogin(api: APIRequestContext, email = ADMIN_EMAIL) {
   const response = await api.post('/api/auth/login', { data: { email, password: passwordFor(email) } });
   expect(response.ok(), await response.text()).toBeTruthy();
   return api;
