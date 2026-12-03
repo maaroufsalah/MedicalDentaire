@@ -2,7 +2,7 @@
 module: tresorerie-paiements
 titre: Paiements et sessions de caisse — encaissements, règlements fournisseurs, imputation, avances, fond de caisse, clôture et écart
 rôles: [administrateur, caissier, commercial, acheteur, comptable]
-mots-clés: [paiement, encaissement, règlement fournisseur, décaissement, espèces, chèque, virement, carte, contre-remboursement, numéro de chèque, échéance, imputation, facture ouverte, reste dû, avance, non imputé, annulation, chèque impayé, caisse, session de caisse, fond de caisse, dépense, apport, retrait, remboursement, clôture, espèces attendues, espèces comptées, écart, remboursement client, rembourser, crédit client, crédit disponible, avoir client, avoir fournisseur, avoirs imputés, relevé fournisseur, relevé client, solde, annulation de remboursement]
+mots-clés: [paiement, encaissement, règlement fournisseur, décaissement, espèces, chèque, virement, carte, contre-remboursement, numéro de chèque, échéance, imputation, facture ouverte, reste dû, avance, non imputé, annulation, chèque impayé, caisse, session de caisse, fond de caisse, dépense, apport, retrait, remboursement, clôture, espèces attendues, espèces comptées, écart, remboursement client, rembourser, crédit client, crédit disponible, avoir client, avoir fournisseur, avoirs imputés, relevé fournisseur, relevé client, solde, annulation de remboursement, remise des fonds, livreur, transporteur, frais transporteur, commission, écart de remise]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -23,7 +23,7 @@ Chaque paiement est **imputé** sur les factures ouvertes du tiers. Ce qui n'est
 
 - **Encaissement** : argent reçu d'un client. Numéro `ENC-2026-00001`, `ENC-2026-00002`…
 - **Règlement fournisseur** (affiché **Décaissement** dans la colonne **Sens**) : argent payé à un fournisseur. Numéro `DEC-2026-…`.
-- **Mode** : **Espèces**, **Chèque**, **Virement**, **Carte**, **Contre-remboursement**.
+- **Mode** : **Espèces**, **Chèque**, **Virement**, **Carte**, **Contre-remboursement**. **Contre-remboursement** est le mode des encaissements créés pour les expéditions confiées à un transporteur (voir 3.11).
 - **Référence / N° de chèque** : obligatoire pour un chèque ou un virement. Un chèque peut aussi avoir une **Échéance du chèque**.
 - **Factures ouvertes** : factures client émises (ou factures fournisseur validées) dont le reste dû est supérieur à zéro.
 - **Imputation** : la part du paiement affectée à une facture précise. Un paiement peut couvrir plusieurs factures.
@@ -115,6 +115,16 @@ Le remboursement apparaît dans **Caisse & paiements › Paiements** comme un pa
 4. Ajoutez une note si besoin (ex. « Pièce de 5 DH rendue en trop »), puis **Clôturer la caisse**.
 5. La session passe en **Clôturée** ; l'écart est enregistré et visible dans la liste des sessions.
 
+### 3.11 Encaissements issus d'une remise des fonds (livraisons)
+Les encaissements des livraisons payées à la livraison ne se saisissent pas ici : ils sont créés automatiquement par **Livraisons → Remises des fonds → Valider la remise** (voir [livraisons.md](livraisons.md), section 3.10).
+- Un encaissement par expédition, pour **Remis + Frais transporteur** (ce que le client a payé ; le transporteur a gardé ses frais).
+- Mode : **Espèces** ou **Chèque** comme déclaré par le livreur ; **Contre-remboursement** pour un transporteur.
+- Imputation sur les factures émises ouvertes de l'expédition, la plus ancienne d'abord. Ce qui reste (ou tout, si les bons ne sont pas encore facturés) devient une **avance** à affecter plus tard avec **Affecter** (voir 3.4).
+- Les espèces entrent dans la session de caisse choisie sur la remise (mouvement **Encaissement**). Sans caisse choisie, la règle de 4.5 s'applique.
+- Un **écart** (argent manquant) reste dû sur la facture du client.
+
+Ces paiements apparaissent ensuite dans **Paiements** comme les autres. Exemple chiffré : [../faq/livraisons.md](../faq/livraisons.md).
+
 ## 4. Règles métier et calculs
 
 ### 4.1 Imputation automatique
@@ -157,6 +167,7 @@ Solde fournisseur = total des restes dus de ses factures validées − avances v
 
 ### 4.5 Paiements en espèces et tiroir
 - Un encaissement en **Espèces** saisi dans **Paiements** est rattaché à la session ouverte **par vous** (mouvement **Encaissement**). Si vous n'avez pas de session ouverte, il est enregistré sans toucher à un tiroir.
+- Une remise des fonds validée met les espèces dans la session choisie sur la remise ; avec **Aucune (trésorerie)**, la règle ci-dessus s'applique (votre session ouverte, sinon trésorerie seule).
 - Un règlement fournisseur en espèces crée un mouvement **Dépense** dans votre session ouverte.
 - Un remboursement client en espèces crée un mouvement **Remboursement** dans votre session ouverte (obligatoire).
 - Les ventes en espèces du comptoir créent un mouvement **Vente** (montant dû seulement, la monnaie rendue n'est pas comptée).
@@ -218,6 +229,8 @@ Une vente de 1 200,00 DH payée par carte ce jour-là n'entre pas dans ce calcul
 
 Sans **Voir les tiers**, le formulaire affiche : « Encaissez depuis la facture (Ventes → Factures → Encaisser) : la liste des partenaires n'est pas accessible avec vos droits. » Le magasinier (Warehouse) n'a aucun droit sur les paiements ni la caisse.
 
+**Valider la remise** (Livraisons → Remises des fonds) demande le droit **Remises des fonds** et le droit **Encaisser**. Voir [livraisons.md](livraisons.md), section 6.
+
 ## 7. Erreurs fréquentes
 
 | Message | Cause | Solution |
@@ -244,10 +257,11 @@ Sans **Voir les tiers**, le formulaire affiche : « Encaissez depuis la facture 
 - [Achats et réception](achats-reception.md) : les factures fournisseur validées sont réglées par **Règlement fournisseur** ; les avoirs fournisseur réduisent leur reste dû.
 - [Tiers](tiers.md) : le solde client ou fournisseur tient compte des avances et du crédit disponible ; relevés ; bouton **Rembourser** sur la fiche client.
 - [Caisse comptoir](caisse-comptoir.md) : chaque vente au comptoir crée des paiements rattachés à la session ouverte.
+- [Livraisons](livraisons.md) : **Valider la remise** crée les encaissements des livraisons (espèces, chèque ou **Contre-remboursement**), avec avance si les bons ne sont pas facturés ; les frais et commissions des transporteurs sont tracés sur la remise (traitement comptable **À valider par le comptable**).
 - [Paramètres](parametres.md) : droits des rôles, numérotation (ENC, DEC, CS), journal d'audit (paiements, annulations, ouvertures et clôtures de caisse, mouvements).
 - [Tableau de bord](tableau-de-bord.md) : chiffres d'encaissement.
 - Rôles : [caissier](../roles/caissier.md), [comptable](../roles/comptable.md), [commercial](../roles/commercial.md), [acheteur](../roles/acheteur.md), [administrateur](../roles/administrateur.md).
-- FAQ détaillée : [Caisse et paiements](../faq/caisse-et-paiements.md).
+- FAQ détaillée : [Caisse et paiements](../faq/caisse-et-paiements.md), [Livraisons](../faq/livraisons.md).
 
 ## 9. FAQ
 
@@ -277,6 +291,9 @@ Non. Annulez-le avec un motif et ressaisissez-le correctement.
 
 **Pourquoi les espèces attendues n'incluent-elles pas mes ventes par carte ?**
 Les espèces attendues ne comptent que l'argent liquide du tiroir. La carte, le chèque et le virement n'y entrent pas ; ils apparaissent dans **Ventes et encaissements par mode**.
+
+**Le transporteur a encaissé pour nous : comment saisir le paiement du client ?**
+Ne le saisissez pas à la main. Faites la remise des fonds dans **Livraisons → Remises des fonds** : **Valider la remise** crée l'encaissement en **Contre-remboursement**. Voir [livraisons.md](livraisons.md).
 
 **Qui peut voir l'écart de caisse ?**
 Toute personne ayant **Voir la caisse** : il figure dans la liste des sessions et dans le détail de la session clôturée.

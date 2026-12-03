@@ -118,6 +118,116 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         })).GeneratePdf();
     }
 
+    /// <summary>
+    /// Feuille de route: A4 landscape, one row per stop in route order, with the amount to collect and an empty
+    /// signature column the customer signs on delivery. Same fonts, labels and number formats as the A4 documents.
+    /// </summary>
+    public byte[] RenderRouteSheet(RouteSheet sheet, DocumentLanguage language)
+    {
+        PdfSetup.EnsureInitialised();
+        var l = new Labels(language);
+        var logo = UsableLogo(sheet.Logo);
+        var c = sheet.Company;
+        return Document.Create(container => container.Page(page =>
+        {
+            page.Size(PageSizes.A4.Landscape());
+            page.MarginHorizontal(12, Unit.Millimetre);
+            page.MarginVertical(10, Unit.Millimetre);
+            page.DefaultTextStyle(t => t.FontFamily(PdfSetup.Font).FontSize(8.5f).FontColor(Ink));
+            if (language == DocumentLanguage.Ar) page.ContentFromRightToLeft();
+            page.Header().PaddingBottom(6).Row(row =>
+            {
+                row.Spacing(10);
+                if (logo is not null) row.ConstantItem(55).MaxHeight(45).Image(logo).FitArea();
+                row.RelativeItem().Column(col =>
+                {
+                    col.Item().Text(Iso(c.TradeName ?? c.LegalName)).FontSize(12).Bold();
+                    var contact = Join("  ·  ", Join(", ", c.Address, c.City), Labelled(l.Get(Key.Phone), c.Phone));
+                    if (contact.Length > 0) col.Item().Text(contact).FontColor(Muted);
+                });
+                row.ConstantItem(260).Background(Shade).Padding(6).Column(col =>
+                {
+                    col.Item().Text(l.Title(PrintableType.RouteSheet)).FontSize(14).Bold();
+                    col.Item().Text(text => RoutePair(text, l.Field(DocumentFieldKey.Driver), sheet.DriverName));
+                    col.Item().Text(text => RoutePair(text, l.Get(Key.Date), Format.Date(sheet.Date)));
+                    col.Item().Text(text => RoutePair(text, l.Get(Key.Stops), sheet.Stops.Count.ToString(CultureInfo.InvariantCulture)));
+                    col.Item().Text(text => RoutePair(text, l.Field(DocumentFieldKey.Parcels), sheet.Stops.Sum(s => s.Parcels).ToString(CultureInfo.InvariantCulture)));
+                    col.Item().Text(text => RoutePair(text, $"{l.Field(DocumentFieldKey.CashOnDelivery)} ({c.Currency})", Format.Money(sheet.Stops.Sum(s => s.Cod))));
+                });
+            });
+            page.Content().Table(table =>
+            {
+                table.ColumnsDefinition(cd =>
+                {
+                    cd.ConstantColumn(22);
+                    cd.ConstantColumn(78);
+                    cd.RelativeColumn(2.2f);
+                    cd.RelativeColumn(3);
+                    cd.RelativeColumn(1.6f);
+                    cd.ConstantColumn(36);
+                    cd.ConstantColumn(62);
+                    cd.RelativeColumn(1.8f);
+                });
+                table.Header(h =>
+                {
+                    foreach (var (key, number) in new[] { (Key.Order, false), (Key.Shipment, false), (Key.Customer, false), (Key.Address, false), (Key.Phone, false),
+                                 (Key.ParcelsShort, true), (Key.ToCollect, true), (Key.Signature, false) })
+                    {
+                        var t = h.Cell().Background(Shade).BorderBottom(0.8f).BorderColor(Rule).PaddingVertical(4).PaddingHorizontal(3).Text(l.Head(key)).FontSize(7.5f).Bold();
+                        if (number) t.AlignEnd();
+                    }
+                });
+                foreach (var stop in sheet.Stops)
+                {
+                    static IContainer Cell(IContainer cell) => cell.BorderBottom(0.5f).BorderColor(Rule).PaddingVertical(5).PaddingHorizontal(3).MinHeight(34);
+                    Cell(table.Cell()).Text(stop.Order.ToString(CultureInfo.InvariantCulture)).Bold();
+                    Cell(table.Cell()).Column(col =>
+                    {
+                        col.Item().Text(Iso(stop.Number)).FontSize(7.5f);
+                        if (stop.DeliveryNotes.Length > 0) col.Item().Text(Iso(stop.DeliveryNotes)).FontSize(6.5f).FontColor(Muted);
+                    });
+                    Cell(table.Cell()).Column(col =>
+                    {
+                        col.Item().Text(Iso(stop.Customer)).SemiBold();
+                        if (stop.Contact is { Length: > 0 }) col.Item().Text(Iso(stop.Contact)).FontSize(7.5f).FontColor(Muted);
+                    });
+                    Cell(table.Cell()).Column(col =>
+                    {
+                        col.Item().Text(Iso(stop.Address));
+                        if (stop.TimeSlot != Domain.Deliveries.TimeSlot.AllDay) col.Item().Text(l.Slot(stop.TimeSlot)).FontSize(7.5f).FontColor(Muted);
+                    });
+                    Cell(table.Cell()).Text(Iso(stop.Phone ?? ""));
+                    Cell(table.Cell()).Text(stop.Parcels.ToString(CultureInfo.InvariantCulture)).AlignEnd();
+                    Cell(table.Cell()).Text(stop.Cod > 0 ? Format.Money(stop.Cod) : "—").AlignEnd().Bold();
+                    Cell(table.Cell()).Text("");
+                }
+            });
+            page.Footer().Column(col =>
+            {
+                col.Item().PaddingBottom(14).Row(row =>
+                {
+                    row.Spacing(30);
+                    row.RelativeItem().Height(42).Border(0.6f).BorderColor(Rule).Padding(5).Text(l.Get(Key.CarrierSignature)).FontSize(7.5f).FontColor(Muted);
+                    row.RelativeItem().Height(42).Border(0.6f).BorderColor(Rule).Padding(5).Text(l.Get(Key.ReturnCheck)).FontSize(7.5f).FontColor(Muted);
+                });
+                col.Item().AlignCenter().Text(text =>
+                {
+                    text.DefaultTextStyle(s => s.FontSize(7).FontColor(Muted));
+                    text.Span(l.Get(Key.Page) + " ");
+                    text.CurrentPageNumber();
+                    text.Span(" / ");
+                    text.TotalPages();
+                });
+            });
+        })).GeneratePdf();
+    }
+
+    private static void RoutePair(TextDescriptor text, string label, string value)
+    {
+        text.Span(label + " : ").FontColor(Muted);
+        text.Span(Iso(value)).Bold();
+    }
+
     private static void Dashes(ColumnDescriptor col) =>
         col.Item().PaddingVertical(2).LineHorizontal(0.6f).LineColor(Colors.Black).LineDashPattern([2f, 2f]);
 
@@ -191,7 +301,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
                 row.RelativeItem();
                 row.ConstantItem(250).Border(0.6f).BorderColor(Rule).Padding(6).Column(c =>
                 {
-                    c.Item().Text(l.Get(IsPurchase ? Key.Supplier : Key.Customer)).FontSize(7.5f).FontColor(Muted);
+                    c.Item().Text(l.Get(IsPurchase ? Key.Supplier : doc.Type == PrintableType.ShipmentSlip ? Key.ShipTo : Key.Customer)).FontSize(7.5f).FontColor(Muted);
                     c.Item().Text(doc.Partner.Name).FontSize(10).Bold();
                     if (doc.Partner.Address is { Length: > 0 }) c.Item().Text(Iso(doc.Partner.Address));
                     if (doc.Partner.City is { Length: > 0 }) c.Item().Text(Iso(doc.Partner.City));
@@ -217,6 +327,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             if (doc.Totals is { } totals) col.Item().ShowEntire().Element(c => Totals(c, totals));
             else if (doc.Notes is { Length: > 0 }) col.Item().Text(text => Pair(text, l.Get(Key.Notes), doc.Notes));
             if (doc.Type == PrintableType.DeliveryNote) col.Item().PaddingTop(20).Element(c => Signatures(c, Key.ShipperSignature, Key.CustomerSignature));
+            if (doc.Type == PrintableType.ShipmentSlip) col.Item().PaddingTop(20).Element(c => Signatures(c, Key.CarrierSignature, Key.CustomerSignature));
             if (doc.Type == PrintableType.GoodsReceipt) col.Item().PaddingTop(20).Element(c => Signatures(c, Key.CarrierSignature, Key.ReceiverSignature));
         });
 
@@ -508,6 +619,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         Supplier, Capital, Dirham, Ordered, Received, Rejected, Discrepancy, CarrierSignature, ReceiverSignature,
         Cashier, Register, AmountReceived, Change, Thanks, Time,
         Movement, Reference, Debit, Credit, Balance, OpeningBalance, PeriodTotals, ClosingBalance,
+        ShipTo, Stops, Order, Shipment, Address, ParcelsShort, ToCollect, Signature, ReturnCheck,
     }
 
     /// <summary>Printed labels. They live with the template (not in the UI message files) because the PDF is produced server-side.</summary>
@@ -570,6 +682,15 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [Key.OpeningBalance] = ("Solde initial", "الرصيد الافتتاحي"),
             [Key.PeriodTotals] = ("Totaux de la période", "مجاميع الفترة"),
             [Key.ClosingBalance] = ("Solde final", "الرصيد النهائي"),
+            [Key.ShipTo] = ("Livrer à", "التسليم إلى"),
+            [Key.Stops] = ("Arrêts", "عدد التوقفات"),
+            [Key.Order] = ("N°", "الرقم"),
+            [Key.Shipment] = ("Expédition", "الإرسالية"),
+            [Key.Address] = ("Adresse", "العنوان"),
+            [Key.ParcelsShort] = ("Colis", "الطرود"),
+            [Key.ToCollect] = ("À encaisser", "المبلغ المستحق"),
+            [Key.Signature] = ("Nom et signature du client", "اسم وتوقيع الزبون"),
+            [Key.ReturnCheck] = ("Retour dépôt : fonds et colis remis (visa)", "العودة إلى المستودع: تسليم الأموال والطرود (تأشيرة)"),
         };
 
         private static readonly Dictionary<DiscrepancyType, (string Fr, string Ar)> Discrepancies = new()
@@ -602,6 +723,8 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [PrintableType.CustomerStatement] = ("Relevé de compte client", "كشف حساب الزبون"),
             [PrintableType.SupplierStatement] = ("Relevé de compte fournisseur", "كشف حساب المورد"),
             [PrintableType.SupplierCreditNote] = ("Avoir fournisseur", "إشعار دائن من المورد"),
+            [PrintableType.ShipmentSlip] = ("Bordereau d'expédition", "وصل الإرسال"),
+            [PrintableType.RouteSheet] = ("Feuille de route", "ورقة الطريق"),
         };
 
         private static readonly Dictionary<StatementEntryKind, (string Fr, string Ar)> Movements = new()
@@ -631,6 +754,15 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [DocumentFieldKey.Period] = ("Période", "الفترة"),
             [DocumentFieldKey.SupplierReference] = ("Réf. fournisseur", "مرجع المورد"),
             [DocumentFieldKey.ReturnNumber] = ("Retour fournisseur", "إرجاع إلى المورد"),
+            [DocumentFieldKey.DeliveryNotes] = ("Bons de livraison", "سندات التسليم"),
+            [DocumentFieldKey.ScheduledSlot] = ("Livraison prévue", "موعد التسليم"),
+            [DocumentFieldKey.Parcels] = ("Colis", "الطرود"),
+            [DocumentFieldKey.Weight] = ("Poids", "الوزن"),
+            [DocumentFieldKey.Carrier] = ("Transporteur", "الناقل"),
+            [DocumentFieldKey.Driver] = ("Livreur", "السائق"),
+            [DocumentFieldKey.Tracking] = ("N° de suivi", "رقم التتبع"),
+            [DocumentFieldKey.CashOnDelivery] = ("À encaisser", "المبلغ المستحق عند التسليم"),
+            [DocumentFieldKey.Contact] = ("Contact", "جهة الاتصال"),
         };
 
         private static readonly Dictionary<PrintableType, (string Fr, string Ar)> InWords = new()
@@ -652,6 +784,16 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         public string Title(PrintableType type) => Pick(Titles[type], " / ");
 
         public string Field(DocumentFieldKey key) => Pick(Fields[key], " / ");
+
+        private static readonly Dictionary<Domain.Deliveries.TimeSlot, (string Fr, string Ar)> Slots = new()
+        {
+            [Domain.Deliveries.TimeSlot.AllDay] = ("Journée", "طوال اليوم"),
+            [Domain.Deliveries.TimeSlot.Morning] = ("Matin (9h-12h)", "صباحا (9-12)"),
+            [Domain.Deliveries.TimeSlot.Afternoon] = ("Après-midi (14h-18h)", "بعد الظهر (14-18)"),
+            [Domain.Deliveries.TimeSlot.Evening] = ("Soir (18h-20h)", "مساء (18-20)"),
+        };
+
+        public string Slot(Domain.Deliveries.TimeSlot slot) => Pick(Slots[slot], " / ");
 
         public string Discrepancy(DiscrepancyType type) => Pick(Discrepancies[type], " / ");
 

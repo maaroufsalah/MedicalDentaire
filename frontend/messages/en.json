@@ -78,7 +78,8 @@
       "purchasing": "Purchasing",
       "sales": "Sales",
       "cash": "Cash & payments",
-      "settings": "Settings"
+      "settings": "Settings",
+      "deliveries": "Deliveries"
     },
     "dashboard": "Dashboard",
     "products": "Products",
@@ -113,7 +114,12 @@
     "users": "Users & roles",
     "audit": "Audit log",
     "supplierCreditNotes": "Supplier credit notes",
-    "priceVariances": "Purchase price variances"
+    "priceVariances": "Purchase price variances",
+    "shipments": "Shipments",
+    "routes": "Routes",
+    "myRoute": "My route",
+    "remittances": "Cash remittances",
+    "carriers": "Carriers"
   },
   "search": {
     "title": "Global search",
@@ -218,7 +224,16 @@
       "empty": "No open session"
     },
     "seeAll": "See all",
-    "nothingVisible": "No indicator is available for your role."
+    "nothingVisible": "No indicator is available for your role.",
+    "deliveries": {
+      "title": "Deliveries",
+      "today": "Today's shipments",
+      "deliveredToday": "{count} delivered",
+      "late": "Late",
+      "failed": "Failed",
+      "cod": "Cash on delivery to remit",
+      "codCount": "{count, plural, =0 {no shipment} one {# shipment} other {# shipments}}"
+    }
   },
   "validation": {
     "required": "Required field",
@@ -250,7 +265,8 @@
       "Sales": "Sales",
       "Payments": "Payments",
       "Cash": "Cash",
-      "Dashboard": "Dashboard"
+      "Dashboard": "Dashboard",
+      "Deliveries": "Deliveries"
     },
     "actions": {
       "Settings_View": "View settings",
@@ -297,7 +313,11 @@
       "Dashboard_View": "View dashboard",
       "Stock_ValidateAdjustment": "Validate an adjustment",
       "Sales_ValidateCreditNote": "Issue and allocate credit notes",
-      "Sales_OverrideCreditLimit": "Credit limit override"
+      "Sales_OverrideCreditLimit": "Credit limit override",
+      "Deliveries_View": "View deliveries",
+      "Deliveries_Manage": "Manage shipments and carriers",
+      "Deliveries_Drive": "Deliver (my route)",
+      "Deliveries_Remit": "Cash remittances"
     }
   },
   "documentTypes": {
@@ -319,7 +339,9 @@
     "Customer": "Customer",
     "Supplier": "Supplier",
     "InternalBarcode": "Internal barcode",
-    "SupplierCreditNote": "Supplier credit note"
+    "SupplierCreditNote": "Supplier credit note",
+    "Shipment": "Shipment",
+    "CodRemittance": "Cash remittance"
   },
   "errors": {
     "UNKNOWN": "Something went wrong.",
@@ -451,7 +473,28 @@
     "RETURN_ALREADY_CREDITED": "This return already has a credit note.",
     "RETURN_CANCELLED": "This return is cancelled.",
     "RETURN_LINES_LOCKED": "The lines of a return credit note are those of the return: only the price can change.",
-    "RETURN_REQUIRED": "A return credit note is created from a supplier return."
+    "RETURN_REQUIRED": "A return credit note is created from a supplier return.",
+    "FAILURE_REASON_REQUIRED": "Enter the reason of the failure.",
+    "DRIVER_REQUIRED": "Assign a driver before departure.",
+    "CARRIER_REQUIRED": "Choose a carrier.",
+    "SHIPMENT_LOCKED": "This shipment can no longer be changed.",
+    "DELIVERY_NOTE_NOT_SHIPPABLE": "This delivery note is not validated: it cannot be shipped.",
+    "ALREADY_SHIPPED": "This delivery note is already in another shipment.",
+    "DELIVERY_NOTES_REQUIRED": "Select at least one delivery note.",
+    "USE_DEDICATED_ACTION": "Use the « Confirm delivery » or « Return to stock » action.",
+    "DELIVERY_PROOF_REQUIRED": "The receiver's name and a signature or a photo are required.",
+    "COLLECT_METHOD": "Collected in cash or by cheque.",
+    "DRAFT_INVOICE_EXISTS": "A draft invoice already exists: delete it first.",
+    "FEE_NOT_BILLABLE": "This shipment has no delivery fee to invoice.",
+    "SHIPMENT_CANCELLED": "This shipment is cancelled.",
+    "FEE_ALREADY_INVOICED": "The delivery fee is already invoiced.",
+    "DELIVERY_FEE_PRODUCT_MISSING": "Choose the « Delivery fee » item in the delivery settings (Deliveries > Carriers).",
+    "CARRIER_ADAPTER_UNKNOWN": "Unknown carrier integration.",
+    "NOTHING_TO_REMIT": "No collected money waits for a remittance.",
+    "SHIPMENT_NOT_REMITTABLE": "A shipment cannot be added to this remittance.",
+    "DIFFERENCE_REASON_REQUIRED": "Each difference needs a reason.",
+    "TRACKING_URL_TEMPLATE": "The tracking URL template must be an http(s) link containing the tracking number marker.",
+    "SHIPMENT_MODE_TARGET": "Choose either a driver or a carrier, according to the mode."
   },
   "catalog": {
     "nameAr": "Arabic name",
@@ -546,7 +589,8 @@
         "Purchasing": "Purchasing",
         "Cashier": "Cashier",
         "Accounting": "Accounting",
-        "StockManager": "Stock manager"
+        "StockManager": "Stock manager",
+        "Driver": "Driver"
       }
     },
     "audit": {
@@ -938,7 +982,8 @@
       "Invoiced": "Invoiced",
       "Issued": "Issued",
       "Refunded": "Refunded",
-      "Open": "Open"
+      "Open": "Open",
+      "Returned": "Returned"
     },
     "product": "Product",
     "quantity": "Qty",
@@ -1349,7 +1394,10 @@
     "ALLOCATION_TOO_LARGE": "Invoice {number}: only {balance} is due.",
     "LOCATION_NOT_EMPTY": "Location {location} still holds stock.",
     "CREDIT_LIMIT_EXCEEDED": "Credit limit exceeded: outstanding {outstanding} + {amount} = {total} MAD for a limit of {limit} MAD.",
-    "REFUND_EXCEEDS_CREDIT": "The amount exceeds the available credit ({available} MAD)."
+    "REFUND_EXCEEDS_CREDIT": "The amount exceeds the available credit ({available} MAD).",
+    "DELIVERY_NOTE_NOT_SHIPPABLE": "{number} is not a validated delivery note: it cannot be shipped.",
+    "ALREADY_SHIPPED": "{number} is already in shipment {shipment}.",
+    "DRAFT_INVOICE_EXISTS": "Delete the draft invoice {number} first."
   },
   "creditLimit": {
     "outstanding": "Outstanding",
@@ -1373,5 +1421,240 @@
     "cashHint": "A cash refund is taken from your open cash session.",
     "submit": "Refund",
     "done": "Refund {number} recorded."
+  },
+  "deliveries": {
+    "statuses": {
+      "ToPrepare": "To prepare",
+      "Ready": "Ready",
+      "InTransit": "In transit",
+      "Delivered": "Delivered",
+      "Failed": "Failed",
+      "Returned": "Returned",
+      "Cancelled": "Cancelled"
+    },
+    "modes": {
+      "Driver": "Own driver",
+      "Carrier": "Carrier"
+    },
+    "slots": {
+      "AllDay": "All day",
+      "Morning": "Morning (9am-12pm)",
+      "Afternoon": "Afternoon (2pm-6pm)",
+      "Evening": "Evening (6pm-8pm)"
+    },
+    "remittanceStatuses": {
+      "Draft": "Draft",
+      "Validated": "Validated",
+      "Cancelled": "Cancelled"
+    },
+    "late": "Late",
+    "shipments": {
+      "title": "Shipments",
+      "hint": "Dispatch and tracking of validated delivery notes, by own driver or carrier.",
+      "new": "New shipment",
+      "empty": "No shipment",
+      "number": "No.",
+      "scheduledDate": "Planned date",
+      "slot": "Time slot",
+      "customer": "Customer",
+      "city": "City",
+      "carrierOrDriver": "Driver / carrier",
+      "parcels": "Parcels",
+      "cod": "To collect",
+      "from": "From",
+      "to": "To",
+      "allStatuses": "All statuses",
+      "allDrivers": "All drivers",
+      "allCarriers": "All carriers",
+      "lateOnly": "Late only",
+      "codPending": "Cash to remit"
+    },
+    "form": {
+      "address": "Address",
+      "address2": "Address line 2",
+      "city": "City",
+      "postalCode": "Postal code",
+      "contact": "Contact",
+      "phone": "Phone",
+      "scheduledDate": "Planned date",
+      "slot": "Time slot",
+      "mode": "Mode",
+      "driver": "Driver",
+      "carrier": "Carrier",
+      "tracking": "Tracking number",
+      "parcels": "Parcels",
+      "weight": "Weight (kg)",
+      "fee": "Delivery fee (excl. tax)",
+      "feeBillable": "Bill the fee to the customer",
+      "cod": "Amount to collect",
+      "suggested": "Suggested: {amount} MAD",
+      "notes": "Notes",
+      "create": "Create shipment",
+      "created": "Shipment {number} created",
+      "editTitle": "Edit shipment",
+      "deliveryNotes": "Delivery notes to ship",
+      "pickNotes": "Choose one or more validated delivery notes of the same customer.",
+      "noNotes": "No validated delivery note to ship",
+      "customerFilter": "Customer",
+      "oneCustomer": "The delivery notes of a shipment must belong to the same customer.",
+      "invoiced": "Invoiced",
+      "shipment": "Shipment",
+      "selectNotesFirst": "Select at least one delivery note to prepare the shipment."
+    },
+    "detail": {
+      "info": "Details",
+      "deliveryNotes": "Delivery notes",
+      "invoices": "Invoices",
+      "noInvoices": "No invoice",
+      "history": "History",
+      "proof": "Proof of delivery",
+      "noProof": "Not delivered yet",
+      "receiver": "Receiver",
+      "deliveredAt": "Delivered on",
+      "signature": "Signature",
+      "photo": "Photo",
+      "collection": "Collection",
+      "collected": "Collected",
+      "remittance": "Cash remittance",
+      "failureReason": "Failure reason",
+      "trackingLink": "Track parcel",
+      "feeBilled": "billed to the customer",
+      "feeNotBilled": "not billed"
+    },
+    "actions": {
+      "ready": "Mark ready",
+      "toPrepare": "Back to preparation",
+      "start": "Start delivery",
+      "deliver": "Confirm delivery",
+      "fail": "Report a failure",
+      "reschedule": "Reschedule",
+      "return": "Return to stock",
+      "cancel": "Cancel shipment",
+      "invoiceFee": "Invoice the fee",
+      "tracking": "Refresh tracking",
+      "slip": "Shipping slip",
+      "edit": "Edit",
+      "ship": "Ship",
+      "confirmCancel": "Cancel this shipment?",
+      "returnTitle": "Put the goods back in stock?",
+      "returnHint": "The items of the delivery notes go back to stock (same lots and serial numbers) and the orders are reopened. If the delivery notes are invoiced, a draft credit note is created.",
+      "feeInvoiced": "Delivery fee invoice created",
+      "trackingUpdated": "Tracking refreshed"
+    },
+    "fail": {
+      "title": "Report a failure",
+      "reason": "Failure reason",
+      "placeholder": "Customer absent, address not found, refused…"
+    },
+    "deliver": {
+      "title": "Confirm delivery",
+      "proofHint": "The receiver's name and a signature or a photo are required.",
+      "receiver": "Receiver's name",
+      "signature": "Signature",
+      "signHere": "Sign in the box",
+      "clear": "Clear",
+      "or": "or",
+      "photo": "Photo",
+      "takePhoto": "Take a photo",
+      "amount": "Amount collected",
+      "expected": "To collect: {amount} MAD",
+      "method": "Method",
+      "cash": "Cash",
+      "cheque": "Cheque",
+      "chequeNumber": "Cheque number",
+      "note": "Note",
+      "confirm": "Confirm delivery",
+      "done": "Delivery recorded"
+    },
+    "routes": {
+      "title": "Routes",
+      "hint": "Order of a driver's stops for one day.",
+      "date": "Date",
+      "driver": "Driver",
+      "pickDriver": "Choose a driver",
+      "stop": "Stop",
+      "up": "Move up",
+      "down": "Move down",
+      "saveOrder": "Save order",
+      "saved": "Stop order saved",
+      "sheet": "Route sheet",
+      "empty": "No shipment for this driver on this date"
+    },
+    "myRoute": {
+      "title": "My route",
+      "stops": "Stops",
+      "parcels": "Parcels",
+      "toCollect": "To collect",
+      "collected": "Collected",
+      "deliveryNotes": "Delivery notes",
+      "call": "Call",
+      "start": "Start",
+      "delivered": "Delivered",
+      "failed": "Failed",
+      "print": "Print my route sheet",
+      "empty": "No delivery planned on this day"
+    },
+    "remittances": {
+      "title": "Cash remittances",
+      "hint": "Reconciliation of the money collected by drivers and carriers.",
+      "pending": "Cash to remit",
+      "pendingEmpty": "No cash waiting for a remittance",
+      "shipmentsCount": "{count, plural, one {# shipment} other {# shipments}}",
+      "create": "Create remittance",
+      "number": "No.",
+      "date": "Date",
+      "name": "Driver / carrier",
+      "shipments": "Shipments",
+      "expected": "Expected",
+      "fees": "Fees",
+      "remitted": "Remitted",
+      "difference": "Difference",
+      "allStatuses": "All statuses",
+      "empty": "No remittance",
+      "cashSession": "Cash register",
+      "noCashSession": "None (treasury)",
+      "reference": "Transfer reference",
+      "notes": "Notes",
+      "validatedAt": "Validated on",
+      "shipment": "Shipment",
+      "customer": "Customer",
+      "method": "Payment method",
+      "carrierFee": "Carrier fee",
+      "reason": "Difference reason",
+      "reasonRequired": "Reason required",
+      "payment": "Payment",
+      "totals": "Totals",
+      "save": "Save",
+      "validate": "Validate remittance",
+      "cancel": "Cancel remittance",
+      "confirmValidate": "Validate the remittance?",
+      "validateHint": "A customer payment is created for each shipment (amount remitted + carrier fee) and allocated to its invoices. This cannot be undone.",
+      "validated": "Remittance validated",
+      "confirmCancel": "Cancel this remittance?"
+    },
+    "carriers": {
+      "title": "Carriers",
+      "hint": "Courier companies, default fees and commission on cash on delivery.",
+      "new": "New carrier",
+      "empty": "No carrier",
+      "name": "Name",
+      "phone": "Phone",
+      "trackingUrl": "Tracking URL template",
+      "trackingUrlHint": "with {token}",
+      "defaultFee": "Default fee (excl. tax)",
+      "cod": "Cash on delivery commission",
+      "codPercent": "% of the amount",
+      "codFixed": "Fixed",
+      "codMin": "Minimum",
+      "adapter": "Integration",
+      "adapters": {
+        "manual": "Manual"
+      },
+      "active": "Active",
+      "confirmDelete": "Delete this carrier?",
+      "settings": "Delivery settings",
+      "feeItem": "« Delivery fee » item",
+      "feeItemHint": "Item added to the invoice when the delivery fee is billed to the customer."
+    }
   }
 }

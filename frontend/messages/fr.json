@@ -78,7 +78,8 @@
       "purchasing": "Achats",
       "sales": "Ventes",
       "cash": "Caisse & paiements",
-      "settings": "Paramètres"
+      "settings": "Paramètres",
+      "deliveries": "Livraisons"
     },
     "dashboard": "Tableau de bord",
     "products": "Produits",
@@ -113,7 +114,12 @@
     "users": "Utilisateurs & rôles",
     "audit": "Journal d'audit",
     "supplierCreditNotes": "Avoirs fournisseur",
-    "priceVariances": "Écarts de prix d'achat"
+    "priceVariances": "Écarts de prix d'achat",
+    "shipments": "Expéditions",
+    "routes": "Tournées",
+    "myRoute": "Ma tournée",
+    "remittances": "Remises des fonds",
+    "carriers": "Transporteurs"
   },
   "search": {
     "title": "Recherche globale",
@@ -218,7 +224,16 @@
       "empty": "Aucune session ouverte"
     },
     "seeAll": "Voir tout",
-    "nothingVisible": "Aucun indicateur n'est disponible pour votre rôle."
+    "nothingVisible": "Aucun indicateur n'est disponible pour votre rôle.",
+    "deliveries": {
+      "title": "Livraisons",
+      "today": "Expéditions du jour",
+      "deliveredToday": "dont {count} livrées",
+      "late": "En retard",
+      "failed": "En échec",
+      "cod": "Contre-remboursement à remettre",
+      "codCount": "{count, plural, =0 {aucune expédition} one {# expédition} other {# expéditions}}"
+    }
   },
   "validation": {
     "required": "Champ obligatoire",
@@ -250,7 +265,8 @@
       "Sales": "Ventes",
       "Payments": "Paiements",
       "Cash": "Caisse",
-      "Dashboard": "Tableau de bord"
+      "Dashboard": "Tableau de bord",
+      "Deliveries": "Livraisons"
     },
     "actions": {
       "Settings_View": "Voir les paramètres",
@@ -297,7 +313,11 @@
       "Dashboard_View": "Voir le tableau de bord",
       "Stock_ValidateAdjustment": "Valider un ajustement",
       "Sales_ValidateCreditNote": "Émettre et affecter des avoirs",
-      "Sales_OverrideCreditLimit": "Dérogation plafond"
+      "Sales_OverrideCreditLimit": "Dérogation plafond",
+      "Deliveries_View": "Voir les livraisons",
+      "Deliveries_Manage": "Gérer les expéditions et transporteurs",
+      "Deliveries_Drive": "Livrer (ma tournée)",
+      "Deliveries_Remit": "Remises des fonds"
     }
   },
   "documentTypes": {
@@ -319,7 +339,9 @@
     "Customer": "Client",
     "Supplier": "Fournisseur",
     "InternalBarcode": "Code-barres interne",
-    "SupplierCreditNote": "Avoir fournisseur"
+    "SupplierCreditNote": "Avoir fournisseur",
+    "Shipment": "Expédition",
+    "CodRemittance": "Remise des fonds"
   },
   "errors": {
     "UNKNOWN": "Une erreur est survenue.",
@@ -451,7 +473,28 @@
     "RETURN_ALREADY_CREDITED": "Ce retour a déjà un avoir.",
     "RETURN_CANCELLED": "Ce retour est annulé.",
     "RETURN_LINES_LOCKED": "Les lignes d'un avoir de retour sont celles du retour : seul le prix peut changer.",
-    "RETURN_REQUIRED": "Un avoir de type retour se crée depuis un retour fournisseur."
+    "RETURN_REQUIRED": "Un avoir de type retour se crée depuis un retour fournisseur.",
+    "FAILURE_REASON_REQUIRED": "Indiquez le motif de l'échec.",
+    "DRIVER_REQUIRED": "Affectez un livreur avant le départ.",
+    "CARRIER_REQUIRED": "Choisissez un transporteur.",
+    "SHIPMENT_LOCKED": "Cette expédition ne peut plus être modifiée.",
+    "DELIVERY_NOTE_NOT_SHIPPABLE": "Ce bon de livraison n'est pas validé : il ne peut pas être expédié.",
+    "ALREADY_SHIPPED": "Ce bon de livraison est déjà dans une autre expédition.",
+    "DELIVERY_NOTES_REQUIRED": "Sélectionnez au moins un bon de livraison.",
+    "USE_DEDICATED_ACTION": "Utilisez l'action « Confirmer la livraison » ou « Retour en stock ».",
+    "DELIVERY_PROOF_REQUIRED": "Le nom du réceptionnaire et une signature ou une photo sont obligatoires.",
+    "COLLECT_METHOD": "L'encaissement se fait en espèces ou par chèque.",
+    "DRAFT_INVOICE_EXISTS": "Une facture brouillon existe déjà : supprimez-la d'abord.",
+    "FEE_NOT_BILLABLE": "Cette expédition n'a pas de frais de livraison à facturer.",
+    "SHIPMENT_CANCELLED": "Cette expédition est annulée.",
+    "FEE_ALREADY_INVOICED": "Les frais de livraison sont déjà facturés.",
+    "DELIVERY_FEE_PRODUCT_MISSING": "Choisissez l'article « Frais de livraison » dans les paramètres de livraison (Livraisons > Transporteurs).",
+    "CARRIER_ADAPTER_UNKNOWN": "Intégration transporteur inconnue.",
+    "NOTHING_TO_REMIT": "Aucun fonds encaissé n'attend de remise.",
+    "SHIPMENT_NOT_REMITTABLE": "Une expédition ne peut pas être ajoutée à cette remise.",
+    "DIFFERENCE_REASON_REQUIRED": "Chaque écart doit avoir un motif.",
+    "TRACKING_URL_TEMPLATE": "Le modèle d'URL de suivi doit être un lien http(s) contenant le repère du numéro de suivi.",
+    "SHIPMENT_MODE_TARGET": "Choisissez soit un livreur, soit un transporteur, selon le mode."
   },
   "catalog": {
     "nameAr": "Nom en arabe",
@@ -546,7 +589,8 @@
         "Purchasing": "Acheteur",
         "Cashier": "Caissier",
         "Accounting": "Comptable",
-        "StockManager": "Responsable stock"
+        "StockManager": "Responsable stock",
+        "Driver": "Livreur"
       }
     },
     "audit": {
@@ -938,7 +982,8 @@
       "Invoiced": "Facturée",
       "Issued": "Émise",
       "Refunded": "Remboursé",
-      "Open": "Ouverte"
+      "Open": "Ouverte",
+      "Returned": "Retournée"
     },
     "product": "Produit",
     "quantity": "Qté",
@@ -1349,7 +1394,10 @@
     "ALLOCATION_TOO_LARGE": "Facture {number} : reste dû {balance} seulement.",
     "LOCATION_NOT_EMPTY": "L'emplacement {location} contient encore du stock.",
     "CREDIT_LIMIT_EXCEEDED": "Plafond de crédit dépassé : encours {outstanding} + {amount} = {total} MAD pour un plafond de {limit} MAD.",
-    "REFUND_EXCEEDS_CREDIT": "Le montant dépasse le crédit disponible ({available} MAD)."
+    "REFUND_EXCEEDS_CREDIT": "Le montant dépasse le crédit disponible ({available} MAD).",
+    "DELIVERY_NOTE_NOT_SHIPPABLE": "{number} n'est pas un bon de livraison validé : il ne peut pas être expédié.",
+    "ALREADY_SHIPPED": "{number} est déjà dans l'expédition {shipment}.",
+    "DRAFT_INVOICE_EXISTS": "Supprimez d'abord la facture brouillon {number}."
   },
   "creditLimit": {
     "outstanding": "Encours",
@@ -1373,5 +1421,240 @@
     "cashHint": "Le remboursement en espèces sort de votre session de caisse ouverte.",
     "submit": "Rembourser",
     "done": "Remboursement {number} enregistré."
+  },
+  "deliveries": {
+    "statuses": {
+      "ToPrepare": "À préparer",
+      "Ready": "Prête",
+      "InTransit": "En cours",
+      "Delivered": "Livrée",
+      "Failed": "Échec",
+      "Returned": "Retournée",
+      "Cancelled": "Annulée"
+    },
+    "modes": {
+      "Driver": "Livreur interne",
+      "Carrier": "Transporteur"
+    },
+    "slots": {
+      "AllDay": "Journée",
+      "Morning": "Matin (9h-12h)",
+      "Afternoon": "Après-midi (14h-18h)",
+      "Evening": "Soir (18h-20h)"
+    },
+    "remittanceStatuses": {
+      "Draft": "Brouillon",
+      "Validated": "Validée",
+      "Cancelled": "Annulée"
+    },
+    "late": "En retard",
+    "shipments": {
+      "title": "Expéditions",
+      "hint": "Départ et suivi des bons de livraison validés, par livreur interne ou transporteur.",
+      "new": "Nouvelle expédition",
+      "empty": "Aucune expédition",
+      "number": "N°",
+      "scheduledDate": "Date prévue",
+      "slot": "Créneau",
+      "customer": "Client",
+      "city": "Ville",
+      "carrierOrDriver": "Livreur / transporteur",
+      "parcels": "Colis",
+      "cod": "À encaisser",
+      "from": "Du",
+      "to": "Au",
+      "allStatuses": "Tous les statuts",
+      "allDrivers": "Tous les livreurs",
+      "allCarriers": "Tous les transporteurs",
+      "lateOnly": "En retard uniquement",
+      "codPending": "Fonds à remettre"
+    },
+    "form": {
+      "address": "Adresse",
+      "address2": "Complément d'adresse",
+      "city": "Ville",
+      "postalCode": "Code postal",
+      "contact": "Contact",
+      "phone": "Téléphone",
+      "scheduledDate": "Date prévue",
+      "slot": "Créneau",
+      "mode": "Mode",
+      "driver": "Livreur",
+      "carrier": "Transporteur",
+      "tracking": "N° de suivi",
+      "parcels": "Colis",
+      "weight": "Poids (kg)",
+      "fee": "Frais de livraison HT",
+      "feeBillable": "Facturer les frais au client",
+      "cod": "Montant à encaisser",
+      "suggested": "Proposé : {amount} MAD",
+      "notes": "Notes",
+      "create": "Créer l'expédition",
+      "created": "Expédition {number} créée",
+      "editTitle": "Modifier l'expédition",
+      "deliveryNotes": "Bons de livraison à expédier",
+      "pickNotes": "Choisissez un ou plusieurs bons de livraison validés d'un même client.",
+      "noNotes": "Aucun bon de livraison validé à expédier",
+      "customerFilter": "Client",
+      "oneCustomer": "Les bons de livraison d'une expédition doivent appartenir au même client.",
+      "invoiced": "Facturé",
+      "shipment": "Expédition",
+      "selectNotesFirst": "Sélectionnez au moins un bon de livraison pour préparer l'expédition."
+    },
+    "detail": {
+      "info": "Informations",
+      "deliveryNotes": "Bons de livraison",
+      "invoices": "Factures",
+      "noInvoices": "Aucune facture",
+      "history": "Historique",
+      "proof": "Preuve de livraison",
+      "noProof": "Pas encore livrée",
+      "receiver": "Réceptionnaire",
+      "deliveredAt": "Livrée le",
+      "signature": "Signature",
+      "photo": "Photo",
+      "collection": "Encaissement",
+      "collected": "Encaissé",
+      "remittance": "Remise des fonds",
+      "failureReason": "Motif de l'échec",
+      "trackingLink": "Suivre le colis",
+      "feeBilled": "facturés au client",
+      "feeNotBilled": "non facturés"
+    },
+    "actions": {
+      "ready": "Marquer prête",
+      "toPrepare": "Remettre à préparer",
+      "start": "Démarrer la livraison",
+      "deliver": "Confirmer la livraison",
+      "fail": "Signaler un échec",
+      "reschedule": "Reprogrammer",
+      "return": "Retour en stock",
+      "cancel": "Annuler l'expédition",
+      "invoiceFee": "Facturer les frais",
+      "tracking": "Actualiser le suivi",
+      "slip": "Bordereau",
+      "edit": "Modifier",
+      "ship": "Expédier",
+      "confirmCancel": "Annuler cette expédition ?",
+      "returnTitle": "Remettre la marchandise en stock ?",
+      "returnHint": "Les articles des bons de livraison reviennent en stock (mêmes lots et numéros de série) et les commandes sont rouvertes. Si les bons de livraison sont facturés, un avoir brouillon est créé.",
+      "feeInvoiced": "Facture des frais de livraison créée",
+      "trackingUpdated": "Suivi actualisé"
+    },
+    "fail": {
+      "title": "Signaler un échec",
+      "reason": "Motif de l'échec",
+      "placeholder": "Client absent, adresse introuvable, refus…"
+    },
+    "deliver": {
+      "title": "Confirmer la livraison",
+      "proofHint": "Le nom du réceptionnaire et une signature ou une photo sont obligatoires.",
+      "receiver": "Nom du réceptionnaire",
+      "signature": "Signature",
+      "signHere": "Signez dans le cadre",
+      "clear": "Effacer",
+      "or": "ou",
+      "photo": "Photo",
+      "takePhoto": "Prendre une photo",
+      "amount": "Montant encaissé",
+      "expected": "À encaisser : {amount} MAD",
+      "method": "Mode",
+      "cash": "Espèces",
+      "cheque": "Chèque",
+      "chequeNumber": "N° de chèque",
+      "note": "Note",
+      "confirm": "Valider la livraison",
+      "done": "Livraison enregistrée"
+    },
+    "routes": {
+      "title": "Tournées",
+      "hint": "Ordre de passage des expéditions d'un livreur pour une journée.",
+      "date": "Date",
+      "driver": "Livreur",
+      "pickDriver": "Choisissez un livreur",
+      "stop": "Arrêt",
+      "up": "Monter",
+      "down": "Descendre",
+      "saveOrder": "Enregistrer l'ordre",
+      "saved": "Ordre de passage enregistré",
+      "sheet": "Feuille de route",
+      "empty": "Aucune expédition pour ce livreur à cette date"
+    },
+    "myRoute": {
+      "title": "Ma tournée",
+      "stops": "Arrêts",
+      "parcels": "Colis",
+      "toCollect": "À encaisser",
+      "collected": "Encaissé",
+      "deliveryNotes": "Bons de livraison",
+      "call": "Appeler",
+      "start": "Démarrer",
+      "delivered": "Livrée",
+      "failed": "Échec",
+      "print": "Imprimer ma feuille de route",
+      "empty": "Aucune livraison prévue ce jour"
+    },
+    "remittances": {
+      "title": "Remises des fonds",
+      "hint": "Rapprochement de l'argent encaissé par les livreurs et les transporteurs.",
+      "pending": "Fonds à remettre",
+      "pendingEmpty": "Aucun fonds en attente de remise",
+      "shipmentsCount": "{count, plural, one {# expédition} other {# expéditions}}",
+      "create": "Créer la remise",
+      "number": "N°",
+      "date": "Date",
+      "name": "Livreur / transporteur",
+      "shipments": "Expéditions",
+      "expected": "Attendu",
+      "fees": "Frais",
+      "remitted": "Remis",
+      "difference": "Écart",
+      "allStatuses": "Tous les statuts",
+      "empty": "Aucune remise",
+      "cashSession": "Caisse",
+      "noCashSession": "Aucune (trésorerie)",
+      "reference": "Référence du virement",
+      "notes": "Notes",
+      "validatedAt": "Validée le",
+      "shipment": "Expédition",
+      "customer": "Client",
+      "method": "Mode de paiement",
+      "carrierFee": "Frais transporteur",
+      "reason": "Motif de l'écart",
+      "reasonRequired": "Motif obligatoire",
+      "payment": "Encaissement",
+      "totals": "Totaux",
+      "save": "Enregistrer",
+      "validate": "Valider la remise",
+      "cancel": "Annuler la remise",
+      "confirmValidate": "Valider la remise ?",
+      "validateHint": "Un encaissement client est créé pour chaque expédition (montant remis + frais du transporteur) et affecté à ses factures. Cette action est définitive.",
+      "validated": "Remise validée",
+      "confirmCancel": "Annuler cette remise ?"
+    },
+    "carriers": {
+      "title": "Transporteurs",
+      "hint": "Sociétés de messagerie, tarifs par défaut et commission sur le contre-remboursement.",
+      "new": "Nouveau transporteur",
+      "empty": "Aucun transporteur",
+      "name": "Nom",
+      "phone": "Téléphone",
+      "trackingUrl": "Modèle d'URL de suivi",
+      "trackingUrlHint": "avec {token}",
+      "defaultFee": "Frais par défaut HT",
+      "cod": "Commission contre-remboursement",
+      "codPercent": "% du montant",
+      "codFixed": "Fixe",
+      "codMin": "Minimum",
+      "adapter": "Intégration",
+      "adapters": {
+        "manual": "Manuelle"
+      },
+      "active": "Actif",
+      "confirmDelete": "Supprimer ce transporteur ?",
+      "settings": "Paramètres de livraison",
+      "feeItem": "Article « Frais de livraison »",
+      "feeItemHint": "Article ajouté sur la facture quand les frais de livraison sont facturés au client."
+    }
   }
 }

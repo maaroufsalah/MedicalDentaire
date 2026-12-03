@@ -10,6 +10,7 @@ public sealed partial class DemoSeeder
     {
         await SeedPurchasesAsync(cancellationToken);
         await SeedSalesAsync(cancellationToken);
+        await SeedDeliveriesAsync(cancellationToken);
     }
 
     /// <summary>Sales documents and cash: appended by the sales module.</summary>

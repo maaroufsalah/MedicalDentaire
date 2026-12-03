@@ -38,9 +38,12 @@ public sealed record PurchasingSection(int PendingCount, IReadOnlyList<PendingRe
 public sealed record OpenSessionRow(Guid Id, string Number, string RegisterName, string OpenedByName, DateTime OpenedAt, decimal ExpectedAmount);
 public sealed record CashSection(IReadOnlyList<OpenSessionRow> OpenSessions);
 
+/// <summary>Shipments planned today (and delivered among them), late (still open after their date), failed (awaiting a decision), COD collected and not remitted.</summary>
+public sealed record DeliveriesSection(int Today, int DeliveredToday, int Late, int Failed, decimal CodToRemit, int CodToRemitCount);
+
 /// <summary>Each section is null when the user lacks the matching view permission.</summary>
 public sealed record DashboardDto(DateOnly Today, SalesSection? Sales, MarginSection? Margin, StockSection? Stock, FinanceSection? Finance,
-    PurchasingSection? Purchasing, CashSection? Cash);
+    PurchasingSection? Purchasing, CashSection? Cash, DeliveriesSection? Deliveries = null);
 
 public sealed record GetDashboard : IQuery<DashboardDto>;
 
@@ -68,7 +71,8 @@ internal sealed class DashboardHandler(IAppDbContext db, ICurrentUser user) : IQ
         var finance = user.Can(Permissions.Payments.View) ? await FinanceAsync(today, ct) : null;
         var purchasing = user.Can(Permissions.Purchasing.View) ? await PurchasingAsync(ct) : null;
         var cash = user.Can(Permissions.Cash.View) ? await CashAsync(ct) : null;
-        return new DashboardDto(today, sales, margin, stock, finance, purchasing, cash);
+        var deliveries = user.Can(Permissions.Deliveries.View) ? await DeliveriesAsync(today, ct) : null;
+        return new DashboardDto(today, sales, margin, stock, finance, purchasing, cash, deliveries);
     }
 
     private static DateOnly MonthStart(DateOnly d) => new(d.Year, d.Month, 1);
@@ -265,5 +269,22 @@ internal sealed class DashboardHandler(IAppDbContext db, ICurrentUser user) : IQ
                               select new OpenSessionRow(s.Id, s.Number, s.CashRegister!.Name, u.FullName, s.OpenedAt, s.OpeningFloat + s.Movements.Sum(m => m.Amount)))
             .ToListAsync(ct);
         return new CashSection(sessions);
+    }
+
+    private async Task<DeliveriesSection> DeliveriesAsync(DateOnly today, CancellationToken ct)
+    {
+        var open = Deliveries.ShipmentHandlers.Open;
+        var counts = await db.Shipments.AsNoTracking().Where(s => s.Status != Domain.Deliveries.ShipmentStatus.Cancelled)
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Today = g.Count(s => s.ScheduledDate == today),
+                Delivered = g.Count(s => s.ScheduledDate == today && s.Status == Domain.Deliveries.ShipmentStatus.Delivered),
+                Late = g.Count(s => open.Contains(s.Status) && s.ScheduledDate < today),
+                Failed = g.Count(s => s.Status == Domain.Deliveries.ShipmentStatus.Failed),
+            }).FirstOrDefaultAsync(ct);
+        var cod = await db.Shipments.AsNoTracking().Where(Deliveries.ShipmentHandlers.CodPendingFilter(db))
+            .GroupBy(_ => 1).Select(g => new { Count = g.Count(), Amount = g.Sum(s => s.CollectedAmount ?? 0) }).FirstOrDefaultAsync(ct);
+        return new DeliveriesSection(counts?.Today ?? 0, counts?.Delivered ?? 0, counts?.Late ?? 0, counts?.Failed ?? 0, cod?.Amount ?? 0, cod?.Count ?? 0);
     }
 }

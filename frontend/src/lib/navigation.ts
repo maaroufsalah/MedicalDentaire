@@ -1,7 +1,7 @@
 import {
-  ArrowLeftRight, Barcode, Boxes, Building2, ClipboardCheck, ClipboardList, FileText, FolderTree, Gauge, History,
-  Landmark, LayoutDashboard, type LucideIcon, Package, PackageCheck, PackageMinus, Percent, Receipt, ReceiptText,
-  RotateCcw, Scale, ScanLine, Settings, ShieldCheck, ShoppingCart, Siren, Store, Tags, Truck, Undo2, Users, Wallet, Warehouse,
+  ArrowLeftRight, Barcode, Boxes, Building2, ClipboardCheck, ClipboardList, Container, FileText, FolderTree, Gauge, HandCoins, History,
+  Landmark, LayoutDashboard, type LucideIcon, Navigation, Package, PackageCheck, PackageMinus, Percent, Receipt, ReceiptText,
+  Route, RotateCcw, Scale, ScanLine, Settings, ShieldCheck, ShoppingCart, Siren, Store, Tags, Truck, Undo2, Users, Wallet, Warehouse,
 } from 'lucide-react';
 
 export type NavItem = { key: string; href: string; icon: LucideIcon; permission?: string };
@@ -59,6 +59,16 @@ export const navigation: NavSection[] = [
       { key: 'deliveries', href: '/sales/deliveries', icon: Truck, permission: 'Sales.View' },
       { key: 'invoices', href: '/sales/invoices', icon: Receipt, permission: 'Sales.View' },
       { key: 'creditNotes', href: '/sales/credit-notes', icon: RotateCcw, permission: 'Sales.View' },
+    ],
+  },
+  {
+    key: 'deliveries',
+    items: [
+      { key: 'shipments', href: '/deliveries/shipments', icon: Truck, permission: 'Deliveries.View' },
+      { key: 'routes', href: '/deliveries/routes', icon: Route, permission: 'Deliveries.View' },
+      { key: 'myRoute', href: '/deliveries/my-route', icon: Navigation, permission: 'Deliveries.Drive' },
+      { key: 'remittances', href: '/deliveries/remittances', icon: HandCoins, permission: 'Deliveries.View' },
+      { key: 'carriers', href: '/deliveries/carriers', icon: Container, permission: 'Deliveries.View' },
     ],
   },
   {

@@ -90,6 +90,7 @@ internal sealed class InvoiceLineConfiguration : IEntityTypeConfiguration<Invoic
         DocumentMapping.Line(b);
         b.HasOne<DeliveryNoteLine>().WithMany().HasForeignKey(x => x.DeliveryNoteLineId);
         b.HasOne<SalesOrderLine>().WithMany().HasForeignKey(x => x.SalesOrderLineId);
+        b.HasOne<Domain.Deliveries.Shipment>().WithMany().HasForeignKey(x => x.ShipmentId);
     }
 }
 

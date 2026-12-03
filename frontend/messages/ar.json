@@ -78,7 +78,8 @@
       "purchasing": "المشتريات",
       "sales": "المبيعات",
       "cash": "الصندوق والأداءات",
-      "settings": "الإعدادات"
+      "settings": "الإعدادات",
+      "deliveries": "التوصيل"
     },
     "dashboard": "لوحة القيادة",
     "products": "المنتجات",
@@ -113,7 +114,12 @@
     "users": "المستخدمون والأدوار",
     "audit": "سجل التدقيق",
     "supplierCreditNotes": "إشعارات دائنة من الموردين",
-    "priceVariances": "فروقات أسعار الشراء"
+    "priceVariances": "فروقات أسعار الشراء",
+    "shipments": "الشحنات",
+    "routes": "الجولات",
+    "myRoute": "جولتي",
+    "remittances": "تسليم الأموال",
+    "carriers": "شركات النقل"
   },
   "search": {
     "title": "البحث الشامل",
@@ -218,7 +224,16 @@
       "empty": "لا توجد جلسة مفتوحة"
     },
     "seeAll": "عرض الكل",
-    "nothingVisible": "لا يتوفر أي مؤشر لدورك."
+    "nothingVisible": "لا يتوفر أي مؤشر لدورك.",
+    "deliveries": {
+      "title": "التوصيل",
+      "today": "شحنات اليوم",
+      "deliveredToday": "منها {count} مُسلَّمة",
+      "late": "متأخرة",
+      "failed": "فاشلة",
+      "cod": "الدفع عند الاستلام المطلوب تسليمه",
+      "codCount": "{count, plural, =0 {لا توجد شحنة} one {# شحنة} other {# شحنات}}"
+    }
   },
   "validation": {
     "required": "حقل إلزامي",
@@ -250,7 +265,8 @@
       "Sales": "المبيعات",
       "Payments": "الأداءات",
       "Cash": "الصندوق",
-      "Dashboard": "لوحة القيادة"
+      "Dashboard": "لوحة القيادة",
+      "Deliveries": "التوصيل"
     },
     "actions": {
       "Settings_View": "عرض الإعدادات",
@@ -297,7 +313,11 @@
       "Dashboard_View": "عرض لوحة القيادة",
       "Stock_ValidateAdjustment": "المصادقة على تسوية",
       "Sales_ValidateCreditNote": "إصدار وتخصيص الإشعارات الدائنة",
-      "Sales_OverrideCreditLimit": "تجاوز سقف الائتمان"
+      "Sales_OverrideCreditLimit": "تجاوز سقف الائتمان",
+      "Deliveries_View": "عرض عمليات التوصيل",
+      "Deliveries_Manage": "إدارة الشحنات وشركات النقل",
+      "Deliveries_Drive": "التوصيل (جولتي)",
+      "Deliveries_Remit": "تسليم الأموال"
     }
   },
   "documentTypes": {
@@ -319,7 +339,9 @@
     "Customer": "زبون",
     "Supplier": "مورد",
     "InternalBarcode": "رمز شريطي داخلي",
-    "SupplierCreditNote": "إشعار دائن من المورد"
+    "SupplierCreditNote": "إشعار دائن من المورد",
+    "Shipment": "شحنة",
+    "CodRemittance": "تسليم الأموال"
   },
   "errors": {
     "UNKNOWN": "حدث خطأ.",
@@ -451,7 +473,28 @@
     "RETURN_ALREADY_CREDITED": "لهذا الإرجاع إشعار دائن مسبقا.",
     "RETURN_CANCELLED": "هذا الإرجاع ملغى.",
     "RETURN_LINES_LOCKED": "سطور إشعار الإرجاع هي سطور الإرجاع: يمكن تغيير السعر فقط.",
-    "RETURN_REQUIRED": "يُنشأ إشعار الإرجاع من إرجاع للمورد."
+    "RETURN_REQUIRED": "يُنشأ إشعار الإرجاع من إرجاع للمورد.",
+    "FAILURE_REASON_REQUIRED": "أدخل سبب الفشل.",
+    "DRIVER_REQUIRED": "عيّن سائقًا قبل الانطلاق.",
+    "CARRIER_REQUIRED": "اختر شركة نقل.",
+    "SHIPMENT_LOCKED": "لم يعد بالإمكان تعديل هذه الشحنة.",
+    "DELIVERY_NOTE_NOT_SHIPPABLE": "سند التسليم هذا غير مُصادق عليه: لا يمكن شحنه.",
+    "ALREADY_SHIPPED": "سند التسليم هذا موجود في شحنة أخرى.",
+    "DELIVERY_NOTES_REQUIRED": "اختر سند تسليم واحدًا على الأقل.",
+    "USE_DEDICATED_ACTION": "استعمل إجراء «تأكيد التسليم» أو «إرجاع إلى المخزون».",
+    "DELIVERY_PROOF_REQUIRED": "اسم المستلم وتوقيع أو صورة إلزامية.",
+    "COLLECT_METHOD": "التحصيل نقدًا أو بشيك.",
+    "DRAFT_INVOICE_EXISTS": "توجد فاتورة مسودة: احذفها أولًا.",
+    "FEE_NOT_BILLABLE": "لا توجد مصاريف توصيل للفوترة في هذه الشحنة.",
+    "SHIPMENT_CANCELLED": "هذه الشحنة ملغاة.",
+    "FEE_ALREADY_INVOICED": "مصاريف التوصيل مفوترة مسبقًا.",
+    "DELIVERY_FEE_PRODUCT_MISSING": "اختر منتج «مصاريف التوصيل» في إعدادات التوصيل (التوصيل > شركات النقل).",
+    "CARRIER_ADAPTER_UNKNOWN": "تكامل شركة النقل غير معروف.",
+    "NOTHING_TO_REMIT": "لا توجد أموال محصلة في انتظار التسليم.",
+    "SHIPMENT_NOT_REMITTABLE": "لا يمكن إضافة شحنة إلى هذا التسليم.",
+    "DIFFERENCE_REASON_REQUIRED": "كل فرق يتطلب سببًا.",
+    "TRACKING_URL_TEMPLATE": "يجب أن يكون نموذج رابط التتبع رابط http(s) يحتوي على علامة رقم التتبع.",
+    "SHIPMENT_MODE_TARGET": "اختر سائقًا أو شركة نقل حسب الطريقة."
   },
   "catalog": {
     "nameAr": "الاسم بالعربية",
@@ -546,7 +589,8 @@
         "Purchasing": "مسؤول المشتريات",
         "Cashier": "أمين الصندوق",
         "Accounting": "محاسب",
-        "StockManager": "مسؤول المخزون"
+        "StockManager": "مسؤول المخزون",
+        "Driver": "سائق التوصيل"
       }
     },
     "audit": {
@@ -938,7 +982,8 @@
       "Invoiced": "مفوترة",
       "Issued": "صادرة",
       "Refunded": "مسترجع",
-      "Open": "مفتوحة"
+      "Open": "مفتوحة",
+      "Returned": "مُرجَعة"
     },
     "product": "المنتج",
     "quantity": "الكمية",
@@ -1349,7 +1394,10 @@
     "ALLOCATION_TOO_LARGE": "الفاتورة {number}: المتبقي {balance} فقط.",
     "LOCATION_NOT_EMPTY": "الموقع {location} لا يزال يحتوي على مخزون.",
     "CREDIT_LIMIT_EXCEEDED": "تم تجاوز السقف: المستحقات {outstanding} + {amount} = {total} درهم مقابل سقف {limit} درهم.",
-    "REFUND_EXCEEDS_CREDIT": "المبلغ يتجاوز الرصيد الدائن المتاح ({available} درهم)."
+    "REFUND_EXCEEDS_CREDIT": "المبلغ يتجاوز الرصيد الدائن المتاح ({available} درهم).",
+    "DELIVERY_NOTE_NOT_SHIPPABLE": "{number} ليس سند تسليم مُصادقًا عليه: لا يمكن شحنه.",
+    "ALREADY_SHIPPED": "{number} موجود في الشحنة {shipment}.",
+    "DRAFT_INVOICE_EXISTS": "احذف أولًا الفاتورة المسودة {number}."
   },
   "creditLimit": {
     "outstanding": "المستحقات الجارية",
@@ -1373,5 +1421,240 @@
     "cashHint": "يخرج الإرجاع نقدا من جلسة الصندوق المفتوحة لديك.",
     "submit": "إرجاع المبلغ",
     "done": "تم تسجيل الإرجاع {number}."
+  },
+  "deliveries": {
+    "statuses": {
+      "ToPrepare": "قيد التحضير",
+      "Ready": "جاهزة",
+      "InTransit": "في الطريق",
+      "Delivered": "مُسلَّمة",
+      "Failed": "فشل",
+      "Returned": "مُرجَعة",
+      "Cancelled": "ملغاة"
+    },
+    "modes": {
+      "Driver": "سائق داخلي",
+      "Carrier": "شركة نقل"
+    },
+    "slots": {
+      "AllDay": "طوال اليوم",
+      "Morning": "صباحًا (9-12)",
+      "Afternoon": "بعد الظهر (14-18)",
+      "Evening": "مساءً (18-20)"
+    },
+    "remittanceStatuses": {
+      "Draft": "مسودة",
+      "Validated": "مُصادق عليه",
+      "Cancelled": "ملغى"
+    },
+    "late": "متأخرة",
+    "shipments": {
+      "title": "الشحنات",
+      "hint": "انطلاق وتتبع سندات التسليم المُصادق عليها، بواسطة سائق داخلي أو شركة نقل.",
+      "new": "شحنة جديدة",
+      "empty": "لا توجد شحنات",
+      "number": "الرقم",
+      "scheduledDate": "التاريخ المتوقع",
+      "slot": "الفترة",
+      "customer": "العميل",
+      "city": "المدينة",
+      "carrierOrDriver": "السائق / شركة النقل",
+      "parcels": "الطرود",
+      "cod": "المبلغ المطلوب تحصيله",
+      "from": "من",
+      "to": "إلى",
+      "allStatuses": "كل الحالات",
+      "allDrivers": "كل السائقين",
+      "allCarriers": "كل شركات النقل",
+      "lateOnly": "المتأخرة فقط",
+      "codPending": "أموال يجب تسليمها"
+    },
+    "form": {
+      "address": "العنوان",
+      "address2": "تكملة العنوان",
+      "city": "المدينة",
+      "postalCode": "الرمز البريدي",
+      "contact": "جهة الاتصال",
+      "phone": "الهاتف",
+      "scheduledDate": "التاريخ المتوقع",
+      "slot": "الفترة",
+      "mode": "الطريقة",
+      "driver": "السائق",
+      "carrier": "شركة النقل",
+      "tracking": "رقم التتبع",
+      "parcels": "الطرود",
+      "weight": "الوزن (كغ)",
+      "fee": "مصاريف التوصيل دون ضريبة",
+      "feeBillable": "فوترة المصاريف للعميل",
+      "cod": "المبلغ المطلوب تحصيله",
+      "suggested": "المقترح: {amount} درهم",
+      "notes": "ملاحظات",
+      "create": "إنشاء الشحنة",
+      "created": "تم إنشاء الشحنة {number}",
+      "editTitle": "تعديل الشحنة",
+      "deliveryNotes": "سندات التسليم المراد شحنها",
+      "pickNotes": "اختر سند تسليم مُصادقًا عليه أو أكثر لنفس العميل.",
+      "noNotes": "لا توجد سندات تسليم مُصادق عليها للشحن",
+      "customerFilter": "العميل",
+      "oneCustomer": "يجب أن تنتمي سندات التسليم في الشحنة إلى نفس العميل.",
+      "invoiced": "مفوتر",
+      "shipment": "الشحنة",
+      "selectNotesFirst": "اختر سند تسليم واحدًا على الأقل لتحضير الشحنة."
+    },
+    "detail": {
+      "info": "المعلومات",
+      "deliveryNotes": "سندات التسليم",
+      "invoices": "الفواتير",
+      "noInvoices": "لا توجد فواتير",
+      "history": "السجل",
+      "proof": "إثبات التسليم",
+      "noProof": "لم تُسلَّم بعد",
+      "receiver": "المستلم",
+      "deliveredAt": "سُلّمت في",
+      "signature": "التوقيع",
+      "photo": "الصورة",
+      "collection": "التحصيل",
+      "collected": "المُحصَّل",
+      "remittance": "تسليم الأموال",
+      "failureReason": "سبب الفشل",
+      "trackingLink": "تتبع الطرد",
+      "feeBilled": "مفوترة للعميل",
+      "feeNotBilled": "غير مفوترة"
+    },
+    "actions": {
+      "ready": "تحديد كجاهزة",
+      "toPrepare": "إعادة إلى التحضير",
+      "start": "بدء التوصيل",
+      "deliver": "تأكيد التسليم",
+      "fail": "الإبلاغ عن فشل",
+      "reschedule": "إعادة البرمجة",
+      "return": "إرجاع إلى المخزون",
+      "cancel": "إلغاء الشحنة",
+      "invoiceFee": "فوترة المصاريف",
+      "tracking": "تحديث التتبع",
+      "slip": "بوليصة الشحن",
+      "edit": "تعديل",
+      "ship": "شحن",
+      "confirmCancel": "إلغاء هذه الشحنة؟",
+      "returnTitle": "إرجاع البضاعة إلى المخزون؟",
+      "returnHint": "تعود مواد سندات التسليم إلى المخزون (نفس الحصص والأرقام التسلسلية) وتُعاد فتح الطلبيات. إذا كانت السندات مفوترة، يُنشأ إشعار دائن مسودة.",
+      "feeInvoiced": "تم إنشاء فاتورة مصاريف التوصيل",
+      "trackingUpdated": "تم تحديث التتبع"
+    },
+    "fail": {
+      "title": "الإبلاغ عن فشل",
+      "reason": "سبب الفشل",
+      "placeholder": "العميل غائب، العنوان غير موجود، رفض…"
+    },
+    "deliver": {
+      "title": "تأكيد التسليم",
+      "proofHint": "اسم المستلم وتوقيع أو صورة إلزامية.",
+      "receiver": "اسم المستلم",
+      "signature": "التوقيع",
+      "signHere": "وقّع داخل الإطار",
+      "clear": "مسح",
+      "or": "أو",
+      "photo": "صورة",
+      "takePhoto": "التقاط صورة",
+      "amount": "المبلغ المُحصَّل",
+      "expected": "المطلوب تحصيله: {amount} درهم",
+      "method": "الطريقة",
+      "cash": "نقدًا",
+      "cheque": "شيك",
+      "chequeNumber": "رقم الشيك",
+      "note": "ملاحظة",
+      "confirm": "تأكيد التسليم",
+      "done": "تم تسجيل التسليم"
+    },
+    "routes": {
+      "title": "الجولات",
+      "hint": "ترتيب محطات سائق ليوم واحد.",
+      "date": "التاريخ",
+      "driver": "السائق",
+      "pickDriver": "اختر سائقًا",
+      "stop": "المحطة",
+      "up": "أعلى",
+      "down": "أسفل",
+      "saveOrder": "حفظ الترتيب",
+      "saved": "تم حفظ ترتيب المرور",
+      "sheet": "ورقة الطريق",
+      "empty": "لا توجد شحنات لهذا السائق في هذا التاريخ"
+    },
+    "myRoute": {
+      "title": "جولتي",
+      "stops": "المحطات",
+      "parcels": "الطرود",
+      "toCollect": "المطلوب تحصيله",
+      "collected": "المُحصَّل",
+      "deliveryNotes": "سندات التسليم",
+      "call": "اتصال",
+      "start": "بدء",
+      "delivered": "سُلّمت",
+      "failed": "فشل",
+      "print": "طباعة ورقة طريقي",
+      "empty": "لا يوجد توصيل مبرمج في هذا اليوم"
+    },
+    "remittances": {
+      "title": "تسليم الأموال",
+      "hint": "مطابقة الأموال المحصلة من طرف السائقين وشركات النقل.",
+      "pending": "أموال يجب تسليمها",
+      "pendingEmpty": "لا توجد أموال في انتظار التسليم",
+      "shipmentsCount": "{count, plural, one {# شحنة} other {# شحنات}}",
+      "create": "إنشاء التسليم",
+      "number": "الرقم",
+      "date": "التاريخ",
+      "name": "السائق / شركة النقل",
+      "shipments": "الشحنات",
+      "expected": "المتوقع",
+      "fees": "المصاريف",
+      "remitted": "المُسلَّم",
+      "difference": "الفرق",
+      "allStatuses": "كل الحالات",
+      "empty": "لا توجد عمليات تسليم",
+      "cashSession": "الصندوق",
+      "noCashSession": "لا شيء (الخزينة)",
+      "reference": "مرجع التحويل",
+      "notes": "ملاحظات",
+      "validatedAt": "صودق عليه في",
+      "shipment": "الشحنة",
+      "customer": "العميل",
+      "method": "طريقة الأداء",
+      "carrierFee": "مصاريف الناقل",
+      "reason": "سبب الفرق",
+      "reasonRequired": "السبب إلزامي",
+      "payment": "التحصيل",
+      "totals": "المجاميع",
+      "save": "حفظ",
+      "validate": "المصادقة على التسليم",
+      "cancel": "إلغاء التسليم",
+      "confirmValidate": "المصادقة على التسليم؟",
+      "validateHint": "يُنشأ تحصيل عميل لكل شحنة (المبلغ المسلم + مصاريف الناقل) ويُخصص لفواتيرها. هذا الإجراء نهائي.",
+      "validated": "تمت المصادقة على التسليم",
+      "confirmCancel": "إلغاء هذا التسليم؟"
+    },
+    "carriers": {
+      "title": "شركات النقل",
+      "hint": "شركات البريد السريع، المصاريف الافتراضية وعمولة الدفع عند الاستلام.",
+      "new": "شركة نقل جديدة",
+      "empty": "لا توجد شركات نقل",
+      "name": "الاسم",
+      "phone": "الهاتف",
+      "trackingUrl": "نموذج رابط التتبع",
+      "trackingUrlHint": "مع {token}",
+      "defaultFee": "المصاريف الافتراضية دون ضريبة",
+      "cod": "عمولة الدفع عند الاستلام",
+      "codPercent": "% من المبلغ",
+      "codFixed": "ثابت",
+      "codMin": "الحد الأدنى",
+      "adapter": "التكامل",
+      "adapters": {
+        "manual": "يدوي"
+      },
+      "active": "نشط",
+      "confirmDelete": "حذف شركة النقل هذه؟",
+      "settings": "إعدادات التوصيل",
+      "feeItem": "منتج «مصاريف التوصيل»",
+      "feeItemHint": "المنتج المضاف إلى الفاتورة عند فوترة مصاريف التوصيل للعميل."
+    }
   }
 }

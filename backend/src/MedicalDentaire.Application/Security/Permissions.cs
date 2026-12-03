@@ -99,6 +99,21 @@ public static class Permissions
         public const string Pos = "Cash.Pos";
     }
 
+    public static class Deliveries
+    {
+        /// <summary>Sees every shipment, carrier and remittance.</summary>
+        public const string View = "Deliveries.View";
+
+        /// <summary>Creates and plans shipments, manages carriers and delivery settings.</summary>
+        public const string Manage = "Deliveries.Manage";
+
+        /// <summary>Driver: sees and acts only on the shipments assigned to him (« Ma tournée »).</summary>
+        public const string Drive = "Deliveries.Drive";
+
+        /// <summary>Records and validates cash-on-delivery remittances (creates the customer payments).</summary>
+        public const string Remit = "Deliveries.Remit";
+    }
+
     public static class Dashboard
     {
         public const string View = "Dashboard.View";

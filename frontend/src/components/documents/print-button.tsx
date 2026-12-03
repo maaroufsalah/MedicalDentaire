@@ -18,7 +18,7 @@ import { useApiErrorHandler } from '@/lib/errors';
 /** Route slugs of GET /api/documents/{type}/{id}/pdf. */
 export type PrintableType =
   | 'quote' | 'sales-order' | 'delivery-note' | 'invoice' | 'credit-note' | 'purchase-order' | 'goods-receipt' | 'pos-ticket'
-  | 'customer-statement' | 'supplier-statement' | 'supplier-credit-note';
+  | 'customer-statement' | 'supplier-statement' | 'supplier-credit-note' | 'shipment';
 
 export type PrintLanguage = 'fr' | 'ar' | 'ar-fr';
 
@@ -29,8 +29,10 @@ const LANGUAGES: { value: PrintLanguage; label: 'fr' | 'ar' | 'arFr' }[] = [
 ];
 
 type Props = {
-  type: PrintableType;
-  id: string;
+  type?: PrintableType;
+  id?: string;
+  /** PDF endpoint outside /documents/{type}/{id}/pdf (e.g. the route sheet); `type` and `id` are then ignored. */
+  path?: string;
   /** Defaults to the UI locale (English UI prints in French, the legal language of the documents). */
   defaultLanguage?: PrintLanguage;
   size?: 'sm' | 'default';
@@ -48,7 +50,7 @@ type Props = {
  * FR / AR / bilingual. The PDF is fetched through the authenticated API client, then shown from an
  * object URL in a tab opened synchronously on click (so popup blockers let it through).
  */
-export function PrintButton({ type, id, defaultLanguage, size = 'sm', variant = 'outline', label, params, languages }: Props) {
+export function PrintButton({ type, id, path, defaultLanguage, size = 'sm', variant = 'outline', label, params, languages }: Props) {
   const t = useTranslations('documents.print');
   const tc = useTranslations('common');
   const locale = useLocale();
@@ -60,7 +62,7 @@ export function PrintButton({ type, id, defaultLanguage, size = 'sm', variant = 
     const tab = window.open('', '_blank');
     setBusy(true);
     try {
-      const blob = await api.get<Blob>(`/documents/${type}/${id}/pdf`, { ...params, lang });
+      const blob = await api.get<Blob>(path ?? `/documents/${type}/${id}/pdf`, { ...params, lang });
       const url = URL.createObjectURL(blob);
       if (tab) tab.location.href = url;
       else window.location.assign(url);

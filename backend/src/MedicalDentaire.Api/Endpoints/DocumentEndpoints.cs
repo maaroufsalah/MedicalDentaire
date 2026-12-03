@@ -24,6 +24,7 @@ internal static class DocumentEndpoints
         ("goods-receipt", PrintableType.GoodsReceipt, Permissions.Purchasing.View),
         ("supplier-credit-note", PrintableType.SupplierCreditNote, Permissions.Purchasing.View),
         ("pos-ticket", PrintableType.PosTicket, Permissions.Cash.Pos),
+        ("shipment", PrintableType.ShipmentSlip, Permissions.Deliveries.View),
     ];
 
     public static void MapDocuments(this IEndpointRouteBuilder api)

@@ -11,7 +11,7 @@ export default function DeliveriesPage() {
     <PermissionGate permission="Sales.View">
       <PageHeader title={t('deliveries.title')} description={t('deliveries.hint')} />
       <DocumentList endpoint="/sales/deliveries" href="/sales/deliveries" partnerLabel={t('customer')} showAmount={false} showProgress progressLabel={t('deliveries.picked')}
-        referenceLabel={t('order')} empty={t('deliveries.empty')} statuses={['Draft', 'Validated', 'Cancelled']} />
+        referenceLabel={t('order')} empty={t('deliveries.empty')} statuses={['Draft', 'Validated', 'Returned', 'Cancelled']} />
     </PermissionGate>
   );
 }

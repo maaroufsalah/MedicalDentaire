@@ -73,6 +73,8 @@ public enum DocumentType
     Supplier,
     InternalBarcode,
     SupplierCreditNote,
+    Shipment,
+    CodRemittance,
 }
 
 /// <summary>
@@ -121,6 +123,8 @@ public sealed class DocumentSequence : TenantEntity
         DocumentType.Supplier => "FR",
         DocumentType.InternalBarcode => "",
         DocumentType.SupplierCreditNote => "AVF",
+        DocumentType.Shipment => "EXP",
+        DocumentType.CodRemittance => "RDF",
         _ => "DOC",
     };
 }

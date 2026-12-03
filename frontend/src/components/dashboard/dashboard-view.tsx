@@ -13,7 +13,7 @@ import { Link } from '@/i18n/navigation';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { ChannelChart, RevenueChart, useDh } from './charts';
-import type { BalanceSummary, Comparison, Dashboard, MarginLine } from './types';
+import type { BalanceSummary, Comparison, Dashboard, DeliveriesSection, MarginLine } from './types';
 
 /** Change vs the previous period, coloured through semantic tokens; directional arrows mirror in RTL. */
 function Delta({ value }: { value: Comparison }) {
@@ -129,14 +129,14 @@ export function DashboardView({ data }: { data: Dashboard }) {
   const t = useTranslations('dashboard');
   const fmt = useFormat();
   const dh = useDh();
-  const { sales, margin, stock, finance, purchasing, cash } = data;
+  const { sales, margin, stock, finance, purchasing, cash, deliveries } = data;
 
   const marginKpi = (title: string, line: MarginLine) => (
     <Kpi title={title} value={dh(line.margin)} tone={line.margin < 0 ? 'destructive' : undefined}
       footer={<>{t('marginRate', { rate: line.rate == null ? '—' : fmt.percent(line.rate) })} · {t('marginCost', { value: dh(line.cost) })}</>} />
   );
 
-  if (!sales && !margin && !stock && !finance && !purchasing && !cash) return <Empty>{t('nothingVisible')}</Empty>;
+  if (!sales && !margin && !stock && !finance && !purchasing && !cash && !deliveries) return <Empty>{t('nothingVisible')}</Empty>;
 
   return (
     <div className="flex flex-col gap-4">
@@ -268,6 +268,7 @@ export function DashboardView({ data }: { data: Dashboard }) {
           </Section>
         )}
 
+        {deliveries && <DeliveriesCard data={deliveries} />}
         {cash && (
           <Section title={t('cash.title')} icon={Wallet} action={<SeeAll href="/cash/sessions" />}>
             {cash.openSessions.length === 0 ? <Empty>{t('cash.empty')}</Empty> : (
@@ -292,6 +293,32 @@ export function DashboardView({ data }: { data: Dashboard }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** Shipments of the day, late and failed ones, and cash on delivery not yet remitted; each figure opens the filtered list. */
+function DeliveriesCard({ data }: { data: DeliveriesSection }) {
+  const t = useTranslations('dashboard.deliveries');
+  const dh = useDh();
+  return (
+    <Section title={t('title')} icon={Truck} action={<SeeAll href="/deliveries/shipments" />}>
+      <div className="grid grid-cols-2 gap-3">
+        <Link href="/deliveries/shipments" className="bg-muted/40 hover:bg-muted flex flex-col gap-0.5 rounded-lg border p-3 transition-colors">
+          <span className="text-muted-foreground text-xs">{t('today')}</span>
+          <span className="tabular text-xl font-semibold">{data.today}</span>
+          <span className="text-muted-foreground text-xs">{t('deliveredToday', { count: data.deliveredToday })}</span>
+        </Link>
+        <Link href="/deliveries/shipments?codPending=true" className="bg-muted/40 hover:bg-muted flex flex-col gap-0.5 rounded-lg border p-3 transition-colors">
+          <span className="text-muted-foreground text-xs">{t('cod')}</span>
+          <span className={cn('tabular text-xl font-semibold', data.codToRemit > 0 && 'text-warning')}>{dh(data.codToRemit)}</span>
+          <span className="text-muted-foreground text-xs">{t('codCount', { count: data.codToRemitCount })}</span>
+        </Link>
+      </div>
+      <div className="mt-3 flex gap-3">
+        <Counter label={t('late')} value={data.late} tone="danger" href="/deliveries/shipments?late=true" />
+        <Counter label={t('failed')} value={data.failed} tone="warning" href="/deliveries/shipments?status=Failed" />
+      </div>
+    </Section>
   );
 }
 

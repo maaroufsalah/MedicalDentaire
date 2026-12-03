@@ -44,3 +44,10 @@ public static class Paging
 }
 
 public sealed record Option(Guid Id, string Label, string? Code = null);
+
+/// <summary>Names of the global query filters (same values as the DbContext), to lift one explicitly.</summary>
+public static class QueryFilters
+{
+    public const string Tenant = "Tenant";
+    public const string SoftDelete = "SoftDelete";
+}

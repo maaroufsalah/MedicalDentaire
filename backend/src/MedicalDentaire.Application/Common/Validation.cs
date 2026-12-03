@@ -31,6 +31,11 @@ public static class ValidationCodes
     public const string LocationCodeDuplicate = "LOCATION_CODE_DUPLICATE";
     public const string DuplicateEntries = "DUPLICATE_ENTRIES";
     public const string LocaleUnsupported = "LOCALE_UNSUPPORTED";
+    public const string TrackingUrlTemplate = "TRACKING_URL_TEMPLATE";
+    public const string CarrierAdapterUnknown = "CARRIER_ADAPTER_UNKNOWN";
+    public const string ShipmentModeTarget = "SHIPMENT_MODE_TARGET";
+    public const string DeliveryProofRequired = "DELIVERY_PROOF_REQUIRED";
+    public const string CollectMethod = "COLLECT_METHOD";
 }
 
 internal static class ValidationRules

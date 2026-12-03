@@ -4,7 +4,7 @@ titre: Guide du caissier
 rôles: [caissier]
 mots-clés: [caissier, caisse, comptoir, vente comptoir, session, fond de caisse, encaisser, monnaie, ticket, clôture, écart, numéro de série]
 langue: fr
-mis_à_jour: 2026-12-02
+mis_à_jour: 2026-12-03
 ---
 
 # Guide du caissier
@@ -17,6 +17,7 @@ Permissions du rôle **Cashier** :
 - **Vente comptoir** (Caisse & paiements → Vente comptoir).
 - **Voir la caisse** et **Ouvrir / fermer la caisse** (Caisse & paiements → Sessions de caisse).
 - **Voir les paiements** et **Encaisser**.
+- **Voir les livraisons** et **Remises des fonds** : enregistrer et valider l'argent rendu par les livreurs et les transporteurs (Livraisons → Remises des fonds). Voir [Livraisons](../modules/livraisons.md).
 - **Voir le catalogue**, **Voir les tiers**, **Voir le stock**, **Voir les ventes** (consultation).
 
 Non inclus : **Gérer les caisses** (créer ou modifier une caisse). C'est l'administrateur qui crée les caisses.
@@ -49,4 +50,5 @@ Non inclus : **Gérer les caisses** (créer ou modifier une caisse). C'est l'adm
 ## Pour aller plus loin
 - [Caisse et comptoir](../modules/caisse-comptoir.md)
 - [Trésorerie et paiements](../modules/tresorerie-paiements.md)
+- [Livraisons](../modules/livraisons.md)
 - [Catalogue](../modules/catalogue.md)

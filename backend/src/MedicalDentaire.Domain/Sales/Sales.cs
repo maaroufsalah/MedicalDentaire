@@ -88,7 +88,8 @@ public sealed class SalesOrderLine : PricedLine
     public decimal InvoicedQuantity { get; set; }
 }
 
-public enum DeliveryStatus { Draft, Validated, Cancelled }
+/// <summary>Returned: the goods came back from a failed shipment (stock re-entered, not invoiceable any more).</summary>
+public enum DeliveryStatus { Draft, Validated, Cancelled, Returned }
 
 /// <summary>Delivery note. Each line records the lot and serials that physically left (recall traceability).</summary>
 public sealed class DeliveryNote : TenantEntity
@@ -158,6 +159,9 @@ public sealed class InvoiceLine : PricedLine
     public Guid InvoiceId { get; set; }
     public Guid? DeliveryNoteLineId { get; set; }
     public Guid? SalesOrderLineId { get; set; }
+
+    /// <summary>Billable delivery fee of this shipment (service line, D64).</summary>
+    public Guid? ShipmentId { get; set; }
     public decimal CreditedQuantity { get; set; }
 }
 

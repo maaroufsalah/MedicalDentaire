@@ -12,13 +12,14 @@ using Microsoft.EntityFrameworkCore;
 namespace MedicalDentaire.Application.Documents;
 
 /// <summary>Business documents that can be printed. The POS ticket is an 80 mm receipt; every other type uses the A4 template.</summary>
-public enum PrintableType { Quote, SalesOrder, DeliveryNote, Invoice, CreditNote, PurchaseOrder, GoodsReceipt, PosTicket, CustomerStatement, SupplierStatement, SupplierCreditNote }
+public enum PrintableType { Quote, SalesOrder, DeliveryNote, Invoice, CreditNote, PurchaseOrder, GoodsReceipt, PosTicket, CustomerStatement, SupplierStatement, SupplierCreditNote, ShipmentSlip, RouteSheet }
 
 /// <summary>Print language: French, Arabic (right to left) or bilingual labels "Facture / فاتورة".</summary>
 public enum DocumentLanguage { Fr, Ar, ArFr }
 
 /// <summary>Header facts printed under the title; the renderer owns their translated labels.</summary>
-public enum DocumentFieldKey { ValidUntil, DueDate, DeliveryDate, OrderNumber, InvoiceNumber, CustomerReference, Reason, ExpectedDate, Warehouse, SupplierDeliveryReference, Period, SupplierReference, ReturnNumber }
+public enum DocumentFieldKey { ValidUntil, DueDate, DeliveryDate, OrderNumber, InvoiceNumber, CustomerReference, Reason, ExpectedDate, Warehouse, SupplierDeliveryReference, Period, SupplierReference, ReturnNumber,
+    DeliveryNotes, ScheduledSlot, Parcels, Weight, Carrier, Driver, Tracking, CashOnDelivery, Contact }
 
 public sealed record DocumentField(DocumentFieldKey Key, string Value);
 
@@ -53,11 +54,20 @@ public sealed record PosTicket(CompanyBlock Company, byte[]? Logo, string Number
 
 public sealed record DocumentFile(byte[] Content, string FileName);
 
+/// <summary>One stop of a driver's route sheet; <paramref name="Cod"/> is the amount to collect (0 = nothing).</summary>
+public sealed record RouteStop(int Order, string Number, string Customer, string Address, string? Contact, string? Phone, int Parcels, decimal Cod, string DeliveryNotes,
+    Domain.Deliveries.TimeSlot TimeSlot);
+
+/// <summary>Feuille de route: a driver's stops for one day, in route order, with a signature column.</summary>
+public sealed record RouteSheet(CompanyBlock Company, byte[]? Logo, DateOnly Date, string DriverName, IReadOnlyList<RouteStop> Stops);
+
 public interface IDocumentRenderer
 {
     byte[] Render(PrintableDocument document, DocumentLanguage language);
 
     byte[] RenderTicket(PosTicket ticket, DocumentLanguage language);
+
+    byte[] RenderRouteSheet(RouteSheet sheet, DocumentLanguage language);
 }
 
 /// <summary>
@@ -67,12 +77,41 @@ public interface IDocumentRenderer
 /// </summary>
 public sealed record GetDocumentPdf(PrintableType Type, Guid Id, DocumentLanguage Language, decimal? Tendered = null) : IQuery<DocumentFile>;
 
+/// <summary>Route sheet of a driver for a day. <paramref name="AsDriver"/>: the caller's own route only.</summary>
+public sealed record GetRouteSheetPdf(DateOnly Date, Guid? DriverId, DocumentLanguage Language, bool AsDriver = false) : IQuery<DocumentFile>;
+
 /// <summary>Customer or supplier account statement over a period, printed on the A4 template.</summary>
 public sealed record GetStatementPdf(PartnerKind Kind, Guid Id, DateOnly? From, DateOnly? To, DocumentLanguage Language) : IQuery<DocumentFile>;
 
-internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage storage, IDocumentRenderer renderer, IPartnerStatements statements)
-    : IQueryHandler<GetDocumentPdf, DocumentFile>, IQueryHandler<GetStatementPdf, DocumentFile>
+internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage storage, IDocumentRenderer renderer, IPartnerStatements statements, ICurrentUser user)
+    : IQueryHandler<GetDocumentPdf, DocumentFile>, IQueryHandler<GetStatementPdf, DocumentFile>, IQueryHandler<GetRouteSheetPdf, DocumentFile>
 {
+    public async Task<DocumentFile> Handle(GetRouteSheetPdf q, CancellationToken ct)
+    {
+        var driverId = (q.AsDriver ? user.UserId : q.DriverId) ?? throw new DomainException("DRIVER_REQUIRED", "Choose a driver.");
+        var driver = await db.Users.AsNoTracking().Where(u => u.Id == driverId).Select(u => u.FullName).FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Driver", driverId);
+        var rows = await (from s in db.Shipments.AsNoTracking()
+                          where s.DriverId == driverId && s.ScheduledDate == q.Date
+                                && s.Status != Domain.Deliveries.ShipmentStatus.Cancelled && s.Status != Domain.Deliveries.ShipmentStatus.Returned
+                          join c in db.Customers on s.CustomerId equals c.Id
+                          orderby s.RouteOrder, s.TimeSlot, s.Number
+                          select new { s.Id, s.RouteOrder, s.Number, Customer = c.Name, s.AddressLine1, s.AddressLine2, s.PostalCode, s.City, s.ContactName,
+                              Phone = s.ContactPhone ?? c.Phone, s.Parcels, s.CodAmount, s.TimeSlot }).ToListAsync(ct);
+        var ids = rows.Select(r => r.Id).ToList();
+        var notes = (await (from n in db.ShipmentDeliveryNotes.AsNoTracking()
+                            where ids.Contains(n.ShipmentId)
+                            join d in db.DeliveryNotes on n.DeliveryNoteId equals d.Id
+                            select new { n.ShipmentId, d.Number }).ToListAsync(ct))
+            .GroupBy(n => n.ShipmentId).ToDictionary(g => g.Key, g => string.Join(", ", g.Select(n => n.Number).Order()));
+        var order = 0;
+        var stops = rows.Select(r => new RouteStop(++order, r.Number, r.Customer,
+            string.Join(", ", new[] { r.AddressLine1, r.AddressLine2, string.Join(" ", new[] { r.PostalCode, r.City }.Where(x => !string.IsNullOrWhiteSpace(x))) }.Where(x => !string.IsNullOrWhiteSpace(x))),
+            r.ContactName, r.Phone, r.Parcels, r.CodAmount, notes.GetValueOrDefault(r.Id) ?? "", r.TimeSlot)).ToList();
+        var (company, logo) = await Company(ct);
+        var sheet = new RouteSheet(company, logo, q.Date, driver, stops);
+        return new DocumentFile(renderer.RenderRouteSheet(sheet, q.Language), $"feuille-de-route-{q.Date:yyyy-MM-dd}.pdf");
+    }
+
     public async Task<DocumentFile> Handle(GetStatementPdf q, CancellationToken ct)
     {
         var statement = await statements.BuildAsync(q.Kind, q.Id, q.From, q.To, ct);
@@ -110,6 +149,7 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
             PrintableType.PurchaseOrder => await PurchaseOrder(q.Id, ct),
             PrintableType.GoodsReceipt => await GoodsReceipt(q.Id, ct),
             PrintableType.SupplierCreditNote => await SupplierCreditNote(q.Id, ct),
+            PrintableType.ShipmentSlip => await ShipmentSlip(q.Id, ct),
             _ => throw new NotFoundException("Document type", q.Type),
         };
         return new DocumentFile(renderer.Render(document, q.Language), $"{SafeName(document.Number)}.pdf");
@@ -322,6 +362,66 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
         var customer = await LoadCustomer(x.CustomerId, ct);
         return new PrintableDocument(PrintableType.DeliveryNote, x.Number, x.DeliveryDate, x.Draft, company, logo, customer.Block, fields, lines, null, null, x.Notes);
     }
+
+    /// <summary>Bordereau d'expédition: delivery address and contact, parcels, amount to collect, and the goods of its delivery notes (no prices).</summary>
+    private async Task<PrintableDocument> ShipmentSlip(Guid id, CancellationToken ct)
+    {
+        var x = await db.Shipments.AsNoTracking().Where(s => s.Id == id)
+            .Select(s => new
+            {
+                s.Number, s.ScheduledDate, s.TimeSlot, s.Status, s.CustomerId, s.Mode, s.TrackingNumber, s.AddressLine1, s.AddressLine2, s.PostalCode, s.City,
+                s.ContactName, s.ContactPhone, s.Parcels, s.WeightKg, s.CodAmount, s.Notes,
+                Driver = db.Users.Where(u => u.Id == s.DriverId).Select(u => u.FullName).FirstOrDefault(),
+                Carrier = db.Carriers.Where(k => k.Id == s.CarrierId).Select(k => k.Name).FirstOrDefault(),
+                NoteIds = s.DeliveryNotes.Select(n => n.DeliveryNoteId).ToList(),
+            })
+            .FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Shipment", id);
+        var notes = await db.DeliveryNotes.AsNoTracking().Where(d => x.NoteIds.Contains(d.Id)).OrderBy(d => d.Number).Select(d => d.Number).ToListAsync(ct);
+        var rows = await (from l in db.DeliveryNoteLines.AsNoTracking()
+                          where x.NoteIds.Contains(l.DeliveryNoteId)
+                          join o in db.SalesOrderLines on l.SalesOrderLineId equals o.Id
+                          join v in db.Variants on l.VariantId equals v.Id
+                          orderby o.Position
+                          select new LineRow(v.Sku, o.Description != "" ? o.Description : v.Product!.Name, l.Quantity, 0, 0, 0, 0, 0, l.LotId, l.Serials, null))
+            .ToListAsync(ct);
+        var lots = await Lots(rows.Select(r => r.LotId), ct);
+        var lines = rows.Select(r =>
+        {
+            var lot = r.LotId is { } lid && lots.TryGetValue(lid, out var found) ? found : ((string Number, DateOnly? Expiry)?)null;
+            return new PrintLine(r.Code, r.Designation, r.Quantity, null, null, null, null, lot?.Number, lot?.Expiry, r.Serials ?? []);
+        }).ToList();
+
+        var fields = new List<DocumentField> { new(DocumentFieldKey.DeliveryNotes, string.Join(", ", notes)), new(DocumentFieldKey.ScheduledSlot, Date(x.ScheduledDate) + " · " + SlotText(x.TimeSlot)) };
+        if (x.Mode == Domain.Deliveries.DeliveryMode.Carrier && x.Carrier is not null) fields.Add(new(DocumentFieldKey.Carrier, x.Carrier));
+        if (x.Mode == Domain.Deliveries.DeliveryMode.Driver && x.Driver is not null) fields.Add(new(DocumentFieldKey.Driver, x.Driver));
+        if (!string.IsNullOrWhiteSpace(x.TrackingNumber)) fields.Add(new(DocumentFieldKey.Tracking, x.TrackingNumber));
+        fields.Add(new(DocumentFieldKey.Parcels, x.Parcels.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        if (x.WeightKg is { } kg) fields.Add(new(DocumentFieldKey.Weight, kg.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " kg"));
+        if (x.CodAmount > 0) fields.Add(new(DocumentFieldKey.CashOnDelivery, x.CodAmount.ToString("#,##0.00", new System.Globalization.NumberFormatInfo { NumberDecimalSeparator = ",", NumberGroupSeparator = "\u00A0" })));
+
+        var (company, logo) = await Company(ct);
+        var customer = await LoadCustomer(x.CustomerId, ct);
+
+        // The address block is the delivery address and the person to ask for, not the billing address.
+        var contact = string.Join(" · ", new[] { x.ContactName, x.ContactPhone }.Where(v => !string.IsNullOrWhiteSpace(v)));
+        var partner = customer.Block with
+        {
+            Address = string.Join(", ", new[] { x.AddressLine1, x.AddressLine2 }.Where(v => !string.IsNullOrWhiteSpace(v))),
+            City = string.Join(" ", new[] { x.PostalCode, x.City }.Where(v => !string.IsNullOrWhiteSpace(v))),
+            Phone = contact.Length > 0 ? contact : customer.Block.Phone, Email = null, Ice = null, IdentifiantFiscal = null, Rc = null,
+        };
+        var draft = x.Status is Domain.Deliveries.ShipmentStatus.Cancelled;
+        return new PrintableDocument(PrintableType.ShipmentSlip, x.Number, x.ScheduledDate, draft, company, logo, partner, fields, lines, null, null, x.Notes);
+    }
+
+    /// <summary>Slot text printed in the header (French and Arabic share the hours).</summary>
+    private static string SlotText(Domain.Deliveries.TimeSlot slot) => slot switch
+    {
+        Domain.Deliveries.TimeSlot.Morning => "09h-12h",
+        Domain.Deliveries.TimeSlot.Afternoon => "14h-18h",
+        Domain.Deliveries.TimeSlot.Evening => "18h-20h",
+        _ => "—",
+    };
 
     private Task<List<LineRow>> Priced<TLine>(IQueryable<TLine> lines, CancellationToken ct) where TLine : PricedLine =>
         (from l in lines.AsNoTracking()

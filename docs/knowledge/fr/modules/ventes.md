@@ -2,7 +2,7 @@
 module: ventes
 titre: Ventes — devis, commandes client, bons de livraison, factures et avoirs
 rôles: [commercial, magasinier, comptable, administrateur, caissier]
-mots-clés: [vente, devis, commande client, bon de livraison, BL, livraison partielle, préparation, scan, FEFO, réservation, lot, numéro de série, facture, facture manuelle, numéro légal, échéance, en retard, avoir, retour client, remise en stock, liste de prix, palier de quantité, prix manuel, remise, TVA, HT, TTC, reste dû, encaisser, encours, plafond de crédit, disponible, dérogation, dérogation plafond, forcer avec dérogation, crédit client, crédit disponible, affecter un avoir, rembourser, remboursement, préparer des avoirs, émettre et affecter des avoirs]
+mots-clés: [vente, devis, commande client, bon de livraison, BL, livraison partielle, préparation, scan, FEFO, réservation, lot, numéro de série, facture, facture manuelle, numéro légal, échéance, en retard, avoir, retour client, remise en stock, liste de prix, palier de quantité, prix manuel, remise, TVA, HT, TTC, reste dû, encaisser, encours, plafond de crédit, disponible, dérogation, dérogation plafond, forcer avec dérogation, crédit client, crédit disponible, affecter un avoir, rembourser, remboursement, préparer des avoirs, émettre et affecter des avoirs, expédier, expédition, livraison au client, frais de livraison, retournée, contre-remboursement]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -99,6 +99,8 @@ Pour abandonner un bon en brouillon : **Annuler** → « Annuler ce bon de livra
 
 > Une livraison commencée reste en **Brouillon** : reprenez-la depuis **Ventes** → **Bons de livraison** plutôt que de recliquer sur **Préparer la livraison**, ce qui créerait un deuxième bon.
 
+Pour faire transporter la marchandise chez le client (livreur de l'entreprise ou transporteur), ouvrez le bon **Validé** → **Expédier** : une expédition est créée avec ce bon (adresse, date, créneau, montant à encaisser…). Voir [livraisons.md](livraisons.md).
+
 ### 3.6 Livrer seulement une partie
 
 - **Préparation incomplète** : si vous avez commencé à scanner sans tout préparer, **Valider** affiche « Préparation incomplète — X préparé(s) sur Y. Seules les quantités préparées seront livrées ; le reste restera à livrer sur la commande. » Confirmez : seul le scanné sort du stock.
@@ -121,6 +123,10 @@ Ensuite :
 2. Vous pouvez ajuster prix, remises, notes, échéance, et ajouter des lignes manuelles (frais, etc.). Les quantités venant d'une livraison ne se modifient pas.
 3. **Enregistrer**, puis **Émettre** → « Émettre cette facture ? — Le numéro légal est attribué et la facture devient définitive (correction par avoir uniquement). »
 4. La facture reçoit son numéro FA-…, la date du jour, et passe en **Émise**.
+
+Frais de livraison : si les bons font partie d'une expédition dont les frais sont facturés au client (**Facturer les frais au client**), la facture brouillon reçoit automatiquement une ligne « Frais de livraison — EXP-… » (quantité 1, prix = frais HT, TVA de l'article « Frais de livraison »). Si les bons sont déjà facturés, le bouton **Facturer les frais** de l'expédition crée une facture brouillon séparée. Voir [livraisons.md](livraisons.md), section 4.2.
+
+Un bon **Retournée** (marchandise revenue en stock après un échec de livraison) ne peut plus être facturé.
 
 ### 3.8 Créer une facture manuelle
 
@@ -328,6 +334,8 @@ Seul un Brouillon est modifiable. **Préparer la livraison** : en Confirmée ou 
 
 Brouillon → **Validé** (le stock sort, définitif) ou → **Annulé** (rien ne sort).
 
+Validé → **Retournée** : après un **Retour en stock** de l'expédition qui le contient (livraison en échec). La marchandise est revenue en stock avec les mêmes lots ; le bon ne peut plus être facturé ; s'il était déjà facturé, un avoir brouillon est préparé. Voir [livraisons.md](livraisons.md), section 4.5.
+
 ### Facture
 
 | Statut | Comment on y arrive |
@@ -397,6 +405,7 @@ Organisation typique : le commercial fait devis, commande, facture et prépare l
 - [achats-reception.md](achats-reception.md) : les lots reçus sont ceux servis en FEFO ; le coût moyen (CUMP) sert à la marge.
 - [tresorerie-paiements.md](tresorerie-paiements.md) : encaissement des factures, imputation, avances, remboursements de crédit client.
 - [caisse-comptoir.md](caisse-comptoir.md) : vente au comptoir (commande, livraison et facture créées en une fois, canal Comptoir).
+- [livraisons.md](livraisons.md) : expédition des bons validés (bouton **Expédier**), tournées, frais de livraison sur la facture, contre-remboursement et remise des fonds, statut **Retournée** du bon après un retour en stock.
 - [tableau-de-bord.md](tableau-de-bord.md) : chiffre d'affaires et factures en retard.
 - [parametres.md](parametres.md) : rôles et droits, entrepôts, TVA et conditions de paiement, numérotation.
 
@@ -429,4 +438,7 @@ Il devient du crédit client : réutilisez-le sur une prochaine facture (**Affec
 **Où voir quel lot a été livré à quel client ?**
 Sur le bon de livraison (colonne **Lot** avec la DLC, et numéros de série sous le produit). Le rappel de lot s'appuie sur ces informations ([stock.md](stock.md)).
 
-Questions plus complexes avec calculs : [../faq/ventes.md](../faq/ventes.md).
+**Comment faire livrer un bon de livraison validé au client ?**
+Bouton **Expédier** sur le bon : l'expédition est confiée à un livreur ou à un transporteur. Voir [livraisons.md](livraisons.md).
+
+Questions plus complexes avec calculs : [../faq/ventes.md](../faq/ventes.md) et, pour les livraisons, [../faq/livraisons.md](../faq/livraisons.md).

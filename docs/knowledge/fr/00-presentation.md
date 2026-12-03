@@ -2,7 +2,7 @@
 module: presentation
 titre: Présentation de Medical Dentaire
 rôles: [tous]
-mots-clés: [présentation, ERP, distribution médicale, dentaire, modules, circuit, traçabilité, CUMP, langues, thème, recherche, responsable stock, plafond de crédit, avoir fournisseur, écart de prix d'achat]
+mots-clés: [présentation, ERP, distribution médicale, dentaire, modules, circuit, traçabilité, CUMP, langues, thème, recherche, responsable stock, plafond de crédit, avoir fournisseur, écart de prix d'achat, livraisons, expédition, livreur, transporteur, contre-remboursement]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -17,7 +17,7 @@ Le logiciel est la référence unique de l'entreprise : prix, stock, clients et 
 ## Pour qui ?
 - **Distributeurs B2B** qui vendent à des cabinets dentaires, médecins, cliniques, laboratoires et revendeurs (par exemple Dentalis Maroc qui livre la Clinique Atlas ou le Cabinet Dr Benali).
 - **Points de vente avec comptoir** qui servent aussi des particuliers ou des clients de passage (vente comptoir).
-- Chaque personne de l'équipe travaille avec un **rôle** : administrateur, magasinier, responsable stock, acheteur, commercial, caissier, comptable. Le menu n'affiche que ce que le rôle autorise.
+- Chaque personne de l'équipe travaille avec un **rôle** : administrateur, magasinier, responsable stock, acheteur, commercial, caissier, comptable, livreur. Le menu n'affiche que ce que le rôle autorise.
 
 ## Les modules
 Le menu latéral est organisé en sections :
@@ -30,6 +30,7 @@ Le menu latéral est organisé en sections :
 | **Stock** | Niveaux de stock, Mouvements, Ajustements, Transferts, Inventaires, Alertes, Rappel de lot, Entrepôts |
 | **Achats** | Commandes fournisseur, Réceptions, Factures fournisseur, Retours fournisseur, Avoirs fournisseur, Écarts de prix d'achat |
 | **Ventes** | Devis, Commandes client, Bons de livraison, Factures, Avoirs |
+| **Livraisons** | Expéditions, Tournées, Ma tournée (livreur), Remises des fonds, Transporteurs |
 | **Caisse & paiements** | Vente comptoir, Sessions de caisse, Paiements |
 | **Paramètres** | Société, TVA & conditions, Utilisateurs & rôles, Journal d'audit |
 
@@ -40,7 +41,7 @@ Le circuit principal suit le trajet de la marchandise et de l'argent :
 2. **Réception** : le magasinier réceptionne la marchandise au scan, avec lots, dates de péremption et numéros de série. À la validation, le stock augmente et le coût moyen (CUMP) est recalculé.
 3. **Stock** : les quantités sont suivies par entrepôt, emplacement et lot (physique, réservé, disponible).
 4. **Vente** : le commercial fait un devis pour la Clinique Atlas, le transforme en commande et la confirme. La confirmation réserve le stock, lots à péremption la plus proche en premier (FEFO).
-5. **Livraison** : le magasinier prépare le bon de livraison au scan, puis le valide : le stock sort.
+5. **Livraison** : le magasinier prépare le bon de livraison au scan, puis le valide : le stock sort. Le bon est ensuite **expédié** : confié à un livreur de l'entreprise (écran **Ma tournée** sur téléphone, signature du client) ou à un transporteur. L'argent encaissé à la livraison (contre-remboursement) est rendu à l'entreprise lors de la **remise des fonds**.
 6. **Facture** : la livraison est facturée, puis la facture est émise et reçoit son numéro légal.
 7. **Encaissement** : le paiement du client (espèces, chèque, virement, carte…) est imputé sur la facture ; le reste dû tombe à zéro.
 

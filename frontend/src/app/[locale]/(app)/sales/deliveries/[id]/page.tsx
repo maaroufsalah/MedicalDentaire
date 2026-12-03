@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Receipt, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Receipt, Truck, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
@@ -52,6 +52,7 @@ function DeliveryView({ delivery }: { delivery: Delivery }) {
   const t = useTranslations('sales');
   const tc = useTranslations('common');
   const td = useTranslations('documents');
+  const tl = useTranslations('deliveries.actions');
   const fmt = useFormat();
   const can = useCan();
   const router = useRouter();
@@ -151,6 +152,9 @@ function DeliveryView({ delivery }: { delivery: Delivery }) {
           {canDeliver && <Button variant="outline" size="sm" className="text-destructive" onClick={cancel}><XCircle className="size-4" />{tc('cancel')}</Button>}
           {canDeliver && <Button size="sm" disabled={busy} onClick={validate}><CheckCircle2 className="size-4" />{tc('validate')}</Button>}
           {delivery.status === 'Validated' && can('Sales.Invoice') && <Button size="sm" disabled={busy} onClick={invoice}><Receipt className="size-4" />{t('deliveries.invoice')}</Button>}
+          {delivery.status === 'Validated' && can('Deliveries.Manage') && (
+            <Button variant="outline" size="sm" asChild><Link href={`/deliveries/shipments/new?deliveryNoteIds=${delivery.id}`}><Truck className="size-4" />{tl('ship')}</Link></Button>
+          )}
         </>
       } />
 

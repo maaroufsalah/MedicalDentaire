@@ -75,7 +75,7 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         IQueryHandler<ListCreditNotes, PagedResult<DocumentRow>>, IQueryHandler<GetCreditNote, SalesDocumentDto>, ICommandHandler<CreateCreditNote, SalesDocumentDto>,
         ICommandHandler<IssueCreditNote, SalesDocumentDto>, ICommandHandler<AllocateCreditNote, SalesDocumentDto>
 {
-    private static string DraftNumber() => "PROV-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+    internal static string DraftNumber() => "PROV-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
 
     public Task<PagedResult<DocumentRow>> Handle(ListInvoices q, CancellationToken ct)
     {
@@ -152,6 +152,7 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         }
 
         if (invoice.Lines.Count == 0) throw new DomainException("NOTHING_TO_INVOICE", "These delivery notes are already invoiced.");
+        await Deliveries.DeliveryFees.AddForDeliveriesAsync(db, invoice, deliveries.Select(d => d.Id).ToList(), ct);
         invoice.DueDate = await DueDateAsync(invoice.CustomerId, today, ct);
         invoice.Recalculate();
         db.Invoices.Add(invoice);

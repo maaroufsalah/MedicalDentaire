@@ -21,6 +21,8 @@ export type StockSection = {
 
 export type BalanceSummary = { open: number; overdue: number; openCount: number; overdueCount: number };
 
+export type DeliveriesSection = { today: number; deliveredToday: number; late: number; failed: number; codToRemit: number; codToRemitCount: number };
+
 export type Dashboard = {
   today: string;
   sales: SalesSection | null;
@@ -28,5 +30,6 @@ export type Dashboard = {
   stock: StockSection | null;
   finance: { receivables: BalanceSummary; payables: BalanceSummary } | null;
   purchasing: { pendingCount: number; pending: { id: string; number: string; supplierName: string; documentDate: string; expectedDate: string | null; status: string; totalTtc: number }[] } | null;
+  deliveries?: DeliveriesSection | null;
   cash: { openSessions: { id: string; number: string; registerName: string; openedByName: string; openedAt: string; expectedAmount: number }[] } | null;
 };

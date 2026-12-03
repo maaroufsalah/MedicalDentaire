@@ -8,16 +8,16 @@ This file is the single source for resuming work. Read it first, then `ARCHITECT
 |---|---|
 | Branch | `develop` (pushed). No parked branch (`wip/pos-serials` merged and deleted) |
 | Phase | **Phase 1 complete** — waiting for your validation before Phase 2 (D53) |
-| Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived`, `SupplierCreditNotesAndCreditLimit` (DEC-01, data migration of credit notes + permission grants) — all applied on `medicaldentaire_dev` |
-| Backend tests | 130/130 green (incl. endpoint-permission guard and no-5xx smoke test) |
-| Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1189 keys), build, E2E 7 passed / 3 skipped |
+| Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived`, `SupplierCreditNotesAndCreditLimit` (DEC-01, data migration of credit notes + permission grants), `Deliveries` (LIV-01) — all applied on `medicaldentaire_dev` |
+| Backend tests | 132/132 green (incl. endpoint-permission guard and no-5xx smoke test) |
+| Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1438 keys), build, E2E 7 passed / 3 skipped |
 | Servers | Local API, web and SSH tunnel stopped. **Recette online: https://medical.nocido.com** (HOSTING-01, see §5) |
 | Database | Still through the SSH tunnel: VPS port 5432 is closed (I1, D54) |
 | Demo data | CAISSE-1 has no open session; E2E runs add +1 stock per run on the items they sell |
 
 Session commits: POS serials · tier prices + payer name · PDF sales · PDF purchasing/POS/labels/logo · knowledge base FR · dashboard · FIX-01 ×2 · statements + scan focus/mute · E2E · POS perf · backend hardening · UI quality · stock 500 fix.
 
-Demo accounts: see `backend/src/MedicalDentaire.Infrastructure/Persistence/Seeding/DemoSeeder.cs` (admin, magasin, stock, ventes, achats, caisse, compta @demo.ma; dev password in the same file).
+Demo accounts: see `backend/src/MedicalDentaire.Infrastructure/Persistence/Seeding/DemoSeeder.cs` (admin, magasin, stock, ventes, achats, caisse, compta, livreur @demo.ma; dev password in the same file).
 
 ## 2. What works and how to test it
 
@@ -42,6 +42,7 @@ Menu after an API restart: the sidebar shows a skeleton while the API boots, the
 | **Cash sessions** | Trésorerie → Sessions: register cards (open with float / view session), new register; session: expected cash, totals by method, Mouvement (dépense/apport/retrait), Clôturer with counted amount → difference |
 | **POS** | Trésorerie → Caisse comptoir: closed → "Ouvrir la caisse"; scan `6110000010122` and `6110000010092`, type 200 in "Montant reçu" → change 66,80 → F9 or Encaisser → receipt (invoice link, change, 80 mm ticket print); split payment; optional customer (reprices the cart) |
 | **DEC-01 — supplier credit notes, price variance, credit limit, refunds** | Achats → Factures fournisseur → validate an invoice at a price ≠ receipt cost → « Écart de prix » link (Achats → Écarts de prix d'achat: CUMP before → after, revaluation, variance) · « Avoir (remise) » on the invoice, or Achats → Retours fournisseur → « Créer l'avoir » → Valider (auto-allocated to the invoice, « Affecter » for the rest, PDF, supplier statement) · Ventes → Commandes → Confirmer for a customer over its plafond → dialog (admin: « Forcer avec dérogation » + motif) · Ventes → Avoirs → « Émettre l'avoir » (compta/admin) → « Affecter » / « Rembourser » · Tiers → Clients → encours / plafond card + « Rembourser » · Stock → Ajustements validated by `stock@demo.ma` only |
+| **LIV-01 — deliveries** | Ventes → Bons de livraison → a validated BL → « Expédier » (or Livraisons → Expéditions → « Nouvelle expédition ») → address/contact prefilled, montant à encaisser proposé → « Créer l'expédition » → « Marquer prête » → « Bordereau » · Livraisons → Tournées (order, « Feuille de route ») · sign in as `livreur@demo.ma` → Ma tournée → « Démarrer » → « Livrée » (name + signature, cash) · Livraisons → Remises des fonds → « Créer la remise » → « Valider la remise » → invoice paid (Trésorerie → Paiements) · « Signaler un échec » → « Retour en stock » (stock back, order reopened, draft avoir if invoiced) · Livraisons → Transporteurs (Atlas Express, Rapide Colis; « Paramètres de livraison ») · dashboard « Livraisons » tiles |
 
 Every new screen: FR/AR (RTL)/EN, light/dark, permission gate on the page, loading skeleton, error state with Réessayer, empty state. Checked in the browser: FR dark for the whole chain, AR light for the POS.
 
@@ -94,6 +95,13 @@ Money rules to cover with dedicated tests (one numeric case each, rounding inclu
 - Customer outstanding: issued invoices balance + uninvoiced confirmed order lines (closed orders: delivered − invoiced) − unallocated advances − available credit notes, floored at 0 — D58.
 - Credit limit check: confirm (order TTC), delivery (0, skipped if overridden order), invoice (uncovered part); limit 0 = none; override needs permission + reason — D59.
 - Customer credit balance and refund: available = TTC − allocated − refunded; refund ≤ available, oldest credit notes first; cash refund → cash session −amount; cancelling the refund restores the credit; statement signs (credit note −TTC, refund +amount) — D61/D62.
+
+- LIV-01 COD default: Σ open balance of issued invoices behind the shipment's BLs + Σ (delivered − invoiced) × order line TTC ÷ ordered qty + billable fee TTC (fee HT × (1 + VAT)) when not on an issued invoice, round2 — `Application/Deliveries/Shipments.cs` `CodCalculator` (D69).
+- LIV-01 carrier COD commission = collected ≤ 0 ? 0 : round2(max(min, fixed + collected × % / 100)) — `Domain/Deliveries/Deliveries.cs` `Carrier.CodCommission`; remittance line carrier fee default = shipment delivery fee + commission, remitted default = max(0, expected − fee) — `Application/Deliveries/Remittances.cs` (D69).
+- LIV-01 remittance reconciliation: difference = round2(remitted + carrier fee − expected), reason required ≠ 0; totals = Σ lines; payment per shipment = remitted + carrier fee, allocated oldest open invoice first ≤ balance, rest = advance; shortfall stays on the invoice — `CodRemittance.Recalculate` / `RemittanceHandlers` (D69).
+- LIV-01 delivery fee billing: invoice line qty 1 × fee HT at the fee item's VAT (standard line rounding), on the invoice drafted from the BLs or a separate draft — `DeliveryFees` in `Shipments.cs` (D64).
+
+LIV-01 known gaps: shipments list has a fixed sort (date, route order, number); carrier fees have no accounting entry (Phase 2 export); a returned shipment does not credit its delivery fee; real carrier APIs, outbox publisher and WooCommerce sync are Phase 2; AR texts of the new screens need proofreading; new screens not yet checked in a browser (AR/dark).
 
 ## 4. Remaining work
 

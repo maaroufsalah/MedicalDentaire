@@ -2,7 +2,7 @@
 module: glossaire
 titre: Glossaire
 rôles: [tous]
-mots-clés: [glossaire, définitions, vocabulaire, termes, écart de prix d'achat, avoir fournisseur, encours, plafond de crédit, dérogation, crédit client, remboursement, responsable stock]
+mots-clés: [glossaire, définitions, vocabulaire, termes, écart de prix d'achat, avoir fournisseur, encours, plafond de crédit, dérogation, crédit client, remboursement, responsable stock, expédition, bordereau d'expédition, feuille de route, contre-remboursement, remise des fonds, écart de remise, livreur, transporteur]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -25,6 +25,8 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Bon de réception (BR)** — Document qui enregistre l'arrivée d'une marchandise fournisseur, avec lots, dates de péremption, numéros de série et écarts. Menu : Achats → Réceptions.
 
+**Bordereau d'expédition** — Document PDF qui accompagne les colis d'une expédition : adresse **Livrer à**, contact, numéros de BL, date et créneau, livreur ou transporteur, n° de suivi, colis, poids, montant à encaisser, articles avec lots et numéros de série (sans prix), signatures livreur et client. Bouton **Bordereau** sur l'expédition, en FR, AR ou bilingue.
+
 **Catégorie** — Classement des produits en arborescence (par exemple Consommables → Gants). Menu : Catalogue → Catégories.
 
 **CNSS** — Numéro d'affiliation de l'entreprise à la Caisse nationale de sécurité sociale. Il figure parmi les mentions légales de la société.
@@ -36,6 +38,8 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 **Commande fournisseur** — Achat passé auprès d'un fournisseur, à confirmer avant de pouvoir le réceptionner. Numéro préfixé BC.
 
 **Condition de paiement** — Délai accordé pour payer une facture : Comptant, 30 jours, 60 jours, 30 jours fin de mois… Elle détermine l'échéance de la facture.
+
+**Contre-remboursement** — Paiement encaissé par le livreur ou le transporteur au moment de la livraison (**Montant à encaisser** de l'expédition). C'est aussi le mode de paiement des encaissements créés pour les expéditions d'un transporteur. Un transporteur peut prélever une commission : maximum(minimum ; fixe + % × montant encaissé). Exemple : 1,5 % de 480,00 DH = 7,20, minimum 10,00 → commission 10,00 DH.
 
 **Crédit client** — Partie d'un avoir client émis qui n'est ni imputée sur une facture ni remboursée, affichée **Crédit disponible** sur l'avoir. Elle se réutilise avec **Affecter** ou se rend avec **Rembourser**. Exemple : avoir de 300,00 MAD sur une facture déjà payée → crédit disponible 300,00 MAD.
 
@@ -49,11 +53,13 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Écart (réception)** — Différence entre ce qui était attendu et ce qui est reçu : **Manquant**, **Excédent**, **Endommagé** ou **Non conforme**, avec motif et photo possible.
 
+**Écart d'inventaire** — Différence entre la quantité théorique et la quantité comptée lors d'un inventaire. La validation corrige le stock (**Inventaire +** ou **Inventaire −**).
+
 **Écart de caisse** — Différence entre les espèces attendues et les espèces comptées à la clôture d'une session de caisse. Il est enregistré automatiquement.
 
 **Écart de prix d'achat** — Différence entre le prix facturé (ou crédité) par le fournisseur et le coût de réception, pour la part des unités déjà vendues. La part des unités encore en stock corrige le CUMP. Exemple : 100 unités reçues à 10,00 MAD, 60 vendues, facturées à 11,00 MAD → écart de prix 60,00 MAD, revalorisation du stock 40,00 MAD. Menu : Achats → Écarts de prix d'achat.
 
-**Écart d'inventaire** — Différence entre la quantité théorique et la quantité comptée lors d'un inventaire. La validation corrige le stock (**Inventaire +** ou **Inventaire −**).
+**Écart de remise** — Sur une remise des fonds : Remis + Frais transporteur − Attendu. Négatif = argent manquant ; un **Motif de l'écart** est alors obligatoire, et le manque reste dû sur la facture du client. Exemple : attendu 300,00, frais 45,00, remis 250,00 → écart − 5,00 DH.
 
 **Emplacement** — Endroit précis dans un entrepôt (rayon, étagère, quai de réception, zone de quarantaine). Le stock est suivi par emplacement et par lot.
 
@@ -63,11 +69,15 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Entrepôt** — Dépôt physique contenant des emplacements. Chaque document de stock indique son entrepôt.
 
+**Expédition** — Transport d'un ou plusieurs bons de livraison validés d'un même client, confié à un livreur interne ou à un transporteur, avec adresse, date prévue, créneau, colis et montant à encaisser. Statuts : À préparer, Prête, En cours, Livrée, Échec, Retournée, Annulée. Numéro préfixé EXP. Menu : Livraisons → Expéditions.
+
 **Facture** — Document de vente définitif. En brouillon, elle se modifie ; une fois **émise**, elle reçoit son numéro légal (FA-…) et ne se corrige plus que par un avoir.
 
 **Facture fournisseur** — Facture reçue d'un fournisseur, créée à partir des réceptions, puis réglée. Numéro préfixé FF.
 
 **FEFO** — « First Expired, First Out » : le lot qui périme le plus tôt sort en premier. Le logiciel l'applique aux réservations, livraisons et transferts.
+
+**Feuille de route** — Document PDF de la tournée d'un livreur pour une date : arrêts dans l'ordre, clients, adresses, colis, montants à encaisser, colonne de signature des clients et visa de retour au dépôt. Menu : Livraisons → Tournées, ou **Imprimer ma feuille de route** dans Ma tournée.
 
 **Fond de caisse** — Montant en espèces présent dans le tiroir à l'ouverture d'une session de caisse, compté par le caissier.
 
@@ -87,11 +97,13 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Liste de prix** — Grille de prix HT appliquée à un client ou à un type de client (clinique, revendeur…). Elle peut contenir des paliers de quantité.
 
+**Livreur** — Rôle du salarié qui livre les clients avec l'écran **Ma tournée** (sur téléphone) : il appelle le client, confirme la livraison avec nom, signature ou photo, et déclare le montant encaissé en espèces ou par chèque. Il ne voit que ses propres expéditions.
+
 **Lot** — Numéro de fabrication commun à un ensemble d'unités. Il permet de retrouver l'origine et les clients livrés en cas de problème.
 
-**Mouvement de stock** — Toute entrée ou sortie de stock (réception, livraison, vente comptoir, transfert, ajustement, inventaire, retour). Le journal des mouvements est définitif.
-
 **Mouvement de caisse** — Opération d'espèces hors vente pendant une session : **Dépense**, **Apport** ou **Retrait**.
+
+**Mouvement de stock** — Toute entrée ou sortie de stock (réception, livraison, vente comptoir, transfert, ajustement, inventaire, retour). Le journal des mouvements est définitif.
 
 **Numéro de série** — Identifiant unique d'une unité (par exemple un moteur d'implantologie). Un produit suivi par série exige un numéro par unité à chaque entrée et sortie.
 
@@ -103,21 +115,23 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Quarantaine** — Type d'emplacement destiné à la marchandise en attente de contrôle ou non conforme, pour la séparer du stock de vente.
 
-**RC** — Numéro d'inscription au Registre de commerce de l'entreprise.
-
 **Rappel de lot** — Recherche d'un lot ou numéro de série pour voir fournisseur, réceptions, stock restant et clients livrés. Le lot peut y être bloqué. Menu : Stock → Rappel de lot.
+
+**RC** — Numéro d'inscription au Registre de commerce de l'entreprise.
 
 **Règlement fournisseur** — Paiement envoyé à un fournisseur, imputé sur ses factures. Il s'affiche comme un **Décaissement** (préfixe DEC).
 
-**Remboursement** — Argent rendu à un client à partir du crédit disponible de ses avoirs (bouton **Rembourser**), en espèces, par chèque ou par virement. En espèces, il sort de la session de caisse ouverte. Il apparaît au relevé du client.
-
 **Reliquat** — Quantité commandée pas encore reçue ou livrée. Clôturer une commande annule l'attente du reliquat.
 
-**Reste dû** — Montant TTC d'une facture encore à payer après encaissements et avoirs.
+**Remboursement** — Argent rendu à un client à partir du crédit disponible de ses avoirs (bouton **Rembourser**), en espèces, par chèque ou par virement. En espèces, il sort de la session de caisse ouverte. Il apparaît au relevé du client.
+
+**Remise des fonds** — Enregistrement de l'argent rendu à l'entreprise par un livreur ou un transporteur après des livraisons en contre-remboursement. Sa validation crée un encaissement par expédition. Numéro préfixé RDF. Menu : Livraisons → Remises des fonds.
 
 **Réservation** — Quantité bloquée pour une commande client confirmée. **Disponible = Physique − Réservé**. Annuler la commande libère la réservation.
 
 **Responsable stock** — Rôle qui, en plus des tâches du magasinier, valide les inventaires et les ajustements de stock et voit la valorisation du stock.
+
+**Reste dû** — Montant TTC d'une facture encore à payer après encaissements et avoirs.
 
 **Retour fournisseur** — Renvoi de marchandise à un fournisseur depuis une réception validée ; le stock sort. Numéro préfixé RF.
 
@@ -130,6 +144,8 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 **Tiers** — Terme générique pour les clients et les fournisseurs.
 
 **Transfert** — Déplacement de stock d'un entrepôt à un autre, lots proposés en FEFO. Menu : Stock → Transferts.
+
+**Transporteur** — Société externe à qui l'on confie des expéditions (ex. Atlas Express, Rapide Colis), avec ses frais par défaut, sa commission de contre-remboursement et un modèle d'URL de suivi. Menu : Livraisons → Transporteurs.
 
 **TVA** — Taxe sur la valeur ajoutée. Taux marocains disponibles : 20 % (par défaut), 14 %, 10 %, 7 % et 0 %. Menu : Paramètres → TVA & conditions.
 

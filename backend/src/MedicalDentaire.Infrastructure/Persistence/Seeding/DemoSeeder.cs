@@ -38,6 +38,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         ("caisse@demo.ma", "Caissier Démo", "Cashier"),
         ("compta@demo.ma", "Comptable Démo", "Accounting"),
         ("stock@demo.ma", "Responsable stock Démo", "StockManager"),
+        ("livreur@demo.ma", "Livreur Démo", "Driver"),
     ];
 
     public async Task<Tenant> SeedAsync(CancellationToken cancellationToken)
@@ -111,6 +112,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
             Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Catalog.PrintLabels, Permissions.Partners.View,
             Permissions.Stock.View, Permissions.Stock.Transfer, Permissions.Stock.Count, Permissions.Stock.Recall,
             Permissions.Purchasing.View, Permissions.Purchasing.Receive, Permissions.Purchasing.ValidateReceipt, Permissions.Sales.View, Permissions.Sales.Deliver,
+            Permissions.Deliveries.View, Permissions.Deliveries.Manage,
         ],
         // Responsable stock: validates counts and adjustments drafted by the warehouse team.
         ["StockManager"] =
@@ -125,6 +127,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
             Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Partners.View, Permissions.Partners.Manage,
             Permissions.Stock.View, Permissions.Sales.View, Permissions.Sales.ManageQuotes, Permissions.Sales.ManageOrders,
             Permissions.Sales.Deliver, Permissions.Sales.Invoice, Permissions.Sales.CreditNote, Permissions.Payments.View, Permissions.Payments.Collect,
+            Permissions.Deliveries.View, Permissions.Deliveries.Manage,
         ],
         ["Purchasing"] =
         [
@@ -137,6 +140,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         [
             Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Partners.View, Permissions.Stock.View, Permissions.Sales.View,
             Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Cash.View, Permissions.Cash.Operate, Permissions.Cash.Pos,
+            Permissions.Deliveries.View, Permissions.Deliveries.Remit,
         ],
         // Matches the permissions recommended in the accountant guide of the knowledge base.
         ["Accounting"] =
@@ -144,8 +148,10 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
             Permissions.Dashboard.View, Permissions.Partners.View, Permissions.Stock.View, Permissions.Stock.ViewValuation,
             Permissions.Purchasing.View, Permissions.Purchasing.ManageInvoices, Permissions.Sales.View, Permissions.Sales.Invoice,
             Permissions.Sales.CreditNote, Permissions.Sales.ValidateCreditNote, Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Payments.Disburse,
-            Permissions.Cash.View, Permissions.Audit.View, Permissions.Settings.View,
+            Permissions.Cash.View, Permissions.Audit.View, Permissions.Settings.View, Permissions.Deliveries.View, Permissions.Deliveries.Remit,
         ],
+        // Livreur: his own route only (« Ma tournée »), nothing else.
+        ["Driver"] = [Permissions.Deliveries.Drive],
     };
 
     private async Task SeedRolesAndUsersAsync(Guid tenantId, CancellationToken cancellationToken)

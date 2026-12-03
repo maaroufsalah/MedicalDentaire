@@ -149,6 +149,7 @@ public sealed partial class AppDbContext(
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        WriteOutbox();
         StampEntities();
         auditCollector.Collect(this, currentUser, tenantContext);
         return await base.SaveChangesAsync(cancellationToken);
@@ -156,6 +157,33 @@ public sealed partial class AppDbContext(
 
     public override int SaveChanges() =>
         throw new NotSupportedException("Use SaveChangesAsync.");
+
+    private static readonly System.Text.Json.JsonSerializerOptions OutboxJson = new(System.Text.Json.JsonSerializerDefaults.Web)
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+    };
+
+    /// <summary>
+    /// Transactional outbox: domain events raised by tracked aggregates become rows of the same SaveChanges (so the
+    /// same transaction). Nothing publishes them yet; Phase 2 adds the publisher (WooCommerce sync, carriers).
+    /// </summary>
+    private void WriteOutbox()
+    {
+        var sources = ChangeTracker.Entries().Select(e => e.Entity).OfType<IHasDomainEvents>().Where(e => e.DomainEvents.Count > 0).ToList();
+        foreach (var source in sources)
+        {
+            foreach (var domainEvent in source.DomainEvents)
+            {
+                OutboxMessages.Add(new OutboxMessage
+                {
+                    Type = domainEvent.GetType().Name, OccurredAt = domainEvent.OccurredAt,
+                    Payload = System.Text.Json.JsonSerializer.Serialize(domainEvent, domainEvent.GetType(), OutboxJson),
+                });
+            }
+
+            source.ClearDomainEvents();
+        }
+    }
 
     private void StampEntities()
     {

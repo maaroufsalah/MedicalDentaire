@@ -143,6 +143,16 @@ Every document line: VariantId, Description, Quantity, UnitPriceHt, DiscountPerc
 
 POS sale = SalesOrder (Channel Pos) + Invoice + DeliveryNote validated immediately + Payment(s) + CashMovement, in one transaction.
 
+## 7b. Deliveries (LIV-01)
+
+- `carriers` (reference, soft delete): name (unique per tenant), phone, tracking_url_template (`{tracking}`), default_fee, cod_commission_percent/fixed/min, adapter_key (`manual`), is_active.
+- `delivery_settings` (one per tenant): fee_variant_id (catalogue item used for billable delivery fees).
+- `shipments` (EXP-…): customer, status, mode (Driver/Carrier), driver_id → users, carrier_id, tracking_number, delivery address (address_line1/2, city, postal_code), contact_name/phone, scheduled_date + time_slot, route_order, parcels, weight_kg, delivery_fee (HT) + fee_billable, cod_amount, collected_amount/method/reference, receiver_name, signature_file_id / photo_file_id → stored_files, delivered_at, failure_reason, cod_remittance_id, notes, xmin version.
+- `shipment_delivery_notes` (shipment ↔ delivery note), `shipment_events` (status history: status, at, user_id, note).
+- `cod_remittances` (RDF-…): mode, driver_id / carrier_id, status Draft/Validated/Cancelled, cash_session_id, reference, totals (expected, fees, remitted, difference), validated_at/by. `cod_remittance_lines`: shipment_id, expected, carrier_fee, remitted, difference, difference_reason, payment_id.
+- `invoice_lines.shipment_id`: the billable delivery-fee line of a shipment. `delivery_notes.status` gains `Returned`.
+- `outbox_messages` (transactional outbox, all modules): type, payload jsonb, occurred_at, processed_at, attempts, error.
+
 ## 8. WooCommerce (Phase 2 — designed, not built)
 
 `WooStore` (encrypted keys, price mode TTC/HT, warehouses), `WooProductMap`, `WooCustomerMap`, `WooOrderMap`, `InboxMessage` (idempotency key), `OutboxMessage`, `SyncLog`. See ARCHITECTURE §5.

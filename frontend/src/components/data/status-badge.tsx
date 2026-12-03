@@ -20,5 +20,5 @@ export const statusTone: Record<string, Tone> = {
   Draft: 'neutral', Sent: 'info', Open: 'info', Confirmed: 'info', Preparing: 'info', PartiallyReceived: 'warning', PartiallyDelivered: 'warning',
   PartiallyPaid: 'warning', Accepted: 'success', Received: 'success', Delivered: 'success', Validated: 'success', Issued: 'info',
   Paid: 'success', Closed: 'neutral', Invoiced: 'success', Converted: 'success', Refunded: 'neutral', Rejected: 'danger',
-  Expired: 'danger', Cancelled: 'danger', Blocked: 'danger', Active: 'success', InStock: 'success', Reserved: 'info',
+  Expired: 'danger', Cancelled: 'danger', Returned: 'neutral', Blocked: 'danger', Active: 'success', InStock: 'success', Reserved: 'info',
 };
