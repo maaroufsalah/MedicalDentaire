@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 let exitCode = 0;
 if (process.argv[2] === '--record') {
-  const run = spawnSync('pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.demo.config.ts', ...process.argv.slice(3)], { stdio: 'inherit', shell: true });
+  const run = spawnSync('pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.demo.config.ts', ...process.argv.slice(3)], { stdio: 'inherit', shell: true, env: { DEMO_SLOWMO: '400', ...process.env, DEMO_VIDEO: '1' } });
   exitCode = run.status ?? 1;
 }
 

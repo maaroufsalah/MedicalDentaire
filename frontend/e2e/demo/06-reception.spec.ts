@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { call } from '../helpers';
 import {
   amount, confirmDialog, dialog, exact, expectTitle, gs1, guidePassword, m, main, openMenu, pickRemote, row, shot, signIn, switchUser,
 } from './demo-helpers';
@@ -24,9 +23,6 @@ type Valuation = (typeof VALUATION)[keyof typeof VALUATION];
 async function checkValuation(page: Page, v: Valuation, name: string) {
   await openMenu(page, 'stockLevels');
   await expectTitle(page, m('stock.levelsTitle'));
-  // REC-03 workaround: levels and valuation shown earlier in the session are not refreshed after a receipt or a
-  // supplier invoice is validated (up to 30 s stale).
-  await page.reload();
   for (const [product, line] of [[gants, v.gants], [articaine, v.articaine], [thermometre, v.thermometre]] as const) {
     await expectLevel(page, product.sku, { onHand: line.qty, reserved: 0, available: line.qty, cump: line.cump, value: line.value });
   }
@@ -40,9 +36,6 @@ async function openOrder(page: Page) {
   await expectTitle(page, m('purchasing.orders.title'));
   await openFromList(page, SUPPLIER.name);
   await expect(page).toHaveURL(/\/purchasing\/orders\/[0-9a-f-]{36}$/);
-  // REC-03 workaround: validating a receipt does not refresh the order already shown in this session (status and
-  // received quantities stay stale for up to 30 s); reload to read the server state.
-  await page.reload();
 }
 
 /** « Réceptionner » on the order: opens a draft receipt expecting what is still due. */
@@ -73,6 +66,7 @@ test('06 · Réception : R1 partielle au scan, reliquat R2, facture FF-1 avec é
   guidePassword();
   const screen = main(page);
   let r1 = '';
+  let r2 = '';
 
   await test.step('Connexion magasinier', async () => {
     await signIn(page, 'magasin');
@@ -164,6 +158,9 @@ test('06 · Réception : R1 partielle au scan, reliquat R2, facture FF-1 avec é
     await expect(receiptCard(page, gants.sku, lotB.lot)).toContainText(m('purchasing.discrepancies.Damaged'));
     await expect(receiptCard(page, articaine.sku)).toContainText(m('purchasing.discrepancies.Missing'));
     await expect(cardFigure(receiptCard(page, articaine.sku), m('purchasing.received'))).toContainText(qty(RECEIPT_1.articaine.received));
+    // A partial delivery whose remainder is still expected (gants, thermomètres) is not a shortfall.
+    await expect(receiptCard(page, gants.sku, lotA.lot)).not.toContainText(m('purchasing.discrepancies.Missing'));
+    await expect(receiptCard(page, thermometre.sku)).not.toContainText(m('purchasing.discrepancies.Missing'));
     await shot(page, MODULE, 'r1-validee');
   });
 
@@ -187,7 +184,7 @@ test('06 · Réception : R1 partielle au scan, reliquat R2, facture FF-1 avec é
   await test.step('Magasinier · R2 : la réception du reliquat attend 40 / 2 / 2', async () => {
     await switchUser(page, 'magasin');
     await openOrder(page);
-    await receive(page);
+    r2 = await receive(page);
     const remaining = [RECEIPT_1.remaining.gants, RECEIPT_1.remaining.articaine, RECEIPT_1.remaining.thermometre];
     for (const [i, line] of PURCHASE_ORDER.lines.entries()) {
       await expect(cardFigure(receiptCard(page, line.product.sku), m('purchasing.receipts.expected'))).toContainText(qty(remaining[i]!));
@@ -225,17 +222,20 @@ test('06 · Réception : R1 partielle au scan, reliquat R2, facture FF-1 avec é
   });
 
   await test.step('Facture fournisseur FF-1 : brouillon depuis R1 + R2', async () => {
-    // REC-06 workaround: the screens invoice one receipt at a time (« Facture fournisseur » on a receipt) and a draft invoice
-    // cannot take a second receipt; FF-1 covers R1 + R2, which only the API offers (from-receipts takes a list).
-    // The draft is created there, everything else is done on screen.
-    const receipts = await call<{ items: { id: string; partnerName: string; status: string }[] }>(page.request, 'GET', '/purchasing/receipts?pageSize=50');
-    const ids = receipts.items.filter((r) => r.partnerName === SUPPLIER.name && r.status === 'Validated').map((r) => r.id);
-    expect(ids, 'R1 and R2 validated').toHaveLength(2);
-    await call(page.request, 'POST', '/purchasing/invoices/from-receipts', { receiptIds: ids });
-
-    await openMenu(page, 'supplierInvoices');
-    await expectTitle(page, m('purchasing.invoices.title'));
-    await openFromList(page, SUPPLIER.name, m('documents.statuses.Draft'));
+    // Achats › Réceptions › R2 › « Facture fournisseur »: the dialog offers the supplier's receipts still to invoice.
+    await openMenu(page, 'receipts');
+    await row(page, r2).click();
+    await expectStatus(page, m('documents.statuses.Validated'));
+    await screen.getByRole('button', { name: exact(m('purchasing.receipts.invoice')) }).click();
+    const box = dialog(page);
+    await expect(box.getByRole('heading', { name: exact(m('purchasing.receipts.invoiceTitle')) })).toBeVisible();
+    for (const number of [r1, r2]) {
+      const check = box.getByRole('checkbox', { name: exact(number) });
+      if ((await check.getAttribute('aria-checked')) !== 'true') await check.click();
+      await expect(check).toHaveAttribute('aria-checked', 'true');
+    }
+    await box.getByRole('button', { name: new RegExp(`^${m('purchasing.receipts.invoiceCreate').split(' (')[0]}`) }).click();
+    await expect(page).toHaveURL(/\/purchasing\/invoices\/[0-9a-f-]{36}$/);
     await expectStatus(page, m('documents.statuses.Draft'));
     // One line per receipt line, at the receipt cost: 3 glove lots, 2 anaesthetic lines, 2 thermometer lines.
     await expect(lineRows(page, gants.sku)).toHaveCount(3);
@@ -280,9 +280,7 @@ test('06 · Réception : R1 partielle au scan, reliquat R2, facture FF-1 avec é
   await test.step(`Avoir fournisseur AF-1 (Remise, réf. ${SUPPLIER_CREDIT.reference}) : 100,00 HT sur l'articaïne`, async () => {
     // A stand-alone discount (not « Avoir (remise) » from FF-1): without a receipt line it leaves the stock and the
     // CUMP untouched, as SCENARIO.md expects; it is then allocated to FF-1.
-    // REC-05 workaround: the Comptable role cannot look products up (scan answers « Code inconnu », the product picker
-    // stays empty), so the credit note is entered by the buyer, who has the same right on supplier invoices.
-    await switchUser(page, 'achats');
+    // Entered by the accountant (SCENARIO.md §6), who can now look the product up.
     await openMenu(page, 'supplierCreditNotes');
     await expectTitle(page, m('purchasing.creditNotes.title'));
     await screen.getByRole('link', { name: exact(m('purchasing.creditNotes.new')) }).click();
@@ -315,7 +313,6 @@ test('06 · Réception : R1 partielle au scan, reliquat R2, facture FF-1 avec é
   });
 
   await test.step('Contrôles : CUMP inchangé, FF-1 reste dû 10 285,00, solde DentaPro 10 285,00', async () => {
-    await switchUser(page, 'compta'); // REC-05 workaround: back to the accountant, who sees the valuation.
     await checkValuation(page, VALUATION.afterInvoice, 'cump-apres-af1');
 
     await openMenu(page, 'supplierInvoices');

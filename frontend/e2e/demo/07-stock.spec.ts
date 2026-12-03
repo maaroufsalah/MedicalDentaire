@@ -15,9 +15,6 @@ const start = VALUATION.afterInvoice;
 async function openLevels(page: Page) {
   await openMenu(page, 'stockLevels');
   await expectTitle(page, m('stock.levelsTitle'));
-  // REC-03 workaround: levels (and the per-lot detail) seen earlier in the session stay stale for up to 30 s after a
-  // transfer, an adjustment or a count is validated; reload to read the server state.
-  await page.reload();
 }
 
 /** Card of an operation line (transfer, adjustment), by SKU. */

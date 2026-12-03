@@ -150,7 +150,8 @@ export async function expectNotListed(scope: Locator, text: string | RegExp, wha
   await expect(scope.filter({ hasText: text }), `${what} already exists: the "Démo Guide" tenant is not fresh, run reset-demo first.`).toHaveCount(0);
 }
 
-// Screenshots: _demos/<YYYY-MM-DD>/screens/<module>-<NN>-<name>.png at the repository root (gitignored).
+// Screenshots, only when recording (DEMO_VIDEO=1): _demos/<YYYY-MM-DD>/screens/<module>-<NN>-<name>.png at the
+// repository root (gitignored). The default run is a plain acceptance check and writes nothing there.
 const localDate = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -159,6 +160,7 @@ export const DEMOS_DIR = path.join(__dirname, '..', '..', '..', '_demos', localD
 const counters = new Map<string, number>();
 
 export async function shot(page: Page, module: string, name: string) {
+  if (!process.env.DEMO_VIDEO) return;
   const n = (counters.get(module) ?? 0) + 1;
   counters.set(module, n);
   const dir = path.join(DEMOS_DIR, 'screens');

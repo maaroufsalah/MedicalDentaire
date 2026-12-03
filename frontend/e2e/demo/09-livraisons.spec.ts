@@ -1,5 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
-import { call, variantBySku } from '../helpers';
+import { expect, test } from '@playwright/test';
 import { amount, dialog, exact, expectTitle, guidePassword, m, main, openMenu, row, shot, signIn, switchUser } from './demo-helpers';
 import {
   act, addLine, expectStatus, expectTotals, labelled, pickCustomer, scanPick, scanPicks, sign, toDeliverOfLot, validateDelivery,
@@ -12,29 +11,6 @@ const MODULE = '09-livraisons';
 test.describe.configure({ mode: 'serial' });
 
 const { gants, articaine, thermometre } = PRODUCTS;
-
-type DeliveryLine = { id: string; salesOrderLineId: string; variantId: string; quantity: number; locationId: string; lotId: string | null; serials: string[] };
-type Delivery = { id: string; deliveryDate: string; notes: string | null; lines: DeliveryLine[] };
-
-/**
- * REC-10 workaround: the proposal of the delivery note takes the lots holding the largest reservation first (GNT-2709,
- * then GNT-2712) instead of the earliest expiry, so GNT-2702 is left out, and the screen offers no way to change the lot
- * of a line. The lines of the gloves are rewritten FEFO (9 + 30 + 11, shelf A-01) through the API, then the page reloads.
- */
-async function forceFefoGloves(page: Page) {
-  const id = page.url().split('/').pop()!;
-  const delivery = await call<Delivery>(page.request, 'GET', `/sales/deliveries/${id}`);
-  const variant = await variantBySku(page.request, gants.sku);
-  const levels = await call<{ location: string; locationId: string; lotId: string | null; lotNumber: string | null }[]>(page.request, 'GET', `/stock/levels/${variant.variantId}`);
-  const glove = delivery.lines.find((l) => l.variantId === variant.variantId)!;
-  const lines: (Omit<DeliveryLine, 'id' | 'variantId'> & { id: string | null })[] = delivery.lines.filter((l) => l.variantId !== variant.variantId).map(({ id: lineId, salesOrderLineId, quantity, locationId, lotId, serials }) => ({ id: lineId, salesOrderLineId, quantity, locationId, lotId, serials }));
-  for (const lot of SALE_2.gloveLots) {
-    const level = levels.find((l) => l.lotNumber === lot.lot && l.location === 'A-01')!;
-    lines.push({ id: null, salesOrderLineId: glove.salesOrderLineId, quantity: lot.qty, locationId: level.locationId, lotId: level.lotId, serials: [] });
-  }
-  await call(page.request, 'PUT', `/sales/deliveries/${id}`, { deliveryDate: delivery.deliveryDate, notes: delivery.notes, lines });
-  await page.reload();
-}
 
 test('09 · Livraisons : expédition, tournée du livreur, preuve de livraison et remise des fonds', async ({ page }) => {
   guidePassword();
@@ -61,7 +37,7 @@ test('09 · Livraisons : expédition, tournée du livreur, preuve de livraison e
     await act(page, m('sales.orders.deliver'), null);
     await expect(page).toHaveURL(/\/sales\/deliveries\/[0-9a-f-]{36}$/);
     await expect(row(page, SALE_LOTS.art2706.lot)).toBeVisible();
-    await forceFefoGloves(page); // REC-10 workaround
+    // FEFO over the three lots, as reserved at confirmation: 9 GNT-2702 + 30 GNT-2709 + 11 GNT-2712 (REC-10).
     for (const lot of SALE_2.gloveLots) expect(await toDeliverOfLot(page, lot.lot), `gloves from ${lot.lot}`).toBe(lot.qty);
     expect(await toDeliverOfLot(page, SALE_LOTS.art2706.lot)).toBe(4);
     await shot(page, MODULE, 'bl-proposition-fefo');

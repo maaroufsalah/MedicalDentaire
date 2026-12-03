@@ -113,8 +113,6 @@ test('08 · Ventes : devis, commande, livraison FEFO, facture, avoir et plafond 
   await test.step('Stock : sorties FEFO (GNT-2702 29 → 9, ART-2706 19 → 14)', async () => {
     await openMenu(page, 'stockLevels');
     await expectTitle(page, m('stock.levelsTitle'));
-    // REC-03 workaround: the levels seen before the delivery note stay stale for up to 30 s after it is validated.
-    await page.reload();
     await expectLevel(page, gants.sku, 79, 0, 79);
     const sheet = await expectLot(page, gants.sku, SALE_1.picks.gants.lot, SALE_1.lotsAfter.gants);
     await shot(page, MODULE, 'lots-apres-bl1');

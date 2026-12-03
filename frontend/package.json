@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "check:messages": "node scripts/check-messages.mjs",
     "test:e2e": "playwright test",
+    "demo:check": "playwright test -c playwright.demo.config.ts",
     "demo:record": "node scripts/demo-collect.mjs --record",
     "demo:collect": "node scripts/demo-collect.mjs"
   },
