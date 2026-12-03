@@ -2,20 +2,22 @@
 
 This file is the single source for resuming work. Read it first, then `ARCHITECTURE.md` §8 (decisions) and `DATA_MODEL.md`.
 
-## 1. Exact state (2026-12-03, end of the long autonomous session)
+## 1. Exact state (2026-12-03 evening, end of the business-modules session)
 
 | Item | Value |
 |---|---|
 | Branch | `develop` (pushed). No parked branch (`wip/pos-serials` merged and deleted) |
-| Phase | **Phase 1 complete** — waiting for your validation before Phase 2 (D53) |
+| Phase | **Phase 1 complete + business modules finished** (DEC-01 Q1–Q4, LIV-01 Livraisons, COMPTA-MA-01, MAIL-01, FR-01). Next: MONEY-01 test campaign, native AR review, accountant validation, then Phase 2 |
 | Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived`, `SupplierCreditNotesAndCreditLimit` (DEC-01, data migration of credit notes + permission grants), `Deliveries` (LIV-01), `ComplianceAccounting` (COMPTA-MA-01: accounting settings, account mappings, period closures, payment stamp duty, backfill of missing due dates = date + 60 d), `MailAndDunning` (MAIL-01: mail settings, templates, outbound e-mail queue + attachments + document links) — all applied on `medicaldentaire_dev` |
 | Backend tests | 140/140 green (incl. endpoint-permission guard and no-5xx smoke test) |
 | Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1799 keys), build, E2E 7 passed / 3 skipped |
-| Servers | Local API, web and SSH tunnel stopped. **Recette online: https://medical.nocido.com** (HOSTING-01, see §5) |
+| Servers | Local API and web stopped. **Recette online: https://medical.nocido.com** on `4d7d943` (healthy, E2E 7 passed / 3 skipped against it), see §5 |
 | Database | Still through the SSH tunnel: VPS port 5432 is closed (I1, D54) |
 | Demo data | CAISSE-1 has no open session; E2E runs add +1 stock per run on the items they sell |
 
-Session commits: POS serials · tier prices + payer name · PDF sales · PDF purchasing/POS/labels/logo · knowledge base FR · dashboard · FIX-01 ×2 · statements + scan focus/mute · E2E · POS perf · backend hardening · UI quality · stock 500 fix.
+Business-modules session (2026-12-03): `b555bbe` recette fixes (uploads backed up daily, `docker-compose.dev.yml`) · `b2d8e43` DEC-01 · `37bb93b` sign-in throttle + recette admin · `2f5d5cd` LIV-01 · `72f0961` COMPTA-MA-01 · `7c58459` MAIL-01 · `4d7d943` FR-01. Not checked yet in a browser: the new screens in AR (RTL) and dark mode.
+
+Previous session commits: POS serials · tier prices + payer name · PDF sales · PDF purchasing/POS/labels/logo · knowledge base FR · dashboard · FIX-01 ×2 · statements + scan focus/mute · E2E · POS perf · backend hardening · UI quality · stock 500 fix.
 
 Demo accounts: see `backend/src/MedicalDentaire.Infrastructure/Persistence/Seeding/DemoSeeder.cs` (admin, magasin, stock, ventes, achats, caisse, compta, livreur @demo.ma; dev password in the same file).
 
@@ -206,7 +208,7 @@ WooCommerce integration (designed in ARCHITECTURE §5), shipping & carriers, adv
 | Item | Value |
 |---|---|
 | URL | https://medical.nocido.com (`/` web, `/api` API, `/health` API + PostgreSQL) |
-| Test accounts | `admin@gmail.com` (Administrateur, simple test password — recette only, env `APP_ENVIRONMENT=Recette`), `achats@demo.ma` (Acheteur), `magasin@demo.ma` (Magasinier), `ventes@demo.ma` (Commercial), `caisse@demo.ma` (Caissier), `compta@demo.ma` (Comptable), `stock@demo.ma` (Responsable stock) — tenant « Medical Dentaire Démo », fictitious data |
+| Test accounts | `admin@gmail.com` (Administrateur, simple test password — recette only, env `APP_ENVIRONMENT=Recette`), `achats@demo.ma` (Acheteur), `magasin@demo.ma` (Magasinier), `ventes@demo.ma` (Commercial), `caisse@demo.ma` (Caissier), `compta@demo.ma` (Comptable), `stock@demo.ma` (Responsable stock), `livreur@demo.ma` (Livreur) — tenant « Medical Dentaire Démo », fictitious data |
 | Passwords | on the VPS only: `/opt/medicaldentaire/recette-accounts.txt` (mode 600) — `ssh nocido 'cat /opt/medicaldentaire/recette-accounts.txt'` |
 | Database | `medicaldentaire_recette` (role of the same name, no superuser) on the host PostgreSQL, separate from `_dev`; daily dump by the host backup script + dump before each deployment |
 | Containers | `medicaldentaire-api-1` (127.0.0.1:4131, host network), `medicaldentaire-web-1` (127.0.0.1:4133) |
@@ -225,7 +227,7 @@ ssh nocido /opt/medicaldentaire/app/deploy/deploy.sh rollback
 ```
 (previous images; database untouched — see `docs/DEPLOY.md` §4)
 
-E2E against the recette: put the passwords in `E2E_PASSWORD_ADMIN`, `E2E_PASSWORD_CAISSE`… then `$env:E2E_BASE_URL='https://medical.nocido.com'; pnpm --dir frontend test:e2e`. Full guide: `docs/DEPLOY.md`.
+E2E against the recette: put the passwords in `E2E_PASSWORD_ADMIN`, `E2E_PASSWORD_CAISSE`… and `$env:E2E_ADMIN_EMAIL='admin@gmail.com'`, then `$env:E2E_BASE_URL='https://medical.nocido.com'; pnpm --dir frontend test:e2e`. Full guide: `docs/DEPLOY.md`.
 
 ### Local development
 
