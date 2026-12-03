@@ -38,7 +38,8 @@ export default function CompanyPage() {
   const onError = useApiErrorHandler();
   const { data } = useQuery({ queryKey: ['/settings/company'], queryFn: () => api.get<Values>('/settings/company') });
   const form = useForm<Values>({ resolver: zodResolver(schema) });
-  useEffect(() => { if (data) form.reset(data); }, [data, form]);
+  // Keep what the user already typed when the record arrives (or is refetched) after the form became editable.
+  useEffect(() => { if (data) form.reset(data, { keepDirtyValues: true }); }, [data, form]);
   const readOnly = !can('Settings.Manage');
 
   const submit = form.handleSubmit(async (values) => {

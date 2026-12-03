@@ -54,7 +54,8 @@ export function PartnerEditor({ kind, id }: { kind: 'customers' | 'suppliers'; i
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { name: '', isActive: true, type: isCustomer ? 'DentalOffice' : null, creditLimit: 0, contacts: [], addresses: [] } });
   const contacts = useFieldArray({ control: form.control, name: 'contacts' });
   const addresses = useFieldArray({ control: form.control, name: 'addresses' });
-  useEffect(() => { if (data) form.reset(data); }, [data, form]);
+  // Keep what the user already typed when the record arrives (or is refetched) after the form became editable.
+  useEffect(() => { if (data) form.reset(data, { keepDirtyValues: true }); }, [data, form]);
 
   const submit = form.handleSubmit(async (values) => {
     try {
