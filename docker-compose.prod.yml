@@ -18,7 +18,8 @@ services:
     restart: unless-stopped
     network_mode: host
     environment:
-      ASPNETCORE_ENVIRONMENT: Production
+      # Production, or Recette on the test server (simple seeded test passwords allowed there only).
+      ASPNETCORE_ENVIRONMENT: ${APP_ENVIRONMENT:-Production}
       ASPNETCORE_URLS: http://127.0.0.1:${API_PORT:-4131}
       App__PublicUrl: ${PUBLIC_URL}
       ConnectionStrings__Default: *db-connection
@@ -60,7 +61,9 @@ services:
     network_mode: host
     logging: *logging
     environment:
-      DOTNET_ENVIRONMENT: Production
+      DOTNET_ENVIRONMENT: ${APP_ENVIRONMENT:-Production}
+      Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
+      Seed__ResetPasswords: ${SEED_RESET_PASSWORDS:-false}
       # Migrations and seed log every SQL statement at Information level otherwise.
       Logging__LogLevel__Microsoft.EntityFrameworkCore: Warning
       ConnectionStrings__Default: *db-connection

@@ -30,6 +30,14 @@ switch (command)
         // Outside development the shared demo password is refused: every account needs its own (Seed__Passwords__<local part>).
         var missing = DemoSeeder.DemoUsers.Select(u => u.Email.Split('@')[0])
             .Where(local => string.IsNullOrEmpty(builder.Configuration[$"Seed:Passwords:{local}"])).ToList();
+        // Weak test passwords and password resets are honoured only in the Recette environment (see DemoSeeder);
+        // a Production seed always goes through the full password policy.
+        if (builder.Environment.IsProduction() && builder.Configuration.GetValue("Seed:ResetPasswords", false))
+        {
+            Console.Error.WriteLine("Seed:ResetPasswords is refused in Production.");
+            return 1;
+        }
+
         if (!builder.Environment.IsDevelopment() && missing.Count > 0)
         {
             Console.Error.WriteLine($"Missing seed passwords for: {string.Join(", ", missing)}.");

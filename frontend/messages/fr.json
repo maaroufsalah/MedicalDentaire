@@ -129,7 +129,7 @@
     "password": "Mot de passe",
     "submit": "Se connecter",
     "invalid": "E-mail ou mot de passe incorrect.",
-    "locked": "Trop de tentatives. Réessayez dans quelques minutes."
+    "locked": "Trop de tentatives échouées. Réessayez dans 15 minutes."
   },
   "dashboard": {
     "title": "Tableau de bord",

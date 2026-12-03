@@ -16,9 +16,22 @@ internal static class AuthEndpoints
     {
         var group = api.MapGroup("/auth").WithTags("Auth");
 
-        group.MapPost("/login", async (LoginRequest request, AuthService auth, HttpContext http, CancellationToken ct) =>
+        group.MapPost("/login", async (LoginRequest request, AuthService auth, LoginThrottle throttle, HttpContext http, CancellationToken ct) =>
         {
-            var result = await auth.LoginAsync(request.Email ?? "", request.Password ?? "", Ip(http), UserAgent(http), ct);
+            var ip = Ip(http);
+            throttle.ThrowIfBlocked(ip);
+            LoginResult result;
+            try
+            {
+                result = await auth.LoginAsync(request.Email ?? "", request.Password ?? "", ip, UserAgent(http), ct);
+            }
+            catch (Domain.DomainException e) when (e.Code is "INVALID_CREDENTIALS" or "ACCOUNT_LOCKED")
+            {
+                throttle.RecordFailure(ip);
+                throw;
+            }
+
+            throttle.Reset(ip);
             Setup.SetAuthCookies(http, result.Tokens);
             return Results.Ok(new SessionResponse(result.User, result.Tokens.AccessExpiresAt));
         }).AllowAnonymous().RequireRateLimiting(Setup.AuthRateLimit);

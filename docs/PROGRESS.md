@@ -154,7 +154,7 @@ WooCommerce integration (designed in ARCHITECTURE §5), shipping & carriers, adv
 | Item | Value |
 |---|---|
 | URL | https://medical.nocido.com (`/` web, `/api` API, `/health` API + PostgreSQL) |
-| Test accounts | `admin@demo.ma` (Administrateur), `achats@demo.ma` (Acheteur), `magasin@demo.ma` (Magasinier), `ventes@demo.ma` (Commercial), `caisse@demo.ma` (Caissier), `compta@demo.ma` (Comptable), `stock@demo.ma` (Responsable stock — password `SEED_PASSWORD_STOCK` in `.env.prod`, to add before the next recette seed) — tenant « Medical Dentaire Démo », fictitious data |
+| Test accounts | `admin@gmail.com` (Administrateur, simple test password — recette only, env `APP_ENVIRONMENT=Recette`), `achats@demo.ma` (Acheteur), `magasin@demo.ma` (Magasinier), `ventes@demo.ma` (Commercial), `caisse@demo.ma` (Caissier), `compta@demo.ma` (Comptable), `stock@demo.ma` (Responsable stock) — tenant « Medical Dentaire Démo », fictitious data |
 | Passwords | on the VPS only: `/opt/medicaldentaire/recette-accounts.txt` (mode 600) — `ssh nocido 'cat /opt/medicaldentaire/recette-accounts.txt'` |
 | Database | `medicaldentaire_recette` (role of the same name, no superuser) on the host PostgreSQL, separate from `_dev`; daily dump by the host backup script + dump before each deployment |
 | Containers | `medicaldentaire-api-1` (127.0.0.1:4131, host network), `medicaldentaire-web-1` (127.0.0.1:4133) |

@@ -7,6 +7,7 @@ using MedicalDentaire.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 
 namespace MedicalDentaire.Infrastructure.Persistence.Seeding;
 
@@ -14,13 +15,19 @@ namespace MedicalDentaire.Infrastructure.Persistence.Seeding;
 /// Idempotent demo data for the dev database: one tenant, its legal profile, Moroccan VAT rates,
 /// payment terms, the standard roles and one user per role. Safe to run repeatedly.
 /// </summary>
-public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users, ITenantContext tenantContext, INumberSequence numbers, Application.Messaging.IDispatcher dispatcher, IConfiguration configuration)
+public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users, ITenantContext tenantContext, INumberSequence numbers, Application.Messaging.IDispatcher dispatcher, IConfiguration configuration, IHostEnvironment environment)
 {
     public const string DemoTenantSlug = "demo";
 
     /// <summary>Demo-only password shared by the seeded accounts on the dev database.</summary>
     /// <remarks>Shared environments override it per account with <c>Seed:Passwords:&lt;local part&gt;</c> (env <c>Seed__Passwords__admin</c>...).</remarks>
     public const string DemoPassword = "Demo@2026!";
+
+    /// <summary>
+    /// The only environment where seeded passwords may skip the password policy (simple test passwords on the
+    /// recette, fictitious data). Production keeps the full policy: there is deliberately no setting to relax it.
+    /// </summary>
+    public const string RecetteEnvironment = "Recette";
 
     public static readonly (string Email, string Name, string Role)[] DemoUsers =
     [
@@ -161,24 +168,73 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
 
         await db.SaveChangesAsync(cancellationToken);
 
-        foreach (var (email, fullName, roleName) in DemoUsers)
+        var recette = environment.IsEnvironment(RecetteEnvironment);
+        var resetPasswords = recette && configuration.GetValue("Seed:ResetPasswords", false);
+        foreach (var (defaultEmail, fullName, roleName) in DemoUsers)
         {
-            if (await db.Users.IgnoreQueryFilters([AppDbContext.TenantFilter]).AnyAsync(u => u.NormalizedEmail == email.ToUpperInvariant(), cancellationToken))
+            var local = defaultEmail.Split('@')[0];
+            var password = configuration[$"Seed:Passwords:{local}"];
+            if (string.IsNullOrEmpty(password)) password = DemoPassword;
+            // The administrator's sign-in address can be chosen per environment (Seed:AdminEmail).
+            var email = local == "admin" && !string.IsNullOrWhiteSpace(configuration["Seed:AdminEmail"]) ? configuration["Seed:AdminEmail"]!.Trim() : defaultEmail;
+
+            var existing = await FindUserAsync(email, cancellationToken);
+            if (existing is null && !string.Equals(email, defaultEmail, StringComparison.OrdinalIgnoreCase))
             {
+                existing = await FindUserAsync(defaultEmail, cancellationToken);
+                if (existing is not null)
+                {
+                    Ensure(await users.SetEmailAsync(existing, email));
+                    Ensure(await users.SetUserNameAsync(existing, email));
+                }
+            }
+
+            if (existing is not null)
+            {
+                if (resetPasswords) await SetPasswordAsync(existing, password, recette);
                 continue;
             }
 
             var user = new User { TenantId = tenantId, Email = email, UserName = email, FullName = fullName, EmailConfirmed = true };
-            var password = configuration[$"Seed:Passwords:{email.Split('@')[0]}"];
-            var created = await users.CreateAsync(user, string.IsNullOrEmpty(password) ? DemoPassword : password);
-            if (!created.Succeeded)
+            if (recette)
             {
-                throw new InvalidOperationException(string.Join("; ", created.Errors.Select(e => e.Description)));
+                user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
+                Ensure(await users.CreateAsync(user));
+            }
+            else
+            {
+                Ensure(await users.CreateAsync(user, password));
             }
 
             var role = await db.Roles.FirstAsync(r => r.NormalizedName == roleName.ToUpperInvariant(), cancellationToken);
             db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = role.Id });
             await db.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    private Task<User?> FindUserAsync(string email, CancellationToken cancellationToken) =>
+        db.Users.IgnoreQueryFilters([AppDbContext.TenantFilter]).FirstOrDefaultAsync(u => u.NormalizedEmail == email.ToUpperInvariant(), cancellationToken);
+
+    /// <summary>Recette only: re-applies the configured password and clears any lockout.</summary>
+    private async Task SetPasswordAsync(User user, string password, bool skipPolicy)
+    {
+        if (skipPolicy)
+        {
+            user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
+            Ensure(await users.UpdateSecurityStampAsync(user));
+        }
+        else
+        {
+            Ensure(await users.RemovePasswordAsync(user));
+            Ensure(await users.AddPasswordAsync(user, password));
+        }
+
+        await users.SetLockoutEndDateAsync(user, null);
+        await users.ResetAccessFailedCountAsync(user);
+    }
+
+    private static void Ensure(IdentityResult result)
+    {
+        if (!result.Succeeded) throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
     }
 }

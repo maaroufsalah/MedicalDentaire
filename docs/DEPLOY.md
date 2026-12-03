@@ -131,6 +131,14 @@ Docker logs rotate (10 MB × 5 files per container).
 | `JWT_SECRET` | access-token signing key (≥ 32 bytes) |
 | `STORAGE_DIR` | host folder mounted as `/data/storage` |
 | `SEED_PASSWORD_*` | initial passwords of the seeded accounts (used only when an account is created) |
+| `APP_ENVIRONMENT` | `Production` (default) or `Recette`. Only `Recette` lets the seed store simple test passwords and honour `SEED_RESET_PASSWORDS` |
+| `SEED_ADMIN_EMAIL` | administrator sign-in address (recette: `admin@gmail.com`); an existing `admin@demo.ma` is renamed on the next seed |
+| `SEED_RESET_PASSWORDS` | recette only: re-apply `SEED_PASSWORD_*` to existing accounts on the next seed (refused in Production) |
+
+Sign-in protection: 5 failed sign-ins on one account lock it for 15 minutes; 5 failures from one IP block that IP for
+15 minutes (HTTP 429). Re-seed the recette passwords: set `SEED_RESET_PASSWORDS=true`, run
+`docker compose --env-file /opt/medicaldentaire/.env.prod -f /opt/medicaldentaire/app/docker-compose.prod.yml -p medicaldentaire --profile tools run --rm dbtool seed`,
+then set it back to `false`.
 
 In production the auth cookies are `Secure`, `HttpOnly` (except the non-secret session marker) and
 `SameSite=Strict`. The web and the API share one origin, so no CORS is configured.

@@ -34,6 +34,7 @@ internal sealed partial class GlobalExceptionHandler(IProblemDetailsService prob
         ConflictException c => (409, c.Code, c.Message, null),
         ForbiddenException f => (403, f.Code, f.Message, null),
         DomainException d when d.Code is "INVALID_CREDENTIALS" or "SESSION_EXPIRED" => (401, d.Code, d.Message, null),
+        DomainException d when d.Code is "TOO_MANY_ATTEMPTS" => (429, d.Code, d.Message, null),
         DomainException d => (400, d.Code, d.Message, null),
         DbUpdateConcurrencyException => (409, "CONCURRENT_UPDATE", "This record was modified by someone else. Reload and try again.", null),
         // Two cashiers opening the same register at once: the partial unique index is the last guard (D41).

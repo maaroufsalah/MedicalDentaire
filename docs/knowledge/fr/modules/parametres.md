@@ -163,6 +163,7 @@ Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock 
 | Vérifiez les champs en rouge. | ICE qui n'a pas 15 chiffres, préfixe hors 20-29, e-mail invalide, raison sociale vide, préfixe de séquence avec minuscules. | Corrigez le champ signalé. |
 | Cet e-mail est déjà utilisé. | Un autre utilisateur a cet e-mail. | Utilisez un autre e-mail ou réactivez l'ancien compte. |
 | Mot de passe trop faible (8 caractères, une majuscule, un chiffre). | Mot de passe non conforme. | Ex. `Atlas2026` (exemple fictif). |
+| Trop de tentatives échouées. Réessayez dans 15 minutes. | 5 mots de passe erronés de suite sur le même compte, ou 5 échecs depuis le même poste (adresse IP), tous comptes confondus. | Patientez 15 minutes. Un administrateur peut aussi réinitialiser le mot de passe de l'utilisateur ; le blocage par poste se lève seul. |
 | Vous ne pouvez pas désactiver votre propre compte. | Décocher **Actif** sur son propre compte. | Demandez à un autre administrateur. |
 | Le rôle administrateur ne peut pas être modifié. | Modification ou suppression du rôle Administrator. | Créez un autre rôle avec les droits souhaités. |
 | Retirez d'abord ce rôle de ses utilisateurs. | Suppression d'un rôle encore attribué. | Modifiez les utilisateurs concernés, puis supprimez le rôle. |

@@ -38,7 +38,8 @@ export function LoginForm() {
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
       const code = new ApiError({ status: response.status, ...body }).code;
-      setError(code === 'ACCOUNT_LOCKED' ? t('locked') : t('invalid'));
+      const locked = code === 'ACCOUNT_LOCKED' || code === 'TOO_MANY_ATTEMPTS' || response.status === 429;
+      setError(locked ? t('locked') : t('invalid'));
       return;
     }
     const session = (await response.json()) as SessionResponse;
