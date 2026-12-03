@@ -19,12 +19,14 @@ public sealed class DashboardTests(ApiFactory factory)
 
     internal sealed record Comparison(decimal Current, decimal Previous);
     internal sealed record Daily(DateOnly Date, decimal Amount);
-    internal sealed record SalesSection(Comparison Today, Comparison Month, Comparison Year, List<Daily> Daily);
+    internal sealed record Top(Guid VariantId, decimal Quantity, decimal Revenue);
+    internal sealed record SalesSection(Comparison Today, Comparison Month, Comparison Year, List<Daily> Daily, List<Top> TopProducts);
     internal sealed record StockSection(int OutOfStock, int LowStock, decimal? StockValue);
     internal sealed record Dashboard(DateOnly Today, SalesSection? Sales, object? Margin, StockSection? Stock, object? Finance, object? Purchasing, object? Cash);
     internal sealed record Page<T>(List<T> Items);
     internal sealed record Customer(Guid Id);
-    internal sealed record Doc(Guid Id, string Status, decimal TotalHt);
+    internal sealed record DocLine(Guid Id);
+    internal sealed record Doc(Guid Id, string Status, decimal TotalHt, List<DocLine>? Lines = null);
 
     [Fact]
     public async Task Issued_invoice_is_counted_in_todays_revenue_and_stock_is_valued()
@@ -56,6 +58,36 @@ public sealed class DashboardTests(ApiFactory factory)
         after.Finance.Should().NotBeNull();
         after.Purchasing.Should().NotBeNull();
         after.Cash.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Top_products_are_net_of_the_months_credit_notes()
+    {
+        var client = await factory.LoginAsync();
+        // A customer of its own without credit limit: these large amounts must not weigh on the shared demo customers.
+        var customer = (await (await client.PostAsJsonAsync("/api/partners/customers", new
+        {
+            name = "Clinique Top " + Guid.NewGuid().ToString("N")[..6], type = "Clinic", isActive = true, creditLimit = 0m,
+            contacts = Array.Empty<object>(), addresses = Array.Empty<object>(),
+        }, Ct)).Content.ReadFromJsonAsync<Customer>(Ct))!;
+        var variant = await PurchasingTests.NewProductAsync(client, "TST-TOP-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant());
+        var invoice = await (await client.PostAsJsonAsync("/api/sales/invoices", new
+        {
+            customerId = customer.Id, documentDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            lines = new[] { new { variantId = variant, quantity = 3m, unitPriceHt = 1_000_000m, discountPercent = 0m } },
+        }, Ct)).Content.ReadFromJsonAsync<Doc>(Ct);
+        var issued = await client.PostAsync($"/api/sales/invoices/{invoice!.Id}/issue", null, Ct);
+        issued.IsSuccessStatusCode.Should().BeTrue(await issued.Content.ReadAsStringAsync(Ct));
+        var credit = await (await client.PostAsJsonAsync("/api/sales/credit-notes", new
+        {
+            invoiceId = invoice.Id, reason = "Retour", restock = false, lines = new[] { new { invoiceLineId = invoice.Lines![0].Id, quantity = 1m } },
+        }, Ct)).Content.ReadFromJsonAsync<Doc>(Ct);
+        (await client.PostAsync($"/api/sales/credit-notes/{credit!.Id}/issue", null, Ct)).EnsureSuccessStatusCode();
+
+        // 3 sold − 1 credited: the top shows what the month revenue counts, not the gross invoiced amount.
+        var top = (await client.GetFromJsonAsync<Dashboard>("/api/dashboard", Ct))!.Sales!.TopProducts.Single(t => t.VariantId == variant);
+        top.Quantity.Should().Be(2m);
+        top.Revenue.Should().Be(2_000_000m);
     }
 
     [Fact]

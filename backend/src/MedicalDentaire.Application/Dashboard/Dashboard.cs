@@ -130,12 +130,22 @@ internal sealed class DashboardHandler(IAppDbContext db, ICurrentUser user) : IQ
             .Where(ch => ch.Channel != SalesChannel.WooCommerce || ch.Amount != 0)
             .ToList();
 
-        var top = await (from l in db.InvoiceLines.AsNoTracking()
-                         join i in db.Invoices on l.InvoiceId equals i.Id
-                         where IssuedInvoice.Contains(i.Status) && i.DocumentDate >= monthStart && i.DocumentDate <= today
-                         group l by l.VariantId into g
-                         orderby g.Sum(x => x.TotalHt) descending
-                         select new { VariantId = g.Key, Quantity = g.Sum(x => x.Quantity), Revenue = g.Sum(x => x.TotalHt) }).Take(TopCount).ToListAsync(ct);
+        // Net of the month's credit notes, like the month revenue above it: a credited line gives back its quantity and amount.
+        var sold = await (from l in db.InvoiceLines.AsNoTracking()
+                          join i in db.Invoices on l.InvoiceId equals i.Id
+                          where IssuedInvoice.Contains(i.Status) && i.DocumentDate >= monthStart && i.DocumentDate <= today
+                          group l by l.VariantId into g
+                          select new { VariantId = g.Key, Quantity = g.Sum(x => x.Quantity), Revenue = g.Sum(x => x.TotalHt) }).ToListAsync(ct);
+        var credited = await (from c in db.CreditNotes.AsNoTracking()
+                              where c.Status == CreditNoteStatus.Issued && c.DocumentDate >= monthStart && c.DocumentDate <= today
+                              from l in c.Lines
+                              group l by l.VariantId into g
+                              select new { VariantId = g.Key, Quantity = g.Sum(x => x.Quantity), Revenue = g.Sum(x => x.TotalHt) }).ToListAsync(ct);
+        var top = sold.Concat(credited.Select(x => new { x.VariantId, Quantity = -x.Quantity, Revenue = -x.Revenue }))
+            .GroupBy(x => x.VariantId)
+            .Select(g => new { VariantId = g.Key, Quantity = g.Sum(x => x.Quantity), Revenue = g.Sum(x => x.Revenue) })
+            .Where(x => x.Revenue > 0)
+            .OrderByDescending(x => x.Revenue).Take(TopCount).ToList();
         var ids = top.Select(t => t.VariantId).ToList();
         var names = await db.Variants.AsNoTracking().Where(v => ids.Contains(v.Id))
             .Select(v => new { v.Id, v.Sku, Name = v.Name == null ? v.Product!.Name : v.Product!.Name + " — " + v.Name }).ToDictionaryAsync(v => v.Id, ct);

@@ -36,7 +36,7 @@ Chaque utilisateur ne voit que les blocs de ses modules : un caissier ne voit pa
 2. La première ligne affiche les cartes **CA du jour**, **CA du mois**, **CA de l'année**, **Marge brute du mois**, **Marge brute de l'année** et **Valeur du stock (CUMP)**. Sous chaque montant, la valeur de la période précédente ; en haut à droite, l'évolution en %.
 3. Le graphique **CA des 30 derniers jours** montre le CA HT jour par jour ; passez la souris sur un point pour voir le montant exact. En arabe, le temps se lit de droite à gauche et l'axe des montants est à droite.
 4. **CA par canal (mois)** répartit le CA du mois entre **Direct** et **Comptoir**, avec le pourcentage de chaque canal.
-5. **Les 10 produits les plus vendus du mois** classe les produits par CA HT facturé ce mois, avec la quantité.
+5. **Les 10 produits les plus vendus du mois** classe les produits par CA HT net du mois, avec la quantité : les lignes des avoirs émis ce mois sont déduites du produit concerné (montant et quantité), comme pour le **CA du mois**. Exemple : gants facturés 3 900,00 MAD HT et avoir de 110,00 MAD HT sur ces gants → 3 790,00 MAD ; la somme du top ne dépasse donc jamais le CA du mois.
 
 ### 3.2 Traiter une alerte
 
