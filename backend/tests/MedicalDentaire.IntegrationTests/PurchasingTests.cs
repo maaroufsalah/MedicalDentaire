@@ -10,7 +10,7 @@ public sealed class PurchasingTests(ApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    internal sealed record Line(Guid Id, Guid VariantId, string Sku, decimal ExpectedQuantity, decimal ReceivedQuantity, string? LotNumber, Guid LocationId, decimal UnitCost, string DiscrepancyType);
+    internal sealed record Line(Guid Id, Guid? PurchaseOrderLineId, Guid VariantId, string Sku, decimal ExpectedQuantity, decimal ReceivedQuantity, string? LotNumber, Guid LocationId, decimal UnitCost, string DiscrepancyType);
     internal sealed record Receipt(Guid Id, string Number, string Status, List<Line> Lines);
     internal sealed record Validated(Receipt Receipt, List<Label> Labels);
     internal sealed record Label(Guid VariantId, decimal Quantity, string? LotNumber);
@@ -52,7 +52,8 @@ public sealed class PurchasingTests(ApiFactory factory)
         scanned!.Lines.Single().ReceivedQuantity.Should().Be(6);
 
         var validated = await (await client.PostAsync($"/api/purchasing/receipts/{receipt.Id}/validate", null, Ct)).Content.ReadFromJsonAsync<Validated>(Ct);
-        validated!.Receipt.Lines.Single().DiscrepancyType.Should().Be("Missing");
+        // A partial delivery is not a discrepancy: the remainder stays due on the order.
+        validated!.Receipt.Lines.Single().DiscrepancyType.Should().Be("None");
         validated.Labels.Single().Quantity.Should().Be(6);
 
         var after = (await client.GetFromJsonAsync<Page<Stock>>("/api/stock/levels?q=SEP-AIG30C", Ct))!.Items.Single();
@@ -159,6 +160,123 @@ public sealed class PurchasingTests(ApiFactory factory)
         second!.Id.Should().Be(first!.Id);
         var drafts = (await client.GetFromJsonAsync<Page<Row>>($"/api/purchasing/receipts?purchaseOrderId={order.Id}&status=Draft", Ct))!.Items;
         drafts.Should().ContainSingle();
+    }
+
+    private static async Task<Order> ConfirmedOrderAsync(HttpClient client, Guid warehouseId, params (Guid Variant, decimal Quantity, decimal Price)[] lines)
+    {
+        var order = await (await client.PostAsJsonAsync("/api/purchasing/orders", new
+        {
+            supplierId = await SupplierAsync(client), warehouseId, documentDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            lines = lines.Select(l => new { variantId = l.Variant, quantity = l.Quantity, unitPriceHt = l.Price, discountPercent = 0m }).ToArray(),
+        }, Ct)).Content.ReadFromJsonAsync<Order>(Ct);
+        (await client.PostAsJsonAsync($"/api/purchasing/orders/{order!.Id}/status", new { status = "Confirmed" }, Ct)).EnsureSuccessStatusCode();
+        return order;
+    }
+
+    private static async Task<Receipt> ReceiveOrderAsync(HttpClient client, Guid orderId) =>
+        (await (await client.PostAsJsonAsync("/api/purchasing/receipts", new { purchaseOrderId = orderId }, Ct)).Content.ReadFromJsonAsync<Receipt>(Ct))!;
+
+    [Fact]
+    public async Task A_second_lot_of_an_ordered_product_shares_the_order_line_and_a_partial_delivery_is_not_missing()
+    {
+        var client = await factory.LoginAsync();
+        var (main, _) = await StockTests.WarehousesAsync(client);
+        var gloves = await NewProductAsync(client, Sku("TST-GNT"));
+        var thermometers = await NewProductAsync(client, Sku("TST-THM"));
+        var order = await ConfirmedOrderAsync(client, main.Id, (gloves, 100, 40), (thermometers, 5, 200));
+        var glovesLine = order.Lines.Single(l => l.VariantId == gloves).Id;
+
+        // R1: two lots of gloves (30 + 32) and 3 thermometers out of 5.
+        var receipt = await ReceiveOrderAsync(client, order.Id);
+        await ScanAsync(client, receipt.Id, gloves, 30, "GNT-A");
+        var scanned = await ScanAsync(client, receipt.Id, gloves, 1, "GNT-B");
+        var second = scanned.Lines.Single(l => l.LotNumber == "GNT-B");
+        second.PurchaseOrderLineId.Should().Be(glovesLine);
+        second.ExpectedQuantity.Should().Be(70); // what remains on the order line once lot A is counted
+        second.DiscrepancyType.Should().Be("None");
+        await ScanAsync(client, receipt.Id, gloves, 31, "GNT-B");
+        await ScanAsync(client, receipt.Id, thermometers, 3, "THM-A");
+
+        var validated = await (await client.PostAsync($"/api/purchasing/receipts/{receipt.Id}/validate", null, Ct)).Content.ReadFromJsonAsync<Validated>(Ct);
+        validated!.Receipt.Lines.Should().OnlyContain(l => l.DiscrepancyType == "None");
+        var partial = await client.GetFromJsonAsync<Order>($"/api/purchasing/orders/{order.Id}", Ct);
+        partial!.Status.Should().Be("PartiallyReceived");
+        partial.Lines.Single(l => l.Id == glovesLine).Processed.Should().Be(62);
+
+        // R2 (the remainder): 38 gloves are due; 40 arrive, so the gloves are in excess. The user declares the 2 missing thermometers.
+        var remainder = await ReceiveOrderAsync(client, order.Id);
+        remainder.Id.Should().NotBe(receipt.Id);
+        remainder.Lines.Single(l => l.VariantId == gloves).ExpectedQuantity.Should().Be(38);
+        await ScanAsync(client, remainder.Id, gloves, 40, "GNT-C");
+        var thm = (await ScanAsync(client, remainder.Id, thermometers, 1, "THM-B")).Lines.Single(l => l.VariantId == thermometers);
+        (await UpdateLineAsync(client, remainder.Id, thm, 200m, discrepancy: "Missing")).EnsureSuccessStatusCode();
+        var closed = await (await client.PostAsync($"/api/purchasing/receipts/{remainder.Id}/validate", null, Ct)).Content.ReadFromJsonAsync<Validated>(Ct);
+        closed!.Receipt.Lines.Single(l => l.VariantId == gloves).DiscrepancyType.Should().Be("Excess");
+        closed.Receipt.Lines.Single(l => l.VariantId == thermometers).DiscrepancyType.Should().Be("Missing");
+
+        var final = await client.GetFromJsonAsync<Order>($"/api/purchasing/orders/{order.Id}", Ct);
+        final!.Lines.Single(l => l.Id == glovesLine).Processed.Should().Be(102);
+        final.Status.Should().Be("PartiallyReceived"); // one thermometer is still due
+    }
+
+    internal sealed record InvoiceLine(Guid Id, Guid VariantId, string Description, decimal Quantity, decimal UnitPriceHt, decimal DiscountPercent);
+    internal sealed record Invoice(Guid Id, Guid SupplierId, DateOnly DocumentDate, string Status, List<InvoiceLine> Lines);
+    internal sealed record Variance(Guid? ReceiptId, decimal Quantity, decimal StockQuantity, decimal UnitDifference, decimal Amount);
+
+    [Fact]
+    public async Task One_supplier_invoice_covers_two_receipts_and_revalues_the_average_cost()
+    {
+        var client = await factory.LoginAsync();
+        var (main, _) = await StockTests.WarehousesAsync(client);
+        var sku = Sku("TST-FF");
+        var variant = await NewProductAsync(client, sku);
+        var order = await ConfirmedOrderAsync(client, main.Id, (variant, 20, 100));
+
+        // R1 then R2 (the remainder), 10 units each at the ordered price.
+        var ids = new List<Guid>();
+        foreach (var lot in new[] { "FF-1", "FF-2" })
+        {
+            var receipt = await ReceiveOrderAsync(client, order.Id);
+            await ScanAsync(client, receipt.Id, variant, 10, lot);
+            (await client.PostAsync($"/api/purchasing/receipts/{receipt.Id}/validate", null, Ct)).EnsureSuccessStatusCode();
+            ids.Add(receipt.Id);
+        }
+
+        var supplier = await SupplierAsync(client);
+        var toInvoice = (await client.GetFromJsonAsync<Page<Row>>($"/api/purchasing/receipts?status=Validated&supplierId={supplier}&toInvoice=true&pageSize=100", Ct))!.Items;
+        toInvoice.Select(r => r.Id).Should().Contain(ids);
+
+        var draft = await (await client.PostAsJsonAsync("/api/purchasing/invoices/from-receipts", new { receiptIds = ids }, Ct)).Content.ReadFromJsonAsync<Invoice>(Ct);
+        draft!.Lines.Should().HaveCount(2);
+
+        // The supplier invoices R1's lot at 110 instead of 100: everything is still in stock, so the CUMP takes all of it.
+        var lines = draft.Lines.Select(l => new
+        {
+            id = (Guid?)l.Id, variantId = l.VariantId, quantity = l.Quantity, unitPriceHt = l.Description.Contains("FF-1") ? 110m : l.UnitPriceHt, discountPercent = 0m, description = l.Description,
+        }).ToArray();
+        (await client.PutAsJsonAsync($"/api/purchasing/invoices/{draft.Id}", new { supplierId = draft.SupplierId, documentDate = draft.DocumentDate, lines }, Ct)).EnsureSuccessStatusCode();
+        var validated = await client.PostAsync($"/api/purchasing/invoices/{draft.Id}/validate", null, Ct);
+        validated.StatusCode.Should().Be(HttpStatusCode.OK, await validated.Content.ReadAsStringAsync(Ct));
+
+        // (20 × 100 + 10 × 10) / 20 = 105.
+        var stock = (await client.GetFromJsonAsync<Page<Stock>>($"/api/stock/levels?q={sku}", Ct))!.Items.Single();
+        stock.AverageCost.Should().Be(105m);
+        var variance = (await client.GetFromJsonAsync<Page<Variance>>($"/api/purchasing/price-variances?supplierInvoiceId={draft.Id}", Ct))!.Items.Single();
+        variance.ReceiptId.Should().Be(ids[0]);
+        variance.StockQuantity.Should().Be(10);
+        variance.Amount.Should().Be(0);
+
+        var left = (await client.GetFromJsonAsync<Page<Row>>($"/api/purchasing/receipts?status=Validated&supplierId={supplier}&toInvoice=true&pageSize=100", Ct))!.Items;
+        left.Select(r => r.Id).Should().NotContain(ids);
+    }
+
+    [Fact]
+    public async Task The_accountant_can_look_up_and_pick_products_for_supplier_credit_notes()
+    {
+        // Supplier invoices and credit notes are entered by the accountant: scanning or picking a product needs catalogue read access.
+        var accountant = await factory.LoginAsync("compta@demo.ma");
+        (await accountant.GetAsync("/api/catalog/lookup/SEP-AIG30C", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await accountant.GetAsync("/api/catalog/variants?q=SEP&pageSize=5", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

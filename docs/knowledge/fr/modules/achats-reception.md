@@ -28,7 +28,7 @@ Menu : **Achats** → **Commandes fournisseur**, **Réceptions**, **Factures fou
 - **Réception** : le document qui enregistre ce qui est réellement arrivé. Elle part d'une commande (cas normal) ou, exceptionnellement, se fait **sans commande**.
 - **Attendu / Reçu / Refusé** : sur chaque ligne de réception, *Attendu* = ce qui reste dû sur la commande, *Reçu* = ce que vous avez scanné ou saisi, *Refusé* = la partie reçue mais non acceptée (abîmée, non conforme). La quantité **acceptée** (Reçu − Refusé) est la seule qui entre en stock.
 - **Reliquat** : ce qui reste à recevoir sur une commande après une réception partielle.
-- **Écart** : Aucun, Manquant, Excédent, Endommagé, Non conforme. Manquant et Excédent sont recalculés automatiquement à la validation ; Endommagé et Non conforme sont déclarés par vous, avec un **Motif** (et une photo si besoin).
+- **Écart** : Aucun, Manquant, Excédent, Endommagé, Non conforme. Seul **Excédent** est calculé automatiquement à la validation, quand on reçoit plus que ce que la ligne de commande attendait encore. **Manquant**, **Endommagé** et **Non conforme** sont déclarés par vous ; Endommagé et Non conforme demandent un **Motif** (et une photo si besoin). Une livraison incomplète n'est pas un écart : le reste devient le reliquat de la commande.
 - **Code GS1** (GS1-128 ou DataMatrix) : code-barres des emballages médicaux qui contient, en plus du code produit (GTIN), le **lot**, la **DLC** et parfois le **numéro de série**. Le logiciel les lit et remplit la ligne tout seul.
 - **Emplacement de rangement** : où la marchandise est posée (par défaut le quai de réception de l'entrepôt, par exemple « Quai de réception » au Dépôt Casablanca).
 - **CUMP** (coût unitaire moyen pondéré) : valeur moyenne d'achat d'un produit, recalculée à chaque réception validée, tous entrepôts confondus. Il sert à valoriser le stock et à calculer la marge.
@@ -58,7 +58,7 @@ Menu : **Achats** → **Commandes fournisseur**, **Réceptions**, **Factures fou
 3. Si besoin, choisissez l'**Emplacement de rangement** (s'applique aux articles scannés ensuite).
 4. Scannez chaque article dans le champ « Scannez les articles reçus… » (douchette ou bouton **Caméra**). Chaque scan ajoute **1** à la quantité **Reçu**.
    - Avec un code GS1, le **Lot**, la **DLC** et le **N° de série** sont remplis automatiquement.
-   - Un nouveau lot du même produit crée une ligne séparée.
+   - Un nouveau lot du même produit crée une ligne séparée, rattachée à la même ligne de commande. Son **Attendu** est ce qui reste à recevoir sur la ligne de commande une fois les autres lots comptés (ex. 100 gants commandés, 30 reçus sur le lot A : le lot B attend 70).
    - La barre **Progression (reçu / attendu)** avance ; la ligne devient verte quand elle est complète, orange si vous dépassez la quantité commandée.
 5. Vous pouvez aussi taper directement la quantité dans la case **Reçu** (utile pour un carton de 50 identiques).
 6. Complétez ce qui manque : **Lot** et **DLC** (obligatoires si le produit est suivi par lot ou par péremption — marqués *), **N° de série** (« Ajouter un n° de série… » puis Entrée, un par unité).
@@ -78,7 +78,7 @@ Les quantités refusées n'entrent pas en stock et restent dues sur la commande.
 
 ### 3.4 Réception partielle et reliquat
 
-1. Validez la réception avec seulement ce qui est arrivé : la commande passe en **Partiellement reçue**.
+1. Validez la réception avec seulement ce qui est arrivé : la commande passe en **Partiellement reçue**. Les lignes incomplètes ne sont pas marquées **Manquant** : ce qui manque reste simplement à recevoir. Choisissez vous-même l'écart **Manquant** sur une ligne seulement si vous voulez signaler un vrai manque au fournisseur.
 2. À la livraison suivante, rouvrez la commande et cliquez de nouveau sur **Réceptionner** : la nouvelle réception n'attend que le reliquat.
 3. Si le fournisseur ne livrera jamais le reste, cliquez sur **Clôturer** sur la commande (« Clôturer la commande ? Le reliquat ne sera plus attendu. »).
 
@@ -99,9 +99,10 @@ Dans une réception en **Brouillon** : **Annuler** → « Annuler cette récepti
 ### 3.7 Créer la facture fournisseur depuis la réception
 
 1. Ouvrez la réception validée → **Facture fournisseur**.
-2. Une facture en **Brouillon** est créée avec les quantités acceptées (moins ce qui a déjà été retourné ou facturé), au prix de la réception. L'**Échéance** est calculée selon les conditions de paiement du fournisseur.
-3. Saisissez la **Réf. fournisseur** (numéro de la facture papier) et ajustez si besoin les prix pour coller exactement à la facture reçue.
-4. **Enregistrer**, puis **Valider** → « Valider la facture fournisseur ? ».
+2. Si le même fournisseur a d'autres réceptions validées pas encore facturées, la fenêtre « Facture fournisseur sur plusieurs réceptions » les liste. La réception ouverte est déjà cochée : cochez celles que couvre la facture papier (ex. R1 et R2 pour une facture qui regroupe deux livraisons), puis cliquez **Créer la facture**. Sinon, la facture est créée directement pour cette seule réception.
+3. Une facture en **Brouillon** est créée avec les quantités acceptées des réceptions choisies (moins ce qui a déjà été retourné ou facturé), une ligne par ligne de réception, au prix de la réception. L'**Échéance** est calculée selon les conditions de paiement du fournisseur.
+4. Saisissez la **Réf. fournisseur** (numéro de la facture papier) et ajustez si besoin les prix pour coller exactement à la facture reçue. Les écarts de prix et le CUMP sont calculés ligne par ligne, exactement comme pour une seule réception.
+5. **Enregistrer**, puis **Valider** → « Valider la facture fournisseur ? ».
 
 On peut aussi saisir une facture à la main : **Achats** → **Factures fournisseur** → **Nouvelle facture**.
 
@@ -217,6 +218,8 @@ Commande BC-2026-00012 à Dentalis Maroc : 50 boîtes d'anesthésique à 120,00 
 ### 4.6 Quantités sur la commande
 
 - Seules les quantités **acceptées** comptent comme reçues sur la commande. Les refusées restent dues.
+- Les écarts se jugent **par ligne de commande** : on additionne toutes les lignes de réception (tous les lots) de cette ligne de commande.
+- Exemple : 100 gants commandés. Réception R1 : lot A 30 + lot B 32 = 62 → aucun écart, reliquat 38, commande **Partiellement reçue**. Réception R2 : 40 reçus pour 38 attendus → écart **Excédent** sur R2 ; la commande compte 102 reçus.
 - Recevoir plus que commandé est accepté (alerte orange « quantité supérieure à la commande ») : tout ce qui est accepté entre en stock.
 - Un produit non commandé scanné est ajouté avec l'alerte « … n'était pas commandé (excédent) » ; il entre en stock mais ne compte pas sur la commande.
 
@@ -308,6 +311,7 @@ Organisation typique : le magasinier scanne la marchandise et valide la récepti
 | Seule une commande confirmée peut être réceptionnée. | Commande en Brouillon, Reçue, Clôturée ou Annulé | Confirmez d'abord la commande. |
 | Commande déjà en partie reçue : clôturez-la plutôt que de l'annuler. | Annulation après une réception | Utilisez **Clôturer**. |
 | Code inconnu : … | Code-barres non rattaché à un produit | Vérifiez le code ou ajoutez-le sur la fiche produit ([catalogue.md](catalogue.md)). |
+| Action non autorisée. (au scan d'un produit) | Votre rôle n'a pas la permission « Voir le catalogue » : le produit existe peut-être | Demandez à l'administrateur d'ajouter « Voir le catalogue » à votre rôle. |
 | … ligne(s) sans lot, DLC ou n° de série obligatoires. | Lignes en rouge sans traçabilité | Saisissez le lot, la DLC ou les numéros de série manquants. |
 | Rien n'a encore été reçu. | Validation d'une réception vide | Scannez ou saisissez au moins une quantité. |
 | Numéro de lot obligatoire pour ce produit. / Date de péremption obligatoire. | Traçabilité manquante à la validation | Complétez la ligne. |

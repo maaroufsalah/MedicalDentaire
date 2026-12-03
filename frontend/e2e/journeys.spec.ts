@@ -58,6 +58,87 @@ test.describe('business journeys (fr)', () => {
     expect(levels.find((l) => l.lotNumber === lot)).toMatchObject({ onHand: 1, expiryDate: '2028-06-30' });
   });
 
+  test('two lots on one order line, then the order and stock levels show the receipt without reloading', async ({ page }) => {
+    const m = messages('fr');
+    const api = await login(page);
+    const wh = await defaultWarehouse(api);
+    const supplier = await firstPartner(api, 'suppliers');
+    const variant = await variantBySku(api, 'MED-GNT-M');
+    const levelOf = async () => (await call<{ items: { sku: string; onHand: number }[] }>(api, 'GET', `/stock/levels?q=${variant.sku}`)).items.find((l) => l.sku === variant.sku)!.onHand;
+    const order = await call<{ id: string; number: string }>(api, 'POST', '/purchasing/orders', {
+      supplierId: supplier.id, warehouseId: wh.id, documentDate: today(), expectedDate: null, notes: 'E2E two lots',
+      lines: [{ id: null, variantId: variant.variantId, quantity: 5, unitPriceHt: 10, discountPercent: 0 }],
+    });
+    await call(api, 'POST', `/purchasing/orders/${order.id}/status`, { status: 'Confirmed' });
+    const before = await levelOf();
+
+    // Stock levels are loaded (and cached) first; everything after is in-app navigation, never a page reload.
+    await page.goto(`/fr/stock/levels?q=${variant.sku}`);
+    await expect(page.getByText(variant.sku, { exact: true }).first()).toBeVisible();
+    await page.getByRole('link', { name: exact(m('nav.purchaseOrders')) }).first().click();
+    await page.getByText(order.number, { exact: true }).first().click();
+    await expect(page.getByText(m('documents.statuses.Confirmed')).first()).toBeVisible();
+    await page.getByRole('button', { name: exact(m('purchasing.orders.receive')) }).click();
+    await expect(page).toHaveURL(/\/purchasing\/receipts\/[0-9a-f-]{36}$/);
+
+    // Two lots of the same ordered product: the second is attached to the order line, not reported as « not ordered ».
+    for (const lot of [unique('E2E-A'), unique('E2E-B')]) {
+      const scanned = page.waitForResponse((r) => r.url().endsWith('/scan') && r.request().method() === 'POST');
+      await scan(page, m('purchasing.receipts.scan'), gs1({ ean: variant.barcode!, expiry: '2028-06-30', lot }));
+      expect((await scanned).ok()).toBeTruthy();
+    }
+    await expect(page.getByText(m('purchasing.receipts.notOrdered').replace('{name}', variant.name))).toHaveCount(0);
+
+    await page.getByRole('button', { name: exact(m('common.validate')) }).click();
+    await confirmDialog(page, m('common.confirm'));
+    await expect(page.getByText(m('purchasing.receipts.validated')).first()).toBeVisible();
+    await page.getByRole('button', { name: exact(m('purchasing.receipts.later')) }).click();
+
+    // Back to the order (well within the 30 s cache): it must already be partially received.
+    await page.goBack();
+    await expect(page.getByText(m('documents.statuses.PartiallyReceived')).first()).toBeVisible();
+    await page.goBack();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/stock\/levels/);
+    const after = before + 2;
+    expect(await levelOf()).toBe(after);
+    const row = page.getByRole('row').filter({ hasText: variant.sku });
+    // Thousands may be grouped with a (narrow) space in French.
+    await expect(row).toContainText(new RegExp(`(^|\\D)${String(after).replace(/\B(?=(\d{3})+(?!\d))/g, '\\s?')}(\\D|$)`));
+  });
+
+  test('one supplier invoice from several receipts of the same supplier', async ({ page }) => {
+    const m = messages('fr');
+    const api = await login(page);
+    const wh = await defaultWarehouse(api);
+    const supplier = await firstPartner(api, 'suppliers');
+    const variant = await variantBySku(api, 'MED-GNT-M');
+    const order = await call<{ id: string }>(api, 'POST', '/purchasing/orders', {
+      supplierId: supplier.id, warehouseId: wh.id, documentDate: today(), expectedDate: null, notes: 'E2E invoice two receipts',
+      lines: [{ id: null, variantId: variant.variantId, quantity: 2, unitPriceHt: 10, discountPercent: 0 }],
+    });
+    await call(api, 'POST', `/purchasing/orders/${order.id}/status`, { status: 'Confirmed' });
+    const receipts: { id: string; number: string }[] = [];
+    for (const lot of [unique('E2E-R1'), unique('E2E-R2')]) {
+      const r = await call<{ id: string; number: string }>(api, 'POST', '/purchasing/receipts', { purchaseOrderId: order.id });
+      await call(api, 'POST', `/purchasing/receipts/${r.id}/scan`, { variantId: variant.variantId, quantity: 1, lotNumber: lot, expiryDate: '2028-06-30' });
+      await call(api, 'POST', `/purchasing/receipts/${r.id}/validate`);
+      receipts.push(r);
+    }
+
+    await page.goto(`/fr/purchasing/receipts/${receipts[0]!.id}`);
+    await page.getByRole('button', { name: exact(m('purchasing.receipts.invoice')) }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText(m('purchasing.receipts.invoiceTitle'))).toBeVisible();
+    await expect(dialog.getByRole('checkbox', { name: receipts[0]!.number })).toBeChecked();
+    await dialog.getByRole('checkbox', { name: receipts[1]!.number }).check();
+    await dialog.getByRole('button', { name: new RegExp(`^\\s*${m('purchasing.receipts.invoiceCreate').split(' (')[0]}`) }).click();
+    await expect(page).toHaveURL(/\/purchasing\/invoices\/[0-9a-f-]{36}$/);
+
+    const invoice = await call<{ lines: { description: string }[] }>(api, 'GET', `/purchasing/invoices/${page.url().split('/').pop()}`);
+    expect(invoice.lines).toHaveLength(2);
+  });
+
   test('quote to paid invoice: convert, confirm, deliver by scan, invoice, issue, collect in cash', async ({ page }) => {
     const m = messages('fr');
     const api = await login(page);

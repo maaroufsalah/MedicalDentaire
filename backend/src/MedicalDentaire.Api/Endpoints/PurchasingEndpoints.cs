@@ -33,7 +33,7 @@ internal static class PurchasingEndpoints
         g.MapPut("/orders/{id:guid}", (Guid id, OrderRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SavePurchaseOrder(id, b.SupplierId, b.WarehouseId, b.DocumentDate, b.ExpectedDate, b.Notes, b.Lines), ct)).RequirePermission(Permissions.Purchasing.ManageOrders);
         g.MapPost("/orders/{id:guid}/status", (Guid id, StatusRequest b, IDispatcher d, CancellationToken ct) => d.Send(new ChangePurchaseOrderStatus(id, b.Status), ct)).RequirePermission(Permissions.Purchasing.ManageOrders);
 
-        g.MapGet("/receipts", ([AsParameters] PageRequest page, ReceiptStatus? status, Guid? supplierId, Guid? purchaseOrderId, IDispatcher d, CancellationToken ct) => d.Query(new ListReceipts(page, status, supplierId, purchaseOrderId), ct)).RequirePermission(Permissions.Purchasing.View);
+        g.MapGet("/receipts", ([AsParameters] PageRequest page, ReceiptStatus? status, Guid? supplierId, Guid? purchaseOrderId, bool? toInvoice, IDispatcher d, CancellationToken ct) => d.Query(new ListReceipts(page, status, supplierId, purchaseOrderId, toInvoice ?? false), ct)).RequirePermission(Permissions.Purchasing.View);
         g.MapGet("/receipts/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetReceipt(id), ct)).RequirePermission(Permissions.Purchasing.View);
         g.MapPost("/receipts", (CreateReceipt b, IDispatcher d, CancellationToken ct) => d.Send(b, ct)).RequirePermission(Permissions.Purchasing.Receive);
         g.MapPut("/receipts/{id:guid}", (Guid id, HeaderRequest b, IDispatcher d, CancellationToken ct) => d.Send(new UpdateReceiptHeader(id, b.ReceiptDate, b.SupplierDeliveryRef, b.Notes), ct)).RequirePermission(Permissions.Purchasing.Receive);

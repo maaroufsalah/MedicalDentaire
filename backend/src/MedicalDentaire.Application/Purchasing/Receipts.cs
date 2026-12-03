@@ -25,7 +25,8 @@ public sealed record LabelSuggestion(Guid VariantId, decimal Quantity, string? L
 
 public sealed record ReceiptValidated(ReceiptDto Receipt, IReadOnlyList<LabelSuggestion> Labels);
 
-public sealed record ListReceipts(PageRequest Page, ReceiptStatus? Status, Guid? SupplierId, Guid? PurchaseOrderId) : IQuery<PagedResult<DocumentRow>>;
+/// <param name="ToInvoice">Only receipts with accepted quantities not yet invoiced (nor returned): what a supplier invoice can still cover.</param>
+public sealed record ListReceipts(PageRequest Page, ReceiptStatus? Status, Guid? SupplierId, Guid? PurchaseOrderId, bool ToInvoice = false) : IQuery<PagedResult<DocumentRow>>;
 
 public sealed record GetReceipt(Guid Id) : IQuery<ReceiptDto>;
 
@@ -98,6 +99,7 @@ internal sealed class ReceiptHandlers(IAppDbContext db, INumberSequence numbers,
         if (q.Status is { } status) src = src.Where(r => r.Status == status);
         if (q.SupplierId is { } supplier) src = src.Where(r => r.SupplierId == supplier);
         if (q.PurchaseOrderId is { } po) src = src.Where(r => r.PurchaseOrderId == po);
+        if (q.ToInvoice) src = src.Where(r => r.Lines.Any(l => l.ReceivedQuantity - l.RejectedQuantity - l.ReturnedQuantity - l.InvoicedQuantity > 0));
         if (q.Page.Like is { } like) src = src.Where(r => EF.Functions.ILike(r.Number, like) || EF.Functions.ILike(r.Supplier!.Name, like)
             || (r.SupplierDeliveryRef != null && EF.Functions.ILike(r.SupplierDeliveryRef, like)));
         return src.OrderByDescending(r => r.ReceiptDate).ThenByDescending(r => r.Number)
@@ -118,12 +120,25 @@ internal sealed class ReceiptHandlers(IAppDbContext db, INumberSequence numbers,
         {
             var v = info[l.VariantId];
             return new ReceiptLineDto(l.Id, l.PurchaseOrderLineId, l.VariantId, v.Sku, v.Name, v.Barcode, v.TrackLots, v.TrackExpiry, v.TrackSerials,
-                l.PurchaseOrderLineId is { } pol ? ordered.GetValueOrDefault(pol) : 0, l.ExpectedQuantity, l.ReceivedQuantity, l.RejectedQuantity, l.AcceptedQuantity,
+                l.PurchaseOrderLineId is { } pol ? ordered.GetValueOrDefault(pol) : 0, ExpectedFor(r.Lines, l), l.ReceivedQuantity, l.RejectedQuantity, l.AcceptedQuantity,
                 l.LotNumber, l.ExpiryDate, l.LocationId, l.UnitCost, l.DiscrepancyType, l.DiscrepancyReason, l.PhotoFileId, l.Serials, l.LotId);
         }).ToList();
+        // Header total from the stored values: each order line's expectation is stored once, so lots of the same order line are not counted twice.
         return new ReceiptDto(r.Id, r.Number, r.SupplierId, r.Supplier!.Name, r.WarehouseId, r.PurchaseOrderId, r.PurchaseOrder?.Number, r.Status, r.ReceiptDate,
-            r.SupplierDeliveryRef, r.Notes, r.ValidatedAt, lines.Sum(l => l.ExpectedQuantity), lines.Sum(l => l.ReceivedQuantity), lines);
+            r.SupplierDeliveryRef, r.Notes, r.ValidatedAt, r.Lines.Sum(l => l.ExpectedQuantity), lines.Sum(l => l.ReceivedQuantity), lines);
     }
+
+    /// <summary>
+    /// What the order line still expects, shared by every receipt line (one per lot) of that order line.
+    /// The expectation is stored once per order line, so the group total is the sum of the stored values.
+    /// </summary>
+    private static decimal ExpectedOnOrderLine(IEnumerable<GoodsReceiptLine> lines, Guid orderLineId) =>
+        lines.Where(l => l.PurchaseOrderLineId == orderLineId).Sum(l => l.ExpectedQuantity);
+
+    /// <summary>Shown on a line: what remains on its order line once the other lots of that order line are counted.</summary>
+    private static decimal ExpectedFor(IReadOnlyCollection<GoodsReceiptLine> lines, GoodsReceiptLine line) =>
+        line.PurchaseOrderLineId is not { } pol ? line.ExpectedQuantity
+            : Math.Max(0, ExpectedOnOrderLine(lines, pol) - lines.Where(l => l.PurchaseOrderLineId == pol && l.Id != line.Id).Sum(l => l.ReceivedQuantity));
 
     public async Task<ReceiptDto> Handle(CreateReceipt c, CancellationToken ct)
     {
@@ -199,15 +214,22 @@ internal sealed class ReceiptHandlers(IAppDbContext db, INumberSequence numbers,
             ?? (lot == null ? candidates.FirstOrDefault() : null);
         if (line is null)
         {
-            var template = candidates.FirstOrDefault();
+            var template = candidates.FirstOrDefault(l => l.PurchaseOrderLineId != null) ?? candidates.FirstOrDefault();
             var variant = await db.Variants.AsNoTracking().FirstAsync(v => v.Id == c.VariantId, ct);
+            // A new lot of an ordered product belongs to its order line, even when the expected line was removed from the draft.
+            var orderLine = template?.PurchaseOrderLineId is null && r.PurchaseOrderId is { } poId
+                ? await db.PurchaseOrderLines.AsNoTracking().Where(l => l.PurchaseOrderId == poId && l.VariantId == c.VariantId)
+                    .OrderByDescending(l => l.Quantity - l.ReceivedQuantity).FirstOrDefaultAsync(ct)
+                : null;
+            var orderLineId = template?.PurchaseOrderLineId ?? orderLine?.Id;
             line = new GoodsReceiptLine
             {
-                VariantId = c.VariantId, PurchaseOrderLineId = template?.PurchaseOrderLineId, ExpectedQuantity = 0,
+                // The order line's expectation is stored once (on its first receipt line); extra lots share it.
+                VariantId = c.VariantId, PurchaseOrderLineId = orderLineId, ExpectedQuantity = orderLine?.Remaining ?? 0,
                 LocationId = c.LocationId ?? template?.LocationId ?? await ReceivingLocationAsync(r.WarehouseId, ct),
-                UnitCost = template?.UnitCost ?? variant.PurchasePrice,
-                DiscrepancyType = template is null ? DiscrepancyType.Excess : DiscrepancyType.None,
-                DiscrepancyReason = template is null ? "Not ordered" : null,
+                UnitCost = template?.UnitCost ?? (orderLine is null ? variant.PurchasePrice : Math.Round(orderLine.NetUnitPrice, 4)),
+                DiscrepancyType = orderLineId is null ? DiscrepancyType.Excess : DiscrepancyType.None,
+                DiscrepancyReason = orderLineId is null ? "Not ordered" : null,
             };
             r.Lines.Add(line);
         }
@@ -273,12 +295,16 @@ internal sealed class ReceiptHandlers(IAppDbContext db, INumberSequence numbers,
 
         var supplier = await db.Suppliers.AsNoTracking().Where(s => s.Id == r.SupplierId).Select(s => s.Name).FirstAsync(ct);
 
-        // Missing / excess are derived from the quantities so the report is always right.
+        // Discrepancies are judged per order line (all its lots together). An under-delivery is not a discrepancy:
+        // the remainder stays due on the order. Missing / damaged / non-compliant are only what the user declared;
+        // excess alone is derived, when the order line receives more than it still expected (or the product was not ordered).
         foreach (var l in r.Lines)
         {
-            if (l.DiscrepancyType is DiscrepancyType.Damaged or DiscrepancyType.NonCompliant) continue;
-            l.DiscrepancyType = l.ReceivedQuantity < l.ExpectedQuantity ? DiscrepancyType.Missing
-                : l.ReceivedQuantity > l.ExpectedQuantity ? DiscrepancyType.Excess : DiscrepancyType.None;
+            if (l.DiscrepancyType is DiscrepancyType.Missing or DiscrepancyType.Damaged or DiscrepancyType.NonCompliant) continue;
+            var over = l.PurchaseOrderLineId is { } pol
+                ? r.Lines.Where(x => x.PurchaseOrderLineId == pol).Sum(x => x.ReceivedQuantity) > ExpectedOnOrderLine(r.Lines, pol)
+                : l.ReceivedQuantity > l.ExpectedQuantity;
+            l.DiscrepancyType = over && l.ReceivedQuantity > 0 ? DiscrepancyType.Excess : DiscrepancyType.None;
         }
 
         var accepted = lines.Where(l => l.AcceptedQuantity > 0).ToList();

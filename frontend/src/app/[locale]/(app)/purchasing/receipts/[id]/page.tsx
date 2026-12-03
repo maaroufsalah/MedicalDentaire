@@ -15,12 +15,14 @@ import { LocationSelect } from '@/components/stock/selects';
 import { useScanVariant } from '@/components/stock/use-scan-variant';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Link, useRouter } from '@/i18n/navigation';
-import { api } from '@/lib/api-client';
+import { api, type Paged } from '@/lib/api-client';
+import { invalidateAreas } from '@/lib/query';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
 import { beep } from '@/lib/scan/feedback';
@@ -34,6 +36,7 @@ type Line = {
 };
 type Receipt = { id: string; number: string; supplierId: string; supplierName: string; warehouseId: string; purchaseOrderId: string | null; purchaseOrderNumber: string | null;
   status: string; receiptDate: string; supplierDeliveryRef: string | null; notes: string | null; expected: number; received: number; lines: Line[] };
+type ReceiptRow = { id: string; number: string; date: string; reference: string | null };
 type Validated = { receipt: Receipt; labels: { variantId: string; quantity: number; lotNumber: string | null; expiryDate: string | null }[] };
 
 const DISCREPANCIES = ['None', 'Missing', 'Excess', 'Damaged', 'NonCompliant'] as const;
@@ -63,6 +66,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   const [putAway, setPutAway] = useState<string | null>(null);
   const [labels, setLabels] = useState<Validated['labels'] | null>(null);
   const [returning, setReturning] = useState(false);
+  const [invoicing, setInvoicing] = useState<ReceiptRow[] | null>(null);
   const draft = receipt?.status === 'Draft';
   const set = (r: Receipt) => queryClient.setQueryData(key, r);
 
@@ -73,11 +77,12 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
       const r = await api.post<Receipt>(`/purchasing/receipts/${id}/scan`, { variantId: hit.variant.variantId, lotNumber: hit.lot, expiryDate: hit.expiry, serial: hit.serial, locationId: putAway });
       set(r);
       const line = r.lines.find((l) => l.variantId === hit.variant.variantId && (!hit.lot || l.lotNumber === hit.lot));
-      if (line && line.expectedQuantity > 0 && line.receivedQuantity > line.expectedQuantity) {
+      // Another lot of an ordered product is attached to its order line: only a product absent from the order is "not ordered".
+      if (line && !line.purchaseOrderLineId) {
+        toast.warning(t('receipts.notOrdered', { name: hit.variant.name }));
+      } else if (line && line.purchaseOrderLineId && line.receivedQuantity > line.expectedQuantity) {
         beep('error');
         toast.warning(t('receipts.overReceived', { name: hit.variant.name }));
-      } else if (line && line.expectedQuantity === 0) {
-        toast.warning(t('receipts.notOrdered', { name: hit.variant.name }));
       }
       return true;
     } catch (e) {
@@ -129,8 +134,8 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
     try {
       const result = await api.post<Validated>(`/purchasing/receipts/${id}/validate`);
       set(result.receipt);
-      await queryClient.invalidateQueries({ queryKey: ['/stock'] });
-      await queryClient.invalidateQueries({ queryKey: ['/purchasing'] });
+      // The order (received quantities, status), stock levels and valuation all changed.
+      await invalidateAreas(queryClient, '/stock', '/purchasing');
       beep('ok');
       toast.success(t('receipts.validated'));
       setLabels(result.labels);
@@ -144,10 +149,22 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
     try { set(await api.post<Receipt>(`/purchasing/receipts/${id}/cancel`)); } catch (e) { onError(e); }
   };
 
+  const invoiceReceipts = async (receiptIds: string[]) => {
+    try {
+      const invoice = await api.post<{ id: string }>('/purchasing/invoices/from-receipts', { receiptIds });
+      await invalidateAreas(queryClient, '/purchasing/invoices', '/purchasing/receipts');
+      router.push(`/purchasing/invoices/${invoice.id}`);
+    } catch (e) {
+      onError(e);
+    }
+  };
+
+  // One supplier invoice often covers several deliveries: offer the supplier's other receipts still to invoice.
   const createInvoice = async () => {
     try {
-      const invoice = await api.post<{ id: string }>('/purchasing/invoices/from-receipts', { receiptIds: [id] });
-      router.push(`/purchasing/invoices/${invoice.id}`);
+      const open = await api.get<Paged<ReceiptRow>>('/purchasing/receipts', { status: 'Validated', supplierId: receipt!.supplierId, toInvoice: true, pageSize: 100 });
+      if (open.items.some((r) => r.id !== id)) setInvoicing(open.items.some((r) => r.id === id) ? open.items : [{ id, number: receipt!.number, date: receipt!.receiptDate, reference: receipt!.purchaseOrderNumber }, ...open.items]);
+      else await invoiceReceipts([id]);
     } catch (e) {
       onError(e);
     }
@@ -215,6 +232,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
         </DialogContent>
       </Dialog>
       {returning && <ReturnDialog receipt={receipt} onClose={() => setReturning(false)} />}
+      {invoicing && <InvoiceReceiptsDialog receipts={invoicing} currentId={id} onClose={() => setInvoicing(null)} onCreate={invoiceReceipts} />}
     </>
   );
 }
@@ -228,7 +246,8 @@ function ReceiptLine({ line: l, warehouseId, draft, onSave, onPhoto, onDelete }:
   const fmt = useFormat();
   const [serial, setSerial] = useState('');
   const done = l.expectedQuantity > 0 && l.receivedQuantity >= l.expectedQuantity;
-  const over = l.expectedQuantity > 0 && l.receivedQuantity > l.expectedQuantity;
+  // Expected is what the order line still awaits once its other lots are counted, so it can be 0 on an extra lot.
+  const over = (l.expectedQuantity > 0 || !!l.purchaseOrderLineId) && l.receivedQuantity > l.expectedQuantity;
   const needsTracking = l.receivedQuantity > 0 && ((l.trackLots && !l.lotNumber) || (l.trackExpiry && !l.expiryDate));
   const reasonRequired = ['Damaged', 'NonCompliant'].includes(l.discrepancyType);
   const reasonMissing = needsReason(l);
@@ -380,5 +399,44 @@ function ReturnSerials({ line, value, onChange }: { line: Line; value: string[];
         })}
       </div>
     </div>
+  );
+}
+
+/** Picks the validated receipts of the same supplier that one supplier invoice covers (the current one pre-checked). */
+function InvoiceReceiptsDialog({ receipts, currentId, onClose, onCreate }: {
+  receipts: ReceiptRow[]; currentId: string; onClose: () => void; onCreate: (ids: string[]) => Promise<void>;
+}) {
+  const t = useTranslations('purchasing');
+  const tc = useTranslations('common');
+  const fmt = useFormat();
+  const [selected, setSelected] = useState<string[]>([currentId]);
+  const [busy, setBusy] = useState(false);
+  const toggle = (rid: string, on: boolean) => setSelected((s) => (on ? [...s, rid] : s.filter((x) => x !== rid)));
+  const create = async () => {
+    setBusy(true);
+    try { await onCreate(selected); } finally { setBusy(false); }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{t('receipts.invoiceTitle')}</DialogTitle></DialogHeader>
+        <p className="text-muted-foreground text-sm">{t('receipts.invoiceHint')}</p>
+        <div className="flex flex-col gap-2">
+          {receipts.map((r) => (
+            <label key={r.id} className="flex items-center gap-3 rounded-md border p-2 text-sm">
+              <Checkbox checked={selected.includes(r.id)} onCheckedChange={(c) => toggle(r.id, c === true)} aria-label={r.number} />
+              <span className="font-medium" dir="ltr">{r.number}</span>
+              <span className="text-muted-foreground">{fmt.date(r.date)}</span>
+              {r.reference && <span className="text-muted-foreground ms-auto" dir="ltr">{r.reference}</span>}
+            </label>
+          ))}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>{tc('cancel')}</Button>
+          <Button onClick={create} disabled={busy || selected.length === 0}><FileText className="size-4" />{t('receipts.invoiceCreate', { count: selected.length })}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
