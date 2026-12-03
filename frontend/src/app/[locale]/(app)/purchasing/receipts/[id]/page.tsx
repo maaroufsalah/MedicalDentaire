@@ -297,7 +297,7 @@ function ReceiptLine({ line: l, warehouseId, draft, onSave, onPhoto, onDelete }:
             <span className="text-muted-foreground text-xs">{ts('serials')} ({l.serials.length}/{fmt.qty(l.acceptedQuantity)})</span>
             {l.serials.map((s) => (
               <span key={s} className="bg-muted inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs" dir="ltr">
-                {s}{draft && <button type="button" onClick={() => blurSave({ serials: l.serials.filter((x) => x !== s) })} aria-label="remove">×</button>}
+                {s}{draft && <button type="button" onClick={() => blurSave({ serials: l.serials.filter((x) => x !== s) })} aria-label={tc('remove')}>×</button>}
               </span>
             ))}
             {draft && <Input value={serial} onChange={(e) => setSerial(e.target.value)} placeholder={t('receipts.addSerial')} className="h-8 w-44 font-mono text-xs" dir="ltr" data-scan-target

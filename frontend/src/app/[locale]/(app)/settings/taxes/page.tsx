@@ -54,7 +54,7 @@ function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete?: () =>
   );
 }
 
-const taxSchema = z.object({ code: z.string().min(1, 'required'), name: z.string().min(1, 'required'), rate: z.number({ error: "number" }).min(0).max(100), isDefault: z.boolean(), isActive: z.boolean() });
+const taxSchema = z.object({ code: z.string().min(1, 'required'), name: z.string().min(1, 'required'), rate: z.number({ error: 'number' }).min(0, 'percent').max(100, 'percent'), isDefault: z.boolean(), isActive: z.boolean() });
 
 function TaxRates() {
   const t = useTranslations('settings.taxes');
@@ -88,10 +88,10 @@ function TaxRates() {
       <FormDialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)} title={t('vatRate')} form={form}
         onSubmit={async (v) => { try { await save.mutateAsync({ id: editing?.id, body: v }); setEditing(undefined); } catch (e) { onError(e, form); } }}>
         <div className="grid grid-cols-2 gap-4">
-          <TextField control={form.control} name="code" label={tc('code')} ltr />
-          <NumberField control={form.control} name="rate" label={t('rate')} />
+          <TextField control={form.control} name="code" required label={tc('code')} ltr />
+          <NumberField control={form.control} name="rate" required label={t('rate')} />
         </div>
-        <TextField control={form.control} name="name" label={tc('name')} />
+        <TextField control={form.control} name="name" required label={tc('name')} />
         <SwitchField control={form.control} name="isDefault" label={t('default')} />
         <SwitchField control={form.control} name="isActive" label={tc('active')} />
       </FormDialog>
@@ -125,8 +125,8 @@ function Terms() {
       <DataTable columns={columns} data={data} loading={isLoading} toolbar={manage && <Button size="sm" className="ms-auto" onClick={() => open(null)}><Plus className="size-4" />{tc('add')}</Button>} />
       <FormDialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)} title={t('term')} form={form}
         onSubmit={async (v) => { try { await save.mutateAsync({ id: editing?.id, body: v }); setEditing(undefined); } catch (e) { onError(e, form); } }}>
-        <TextField control={form.control} name="name" label={tc('name')} />
-        <NumberField control={form.control} name="days" label={t('days')} />
+        <TextField control={form.control} name="name" required label={tc('name')} />
+        <NumberField control={form.control} name="days" required label={t('days')} />
         <SwitchField control={form.control} name="endOfMonth" label={t('endOfMonth')} />
       </FormDialog>
     </>
@@ -157,8 +157,8 @@ function Sequences() {
       <DataTable columns={columns} data={data} loading={isLoading} />
       <FormDialog open={!!editing} onOpenChange={(o) => !o && setEditing(undefined)} title={editing ? td(editing.documentType) : ''} form={form}
         onSubmit={async (v) => { try { await save.mutateAsync({ id: editing?.id, body: v }); setEditing(undefined); } catch (e) { onError(e, form); } }}>
-        <TextField control={form.control} name="prefix" label={t('prefix')} ltr />
-        <NumberField control={form.control} name="padding" label={t('padding')} />
+        <TextField control={form.control} name="prefix" required label={t('prefix')} ltr />
+        <NumberField control={form.control} name="padding" required label={t('padding')} />
       </FormDialog>
     </>
   );

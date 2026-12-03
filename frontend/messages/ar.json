@@ -44,7 +44,10 @@
     "select": "اختر…",
     "retry": "إعادة المحاولة",
     "loadError": "تعذّر تحميل البيانات.",
-    "notFound": "المستند غير موجود."
+    "notFound": "المستند غير موجود.",
+    "previous": "الصفحة السابقة",
+    "next": "الصفحة التالية",
+    "remove": "إزالة"
   },
   "shell": {
     "menu": "القائمة",
@@ -221,7 +224,17 @@
     "min": "{min} أحرف على الأقل",
     "positive": "يجب أن يكون أكبر من الصفر",
     "number": "رقم غير صالح",
-    "invalid": "قيمة غير صالحة"
+    "invalid": "قيمة غير صالحة",
+    "ice": "يجب أن يتكون ICE من 15 رقمًا",
+    "rib": "يجب أن يتكون RIB من 24 رقمًا",
+    "phone": "رقم هاتف غير صالح",
+    "nonNegative": "لا يمكن أن تكون القيمة سالبة",
+    "percent": "بين 0 و100",
+    "passwordPolicy": "8 أحرف على الأقل، منها حرف كبير ورقم",
+    "quantityPositive": "يجب أن تكون الكمية أكبر من صفر",
+    "dueBeforeDate": "لا يمكن أن يسبق تاريخ الاستحقاق تاريخ المستند",
+    "validUntilBeforeDate": "لا يمكن أن يسبق تاريخ الصلاحية تاريخ العرض",
+    "expectedBeforeDate": "لا يمكن أن يسبق التاريخ المتوقع تاريخ الطلب"
   },
   "permissions": {
     "modules": {
@@ -374,7 +387,53 @@
     "PAYMENT_SESSION_CLOSED": "هذه الدفعة النقدية تابعة لجلسة صندوق مغلقة: لا يمكن إلغاؤها. سجّل سحباً نقدياً في الجلسة الحالية بدلاً من ذلك.",
     "ALLOCATION_EXCEEDS_REMAINDER": "المبالغ المخصصة تتجاوز المتبقي غير المخصص من الدفعة.",
     "ALLOCATION_DUPLICATE": "فاتورة مذكورة مرتين.",
-    "ALLOCATION_TARGET_REQUIRED": "يجب أن يستهدف كل تخصيص فاتورة."
+    "ALLOCATION_TARGET_REQUIRED": "يجب أن يستهدف كل تخصيص فاتورة.",
+    "N": "ar",
+    "REQUIRED": "حقل إلزامي",
+    "MAX_LENGTH": "{max} حرفًا كحد أقصى",
+    "MIN_LENGTH": "{min} أحرف على الأقل",
+    "LENGTH": "يجب أن يحتوي على {max} أحرف",
+    "MUST_BE_GREATER_THAN": "يجب أن يكون أكبر من {value}",
+    "MUST_BE_AT_LEAST": "يجب ألا يقل عن {value}",
+    "MUST_BE_LESS_THAN": "يجب أن يكون أقل من {value}",
+    "MUST_BE_AT_MOST": "يجب ألا يتجاوز {value}",
+    "OUT_OF_RANGE": "بين {from} و{to}",
+    "MUST_DIFFER": "يجب ألا يساوي {value}",
+    "INVALID_EMAIL": "بريد إلكتروني غير صالح",
+    "INVALID_FORMAT": "صيغة غير صالحة",
+    "INVALID_VALUE": "قيمة غير صالحة",
+    "ICE_FORMAT": "يجب أن يتكون ICE من 15 رقمًا",
+    "PHONE_FORMAT": "رقم هاتف غير صالح",
+    "RIB_FORMAT": "يجب أن يتكون RIB من 24 رقمًا",
+    "SKU_FORMAT": "يمكن أن يحتوي SKU فقط على حروف وأرقام و . _ / -",
+    "SKU_DUPLICATE_IN_PRODUCT": "متغيران لهما نفس SKU",
+    "VARIANT_REQUIRED": "يلزم متغير واحد على الأقل",
+    "DUE_BEFORE_DOCUMENT_DATE": "لا يمكن أن يسبق تاريخ الاستحقاق تاريخ المستند",
+    "VALID_UNTIL_BEFORE_DATE": "لا يمكن أن يسبق تاريخ الصلاحية تاريخ العرض",
+    "EXPECTED_BEFORE_DATE": "لا يمكن أن يسبق التاريخ المتوقع تاريخ الطلب",
+    "PAYMENT_PARTNER_EXCLUSIVE": "يخص الأداء زبونًا واحدًا أو موردًا واحدًا",
+    "PAYMENT_REFERENCE_REQUIRED": "رقم الشيك أو التحويل إلزامي",
+    "ALLOCATIONS_EXCEED_AMOUNT": "التخصيصات تتجاوز المبلغ",
+    "PERMISSION_UNKNOWN": "صلاحية غير معروفة: {value}",
+    "LABELS_TOO_MANY": "5000 ملصق كحد أقصى في المرة",
+    "CASH_MOVEMENT_TYPE_MANUAL": "يمكن إدخال الإيداع أو السحب أو المصروف فقط",
+    "BARCODE_PREFIX_RANGE": "يجب أن تكون البادئة بين 20 و29",
+    "CATEGORY_SELF_PARENT": "لا يمكن أن تكون الفئة أصلًا لنفسها",
+    "LOCATION_CODE_DUPLICATE": "موقعان لهما نفس الرمز",
+    "DUPLICATE_ENTRIES": "عنصر مكرر",
+    "LOCALE_UNSUPPORTED": "اللغة: fr أو ar أو en",
+    "IMPORT_NAME_REQUIRED": "اسم المنتج إلزامي",
+    "IMPORT_SKU_REQUIRED": "SKU إلزامي",
+    "IMPORT_CATEGORY_REQUIRED": "الفئة إلزامية",
+    "IMPORT_NEGATIVE_PRICE": "لا يمكن أن تكون الأسعار سالبة",
+    "IMPORT_TOO_LONG": "{field}: {max} حرفًا كحد أقصى",
+    "IMPORT_SKU_FORMAT": "SKU {sku} غير صالح",
+    "IMPORT_SKU_DUPLICATE_IN_FILE": "SKU {sku} مكرر في الملف",
+    "IMPORT_BARCODE_CHECK_DIGIT": "الرمز الشريطي {code}: رقم التحقق غير صالح",
+    "IMPORT_BARCODE_TAKEN": "الرمز الشريطي {code} مستعمل لمنتج آخر",
+    "IMPORT_DEVICE_CLASS_UNKNOWN": "فئة {value} غير معروفة (I، IIa، IIb، III)",
+    "LOGO_TOO_LARGE": "يجب ألا يتجاوز حجم الشعار 500 كيلوبايت.",
+    "LOGO_INVALID_TYPE": "الشعار: صورة PNG أو JPEG أو WebP فقط."
   },
   "catalog": {
     "nameAr": "الاسم بالعربية",
@@ -413,7 +472,7 @@
       "rib": "RIB",
       "internalBarcodePrefix": "بادئة الرموز الداخلية (20-29)",
       "currency": "العملة",
-      "logoFileId": "Logo",
+      "logoFileId": "الشعار",
       "shareCapital": "رأس المال (درهم)",
       "shareCapitalHint": "يُطبع في التذييل القانوني للوثائق.",
       "logoHint": "PNG أو JPEG، 500 كيلوبايت كحد أقصى. يُطبع أعلى الوثائق والتذاكر.",
@@ -461,7 +520,14 @@
       "language": "اللغة",
       "resetPassword": "إعادة تعيين كلمة المرور",
       "permissions": "الصلاحيات",
-      "allPermissions": "الكل"
+      "allPermissions": "الكل",
+      "roleNames": {
+        "Administrator": "مدير",
+        "Warehouse": "أمين المخزن",
+        "Sales": "مندوب مبيعات",
+        "Purchasing": "مسؤول المشتريات",
+        "Cashier": "أمين الصندوق"
+      }
     },
     "audit": {
       "title": "سجل التدقيق",
@@ -525,7 +591,22 @@
     "addBarcode": "إضافة رمز…",
     "internal": "داخلي",
     "printLabels": "الملصقات",
-    "salePriceShort": "البيع دون ضريبة"
+    "salePriceShort": "البيع دون ضريبة",
+    "importColumns": {
+      "productName": "اسم المنتج",
+      "nameAr": "الاسم بالعربية",
+      "sku": "SKU",
+      "variantName": "المتغير",
+      "category": "الفئة",
+      "brand": "العلامة",
+      "unit": "الوحدة",
+      "barcode": "الرمز الشريطي",
+      "manufacturer": "المصنع",
+      "manufacturerRef": "مرجع المصنع",
+      "registrationNumber": "رقم التسجيل"
+    },
+    "removeBarcode": "إزالة هذا الرمز الشريطي",
+    "sku": "SKU"
   },
   "priceLists": {
     "title": "قوائم الأسعار",
@@ -634,7 +715,8 @@
         "PaymentCancellation": "إلغاء أداء",
         "SupplierInvoice": "فاتورة المورد"
       }
-    }
+    },
+    "ice": "ICE"
   },
   "stock": {
     "warehouse": "المستودع",
@@ -783,7 +865,23 @@
     "locationLabels": "ملصقات المواقع",
     "locationLabelsHint": "رمز شريطي Code-128 لرمز الموقع: مسحه في الجرد أو الاستلام يحدد الموقع.",
     "sameLocation": "اختر موقعاً غير موقع المصدر.",
-    "countRefreshHint": "تُعاد حساب الكميات النظرية عند المصادقة: تُؤخذ الحركات المسجلة أثناء الجرد بعين الاعتبار."
+    "countRefreshHint": "تُعاد حساب الكميات النظرية عند المصادقة: تُؤخذ الحركات المسجلة أثناء الجرد بعين الاعتبار.",
+    "recallCsv": {
+      "lot": "الحصة",
+      "product": "المنتج",
+      "sku": "SKU",
+      "expiry": "تاريخ الصلاحية",
+      "type": "النوع",
+      "date": "التاريخ",
+      "document": "المستند",
+      "partner": "الطرف",
+      "quantity": "الكمية",
+      "serial": "الرقم التسلسلي",
+      "receipt": "استلام",
+      "stock": "المخزون",
+      "fileName": "recall"
+    },
+    "exportCsv": "تصدير CSV"
   },
   "documents": {
     "number": "الرقم",
@@ -1142,5 +1240,25 @@
     "serialHint": "امسح أو اكتب الرقم التسلسلي لهذه الوحدة.",
     "serialPlaceholder": "الرقم التسلسلي…",
     "serialInCart": "الرقم التسلسلي {serial} موجود بالفعل في السلة."
+  },
+  "errorDetails": {
+    "SKU_TAKEN": "رمز SKU {sku} مستعمل مسبقاً.",
+    "BARCODE_TAKEN": "الرمز الشريطي {code} مستعمل لمنتج آخر.",
+    "BARCODE_CHECK_DIGIT": "الرمز الشريطي {code}: رقم التحقق غير صحيح.",
+    "SERIAL_DUPLICATE": "الرقم التسلسلي {serial} موجود في المخزون.",
+    "SERIAL_NOT_AVAILABLE": "الرقم التسلسلي {serial} غير متاح: مباع أو محجوز أو في مستودع آخر.",
+    "SERIAL_NOT_IN_STOCK": "الرقم التسلسلي {serial} غير موجود في هذا الموقع.",
+    "SERIAL_OTHER_PRODUCT": "الرقم التسلسلي {serial} يخص منتجاً آخر.",
+    "SERIAL_SCANNED_TWICE": "تم مسح الرقم التسلسلي {serial} مرتين.",
+    "SERIAL_UNKNOWN": "الرقم التسلسلي {serial} غير معروف.",
+    "SERIALS_REQUIRED": "{sku}: مطلوب {expected} رقم تسلسلي، تم إدخال {given}.",
+    "LOT_REQUIRED": "{sku}: رقم الحصة إلزامي.",
+    "LOT_BLOCKED": "الحصة {lot} محظورة.",
+    "LOT_UNKNOWN": "الحصة {lot} غير معروفة للمنتج {sku}.",
+    "LOT_EXPIRED": "الحصة {lot} منتهية الصلاحية في {expiry}: البيع غير ممكن.",
+    "LOT_EXPIRY_MISMATCH": "الحصة {lot} موجودة بتاريخ صلاحية {expiry}.",
+    "EXPIRY_REQUIRED": "{sku}: تاريخ الصلاحية إلزامي للحصة {lot}.",
+    "ALLOCATION_TOO_LARGE": "الفاتورة {number}: المتبقي {balance} فقط.",
+    "LOCATION_NOT_EMPTY": "الموقع {location} لا يزال يحتوي على مخزون."
   }
 }

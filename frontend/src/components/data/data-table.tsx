@@ -149,10 +149,10 @@ export function DataTable<T>({ columns, data, loading, params, onParams, toolbar
               </SelectContent>
             </Select>
             <span className="tabular">{t('pageOf', { page: paged.page, pages: Math.max(1, paged.totalPages) })}</span>
-            <Button variant="outline" size="icon" className="size-8" disabled={paged.page <= 1} onClick={() => onParams({ page: paged.page - 1 })} aria-label="previous">
+            <Button variant="outline" size="icon" className="size-8" disabled={paged.page <= 1} onClick={() => onParams({ page: paged.page - 1 })} aria-label={t('previous')}>
               <ChevronLeft className="size-4 rtl:-scale-x-100" />
             </Button>
-            <Button variant="outline" size="icon" className="size-8" disabled={paged.page >= paged.totalPages} onClick={() => onParams({ page: paged.page + 1 })} aria-label="next">
+            <Button variant="outline" size="icon" className="size-8" disabled={paged.page >= paged.totalPages} onClick={() => onParams({ page: paged.page + 1 })} aria-label={t('next')}>
               <ChevronRight className="size-4 rtl:-scale-x-100" />
             </Button>
           </div>

@@ -174,6 +174,7 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
   const t = useTranslations('payments');
   const tc = useTranslations('common');
   const td = useTranslations('documents');
+  const tv = useTranslations('validation');
   const fmt = useFormat();
   const queryClient = useQueryClient();
   const onError = useApiErrorHandler();
@@ -215,7 +216,8 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
   const allocated = round2(Object.values(allocations).reduce((s, v) => s + v, 0));
   const left = round2(value - allocated);
   const needsReference = method === 'Cheque' || method === 'Transfer';
-  const valid = !!partnerId && value > 0 && left >= 0 && (!needsReference || reference.trim().length > 0);
+  const dueBeforeDate = method === 'Cheque' && !!chequeDue && chequeDue < date;
+  const valid = !!partnerId && value > 0 && left >= 0 && (!needsReference || reference.trim().length > 0) && !dueBeforeDate;
 
   const submit = async () => {
     setBusy(true);
@@ -263,16 +265,16 @@ function NewPaymentDialog({ direction, partnerId: initialPartner, invoiceId, onC
             </Select>
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="pay-amount">{t('amount')}</Label>
+            <Label htmlFor="pay-amount">{t('amount')}<span aria-hidden className="text-destructive -ms-1">*</span></Label>
             <Input id="pay-amount" className="tabular text-end" dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
               onBlur={() => { if (alloc === null || allocated === 0) setAlloc(autoAllocate(value)); }} />
           </div>
           <div className="flex flex-col gap-2"><Label htmlFor="pay-date">{td('date')}</Label><Input id="pay-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="pay-ref">{method === 'Cheque' ? t('chequeNumber') : t('reference')}{needsReference && ' *'}</Label>
+            <Label htmlFor="pay-ref">{method === 'Cheque' ? t('chequeNumber') : t('reference')}{needsReference && <span aria-hidden className="text-destructive -ms-1">*</span>}</Label>
             <Input id="pay-ref" dir="ltr" value={reference} onChange={(e) => setReference(e.target.value)} />
           </div>
-          {method === 'Cheque' && <div className="flex flex-col gap-2"><Label htmlFor="pay-due">{t('chequeDueDate')}</Label><Input id="pay-due" type="date" value={chequeDue} onChange={(e) => setChequeDue(e.target.value)} /></div>}
+          {method === 'Cheque' && <div className="flex flex-col gap-2"><Label htmlFor="pay-due">{t('chequeDueDate')}</Label><Input id="pay-due" type="date" value={chequeDue} min={date} aria-invalid={dueBeforeDate} onChange={(e) => setChequeDue(e.target.value)} />{dueBeforeDate && <p className="text-destructive text-sm">{tv('dueBeforeDate')}</p>}</div>}
           <div className="flex flex-col gap-2 sm:col-span-2"><Label htmlFor="pay-notes">{tc('notes')}</Label><Textarea id="pay-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
         </div>
 

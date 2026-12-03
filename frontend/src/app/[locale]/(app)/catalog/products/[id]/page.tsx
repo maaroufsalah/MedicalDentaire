@@ -108,12 +108,12 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
           <Card className="xl:col-span-2">
             <CardHeader><CardTitle className="text-base">{t('general')}</CardTitle></CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <TextField control={form.control} name="name" label={tc('name')} className="sm:col-span-2" />
+              <TextField control={form.control} name="name" required label={tc('name')} className="sm:col-span-2" />
               <TextField control={form.control} name="nameAr" label={t('nameAr')} className="sm:col-span-2" />
-              <RemoteSelectField control={form.control} name="categoryId" label={t('category')} endpoint="/catalog/categories" toLabel={(r) => String(r.name)} initialLabel={product?.categoryName} />
+              <RemoteSelectField control={form.control} name="categoryId" required label={t('category')} endpoint="/catalog/categories" toLabel={(r) => String(r.name)} initialLabel={product?.categoryName} />
               <RemoteSelectField control={form.control} name="brandId" label={t('brand')} endpoint="/catalog/brands" toLabel={(r) => String(r.name)} initialLabel={product?.brandName} />
               <RemoteSelectField control={form.control} name="unitId" label={t('unit')} endpoint="/catalog/units" toLabel={(r) => `${r.name} (${r.code})`} initialLabel={product?.unitName} />
-              <SelectField control={form.control} name="taxRateId" label={t('vat')} options={taxes.map((x) => ({ value: x.id, label: x.name }))} />
+              <SelectField control={form.control} name="taxRateId" required label={t('vat')} options={taxes.map((x) => ({ value: x.id, label: x.name }))} />
               <TextareaField control={form.control} name="description" label={t('description')} className="sm:col-span-2" />
             </CardContent>
           </Card>
@@ -146,7 +146,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
               <p className="text-muted-foreground text-xs">{t('barcodeHint')}</p>
               {variants.fields.map((field, index) => (
                 <div key={field.id} className="flex flex-wrap items-end gap-3 rounded-lg border p-3">
-                  <TextField control={form.control} name={`variants.${index}.sku`} label="SKU" ltr className="w-40" />
+                  <TextField control={form.control} name={`variants.${index}.sku`} required label={t('sku')} ltr className="w-40" />
                   <TextField control={form.control} name={`variants.${index}.name`} label={t('variantName')} className="min-w-48 flex-1" />
                   <MoneyCell control={form.control} name={`variants.${index}.purchasePrice`} label={t('purchasePrice')} />
                   <MoneyCell control={form.control} name={`variants.${index}.salePrice`} label={t('salePriceShort')} />
@@ -203,7 +203,7 @@ function Barcodes({ control, index, readOnly, variantId }: { control: Control<Va
         <span key={c.id} className="bg-muted inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-xs" dir="ltr">
           {current[i]?.code}
           {current[i]?.source === 'Internal' && <StatusBadge tone="info" className="px-1 py-0">{t('internal')}</StatusBadge>}
-          {!readOnly && <button type="button" onClick={() => codes.remove(i)} aria-label="remove"><X className="size-3" /></button>}
+          {!readOnly && <button type="button" onClick={() => codes.remove(i)} aria-label={t('removeBarcode')}><X className="size-3" /></button>}
         </span>
       ))}
       {!readOnly && (

@@ -15,15 +15,16 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
+import { iceSchema, nonNegative, optionalEmailSchema, phoneSchema, ribSchema } from '@/lib/validation';
 import { useCan } from '@/lib/session';
 
 const opt = z.string().trim().optional().nullable();
 const schema = z.object({
   legalName: z.string().trim().min(1, 'required'),
-  tradeName: opt, ice: z.string().trim().regex(/^(\d{15})?$/, 'invalid').optional().nullable(), identifiantFiscal: opt, rc: opt, patente: opt, cnss: opt,
-  address: opt, city: opt, phone: opt, email: z.string().trim().email('email').optional().nullable().or(z.literal('')), website: opt, bankName: opt, rib: opt,
+  tradeName: opt, ice: iceSchema, identifiantFiscal: opt, rc: opt, patente: opt, cnss: opt,
+  address: opt, city: opt, phone: phoneSchema, email: optionalEmailSchema, website: opt, bankName: opt, rib: ribSchema,
   currency: z.string(), internalBarcodePrefix: z.string().regex(/^2\d$/, 'invalid'), logoFileId: z.string().nullable().optional(),
-  shareCapital: z.number().min(0, 'invalid').nullable().optional(),
+  shareCapital: nonNegative.nullable().optional(),
 });
 const LOGO_TYPES = ['image/png', 'image/jpeg'];
 const LOGO_MAX_BYTES = 500 * 1024;
@@ -54,7 +55,7 @@ export default function CompanyPage() {
   const [logo, setLogo] = useState<string | null | undefined>(undefined);
   const logoFileId = logo === undefined ? (data?.logoFileId ?? null) : logo;
 
-  const f = (name: keyof Values, ltr = false) => <TextField control={form.control} name={name} label={t(name)} ltr={ltr} disabled={readOnly} />;
+  const f = (name: keyof Values, ltr = false) => <TextField control={form.control} name={name} label={t(name)} ltr={ltr} disabled={readOnly} required={name === 'legalName'} />;
 
   return (
     <>

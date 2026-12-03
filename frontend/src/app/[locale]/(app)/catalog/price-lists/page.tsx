@@ -26,7 +26,7 @@ type PriceList = { id: string; code: string; name: string; isDefault: boolean; i
 type Item = { id: string; variantId: string; sku: string; variantName: string; priceHt: number; minQuantity: number; baseSalePrice: number };
 
 const listSchema = z.object({ code: z.string().min(1, 'required'), name: z.string().min(1, 'required'), isDefault: z.boolean() });
-const itemSchema = z.object({ variantId: z.string({ error: 'required' }).min(1, 'required'), priceHt: z.number({ error: 'number' }).min(0), minQuantity: z.number({ error: 'number' }).positive('positive') });
+const itemSchema = z.object({ variantId: z.string({ error: 'required' }).min(1, 'required'), priceHt: z.number({ error: 'number' }).min(0, 'nonNegative'), minQuantity: z.number({ error: 'number' }).positive('positive') });
 
 export default function PriceListsPage() {
   const t = useTranslations('priceLists');
@@ -91,16 +91,16 @@ export default function PriceListsPage() {
       </div>
       <FormDialog open={editingList !== undefined} onOpenChange={(o) => !o && setEditingList(undefined)} title={editingList?.name ?? t('newList')} form={listForm}
         onSubmit={async (v) => { try { await listCrud.save.mutateAsync({ id: editingList?.id, body: v }); setEditingList(undefined); } catch (e) { listCrud.onError(e, listForm); } }}>
-        <TextField control={listForm.control} name="code" label={tc('code')} ltr />
-        <TextField control={listForm.control} name="name" label={tc('name')} />
+        <TextField control={listForm.control} name="code" required label={tc('code')} ltr />
+        <TextField control={listForm.control} name="name" required label={tc('name')} />
         <SwitchField control={listForm.control} name="isDefault" label={t('default')} />
       </FormDialog>
       <FormDialog open={editingItem !== undefined} onOpenChange={(o) => !o && setEditingItem(undefined)} title={t('addPrice')} form={itemForm}
         onSubmit={async (v) => { try { await itemCrud.save.mutateAsync({ id: editingItem?.id, body: v }); setEditingItem(undefined); } catch (e) { itemCrud.onError(e, itemForm); } }}>
-        <RemoteSelectField control={itemForm.control} name="variantId" label={t('product')} endpoint="/catalog/variants" initialLabel={editingItem?.variantName}
+        <RemoteSelectField control={itemForm.control} name="variantId" required label={t('product')} endpoint="/catalog/variants" initialLabel={editingItem?.variantName}
           toLabel={(r) => `${r.name} · ${r.sku}`} />
         <div className="grid grid-cols-2 gap-4">
-          <NumberField control={itemForm.control} name="priceHt" label={t('priceHt')} />
+          <NumberField control={itemForm.control} name="priceHt" required label={t('priceHt')} />
           <NumberField control={itemForm.control} name="minQuantity" label={t('fromQty')} />
         </div>
       </FormDialog>

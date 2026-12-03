@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/data/confirm';
 import { StatusBadge, statusTone } from '@/components/data/status-badge';
 import { LinesEditor, type EditLine } from '@/components/documents/lines-editor';
+import { isBefore, useDocumentCheck } from '@/components/documents/document-checks';
 import { PrintButton, type PrintableType } from '@/components/documents/print-button';
 import { RemoteSelect } from '@/components/forms/fields';
 import { PageHeader } from '@/components/layout/page-header';
@@ -43,6 +44,8 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
   const t = useTranslations('sales');
   const tc = useTranslations('common');
   const td = useTranslations('documents');
+  const tv = useTranslations('validation');
+  const check = useDocumentCheck();
   const tp = useTranslations('pos');
   const fmt = useFormat();
   const can = useCan();
@@ -84,11 +87,14 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
     }
   };
 
+  const secondCode = kind === 'quote' ? 'validUntilBeforeDate' as const : kind === 'invoice' ? 'dueBeforeDate' as const : null;
+
   const save = async (): Promise<string | null> => {
     if (!customerId) {
       toast.error(t('customerRequired'));
       return null;
     }
+    if (!check({ lines, date, second, secondCode: secondCode ?? undefined, secondId: 'doc-second-date' })) return null;
     const body = {
       customerId, documentDate: date, notes: notes || null, warehouseId,
       validUntil: kind === 'quote' ? second || null : undefined, dueDate: kind === 'invoice' ? second || null : undefined,
@@ -204,7 +210,8 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
           {kind !== 'order' && (
             <div className="flex flex-col gap-2">
               <Label>{kind === 'quote' ? t('quotes.validUntil') : td('dueDate')}</Label>
-              <Input type="date" value={second} onChange={(e) => setSecond(e.target.value)} disabled={!editable} />
+              <Input id="doc-second-date" type="date" value={second} min={date} aria-invalid={isBefore(second, date)} onChange={(e) => setSecond(e.target.value)} disabled={!editable} />
+              {secondCode && isBefore(second, date) && <p className="text-destructive text-sm">{tv(secondCode)}</p>}
             </div>
           )}
           {doc?.sourceNumber && (

@@ -30,6 +30,14 @@ export function lineTotals(l: EditLine) {
   return { ht, tax, ttc: round2(ht + tax) };
 }
 
+/** Which rule a line breaks (same as the API: quantity > 0, price ≥ 0, discount 0–100), or null. */
+export function lineProblem(l: EditLine): 'quantityPositive' | 'nonNegative' | 'percent' | null {
+  if (!(l.quantity > 0)) return 'quantityPositive';
+  if (l.unitPriceHt < 0) return 'nonNegative';
+  if (l.discountPercent < 0 || l.discountPercent > 100) return 'percent';
+  return null;
+}
+
 export function documentTotals(lines: EditLine[]) {
   return lines.reduce((acc, l) => {
     const t = lineTotals(l);
@@ -143,14 +151,14 @@ export function LinesEditor({ lines, onChange, readOnly, priceFor, repriceFor, p
                   <div className="text-muted-foreground mt-0.5 font-mono text-xs" dir="ltr">{l.sku}</div>
                 </TableCell>
                 <TableCell className="text-end">
-                  {readOnly ? fmt.qty(l.quantity) : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.quantity} onChange={(e) => setQuantity(i, num(e.target.value))} />}
+                  {readOnly ? fmt.qty(l.quantity) : <Input id={`line-qty-${i}`} className="tabular h-8 text-end" dir="ltr" inputMode="decimal" aria-invalid={!(l.quantity > 0)} value={l.quantity} onChange={(e) => setQuantity(i, num(e.target.value))} />}
                 </TableCell>
                 {processedLabel && <TableCell className="tabular text-end">{fmt.qty(l.processed ?? 0)}</TableCell>}
                 <TableCell className="text-end">
-                  {readOnly ? fmt.amount(l.unitPriceHt) : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.unitPriceHt} onChange={(e) => update(i, { unitPriceHt: num(e.target.value), priceManual: true })} />}
+                  {readOnly ? fmt.amount(l.unitPriceHt) : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.unitPriceHt} onChange={(e) => update(i, { unitPriceHt: Math.max(0, num(e.target.value)), priceManual: true })} />}
                 </TableCell>
                 <TableCell className="text-end">
-                  {readOnly ? `${l.discountPercent} %` : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.discountPercent} onChange={(e) => update(i, { discountPercent: Math.min(100, num(e.target.value)) })} />}
+                  {readOnly ? `${l.discountPercent} %` : <Input className="tabular h-8 text-end" dir="ltr" inputMode="decimal" value={l.discountPercent} onChange={(e) => update(i, { discountPercent: Math.max(0, Math.min(100, num(e.target.value))) })} />}
                 </TableCell>
                 <TableCell className="tabular text-end">{l.taxRate} %</TableCell>
                 <TableCell className="tabular text-end font-medium">{fmt.amount(lineTotals(l).ht)}</TableCell>

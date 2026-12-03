@@ -15,8 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useListParams } from '@/hooks/use-list-params';
 import { Link, useRouter } from '@/i18n/navigation';
-import { api, type Paged } from '@/lib/api-client';
-import { useApiErrorHandler } from '@/lib/errors';
+import { api, type ErrorParams, type Paged } from '@/lib/api-client';
+import { useApiErrorHandler, useErrorText } from '@/lib/errors';
 import { useFormat } from '@/lib/format';
 import { beep } from '@/lib/scan/feedback';
 import type { ScanResult } from '@/lib/scan/gs1';
@@ -26,7 +26,7 @@ import type { VariantInfo } from '@/lib/types';
 
 type Row = { id: string; name: string; nameAr: string | null; sku: string | null; variantCount: number; categoryName: string | null; brandName: string | null;
   salePrice: number | null; taxRate: number; trackLots: boolean; trackExpiry: boolean; trackSerials: boolean; isActive: boolean };
-type ImportResult = { created: number; updated: number; errors: { row: number; message: string }[] };
+type ImportResult = { created: number; updated: number; errors: { row: number; code: string; params: ErrorParams | null; message: string }[] };
 
 export default function ProductsPage() {
   const t = useTranslations('products');
@@ -36,6 +36,7 @@ export default function ProductsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const onError = useApiErrorHandler();
+  const errorText = useErrorText();
   const [params, setParams] = useListParams();
   const fileInput = useRef<HTMLInputElement>(null);
   const [report, setReport] = useState<ImportResult | null>(null);
@@ -64,6 +65,13 @@ export default function ProductsPage() {
     } catch (e) {
       onError(e);
     }
+  };
+
+  // IMPORT_TOO_LONG names the sheet column by key: show its translated label.
+  const rowError = (e: ImportResult['errors'][number]) => {
+    const field = e.params?.field;
+    const params = typeof field === 'string' && t.has(`importColumns.${field}`) ? { ...e.params, field: t(`importColumns.${field}`) } : e.params;
+    return errorText(e.code, params, e.message);
   };
 
   const columns: ColumnDef<Row, unknown>[] = [
@@ -123,7 +131,7 @@ export default function ProductsPage() {
               </div>
               {report.errors.length > 0 && (
                 <ul className="max-h-64 overflow-y-auto rounded-md border p-2">
-                  {report.errors.map((e) => <li key={e.row + e.message} className="py-0.5"><span className="font-mono">{t('row', { row: e.row })}</span> — {e.message}</li>)}
+                  {report.errors.map((e) => <li key={e.row + e.message} className="py-0.5"><span className="font-mono">{t('row', { row: e.row })}</span> — {rowError(e)}</li>)}
                 </ul>
               )}
             </div>

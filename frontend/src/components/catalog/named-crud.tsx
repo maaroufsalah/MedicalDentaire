@@ -86,7 +86,7 @@ export function NamedCrud({ kind }: { kind: 'units' | 'brands' | 'categories' })
           }
         }}>
         {kind === 'units' && <TextField control={form.control} name="code" label={tc('code')} ltr autoFocus />}
-        <TextField control={form.control} name="name" label={tc('name')} autoFocus={kind !== 'units'} />
+        <TextField control={form.control} name="name" required label={tc('name')} autoFocus={kind !== 'units'} />
         {kind === 'categories' && (
           <>
             <TextField control={form.control} name="nameAr" label={t('nameAr')} />

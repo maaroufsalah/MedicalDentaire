@@ -37,16 +37,16 @@ export default function RecallPage() {
   const exportCsv = (r: Result) => {
     // UTF-8 BOM + semicolons: opens cleanly in a French-locale Excel.
     const rows = [
-      ['Lot', 'Produit', 'SKU', 'DLC', 'Type', 'Date', 'Document', 'Tiers', 'Quantité', 'Série'],
-      ...r.receipts.map((x) => [r.lotNumber, r.product, r.sku, r.expiryDate ?? '', 'Réception', x.at.slice(0, 10), x.documentNumber ?? '', x.supplier ?? '', String(x.quantity), '']),
-      ...r.deliveries.map((x) => [r.lotNumber, r.product, r.sku, r.expiryDate ?? '', x.type, x.at.slice(0, 10), x.documentNumber ?? '', x.customer ?? '', String(x.quantity), x.serial ?? '']),
-      ...r.remaining.map((x) => [r.lotNumber, r.product, r.sku, r.expiryDate ?? '', 'Stock', '', '', `${x.warehouse} ${x.location}`, String(x.onHand), '']),
+      (['lot', 'product', 'sku', 'expiry', 'type', 'date', 'document', 'partner', 'quantity', 'serial'] as const).map((k) => t(`recallCsv.${k}`)),
+      ...r.receipts.map((x) => [r.lotNumber, r.product, r.sku, r.expiryDate ?? '', t('recallCsv.receipt'), x.at.slice(0, 10), x.documentNumber ?? '', x.supplier ?? '', String(x.quantity), '']),
+      ...r.deliveries.map((x) => [r.lotNumber, r.product, r.sku, r.expiryDate ?? '', t.has(`movementTypes.${x.type}`) ? t(`movementTypes.${x.type}`) : x.type, x.at.slice(0, 10), x.documentNumber ?? '', x.customer ?? '', String(x.quantity), x.serial ?? '']),
+      ...r.remaining.map((x) => [r.lotNumber, r.product, r.sku, r.expiryDate ?? '', t('recallCsv.stock'), '', '', `${x.warehouse} ${x.location}`, String(x.onHand), '']),
     ];
     const csv = '﻿' + rows.map((row) => row.map((c) => `"${c.replaceAll('"', '""')}"`).join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `rappel-${r.lotNumber}.csv`;
+    a.download = `${t('recallCsv.fileName')}-${r.lotNumber}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -73,13 +73,13 @@ export default function RecallPage() {
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
             <div>
               <CardTitle className="text-base">{r.product}</CardTitle>
-              <p className="text-muted-foreground mt-1 font-mono text-xs" dir="ltr">{r.sku} · LOT {r.lotNumber}{r.expiryDate && ` · EXP ${r.expiryDate}`}</p>
+              <p className="text-muted-foreground mt-1 font-mono text-xs" dir="ltr">{r.sku} · {t('lot')} {r.lotNumber}{r.expiryDate && ` · ${t('expiry')} ${r.expiryDate}`}</p>
               {r.manufacturer && <p className="text-muted-foreground text-xs">{r.manufacturer}</p>}
             </div>
             <div className="flex items-center gap-2">
               <StatusBadge tone={r.status === 'Blocked' ? 'danger' : 'success'}>{t(`lotStatuses.${r.status}`)}</StatusBadge>
               <Button variant="outline" size="sm" onClick={() => toggleBlock(r)}>{r.status === 'Active' ? <><Ban className="size-4" />{t('block')}</> : <><ShieldCheck className="size-4" />{t('unblock')}</>}</Button>
-              <Button variant="outline" size="sm" onClick={() => exportCsv(r)}><Download className="size-4" />CSV</Button>
+              <Button variant="outline" size="sm" onClick={() => exportCsv(r)}><Download className="size-4" />{t('exportCsv')}</Button>
             </div>
           </CardHeader>
           <CardContent className="grid gap-4 lg:grid-cols-3">

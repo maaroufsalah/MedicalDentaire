@@ -76,8 +76,8 @@ export default function WarehousesPage() {
       <FormDialog wide open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)} title={editing?.name ?? t('newWarehouse')} form={form}
         onSubmit={async (v) => { try { await save.mutateAsync({ id: editing?.id, body: v }); setEditing(undefined); } catch (e) { onError(e, form); } }}>
         <div className="grid gap-4 sm:grid-cols-3">
-          <TextField control={form.control} name="code" label={tc('code')} ltr />
-          <TextField control={form.control} name="name" label={tc('name')} className="sm:col-span-2" />
+          <TextField control={form.control} name="code" required label={tc('code')} ltr />
+          <TextField control={form.control} name="name" required label={tc('name')} className="sm:col-span-2" />
         </div>
         <TextField control={form.control} name="address" label={t('address')} />
         <SwitchField control={form.control} name="isDefault" label={t('defaultWarehouse')} />
@@ -88,7 +88,7 @@ export default function WarehousesPage() {
         <div className="flex flex-col gap-2">
           {locations.fields.map((f, i) => (
             <div key={f.id} className="flex flex-wrap items-end gap-2 rounded-lg border p-2">
-              <TextField control={form.control} name={`locations.${i}.code`} label={tc('code')} ltr className="w-32" />
+              <TextField control={form.control} name={`locations.${i}.code`} required label={tc('code')} ltr className="w-32" />
               <TextField control={form.control} name={`locations.${i}.name`} label={tc('name')} className="min-w-40 flex-1" />
               <SelectField control={form.control} name={`locations.${i}.kind`} label={t('kind')} className="w-40" options={KINDS.map((k) => ({ value: k, label: t(`kinds.${k}`) }))} />
               <Button type="button" variant="ghost" size="icon" className="text-destructive size-9" onClick={() => locations.remove(i)} aria-label={tc('delete')}><Trash2 className="size-4" /></Button>

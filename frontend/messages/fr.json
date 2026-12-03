@@ -44,7 +44,10 @@
     "select": "Choisir…",
     "retry": "Réessayer",
     "loadError": "Impossible de charger les données.",
-    "notFound": "Document introuvable."
+    "notFound": "Document introuvable.",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "remove": "Retirer"
   },
   "shell": {
     "menu": "Menu",
@@ -221,7 +224,17 @@
     "min": "{min} caractères minimum",
     "positive": "Doit être supérieur à zéro",
     "number": "Nombre invalide",
-    "invalid": "Valeur invalide"
+    "invalid": "Valeur invalide",
+    "ice": "L'ICE doit comporter 15 chiffres",
+    "rib": "Le RIB doit comporter 24 chiffres",
+    "phone": "Numéro de téléphone invalide",
+    "nonNegative": "Ne peut pas être négatif",
+    "percent": "Entre 0 et 100",
+    "passwordPolicy": "8 caractères minimum, dont une majuscule et un chiffre",
+    "quantityPositive": "La quantité doit être supérieure à zéro",
+    "dueBeforeDate": "L'échéance ne peut précéder la date du document",
+    "validUntilBeforeDate": "La validité ne peut précéder la date du devis",
+    "expectedBeforeDate": "La date prévue ne peut précéder la date de commande"
   },
   "permissions": {
     "modules": {
@@ -374,7 +387,53 @@
     "PAYMENT_SESSION_CLOSED": "Ce paiement en espèces appartient à une session de caisse clôturée : il ne peut plus être annulé. Enregistrez une sortie de caisse dans la session en cours.",
     "ALLOCATION_EXCEEDS_REMAINDER": "Les montants affectés dépassent le reste non affecté du paiement.",
     "ALLOCATION_DUPLICATE": "Une facture apparaît deux fois.",
-    "ALLOCATION_TARGET_REQUIRED": "Chaque affectation doit viser une facture."
+    "ALLOCATION_TARGET_REQUIRED": "Chaque affectation doit viser une facture.",
+    "N": "fr",
+    "REQUIRED": "Champ obligatoire",
+    "MAX_LENGTH": "{max} caractères maximum",
+    "MIN_LENGTH": "{min} caractères minimum",
+    "LENGTH": "Doit contenir {max} caractères",
+    "MUST_BE_GREATER_THAN": "Doit être supérieur à {value}",
+    "MUST_BE_AT_LEAST": "Doit être au moins {value}",
+    "MUST_BE_LESS_THAN": "Doit être inférieur à {value}",
+    "MUST_BE_AT_MOST": "Doit être au plus {value}",
+    "OUT_OF_RANGE": "Entre {from} et {to}",
+    "MUST_DIFFER": "Ne doit pas être {value}",
+    "INVALID_EMAIL": "E-mail invalide",
+    "INVALID_FORMAT": "Format invalide",
+    "INVALID_VALUE": "Valeur invalide",
+    "ICE_FORMAT": "L'ICE doit comporter 15 chiffres",
+    "PHONE_FORMAT": "Numéro de téléphone invalide",
+    "RIB_FORMAT": "Le RIB doit comporter 24 chiffres",
+    "SKU_FORMAT": "Le SKU ne peut contenir que lettres, chiffres et . _ / -",
+    "SKU_DUPLICATE_IN_PRODUCT": "Deux variantes ont le même SKU",
+    "VARIANT_REQUIRED": "Au moins une variante est requise",
+    "DUE_BEFORE_DOCUMENT_DATE": "L'échéance ne peut précéder la date du document",
+    "VALID_UNTIL_BEFORE_DATE": "La validité ne peut précéder la date du devis",
+    "EXPECTED_BEFORE_DATE": "La date prévue ne peut précéder la date de commande",
+    "PAYMENT_PARTNER_EXCLUSIVE": "Un règlement concerne un seul client ou fournisseur",
+    "PAYMENT_REFERENCE_REQUIRED": "N° de chèque ou de virement obligatoire",
+    "ALLOCATIONS_EXCEED_AMOUNT": "Les imputations dépassent le montant",
+    "PERMISSION_UNKNOWN": "Permission inconnue : {value}",
+    "LABELS_TOO_MANY": "5000 étiquettes maximum à la fois",
+    "CASH_MOVEMENT_TYPE_MANUAL": "Seuls entrée, sortie ou dépense sont saisissables",
+    "BARCODE_PREFIX_RANGE": "Le préfixe doit être entre 20 et 29",
+    "CATEGORY_SELF_PARENT": "Une catégorie ne peut être son propre parent",
+    "LOCATION_CODE_DUPLICATE": "Deux emplacements ont le même code",
+    "DUPLICATE_ENTRIES": "Élément en double",
+    "LOCALE_UNSUPPORTED": "Langue : fr, ar ou en",
+    "IMPORT_NAME_REQUIRED": "Nom du produit obligatoire",
+    "IMPORT_SKU_REQUIRED": "SKU obligatoire",
+    "IMPORT_CATEGORY_REQUIRED": "Catégorie obligatoire",
+    "IMPORT_NEGATIVE_PRICE": "Les prix ne peuvent être négatifs",
+    "IMPORT_TOO_LONG": "{field} : {max} caractères maximum",
+    "IMPORT_SKU_FORMAT": "SKU {sku} invalide (lettres, chiffres, . _ / -)",
+    "IMPORT_SKU_DUPLICATE_IN_FILE": "SKU {sku} en double dans le fichier",
+    "IMPORT_BARCODE_CHECK_DIGIT": "Code-barres {code} : clé de contrôle invalide",
+    "IMPORT_BARCODE_TAKEN": "Code-barres {code} déjà utilisé par un autre produit",
+    "IMPORT_DEVICE_CLASS_UNKNOWN": "Classe {value} inconnue (I, IIa, IIb, III)",
+    "LOGO_TOO_LARGE": "Le logo doit faire 500 Ko maximum.",
+    "LOGO_INVALID_TYPE": "Logo : image PNG, JPEG ou WebP uniquement."
   },
   "catalog": {
     "nameAr": "Nom en arabe",
@@ -461,7 +520,14 @@
       "language": "Langue",
       "resetPassword": "Réinitialiser le mot de passe",
       "permissions": "Permissions",
-      "allPermissions": "Toutes"
+      "allPermissions": "Toutes",
+      "roleNames": {
+        "Administrator": "Administrateur",
+        "Warehouse": "Magasinier",
+        "Sales": "Commercial",
+        "Purchasing": "Acheteur",
+        "Cashier": "Caissier"
+      }
     },
     "audit": {
       "title": "Journal d'audit",
@@ -525,7 +591,22 @@
     "addBarcode": "Ajouter un code…",
     "internal": "interne",
     "printLabels": "Étiquettes",
-    "salePriceShort": "Vente HT"
+    "salePriceShort": "Vente HT",
+    "importColumns": {
+      "productName": "Nom du produit",
+      "nameAr": "Nom en arabe",
+      "sku": "SKU",
+      "variantName": "Variante",
+      "category": "Catégorie",
+      "brand": "Marque",
+      "unit": "Unité",
+      "barcode": "Code-barres",
+      "manufacturer": "Fabricant",
+      "manufacturerRef": "Référence fabricant",
+      "registrationNumber": "N° d'enregistrement"
+    },
+    "removeBarcode": "Retirer ce code-barres",
+    "sku": "SKU"
   },
   "priceLists": {
     "title": "Listes de prix",
@@ -634,7 +715,8 @@
         "PaymentCancellation": "Annulation de règlement",
         "SupplierInvoice": "Facture fournisseur"
       }
-    }
+    },
+    "ice": "ICE"
   },
   "stock": {
     "warehouse": "Entrepôt",
@@ -783,7 +865,23 @@
     "locationLabels": "Étiquettes d'emplacement",
     "locationLabelsHint": "Code-barres Code-128 du code d'emplacement : le scanner dans l'inventaire ou la réception sélectionne l'emplacement.",
     "sameLocation": "Choisissez un autre emplacement que l'origine.",
-    "countRefreshHint": "Le théorique est recalculé à la validation : les mouvements passés pendant l'inventaire sont pris en compte."
+    "countRefreshHint": "Le théorique est recalculé à la validation : les mouvements passés pendant l'inventaire sont pris en compte.",
+    "recallCsv": {
+      "lot": "Lot",
+      "product": "Produit",
+      "sku": "SKU",
+      "expiry": "DLC",
+      "type": "Type",
+      "date": "Date",
+      "document": "Document",
+      "partner": "Tiers",
+      "quantity": "Quantité",
+      "serial": "Série",
+      "receipt": "Réception",
+      "stock": "Stock",
+      "fileName": "rappel"
+    },
+    "exportCsv": "Export CSV"
   },
   "documents": {
     "number": "Numéro",
@@ -1142,5 +1240,25 @@
     "serialHint": "Scannez ou saisissez le numéro de série de cette unité.",
     "serialPlaceholder": "Numéro de série…",
     "serialInCart": "Le numéro de série {serial} est déjà dans le panier."
+  },
+  "errorDetails": {
+    "SKU_TAKEN": "Le SKU {sku} est déjà utilisé.",
+    "BARCODE_TAKEN": "Le code-barres {code} appartient déjà à un autre produit.",
+    "BARCODE_CHECK_DIGIT": "Code-barres {code} : clé de contrôle invalide.",
+    "SERIAL_DUPLICATE": "Numéro de série {serial} déjà en stock.",
+    "SERIAL_NOT_AVAILABLE": "Numéro de série {serial} indisponible : déjà vendu, réservé ou dans un autre dépôt.",
+    "SERIAL_NOT_IN_STOCK": "Numéro de série {serial} absent de cet emplacement.",
+    "SERIAL_OTHER_PRODUCT": "Le numéro de série {serial} appartient à un autre produit.",
+    "SERIAL_SCANNED_TWICE": "Le numéro de série {serial} est scanné deux fois.",
+    "SERIAL_UNKNOWN": "Numéro de série {serial} inconnu.",
+    "SERIALS_REQUIRED": "{sku} : {expected} numéro(s) de série attendu(s), {given} saisi(s).",
+    "LOT_REQUIRED": "{sku} : numéro de lot obligatoire.",
+    "LOT_BLOCKED": "Lot {lot} bloqué.",
+    "LOT_UNKNOWN": "Lot {lot} inconnu pour {sku}.",
+    "LOT_EXPIRED": "Lot {lot} périmé le {expiry} : vente impossible.",
+    "LOT_EXPIRY_MISMATCH": "Le lot {lot} existe déjà avec la péremption {expiry}.",
+    "EXPIRY_REQUIRED": "{sku} : date de péremption obligatoire pour le lot {lot}.",
+    "ALLOCATION_TOO_LARGE": "Facture {number} : reste dû {balance} seulement.",
+    "LOCATION_NOT_EMPTY": "L'emplacement {location} contient encore du stock."
   }
 }

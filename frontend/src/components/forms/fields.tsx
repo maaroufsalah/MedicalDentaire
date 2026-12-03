@@ -16,16 +16,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { api, type Paged } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 
-type Base<T extends FieldValues> = { control: Control<T>; name: FieldPath<T>; label: string; description?: string; className?: string; disabled?: boolean };
+type Base<T extends FieldValues> = { control: Control<T>; name: FieldPath<T>; label: string; description?: string; className?: string; disabled?: boolean; required?: boolean };
 
-export function TextField<T extends FieldValues>({ control, name, label, description, className, disabled, type = 'text', ltr, placeholder, autoFocus }:
+export function TextField<T extends FieldValues>({ control, name, label, required, description, className, disabled, type = 'text', ltr, placeholder, autoFocus }:
   Base<T> & { type?: string; ltr?: boolean; placeholder?: string; autoFocus?: boolean }) {
   return (
     <FormField control={control} name={name} render={({ field }) => (
       <FormItem className={className}>
-        <FormLabel>{label}</FormLabel>
+        <FormLabel required={required}>{label}</FormLabel>
         <FormControl>
-          <Input {...field} value={field.value ?? ''} type={type} dir={ltr ? 'ltr' : undefined} placeholder={placeholder} disabled={disabled} autoFocus={autoFocus} />
+          <Input {...field} value={field.value ?? ''} type={type} aria-required={required} dir={ltr ? 'ltr' : undefined} placeholder={placeholder} disabled={disabled} autoFocus={autoFocus} />
         </FormControl>
         {description && <FormDescription>{description}</FormDescription>}
         <FormMessage />
@@ -35,11 +35,11 @@ export function TextField<T extends FieldValues>({ control, name, label, descrip
 }
 
 /** Numbers are typed as text and parsed, so "12,5" (French decimal comma) is accepted too. */
-export function NumberField<T extends FieldValues>({ control, name, label, description, className, disabled, step = 'any' }: Base<T> & { step?: string }) {
+export function NumberField<T extends FieldValues>({ control, name, label, required, description, className, disabled, step = 'any' }: Base<T> & { step?: string }) {
   return (
     <FormField control={control} name={name} render={({ field }) => (
       <FormItem className={className}>
-        <FormLabel>{label}</FormLabel>
+        <FormLabel required={required}>{label}</FormLabel>
         <FormControl>
           <Input
             inputMode="decimal"
@@ -65,11 +65,11 @@ export function NumberField<T extends FieldValues>({ control, name, label, descr
   );
 }
 
-export function TextareaField<T extends FieldValues>({ control, name, label, className, disabled }: Base<T>) {
+export function TextareaField<T extends FieldValues>({ control, name, label, required, className, disabled }: Base<T>) {
   return (
     <FormField control={control} name={name} render={({ field }) => (
       <FormItem className={className}>
-        <FormLabel>{label}</FormLabel>
+        <FormLabel required={required}>{label}</FormLabel>
         <FormControl><Textarea {...field} value={field.value ?? ''} disabled={disabled} rows={3} /></FormControl>
         <FormMessage />
       </FormItem>
@@ -93,13 +93,13 @@ export function SwitchField<T extends FieldValues>({ control, name, label, descr
 
 export type Choice = { value: string; label: string };
 
-export function SelectField<T extends FieldValues>({ control, name, label, className, disabled, options, placeholder, allowEmpty }:
+export function SelectField<T extends FieldValues>({ control, name, label, required, className, disabled, options, placeholder, allowEmpty }:
   Base<T> & { options: Choice[]; placeholder?: string; allowEmpty?: boolean }) {
   const t = useTranslations('common');
   return (
     <FormField control={control} name={name} render={({ field }) => (
       <FormItem className={className}>
-        <FormLabel>{label}</FormLabel>
+        <FormLabel required={required}>{label}</FormLabel>
         <Select value={field.value ?? (allowEmpty ? '__none' : undefined)} onValueChange={(v) => field.onChange(v === '__none' ? null : v)} disabled={disabled}>
           <FormControl><SelectTrigger className="w-full"><SelectValue placeholder={placeholder ?? '—'} /></SelectTrigger></FormControl>
           <SelectContent>
@@ -171,12 +171,12 @@ export function RemoteSelect({ endpoint, value, onChange, toLabel, placeholder, 
   );
 }
 
-export function RemoteSelectField<T extends FieldValues>({ control, name, label, className, disabled, ...rest }:
+export function RemoteSelectField<T extends FieldValues>({ control, name, label, required, className, disabled, ...rest }:
   Base<T> & Omit<Parameters<typeof RemoteSelect>[0], 'value' | 'onChange'>) {
   return (
     <FormField control={control} name={name} render={({ field }) => (
       <FormItem className={className}>
-        <FormLabel>{label}</FormLabel>
+        <FormLabel required={required}>{label}</FormLabel>
         <RemoteSelect {...rest} disabled={disabled} value={field.value} onChange={(id) => field.onChange(id)} />
         <FormMessage />
       </FormItem>

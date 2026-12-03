@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/data/confirm';
 import { StatusBadge, statusTone } from '@/components/data/status-badge';
 import { LinesEditor, type EditLine } from '@/components/documents/lines-editor';
+import { isBefore, useDocumentCheck } from '@/components/documents/document-checks';
 import { RemoteSelect } from '@/components/forms/fields';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,8 @@ function InvoiceEditor({ id, invoice }: { id: string; invoice?: Invoice }) {
   const t = useTranslations('purchasing');
   const tc = useTranslations('common');
   const td = useTranslations('documents');
+  const tv = useTranslations('validation');
+  const check = useDocumentCheck();
   const fmt = useFormat();
   const can = useCan();
   const router = useRouter();
@@ -49,6 +52,7 @@ function InvoiceEditor({ id, invoice }: { id: string; invoice?: Invoice }) {
   const editable = (!invoice || invoice.status === 'Draft') && can('Purchasing.ManageInvoices');
 
   const save = async () => {
+    if (!check({ lines, date, second: due, secondCode: 'dueBeforeDate', secondId: 'pi-due' })) return null;
     try {
       const body = { supplierId, supplierReference: ref || null, documentDate: date, dueDate: due || null, lines: lines.map((l) => ({ id: l.id ?? null, variantId: l.variantId, quantity: l.quantity, unitPriceHt: l.unitPriceHt, discountPercent: l.discountPercent, description: l.description })) };
       const saved = isNew ? await api.post<Invoice>('/purchasing/invoices', body) : await api.put<Invoice>(`/purchasing/invoices/${id}`, body);
@@ -93,7 +97,7 @@ function InvoiceEditor({ id, invoice }: { id: string; invoice?: Invoice }) {
           <div className="flex flex-col gap-2"><Label>{t('supplier')}</Label><RemoteSelect endpoint="/partners/suppliers" value={supplierId} onChange={setSupplierId} initialLabel={invoice?.supplierName} toLabel={(r) => String(r.name)} disabled={!editable} /></div>
           <div className="flex flex-col gap-2"><Label>{t('invoices.supplierRef')}</Label><Input value={ref} onChange={(e) => setRef(e.target.value)} dir="ltr" disabled={!editable} /></div>
           <div className="flex flex-col gap-2"><Label>{td('date')}</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={!editable} /></div>
-          <div className="flex flex-col gap-2"><Label>{td('dueDate')}</Label><Input type="date" value={due} onChange={(e) => setDue(e.target.value)} disabled={!editable} /></div>
+          <div className="flex flex-col gap-2"><Label>{td('dueDate')}</Label><Input id="pi-due" type="date" value={due} min={date} aria-invalid={isBefore(due, date)} onChange={(e) => setDue(e.target.value)} disabled={!editable} />{isBefore(due, date) && <p className="text-destructive text-sm">{tv('dueBeforeDate')}</p>}</div>
           {invoice && invoice.status !== 'Draft' && (
             <div className="text-sm sm:col-span-2 lg:col-span-4">{td('paid')}: <span className="tabular font-medium">{fmt.money(invoice.paidAmount)}</span> · {td('balance')}: <span className="tabular font-semibold">{fmt.money(invoice.balance)}</span></div>
           )}

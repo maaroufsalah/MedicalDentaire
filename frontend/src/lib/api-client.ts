@@ -8,19 +8,30 @@ export type ProblemDetails = {
   detail?: string;
   code?: string;
   errors?: Record<string, string[]>;
+  /** Per field, the stable code and parameters of each failed rule (translated client-side). */
+  errorCodes?: Record<string, FieldErrorCode[]>;
+  /** Parameters of a business error (sku, serial, lot…), used by the translated message. */
+  params?: ErrorParams;
   traceId?: string;
 };
+
+export type ErrorParams = Record<string, string | number | boolean | null>;
+export type FieldErrorCode = { code: string; params?: ErrorParams | null };
 
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly errors?: Record<string, string[]>;
+  readonly errorCodes?: Record<string, FieldErrorCode[]>;
+  readonly params?: ErrorParams;
 
   constructor(problem: ProblemDetails) {
     super(problem.detail ?? problem.title ?? 'Request failed');
     this.status = problem.status;
     this.code = problem.code ?? 'UNKNOWN';
     this.errors = problem.errors;
+    this.errorCodes = problem.errorCodes;
+    this.params = problem.params;
   }
 }
 

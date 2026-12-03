@@ -44,7 +44,10 @@
     "select": "Select…",
     "retry": "Retry",
     "loadError": "Could not load the data.",
-    "notFound": "Document not found."
+    "notFound": "Document not found.",
+    "previous": "Previous page",
+    "next": "Next page",
+    "remove": "Remove"
   },
   "shell": {
     "menu": "Menu",
@@ -221,7 +224,17 @@
     "min": "At least {min} characters",
     "positive": "Must be greater than zero",
     "number": "Invalid number",
-    "invalid": "Invalid value"
+    "invalid": "Invalid value",
+    "ice": "ICE must have 15 digits",
+    "rib": "A RIB has 24 digits",
+    "phone": "Invalid phone number",
+    "nonNegative": "Cannot be negative",
+    "percent": "Between 0 and 100",
+    "passwordPolicy": "At least 8 characters, with an upper-case letter and a digit",
+    "quantityPositive": "Quantity must be greater than zero",
+    "dueBeforeDate": "Due date cannot precede the document date",
+    "validUntilBeforeDate": "Validity cannot precede the quote date",
+    "expectedBeforeDate": "Expected date cannot precede the order date"
   },
   "permissions": {
     "modules": {
@@ -374,7 +387,53 @@
     "PAYMENT_SESSION_CLOSED": "This cash payment belongs to a closed cash session: it can no longer be cancelled. Record a cash-out in the current session instead.",
     "ALLOCATION_EXCEEDS_REMAINDER": "The allocated amounts exceed the unallocated rest of the payment.",
     "ALLOCATION_DUPLICATE": "An invoice appears twice.",
-    "ALLOCATION_TARGET_REQUIRED": "Each allocation must target an invoice."
+    "ALLOCATION_TARGET_REQUIRED": "Each allocation must target an invoice.",
+    "N": "en):",
+    "REQUIRED": "Required",
+    "MAX_LENGTH": "At most {max} characters",
+    "MIN_LENGTH": "At least {min} characters",
+    "LENGTH": "Must be {max} characters",
+    "MUST_BE_GREATER_THAN": "Must be greater than {value}",
+    "MUST_BE_AT_LEAST": "Must be at least {value}",
+    "MUST_BE_LESS_THAN": "Must be less than {value}",
+    "MUST_BE_AT_MOST": "Must be at most {value}",
+    "OUT_OF_RANGE": "Between {from} and {to}",
+    "MUST_DIFFER": "Must not be {value}",
+    "INVALID_EMAIL": "Invalid email",
+    "INVALID_FORMAT": "Invalid format",
+    "INVALID_VALUE": "Invalid value",
+    "ICE_FORMAT": "ICE must have 15 digits",
+    "PHONE_FORMAT": "Invalid phone number",
+    "RIB_FORMAT": "A RIB has 24 digits",
+    "SKU_FORMAT": "SKU may only contain letters, digits and . _ / -",
+    "SKU_DUPLICATE_IN_PRODUCT": "Two variants have the same SKU",
+    "VARIANT_REQUIRED": "At least one variant is required",
+    "DUE_BEFORE_DOCUMENT_DATE": "Due date cannot precede the document date",
+    "VALID_UNTIL_BEFORE_DATE": "Validity cannot precede the quote date",
+    "EXPECTED_BEFORE_DATE": "Expected date cannot precede the order date",
+    "PAYMENT_PARTNER_EXCLUSIVE": "A payment belongs to one customer or supplier",
+    "PAYMENT_REFERENCE_REQUIRED": "Cheque or transfer number is required",
+    "ALLOCATIONS_EXCEED_AMOUNT": "Allocations exceed the payment amount",
+    "PERMISSION_UNKNOWN": "Unknown permission: {value}",
+    "LABELS_TOO_MANY": "At most 5000 labels at once",
+    "CASH_MOVEMENT_TYPE_MANUAL": "Only cash in, cash out or expense can be entered",
+    "BARCODE_PREFIX_RANGE": "Prefix must be 20–29",
+    "CATEGORY_SELF_PARENT": "A category cannot be its own parent",
+    "LOCATION_CODE_DUPLICATE": "Two locations have the same code",
+    "DUPLICATE_ENTRIES": "Duplicate entry",
+    "LOCALE_UNSUPPORTED": "Language must be fr, ar or en",
+    "IMPORT_NAME_REQUIRED": "Product name is required",
+    "IMPORT_SKU_REQUIRED": "SKU is required",
+    "IMPORT_CATEGORY_REQUIRED": "Category is required",
+    "IMPORT_NEGATIVE_PRICE": "Prices cannot be negative",
+    "IMPORT_TOO_LONG": "{field}: at most {max} characters",
+    "IMPORT_SKU_FORMAT": "Invalid SKU {sku} (letters, digits, . _ / -)",
+    "IMPORT_SKU_DUPLICATE_IN_FILE": "SKU {sku} appears twice in the file",
+    "IMPORT_BARCODE_CHECK_DIGIT": "Barcode {code}: invalid check digit",
+    "IMPORT_BARCODE_TAKEN": "Barcode {code} already belongs to another product",
+    "IMPORT_DEVICE_CLASS_UNKNOWN": "Unknown device class {value} (I, IIa, IIb, III)",
+    "LOGO_TOO_LARGE": "The logo must be 500 KB or less.",
+    "LOGO_INVALID_TYPE": "Logo: PNG, JPEG or WebP image only."
   },
   "catalog": {
     "nameAr": "Arabic name",
@@ -461,7 +520,14 @@
       "language": "Language",
       "resetPassword": "Reset password",
       "permissions": "Permissions",
-      "allPermissions": "All"
+      "allPermissions": "All",
+      "roleNames": {
+        "Administrator": "Administrator",
+        "Warehouse": "Warehouse",
+        "Sales": "Sales",
+        "Purchasing": "Purchasing",
+        "Cashier": "Cashier"
+      }
     },
     "audit": {
       "title": "Audit log",
@@ -525,7 +591,22 @@
     "addBarcode": "Add a code…",
     "internal": "internal",
     "printLabels": "Labels",
-    "salePriceShort": "Price excl. VAT"
+    "salePriceShort": "Price excl. VAT",
+    "importColumns": {
+      "productName": "Product name",
+      "nameAr": "Arabic name",
+      "sku": "SKU",
+      "variantName": "Variant",
+      "category": "Category",
+      "brand": "Brand",
+      "unit": "Unit",
+      "barcode": "Barcode",
+      "manufacturer": "Manufacturer",
+      "manufacturerRef": "Manufacturer reference",
+      "registrationNumber": "Registration number"
+    },
+    "removeBarcode": "Remove this barcode",
+    "sku": "SKU"
   },
   "priceLists": {
     "title": "Price lists",
@@ -634,7 +715,8 @@
         "PaymentCancellation": "Payment cancellation",
         "SupplierInvoice": "Supplier invoice"
       }
-    }
+    },
+    "ice": "ICE"
   },
   "stock": {
     "warehouse": "Warehouse",
@@ -783,7 +865,23 @@
     "locationLabels": "Location labels",
     "locationLabelsHint": "Code-128 barcode of the location code: scanning it in a count or a receipt selects the location.",
     "sameLocation": "Pick a location other than the origin.",
-    "countRefreshHint": "Expected quantities are recalculated on validation: movements posted during the count are taken into account."
+    "countRefreshHint": "Expected quantities are recalculated on validation: movements posted during the count are taken into account.",
+    "recallCsv": {
+      "lot": "Lot",
+      "product": "Product",
+      "sku": "SKU",
+      "expiry": "Expiry",
+      "type": "Type",
+      "date": "Date",
+      "document": "Document",
+      "partner": "Partner",
+      "quantity": "Quantity",
+      "serial": "Serial",
+      "receipt": "Receipt",
+      "stock": "Stock",
+      "fileName": "recall"
+    },
+    "exportCsv": "Export CSV"
   },
   "documents": {
     "number": "Number",
@@ -1142,5 +1240,25 @@
     "serialHint": "Scan or type the serial number of this unit.",
     "serialPlaceholder": "Serial number…",
     "serialInCart": "Serial {serial} is already in the cart."
+  },
+  "errorDetails": {
+    "SKU_TAKEN": "SKU {sku} is already used.",
+    "BARCODE_TAKEN": "Barcode {code} already belongs to another product.",
+    "BARCODE_CHECK_DIGIT": "Barcode {code}: invalid check digit.",
+    "SERIAL_DUPLICATE": "Serial {serial} is already in stock.",
+    "SERIAL_NOT_AVAILABLE": "Serial {serial} is not available: sold, reserved or in another warehouse.",
+    "SERIAL_NOT_IN_STOCK": "Serial {serial} is not at this location.",
+    "SERIAL_OTHER_PRODUCT": "Serial {serial} belongs to another product.",
+    "SERIAL_SCANNED_TWICE": "Serial {serial} is scanned twice.",
+    "SERIAL_UNKNOWN": "Unknown serial {serial}.",
+    "SERIALS_REQUIRED": "{sku}: {expected} serial number(s) expected, {given} entered.",
+    "LOT_REQUIRED": "{sku}: lot number is required.",
+    "LOT_BLOCKED": "Lot {lot} is blocked.",
+    "LOT_UNKNOWN": "Lot {lot} does not exist for {sku}.",
+    "LOT_EXPIRED": "Lot {lot} expired on {expiry}: cannot be sold.",
+    "LOT_EXPIRY_MISMATCH": "Lot {lot} already exists with expiry {expiry}.",
+    "EXPIRY_REQUIRED": "{sku}: an expiry date is required for lot {lot}.",
+    "ALLOCATION_TOO_LARGE": "Invoice {number}: only {balance} is due.",
+    "LOCATION_NOT_EMPTY": "Location {location} still holds stock."
   }
 }

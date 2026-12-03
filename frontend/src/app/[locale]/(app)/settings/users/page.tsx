@@ -24,11 +24,18 @@ import { useListParams } from '@/hooks/use-list-params';
 import { api, type Paged } from '@/lib/api-client';
 import { useFormat } from '@/lib/format';
 import { useCan } from '@/lib/session';
+import { passwordSchema } from '@/lib/validation';
 
 type User = { id: string; email: string; fullName: string; isActive: boolean; preferredLocale: string; lastLoginAt: string | null; roleIds: string[]; roleNames: string[] };
 type Role = { id: string; name: string; description: string | null; isSystem: boolean; permissions: string[]; userCount: number };
 
 const LOCALES = [{ value: 'fr', label: 'Français' }, { value: 'ar', label: 'العربية' }, { value: 'en', label: 'English' }];
+
+/** Seeded system roles carry a stable English name: show it translated, custom roles as typed. */
+function useRoleLabel() {
+  const t = useTranslations('settings.users.roleNames');
+  return (name: string) => (t.has(name) ? t(name) : name);
+}
 
 export default function UsersPage() {
   const t = useTranslations('settings.users');
@@ -49,6 +56,7 @@ export default function UsersPage() {
 
 function RoleChecks({ control, roles }: { control: never; roles: Role[] }) {
   const t = useTranslations('settings.users');
+  const roleLabel = useRoleLabel();
   return (
     <FormField control={control} name="roleIds" render={({ field }) => (
       <FormItem>
@@ -59,7 +67,7 @@ function RoleChecks({ control, roles }: { control: never; roles: Role[] }) {
             return (
               <label key={role.id} className="flex items-center gap-2 text-sm">
                 <Checkbox checked={value.includes(role.id)} onCheckedChange={(c) => field.onChange(c ? [...value, role.id] : value.filter((v) => v !== role.id))} />
-                {role.name}
+                {roleLabel(role.name)}
               </label>
             );
           })}
@@ -70,13 +78,14 @@ function RoleChecks({ control, roles }: { control: never; roles: Role[] }) {
 }
 
 const userSchema = z.object({
-  email: z.string().email('email'), fullName: z.string().min(1, 'required'), password: z.string().optional(),
+  email: z.string().email('email'), fullName: z.string().min(1, 'required'), password: z.string().optional().refine((v) => !v || passwordSchema.safeParse(v).success, 'passwordPolicy'),
   preferredLocale: z.string(), isActive: z.boolean(), roleIds: z.array(z.string()),
 });
 
 function Users() {
   const t = useTranslations('settings.users');
   const tc = useTranslations('common');
+  const roleLabel = useRoleLabel();
   const fmt = useFormat();
   const manage = useCan()('Users.Manage');
   const [params, setParams] = useListParams();
@@ -86,7 +95,7 @@ function Users() {
   const [editing, setEditing] = useState<User | null | undefined>(undefined);
   const [resetting, setResetting] = useState<User | null>(null);
   const form = useForm({ resolver: zodResolver(userSchema) });
-  const pwForm = useForm({ resolver: zodResolver(z.object({ password: z.string().min(8, 'min') })), defaultValues: { password: '' } });
+  const pwForm = useForm({ resolver: zodResolver(z.object({ password: passwordSchema })), defaultValues: { password: '' } });
 
   const open = (u: User | null) => {
     form.reset({ email: u?.email ?? '', fullName: u?.fullName ?? '', password: '', preferredLocale: u?.preferredLocale ?? 'fr', isActive: u?.isActive ?? true, roleIds: u?.roleIds ?? [] });
@@ -97,7 +106,7 @@ function Users() {
     { accessorKey: 'fullName', header: tc('name'), cell: ({ row }) => (
       <div><div className="font-medium">{row.original.fullName}</div><div className="text-muted-foreground text-xs" dir="ltr">{row.original.email}</div></div>
     ) },
-    { accessorKey: 'roleNames', header: t('roles'), cell: ({ row }) => <div className="flex flex-wrap gap-1">{row.original.roleNames.map((r) => <StatusBadge key={r} tone="info">{r}</StatusBadge>)}</div> },
+    { accessorKey: 'roleNames', header: t('roles'), cell: ({ row }) => <div className="flex flex-wrap gap-1">{row.original.roleNames.map((r) => <StatusBadge key={r} tone="info">{roleLabel(r)}</StatusBadge>)}</div> },
     { accessorKey: 'lastLoginAt', header: t('lastLogin'), cell: ({ row }) => fmt.dateTime(row.original.lastLoginAt) },
     { accessorKey: 'isActive', header: tc('status'), cell: ({ row }) => <StatusBadge tone={row.original.isActive ? 'success' : 'neutral'}>{row.original.isActive ? tc('active') : tc('inactive')}</StatusBadge> },
     { id: 'a', header: '', cell: ({ row }) => manage && (
@@ -111,7 +120,7 @@ function Users() {
   return (
     <>
       <DataTable columns={columns} data={data} loading={isLoading} params={params} onParams={setParams}
-        toolbar={manage && <Button size="sm" className="ms-auto" onClick={() => open(null)}><Plus className="size-4" />{tc('add')}</Button>} />
+        toolbar={manage && <Button size="sm" className="ms-auto" onClick={() => open(null)}><Plus className="size-4" />{t('newUser')}</Button>} />
       <FormDialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)} title={editing ? editing.fullName : t('newUser')} form={form}
         onSubmit={async (v) => {
           try {
@@ -119,9 +128,9 @@ function Users() {
             setEditing(undefined);
           } catch (e) { onError(e, form); }
         }}>
-        <TextField control={form.control} name="email" label={t('email')} ltr disabled={!!editing} />
-        <TextField control={form.control} name="fullName" label={tc('name')} />
-        {!editing && <TextField control={form.control} name="password" label={t('password')} type="password" ltr />}
+        <TextField control={form.control} name="email" required label={t('email')} ltr disabled={!!editing} />
+        <TextField control={form.control} name="fullName" required label={tc('name')} />
+        {!editing && <TextField control={form.control} name="password" required label={t('password')} type="password" ltr />}
         <SelectField control={form.control} name="preferredLocale" label={t('language')} options={LOCALES} />
         {editing && <SwitchField control={form.control} name="isActive" label={tc('active')} />}
         <RoleChecks control={form.control as never} roles={roles} />
@@ -130,7 +139,7 @@ function Users() {
         onSubmit={async (v) => {
           try { await api.put(`/users/${resetting!.id}/password`, v); toast.success(tc('saved')); setResetting(null); } catch (e) { onError(e, pwForm); }
         }}>
-        <TextField control={pwForm.control} name="password" label={t('password')} type="password" ltr />
+        <TextField control={pwForm.control} name="password" required label={t('password')} type="password" ltr />
       </FormDialog>
     </>
   );
@@ -140,6 +149,7 @@ const roleSchema = z.object({ name: z.string().min(1, 'required'), description: 
 
 function Roles() {
   const t = useTranslations('settings.users');
+  const roleLabel = useRoleLabel();
   const tp = useTranslations('permissions');
   const tc = useTranslations('common');
   const manage = useCan()('Users.ManageRoles');
@@ -152,7 +162,7 @@ function Roles() {
   const modules = [...new Set(all.map((p) => p.split('.')[0]!))];
 
   const columns: ColumnDef<Role, unknown>[] = [
-    { accessorKey: 'name', header: tc('name'), cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
+    { accessorKey: 'name', header: tc('name'), cell: ({ row }) => <span className="font-medium">{roleLabel(row.original.name)}</span> },
     { id: 'p', header: t('permissions'), cell: ({ row }) => (row.original.isSystem ? <StatusBadge tone="success">{t('allPermissions')}</StatusBadge> : row.original.permissions.length) },
     { accessorKey: 'userCount', header: t('tabs.users'), meta: { align: 'end' } },
     { id: 'a', header: '', cell: ({ row }) => manage && !row.original.isSystem && (
@@ -167,10 +177,10 @@ function Roles() {
   return (
     <>
       <DataTable columns={columns} data={roles} loading={isLoading}
-        toolbar={manage && <Button size="sm" className="ms-auto" onClick={() => { form.reset({ name: '', description: '', permissions: [] }); setEditing(null); }}><Plus className="size-4" />{tc('add')}</Button>} />
-      <FormDialog wide open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)} title={editing?.name ?? t('newRole')} form={form}
+        toolbar={manage && <Button size="sm" className="ms-auto" onClick={() => { form.reset({ name: '', description: '', permissions: [] }); setEditing(null); }}><Plus className="size-4" />{t('newRole')}</Button>} />
+      <FormDialog wide open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)} title={editing ? roleLabel(editing.name) : t('newRole')} form={form}
         onSubmit={async (v) => { try { await save.mutateAsync({ id: editing?.id, body: v }); setEditing(undefined); } catch (e) { onError(e, form); } }}>
-        <TextField control={form.control} name="name" label={tc('name')} />
+        <TextField control={form.control} name="name" required label={tc('name')} />
         <FormField control={form.control} name="permissions" render={({ field }) => {
           const value: string[] = field.value ?? [];
           return (

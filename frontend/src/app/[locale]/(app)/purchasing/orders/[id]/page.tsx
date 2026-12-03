@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/data/confirm';
 import { StatusBadge, statusTone } from '@/components/data/status-badge';
 import { LinesEditor, type EditLine } from '@/components/documents/lines-editor';
+import { isBefore, useDocumentCheck } from '@/components/documents/document-checks';
 import { PrintButton } from '@/components/documents/print-button';
 import { RemoteSelect } from '@/components/forms/fields';
 import { PageHeader } from '@/components/layout/page-header';
@@ -39,6 +40,8 @@ function OrderEditor({ id, order }: { id: string; order?: Order }) {
   const t = useTranslations('purchasing');
   const tc = useTranslations('common');
   const td = useTranslations('documents');
+  const tv = useTranslations('validation');
+  const check = useDocumentCheck();
   const can = useCan();
   const router = useRouter();
   const confirm = useConfirm();
@@ -62,6 +65,7 @@ function OrderEditor({ id, order }: { id: string; order?: Order }) {
   };
 
   const save = async () => {
+    if (!check({ lines, date, second: expected, secondCode: 'expectedBeforeDate', secondId: 'po-expected' })) return null;
     setBusy(true);
     try {
       const body = { supplierId, warehouseId, documentDate: date, expectedDate: expected || null, notes, lines: lines.map((l) => ({ id: null, variantId: l.variantId, quantity: l.quantity, unitPriceHt: l.unitPriceHt, discountPercent: l.discountPercent, description: l.description })) };
@@ -122,7 +126,7 @@ function OrderEditor({ id, order }: { id: string; order?: Order }) {
             <RemoteSelect endpoint="/partners/suppliers" value={supplierId} onChange={setSupplierId} initialLabel={order?.supplierName} toLabel={(r) => String(r.name)} disabled={!editable} /></div>
           <div className="flex flex-col gap-2"><Label>{t('warehouse')}</Label><WarehouseSelect value={warehouseId} onChange={setWarehouse} className="w-full" disabled={!editable} /></div>
           <div className="flex flex-col gap-2"><Label>{td('date')}</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={!editable} /></div>
-          <div className="flex flex-col gap-2"><Label>{t('orders.expectedDate')}</Label><Input type="date" value={expected} onChange={(e) => setExpected(e.target.value)} disabled={!editable} /></div>
+          <div className="flex flex-col gap-2"><Label>{t('orders.expectedDate')}</Label><Input id="po-expected" type="date" value={expected} min={date} aria-invalid={isBefore(expected, date)} onChange={(e) => setExpected(e.target.value)} disabled={!editable} />{isBefore(expected, date) && <p className="text-destructive text-sm">{tv('expectedBeforeDate')}</p>}</div>
           <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-4"><Label>{tc('notes')}</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} disabled={!editable} /></div>
         </CardContent>
       </Card>
