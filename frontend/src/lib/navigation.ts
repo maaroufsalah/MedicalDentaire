@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, Barcode, BookOpenCheck, Boxes, Building2, CalendarClock, ClipboardCheck, ClipboardList, Container, FileText, FolderTree, Gauge, HandCoins, History,
+  ArrowLeftRight, Barcode, BellRing, Mail, BookOpenCheck, Boxes, Building2, CalendarClock, ClipboardCheck, ClipboardList, Container, FileText, FolderTree, Gauge, HandCoins, History,
   Landmark, LayoutDashboard, type LucideIcon, Navigation, Package, PackageCheck, PackageMinus, Percent, Receipt, ReceiptText,
   Route, RotateCcw, Scale, ScanLine, Settings, ShieldCheck, Stamp, Hourglass, Calculator, BookText, ShoppingCart, Siren, Store, Tags, Truck, Undo2, Users, Wallet, Warehouse,
 } from 'lucide-react';
@@ -59,6 +59,7 @@ export const navigation: NavSection[] = [
       { key: 'deliveries', href: '/sales/deliveries', icon: Truck, permission: 'Sales.View' },
       { key: 'invoices', href: '/sales/invoices', icon: Receipt, permission: 'Sales.View' },
       { key: 'creditNotes', href: '/sales/credit-notes', icon: RotateCcw, permission: 'Sales.View' },
+      { key: 'dunning', href: '/sales/dunning', icon: BellRing, permission: 'Sales.Dunning' },
     ],
   },
   {
@@ -95,6 +96,7 @@ export const navigation: NavSection[] = [
       { key: 'company', href: '/settings/company', icon: Settings, permission: 'Settings.View' },
       { key: 'taxes', href: '/settings/taxes', icon: Gauge, permission: 'Settings.View' },
       { key: 'accountingSettings', href: '/settings/accounting', icon: BookOpenCheck, permission: 'Settings.View' },
+      { key: 'emailSettings', href: '/settings/email', icon: Mail, permission: 'Settings.View' },
       { key: 'users', href: '/settings/users', icon: ShieldCheck, permission: 'Users.View' },
       { key: 'audit', href: '/settings/audit', icon: History, permission: 'Audit.View' },
     ],

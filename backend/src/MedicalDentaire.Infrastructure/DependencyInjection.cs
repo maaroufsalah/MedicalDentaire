@@ -4,6 +4,7 @@ using MedicalDentaire.Infrastructure.Identity;
 using MedicalDentaire.Infrastructure.Persistence;
 using MedicalDentaire.Infrastructure.Storage;
 using MedicalDentaire.Infrastructure.Tenancy;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -53,7 +54,22 @@ public static class DependencyInjection
         services.AddSingleton<Application.Partners.IStatementSpreadsheet, Excel.StatementSpreadsheet>();
         services.AddSingleton<Application.Accounting.IReportSpreadsheet, Excel.ReportSpreadsheet>();
 
+        // Data Protection encrypts the stored SMTP password. Keys must survive restarts and redeployments: in production
+        // DataProtection:KeysPath points at a mounted folder (see docs/DEPLOY.md); without it the default per-user folder is used.
+        var dataProtection = services.AddDataProtection().SetApplicationName("MedicalDentaire");
+        var keysPath = configuration["DataProtection:KeysPath"];
+        if (!string.IsNullOrWhiteSpace(keysPath)) dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        services.AddSingleton<Application.Mail.ISecretProtector, Mail.DataProtectionSecretProtector>();
+        services.AddSingleton<Application.Mail.IEmailSender, Mail.SmtpEmailSender>();
+
         services.AddHealthChecks().AddNpgSql(connectionString, name: "postgres");
+        return services;
+    }
+
+    /// <summary>Background workers of the API host (not of the DbTool): the outbound e-mail queue.</summary>
+    public static IServiceCollection AddBackgroundWorkers(this IServiceCollection services)
+    {
+        services.AddHostedService<Mail.OutboundEmailWorker>();
         return services;
     }
 }

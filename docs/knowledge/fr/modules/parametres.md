@@ -2,7 +2,7 @@
 module: parametres
 titre: Paramètres — société, TVA, conditions de paiement, numérotation, utilisateurs et rôles, langue et thème, journal d'audit, recherche globale
 rôles: [administrateur, comptable]
-mots-clés: [comptabilité & conformité, droit de timbre, délai par défaut, 60 jours, loi 69-21, balance âgée, tranches, régime de TVA, débits, encaissements, comptes comptables, CGNC, clôture de période, rouvrir une période, paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'audit, recherche globale, Ctrl+K, avoir fournisseur, AVF, responsable stock, valider un ajustement, préparer des avoirs, émettre et affecter des avoirs, dérogation plafond]
+mots-clés: [comptabilité & conformité, droit de timbre, délai par défaut, 60 jours, loi 69-21, balance âgée, tranches, régime de TVA, débits, encaissements, comptes comptables, CGNC, clôture de période, rouvrir une période, paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'audit, recherche globale, Ctrl+K, avoir fournisseur, AVF, responsable stock, valider un ajustement, préparer des avoirs, émettre et affecter des avoirs, dérogation plafond, e-mail, SMTP, serveur d'envoi, activer l'envoi d'e-mails, e-mail de test, modèles d'e-mail, niveaux de relance, envoyer des documents par e-mail, relancer les clients]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -16,7 +16,8 @@ Le menu **Paramètres** regroupe ce qui se règle une fois pour toute l'entrepri
 - **TVA & conditions** : les taux de TVA, les conditions de paiement et la numérotation des documents ;
 - **Utilisateurs & rôles** : qui se connecte et ce que chacun a le droit de faire ;
 - **Journal d'audit** : qui a fait quoi, quand ;
-- **Comptabilité & conformité** : droit de timbre, délais de paiement (loi 69-21), régime de TVA, comptes comptables et clôture de période (détail dans [comptabilite.md](comptabilite.md)).
+- **Comptabilité & conformité** : droit de timbre, délais de paiement (loi 69-21), régime de TVA, comptes comptables et clôture de période (détail dans [comptabilite.md](comptabilite.md)) ;
+- **E-mail** : le serveur d'envoi des e-mails (désactivé par défaut), les modèles de messages FR/AR et les niveaux de relance (détail dans [emails-relances.md](emails-relances.md)).
 
 On y rattache aussi les réglages personnels disponibles partout (langue, thème) et la **recherche globale**.
 
@@ -49,6 +50,15 @@ Sans le droit « Modifier les paramètres », la page est en lecture seule.
 4. Onglet **Clôture de période** : **Clôturer** / **Rouvrir** (voir [comptabilite.md](comptabilite.md) §3.9 et §3.10).
 
 Toutes les valeurs proposées (taux 0,25 %, 60 jours, tranches 30/60/90, taux de l'amende, comptes) sont **à valider par le comptable**.
+
+### 3.1 ter Régler l'envoi des e-mails
+1. Menu **Paramètres → E-mail**.
+2. Onglet **Serveur SMTP** : **Serveur SMTP**, **Port**, **Sécurité**, **Identifiant**, **Mot de passe**, **Nom de l'expéditeur**, **Adresse de l'expéditeur**, **Adresse de réponse** → **Enregistrer**.
+3. **Envoyer un e-mail de test** → votre adresse → **Envoyer le test**. Une fois le test reçu, cochez **Activer l'envoi d'e-mails** → **Enregistrer**.
+4. Onglet **Modèles** : objet et message de chaque document et de chaque niveau de relance, en **Français** et en **Arabe** (**Rétablir le modèle par défaut** pour revenir au texte d'origine).
+5. Onglet **Niveaux de relance** : **Jours après l'échéance, par niveau** (par défaut `0, 15, 30`) → **Enregistrer**.
+
+L'envoi est **désactivé** à l'installation : aucun e-mail ne part tant que la case n'est pas cochée. Le mot de passe est enregistré chiffré et n'est jamais réaffiché. Les délais de relance sont **à valider par le comptable** et la direction. Détails : [emails-relances.md](emails-relances.md).
 
 ### 3.2 Gérer les taux de TVA
 1. Menu **Paramètres › TVA & conditions** (page « TVA, conditions et numérotation »), onglet **TVA**.
@@ -167,6 +177,8 @@ Permissions ajoutées dans les autres modules (à cocher dans **Paramètres › 
 | Dérogation plafond | Ventes | **Forcer avec dérogation** quand le plafond de crédit est dépassé | Administrateur |
 | Voir les états comptables et exporter | Comptabilité | Menu **Comptabilité** (journaux, TVA, balance âgée, retards, droit de timbre) | Comptable, Administrateur |
 | Clôturer une période | Comptabilité | **Clôturer** dans l'onglet **Clôture de période** | Comptable, Administrateur |
+| Envoyer des documents par e-mail | E-mail | **Envoyer par e-mail** sur devis, factures, avoirs, relevés et commandes fournisseur (avec le droit de voir le document) | Commercial, Acheteur, Comptable, Administrateur |
+| Relancer les clients (factures échues) | Ventes | Menu **Ventes → Relances**, onglet **Relances** du client | Commercial, Comptable, Administrateur |
 
 Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock Démo », stock@demo.ma) : Tableau de bord ; Catalogue (voir, imprimer les étiquettes) ; Voir les tiers ; Stock (voir, ajuster, valider un ajustement, transférer, compter, valider un inventaire, voir la valorisation, rappel de lot) ; Achats (voir, réceptionner, valider une réception) ; Ventes (voir, livrer). Le **Magasinier** a désormais aussi « Valider une réception ». La langue, le thème et la recherche globale sont accessibles à tous.
 
@@ -183,6 +195,8 @@ Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock 
 | Retirez d'abord ce rôle de ses utilisateurs. | Suppression d'un rôle encore attribué. | Modifiez les utilisateurs concernés, puis supprimez le rôle. |
 | Modifié entre-temps par quelqu'un d'autre. Rechargez la page. | Deux personnes modifient la même fiche. | Rechargez et refaites la modification. |
 | Vous n'avez pas accès à cette page. | Permission manquante. | Demandez le droit à l'administrateur. |
+| L'e-mail de test n'a pas pu être envoyé : … | Paramètres SMTP erronés ou port bloqué. | Vérifiez serveur, port, sécurité, identifiant et mot de passe avec votre hébergeur de messagerie. |
+| Le mot de passe SMTP enregistré ne peut plus être déchiffré : saisissez-le à nouveau. | Clés de chiffrement perdues lors d'une réinstallation. | Retapez le **Mot de passe** dans **Paramètres → E-mail** et **Enregistrer**. |
 
 ## 8. Liens avec les autres modules
 
@@ -193,6 +207,7 @@ Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock 
 - [Paiements et sessions de caisse](tresorerie-paiements.md) et [Caisse comptoir](caisse-comptoir.md) : droits de caisse, nom de la société sur le ticket, audit des paiements et des clôtures.
 - [Stock](stock.md) et [Tableau de bord](tableau-de-bord.md) : droits « Voir la valorisation », « Voir le tableau de bord ».
 - [Comptabilité et conformité](comptabilite.md) : droit de timbre, échéances 69-21, TVA, comptes, clôture.
+- [E-mails et relances](emails-relances.md) : serveur d'envoi, modèles, niveaux de relance.
 - Rôles : [administrateur](../roles/administrateur.md), [comptable](../roles/comptable.md).
 
 ## 9. FAQ
@@ -202,6 +217,9 @@ Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock 
 
 **Qui peut forcer une commande au-delà du plafond de crédit ?**
 Seuls les utilisateurs ayant « Dérogation plafond » (l'Administrateur dans la démonstration). Réservez ce droit à la direction : chaque dérogation est inscrite au journal d'audit avec son motif.
+
+**Comment activer l'envoi des factures par e-mail ?**
+**Paramètres → E-mail** : renseignez le serveur SMTP fourni par votre hébergeur (ex. port 587, **STARTTLS**), l'**Adresse de l'expéditeur**, **Enregistrer**, faites **Envoyer un e-mail de test**, puis cochez **Activer l'envoi d'e-mails** et **Enregistrer**. Donnez ensuite le droit « Envoyer des documents par e-mail » aux rôles concernés.
 
 **Pourquoi un collègue ne voit-il pas un menu ?**
 Le menu n'affiche que les écrans autorisés par ses rôles. Ajoutez la permission « Voir… » correspondante.

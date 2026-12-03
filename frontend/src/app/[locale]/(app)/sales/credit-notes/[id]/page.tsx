@@ -11,6 +11,8 @@ import { StatusBadge, statusTone } from '@/components/data/status-badge';
 import { LinesEditor } from '@/components/documents/lines-editor';
 import { PrintButton } from '@/components/documents/print-button';
 import { PageHeader } from '@/components/layout/page-header';
+import { EmailHistory } from '@/components/mail/email-history';
+import { SendEmailButton } from '@/components/mail/send-email';
 import { PermissionGate } from '@/components/layout/permission-gate';
 import { AllocateDialog } from '@/components/payments/allocation';
 import { RefundDialog } from '@/components/payments/refund-dialog';
@@ -83,6 +85,7 @@ function CreditNoteView({ note }: { note: SalesDoc }) {
           <StatusBadge tone={statusTone[note.status]}>{td(`statuses.${note.status}`)}</StatusBadge>
           <Button variant="outline" size="sm" asChild><Link href="/sales/credit-notes"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
           <PrintButton type="credit-note" id={note.id} />
+          {note.status !== 'Draft' && <SendEmailButton type="credit-note" id={note.id} />}
           {available > 0 && can('Sales.ValidateCreditNote') && <Button variant="outline" size="sm" onClick={() => setAllocating(true)}><Link2 className="size-4" />{t('creditNotes.allocate')}</Button>}
           {available > 0 && can('Payments.Disburse') && <Button variant="outline" size="sm" onClick={() => setRefunding(true)}><Banknote className="size-4" />{t('creditNotes.refund')}</Button>}
           {note.status === 'Draft' && can('Sales.ValidateCreditNote') && <Button size="sm" disabled={busy} onClick={issue}><FileText className="size-4" />{t('creditNotes.issue')}</Button>}
@@ -136,6 +139,7 @@ function CreditNoteView({ note }: { note: SalesDoc }) {
           </CardContent>
         </Card>
       )}
+      <EmailHistory type="credit-note" id={note.id} />
       {allocating && (
         <AllocateDialog title={t('creditNotes.allocateTitle', { number: note.number })} hint={t('creditNotes.allocateHint')} available={available}
           partner={{ customerId: note.customerId }} onSubmit={allocate} onClose={() => setAllocating(false)} />

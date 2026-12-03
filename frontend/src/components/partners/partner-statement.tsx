@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { StateMessage } from '@/components/data/query-state';
 import { PrintButton } from '@/components/documents/print-button';
 import { PageHeader } from '@/components/layout/page-header';
+import { EmailHistory } from '@/components/mail/email-history';
+import { SendEmailButton } from '@/components/mail/send-email';
 import { PermissionGate } from '@/components/layout/permission-gate';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -84,6 +86,7 @@ export function PartnerStatement({ kind, id }: { kind: 'customers' | 'suppliers'
             <Button variant="outline" size="sm" asChild><Link href={endpoint}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
             <Button variant="outline" size="sm" disabled={!valid} onClick={() => void exportExcel()}><Download className="size-4" />{t('exportExcel')}</Button>
             {valid && <PrintButton type={kind === 'customers' ? 'customer-statement' : 'supplier-statement'} id={id} params={{ from, to }} />}
+            {valid && kind === 'customers' && <SendEmailButton type="customer-statement" id={id} period={{ from, to }} />}
           </>
         }
       />
@@ -159,6 +162,7 @@ export function PartnerStatement({ kind, id }: { kind: 'customers' | 'suppliers'
           </CardContent>
         </Card>
       )}
+      {kind === 'customers' && <EmailHistory type="customer-statement" id={id} />}
     </PermissionGate>
   );
 }

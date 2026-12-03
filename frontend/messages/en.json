@@ -126,7 +126,9 @@
     "agedBalance": "Aged balance",
     "latePayments": "Late payments",
     "stampDuty": "Stamp duty",
-    "accountingSettings": "Accounting & compliance"
+    "accountingSettings": "Accounting & compliance",
+    "dunning": "Reminders",
+    "emailSettings": "E-mail"
   },
   "search": {
     "title": "Global search",
@@ -274,7 +276,8 @@
       "Cash": "Cash",
       "Dashboard": "Dashboard",
       "Deliveries": "Deliveries",
-      "Accounting": "Accounting"
+      "Accounting": "Accounting",
+      "Mail": "E-mail"
     },
     "actions": {
       "Settings_View": "View settings",
@@ -328,7 +331,9 @@
       "Deliveries_Remit": "Cash remittances",
       "Accounting_View": "View accounting reports and export",
       "Accounting_ClosePeriod": "Close a period",
-      "Settings_ReopenPeriod": "Reopen a closed period"
+      "Settings_ReopenPeriod": "Reopen a closed period",
+      "Mail_Send": "Send documents by e-mail",
+      "Sales_Dunning": "Remind customers (overdue invoices)"
     }
   },
   "documentTypes": {
@@ -514,7 +519,17 @@
     "ACCOUNT_KEY_UNKNOWN": "Unknown account: {key}.",
     "PERIOD_RANGE": "Invalid period: the end must follow the start (two years at most).",
     "AGING_BUCKETS": "Invalid buckets: increasing day counts separated by commas (8 at most).",
-    "ACCOUNT_FORMAT": "An account or journal code has letters, digits or dots only."
+    "ACCOUNT_FORMAT": "An account or journal code has letters, digits or dots only.",
+    "MAIL_DISABLED": "Sending e-mails is disabled (Settings → E-mail).",
+    "MAIL_NOT_CONFIGURED": "SMTP server or sender address missing (Settings → E-mail).",
+    "MAIL_PASSWORD_UNREADABLE": "The stored SMTP password can no longer be decrypted: enter it again.",
+    "MAIL_TEST_FAILED": "The test e-mail could not be sent.",
+    "MAIL_RECIPIENTS": "Enter at least one valid recipient (20 at most).",
+    "MAIL_DOCUMENT_DRAFT": "Issue the document before sending it.",
+    "MAIL_TEMPLATE_UNKNOWN": "Unknown e-mail template.",
+    "DUNNING_NOTHING_TO_SEND": "None of the selected invoices is still overdue and unpaid.",
+    "DUNNING_LEVELS": "Invalid reminder levels: 1 to 5 increasing day counts (0 to 3650).",
+    "EMAIL_LIST": "Invalid e-mail address list."
   },
   "catalog": {
     "nameAr": "Arabic name",
@@ -1424,7 +1439,9 @@
     "REFUND_EXCEEDS_CREDIT": "The amount exceeds the available credit ({available} MAD).",
     "DELIVERY_NOTE_NOT_SHIPPABLE": "{number} is not a validated delivery note: it cannot be shipped.",
     "ALREADY_SHIPPED": "{number} is already in shipment {shipment}.",
-    "DRAFT_INVOICE_EXISTS": "Delete the draft invoice {number} first."
+    "DRAFT_INVOICE_EXISTS": "Delete the draft invoice {number} first.",
+    "MAIL_TEST_FAILED": "The test e-mail could not be sent: {error}",
+    "MAIL_RECIPIENTS": "Invalid e-mail address: {address}"
   },
   "creditLimit": {
     "outstanding": "Outstanding",
@@ -1935,6 +1952,150 @@
       "count": "Collections",
       "total": "Total stamp duty",
       "empty": "No stamp duty this month."
+    }
+  },
+  "mail": {
+    "send": "Send by e-mail",
+    "disabledHint": "Sending e-mails is disabled. An administrator can enable it in Settings → E-mail.",
+    "dialogTitle": "Send by e-mail",
+    "dialogHint": "The document is attached as a PDF in the chosen language. The e-mail leaves in the background within seconds.",
+    "language": "Language",
+    "languages": {
+      "Fr": "French",
+      "Ar": "Arabic"
+    },
+    "to": "To",
+    "cc": "Copy (Cc)",
+    "subject": "Subject",
+    "body": "Message",
+    "recipientsHint": "Separate addresses with commas. Add a contact:",
+    "noRecipient": "This partner has no e-mail address: type one.",
+    "attachment": "Attachment: {name} (PDF, {language})",
+    "queued": "E-mail queued for sending.",
+    "sendAction": "Send",
+    "history": {
+      "title": "E-mails sent",
+      "date": "Date",
+      "to": "Recipients",
+      "subject": "Subject",
+      "status": "Status",
+      "by": "By",
+      "level": "Reminder level {level}",
+      "attempts": "{count} attempt(s)",
+      "statuses": {
+        "Queued": "Queued",
+        "Sent": "Sent",
+        "Failed": "Failed"
+      },
+      "purposes": {
+        "Document": "Document",
+        "Dunning": "Reminder",
+        "Test": "Test"
+      },
+      "languages": {
+        "Fr": "French",
+        "Ar": "Arabic"
+      }
+    },
+    "settings": {
+      "title": "E-mail",
+      "hint": "Sending server (SMTP), message templates and reminder levels.",
+      "tabs": {
+        "smtp": "SMTP server",
+        "templates": "Templates",
+        "dunning": "Reminder levels"
+      },
+      "enabled": "Enable sending e-mails",
+      "enabledHint": "Off by default: while off, no e-mail leaves and send buttons are disabled.",
+      "server": "Server",
+      "sender": "Sender",
+      "host": "SMTP host",
+      "port": "Port",
+      "security": "Security",
+      "securities": {
+        "None": "None",
+        "StartTls": "STARTTLS",
+        "Ssl": "SSL/TLS"
+      },
+      "username": "Username",
+      "password": "Password",
+      "passwordSet": "A password is stored (encrypted). Leave empty to keep it.",
+      "passwordNone": "No password stored.",
+      "clearPassword": "Clear the stored password",
+      "senderName": "Sender name",
+      "senderAddress": "Sender address",
+      "replyTo": "Reply-to address",
+      "test": "Send a test e-mail",
+      "testTitle": "Test e-mail",
+      "testHint": "Uses the saved settings: save your changes first. The test works even while sending is off.",
+      "testTo": "Destination address",
+      "testSend": "Send the test",
+      "testSent": "Test e-mail sent to {to}.",
+      "template": "Template",
+      "templateKeys": {
+        "Quote": "Quote",
+        "Invoice": "Invoice",
+        "CreditNote": "Credit note",
+        "CustomerStatement": "Account statement",
+        "PurchaseOrder": "Purchase order",
+        "dunning": "Reminder level {level}"
+      },
+      "languages": {
+        "Fr": "French",
+        "Ar": "Arabic"
+      },
+      "isDefault": "Default template",
+      "customized": "Customised template",
+      "subject": "Subject",
+      "body": "Message",
+      "placeholders": "Placeholders:",
+      "placeholdersHint": "Each placeholder in braces is replaced when sending (customer name, number, amount, due date, company…).",
+      "reset": "Restore the default template",
+      "resetDone": "Default template restored.",
+      "dunningDays": "Days after the due date, per level",
+      "dunningDaysInvalid": "1 to 5 increasing day counts (0 to 3650), comma-separated.",
+      "dunningDaysHint": "Default 0, 15, 30: level 1 from the day after the due date, level 2 at D+15, level 3 at D+30. Each level has its FR/AR template (Templates tab).",
+      "levelFrom": "Level {level}: from {days} day(s) overdue",
+      "dunningRule": "Levels go up one at a time: the next level is suggested once the invoice reaches its days overdue and the gap between the two levels has elapsed since the previous reminder. Nothing is sent automatically."
+    },
+    "dunning": {
+      "title": "Customer reminders",
+      "hint": "Overdue unpaid invoices (law 69-21 due dates). Nothing is sent automatically.",
+      "columns": {
+        "customer": "Customer",
+        "invoice": "Invoice",
+        "dueDate": "Due date",
+        "daysOverdue": "Days overdue",
+        "balance": "Balance",
+        "lastReminder": "Last reminder",
+        "suggested": "Suggested level"
+      },
+      "selectAll": "Select all on the page",
+      "noEmail": "No e-mail address",
+      "never": "Never",
+      "levelOption": "Level {level}",
+      "nextOn": "Next level on {date}",
+      "maxReached": "Last level reached",
+      "send": "Send reminders",
+      "selected": "{count} invoice(s) selected · {amount}",
+      "clearSelection": "Clear selection",
+      "empty": "No overdue invoice.",
+      "minDays": "Minimum days overdue",
+      "onlySuggested": "Due for a reminder only",
+      "dialogTitle": "Send reminders",
+      "dialogHint": "{count} e-mail(s): one per customer, grouping its selected invoices. Check the recipients before sending.",
+      "level": "Level",
+      "levelSuggested": "Suggested level",
+      "attachStatement": "Attach the account statement (PDF)",
+      "total": "Total due",
+      "sent": "{emails} reminder(s) queued ({invoices} invoice(s)).",
+      "sendCount": "Send ({count})",
+      "historyTitle": "Reminders sent",
+      "historyEmpty": "No reminder sent to this customer."
+    },
+    "customerTabs": {
+      "profile": "Profile",
+      "dunning": "Reminders"
     }
   }
 }

@@ -18,7 +18,7 @@ public sealed class AuditCollector(IHttpContextAccessor httpContextAccessor) : I
 {
     private static readonly HashSet<string> Redacted = new(StringComparer.Ordinal)
     {
-        nameof(User.PasswordHash), nameof(User.SecurityStamp), nameof(User.ConcurrencyStamp), "ConsumerSecret", "TokenHash",
+        nameof(User.PasswordHash), nameof(User.SecurityStamp), nameof(User.ConcurrencyStamp), "ConsumerSecret", "TokenHash", "PasswordProtected",
     };
 
     private static readonly HashSet<string> Ignored = new(StringComparer.Ordinal)

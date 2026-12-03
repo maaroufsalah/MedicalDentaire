@@ -25,6 +25,8 @@ services:
       ConnectionStrings__Default: *db-connection
       Jwt__Secret: ${JWT_SECRET}
       Storage__Root: /data/storage
+      # Data Protection key ring (encrypts the SMTP password stored in the database): must survive redeployments.
+      DataProtection__KeysPath: /data/storage/keys
     volumes:
       - ${STORAGE_DIR:-/opt/medicaldentaire/storage}:/data/storage
     mem_limit: 768m

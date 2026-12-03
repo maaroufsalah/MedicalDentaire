@@ -2,7 +2,7 @@
 module: ventes
 titre: Ventes — devis, commandes client, bons de livraison, factures et avoirs
 rôles: [commercial, magasinier, comptable, administrateur, caissier]
-mots-clés: [vente, devis, commande client, bon de livraison, BL, livraison partielle, préparation, scan, FEFO, réservation, lot, numéro de série, facture, facture manuelle, numéro légal, échéance, en retard, avoir, retour client, remise en stock, liste de prix, palier de quantité, prix manuel, remise, TVA, HT, TTC, reste dû, encaisser, encours, plafond de crédit, disponible, dérogation, dérogation plafond, forcer avec dérogation, crédit client, crédit disponible, affecter un avoir, rembourser, remboursement, préparer des avoirs, émettre et affecter des avoirs, expédier, expédition, livraison au client, frais de livraison, retournée, contre-remboursement]
+mots-clés: [vente, devis, commande client, bon de livraison, BL, livraison partielle, préparation, scan, FEFO, réservation, lot, numéro de série, facture, facture manuelle, numéro légal, échéance, en retard, avoir, retour client, remise en stock, liste de prix, palier de quantité, prix manuel, remise, TVA, HT, TTC, reste dû, encaisser, encours, plafond de crédit, disponible, dérogation, dérogation plafond, forcer avec dérogation, crédit client, crédit disponible, affecter un avoir, rembourser, remboursement, préparer des avoirs, émettre et affecter des avoirs, expédier, expédition, livraison au client, frais de livraison, retournée, contre-remboursement, envoyer par e-mail, e-mail, relance, relances, niveau de relance, facture échue]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -152,6 +152,8 @@ Détails : [tresorerie-paiements.md](tresorerie-paiements.md).
 
 **Ventes** → **Factures** → activez **En retard uniquement**. La liste ne montre alors que les factures **Émise** ou **Partiellement payée** dont l'**Échéance** est dépassée. La colonne **Réglé** montre la part déjà payée ou créditée et la colonne **Reste dû** ce qui reste à encaisser.
 
+Pour relancer ces clients par e-mail (un e-mail par client, niveau de relance proposé) : **Ventes → Relances**, voir [emails-relances.md](emails-relances.md) §3.4.
+
 ### 3.11 Faire un avoir
 
 1. Ouvrez la facture (**Émise**, **Partiellement payée** ou **Payée**) → **Faire un avoir**.
@@ -196,6 +198,15 @@ L'encours, le plafond, le disponible et le crédit client (« Encours / Plafond 
 4. Imprimez ou enregistrez depuis le lecteur PDF du navigateur.
 
 Le PDF reprend le logo et les mentions légales de **Paramètres › Société** (pied de page sur chaque page, avec le capital social). Le bon de livraison est imprimé sans prix, avec lots, DLC et numéros de série. Une facture issue de la caisse comptoir propose aussi **Imprimer le ticket** (ticket 80 mm).
+
+### 3.16 Envoyer un devis, une facture ou un avoir par e-mail
+
+1. Ouvrez le devis, la facture (**émise**) ou l'avoir (**émis**).
+2. Cliquez **Envoyer par e-mail** (grisé tant que l'envoi est désactivé dans **Paramètres → E-mail**).
+3. Choisissez la **Langue** (**Français** ou **Arabe**), vérifiez **À** (e-mail du client prérempli), **Copie (Cc)**, **Objet**, **Message**, puis **Envoyer**.
+4. Le PDF est joint dans la langue choisie. Le bloc **E-mails envoyés** en bas du document montre la date, les destinataires, l'objet, le statut (**En attente**, **Envoyé**, **Échec**) et l'auteur. Sur une facture, les relances y figurent aussi.
+
+Envoyer un devis ne le passe pas en **Envoyé** : cliquez **Marquer envoyé** si vous suivez les réponses. Détails dans [emails-relances.md](emails-relances.md).
 
 ## 4. Règles métier et calculs
 
@@ -363,6 +374,8 @@ Brouillon → **Émise** (**Émettre l'avoir**). Après émission, l'avoir garde
 | Dérogation plafond | **Forcer avec dérogation** quand le plafond de crédit est dépassé | Administrateur uniquement |
 | Décaisser | **Rembourser** un client (depuis un avoir ou la fiche client) | Comptable, Administrateur |
 | Encaisser | Bouton **Encaisser** sur une facture | Commercial, Caissier, Administrateur |
+| Envoyer des documents par e-mail | **Envoyer par e-mail** sur un devis, une facture ou un avoir | Commercial, Comptable, Administrateur |
+| Relancer les clients (factures échues) | Menu **Ventes → Relances** | Commercial, Comptable, Administrateur |
 
 Organisation typique : le commercial fait devis, commande, facture et prépare les avoirs ; le magasinier prépare et valide les livraisons ; le comptable ou l'administrateur émet les avoirs, affecte le crédit client et rembourse ; seul l'administrateur peut déroger au plafond de crédit. Voir [../roles/commercial.md](../roles/commercial.md), [../roles/magasinier.md](../roles/magasinier.md), [../roles/comptable.md](../roles/comptable.md), [../roles/administrateur.md](../roles/administrateur.md).
 
@@ -408,6 +421,7 @@ Organisation typique : le commercial fait devis, commande, facture et prépare l
 - [livraisons.md](livraisons.md) : expédition des bons validés (bouton **Expédier**), tournées, frais de livraison sur la facture, contre-remboursement et remise des fonds, statut **Retournée** du bon après un retour en stock.
 - [tableau-de-bord.md](tableau-de-bord.md) : chiffre d'affaires et factures en retard.
 - [parametres.md](parametres.md) : rôles et droits, entrepôts, TVA et conditions de paiement, numérotation.
+- [emails-relances.md](emails-relances.md) : envoi des documents par e-mail, historique, **Ventes → Relances**.
 
 ## 9. FAQ
 

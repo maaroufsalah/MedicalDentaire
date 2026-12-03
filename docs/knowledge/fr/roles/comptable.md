@@ -2,7 +2,7 @@
 module: role-comptable
 titre: Guide du comptable
 rôles: [comptable]
-mots-clés: [droit de timbre, balance âgée, retards de paiement, loi 69-21, TVA collectée, TVA déductible, relevé des déductions, journaux comptables, export des écritures, CGNC, clôture de période, comptable, factures, avoirs, encaissements, règlements, imputation, avance, reste dû, retard, TVA, HT, TTC, sessions de caisse, valorisation, CUMP, audit, émettre un avoir, affecter un avoir, crédit client, rembourser, écart de prix d'achat, avoir fournisseur, avoirs imputés, encours]
+mots-clés: [droit de timbre, balance âgée, retards de paiement, loi 69-21, TVA collectée, TVA déductible, relevé des déductions, journaux comptables, export des écritures, CGNC, clôture de période, comptable, factures, avoirs, encaissements, règlements, imputation, avance, reste dû, retard, TVA, HT, TTC, sessions de caisse, valorisation, CUMP, audit, émettre un avoir, affecter un avoir, crédit client, rembourser, écart de prix d'achat, avoir fournisseur, avoirs imputés, encours, relances, niveau de relance, envoyer par e-mail]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -21,7 +21,8 @@ Le rôle de démonstration **Comptable** (nom technique Accounting) est fourni a
 | Tiers | Voir les tiers |
 | Stock | Voir le stock, Voir la valorisation |
 | Achats | Voir les achats, Factures fournisseur |
-| Ventes | Voir les ventes, Facturer, Préparer des avoirs, Émettre et affecter des avoirs |
+| Ventes | Voir les ventes, Facturer, Préparer des avoirs, Émettre et affecter des avoirs, Relancer les clients (factures échues) |
+| E-mail | Envoyer des documents par e-mail |
 | Paiements | Voir les paiements, Encaisser, Décaisser |
 | Caisse | Voir la caisse |
 | Audit | Voir le journal d'audit |
@@ -42,7 +43,7 @@ Ajouter **Modifier les paramètres** seulement si le comptable doit gérer lui-m
 9. Ouvrir Achats → Écarts de prix d'achat : comprendre comment les factures fournisseur ont corrigé le CUMP (colonnes **CUMP avant → après**, **Revalorisation du stock**, **Écart de prix**).
 
 ## Mes tâches quotidiennes
-- **Impayés** : Ventes → Factures → **En retard uniquement**, puis relance.
+- **Impayés** : **Ventes → Relances** : factures échues avec **Jours de retard**, **Dernière relance** et **Niveau suggéré** ; cocher les factures → **Envoyer les relances** (un e-mail par client, **Joindre le relevé de compte (PDF)** si utile). Rien ne part automatiquement. Valider avec la direction les délais des niveaux (Paramètres → E-mail, onglet **Niveaux de relance**, par défaut 0 / 15 / 30 jours, **à valider par le comptable**).
 - **Avoirs clients** : ouvrir l'avoir brouillon (Ventes → Avoirs) ou créer l'avoir depuis la facture (**Faire un avoir** → quantités, **Motif**, retour en stock si besoin), puis **Émettre l'avoir**. Le reste dû de la facture baisse ; le surplus devient du **Crédit disponible**.
 - **Crédit client** : sur l'avoir, **Affecter** pour l'imputer sur d'autres factures ouvertes du client (les plus anciennes d'abord), ou **Rembourser** (Montant, Mode Espèces / Chèque / Virement, Référence). En espèces, ouvrir d'abord sa session de caisse.
 - **Avoirs fournisseur** : Achats → Retours fournisseur → **Créer l'avoir** (retour), ou Achats → Factures fournisseur → **Avoir (remise)** ; saisir la **Réf. avoir fournisseur** et le **Motif**, puis **Valider**. Le surplus non imputé se répartit avec **Affecter**.
@@ -67,6 +68,8 @@ Ajouter **Modifier les paramètres** seulement si le comptable doit gérer lui-m
 - **Retard fournisseur** : 20 000,00 payés 46 jours après l'échéance → 2 mois → amende indicative 20 000,00 × 3,85 % = 770,00 (taux à valider).
 - **Solde client** = restes dus − avances − crédit disponible ; **solde fournisseur** = restes dus − avances versées − avoirs fournisseur disponibles.
 
+- **Relance groupée** : Clinique Atlas doit FA-2026-00041 (12 450,00 MAD, 33 jours de retard) et FA-2026-00052 (3 520,00 MAD, 13 jours) → un seul e-mail de **Niveau 1**, « Total restant dû : 15 970,00 MAD ».
+
 ## Pièges fréquents
 - **« Seule une facture émise peut faire l'objet d'un avoir. »** : émettre d'abord la facture.
 - **« Impossible de créditer plus que facturé. »** : la somme des avoirs ne peut pas dépasser la facture.
@@ -89,3 +92,4 @@ Ajouter **Modifier les paramètres** seulement si le comptable doit gérer lui-m
 - [Comptabilité et conformité](../modules/comptabilite.md)
 - [Paramètres](../modules/parametres.md)
 - [Tableau de bord](../modules/tableau-de-bord.md)
+- [E-mails et relances](../modules/emails-relances.md)

@@ -10,6 +10,8 @@ import { StatusBadge, statusTone } from '@/components/data/status-badge';
 import { LinesEditor, type EditLine } from '@/components/documents/lines-editor';
 import { isBefore, useDocumentCheck } from '@/components/documents/document-checks';
 import { PrintButton, type PrintableType } from '@/components/documents/print-button';
+import { EmailHistory } from '@/components/mail/email-history';
+import { SendEmailButton } from '@/components/mail/send-email';
 import { RemoteSelect } from '@/components/forms/fields';
 import { PageHeader } from '@/components/layout/page-header';
 import { WarehouseSelect } from '@/components/stock/selects';
@@ -161,6 +163,7 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
           {doc?.channel === 'Pos' && <StatusBadge tone="info">{t('channels.Pos')}</StatusBadge>}
           <Button variant="outline" size="sm" asChild><Link href={endpoint}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
           {doc && <PrintButton type={PRINTABLE[kind]} id={doc.id} />}
+          {doc && (kind === 'quote' || (kind === 'invoice' && doc.status !== 'Draft')) && <SendEmailButton type={kind} id={doc.id} />}
           {kind === 'invoice' && doc?.channel === 'Pos' && doc.status !== 'Draft' && can('Cash.Pos') && (
             <PrintButton type="pos-ticket" id={doc.id} label={tp('printTicket')} languages={['fr', 'ar']} />
           )}
@@ -255,6 +258,7 @@ export function SalesDocumentEditor({ kind, doc }: { kind: SalesKind; doc?: Sale
       {editable && !customerId && <p className="text-muted-foreground mb-2 text-sm">{t('pickCustomerFirst')}</p>}
       <LinesEditor lines={lines} onChange={setLines} readOnly={!editable} priceFor={(v, qty) => customerPrice(customerId, v, qty)} repriceFor={(variantId, qty) => customerPriceById(customerId, variantId, qty)} processedLabel={processedLabel} />
 
+      {doc && (kind === 'quote' || kind === 'invoice') && <EmailHistory type={kind} id={doc.id} />}
       {doc && converting && <ConvertQuoteDialog quoteId={doc.id} onClose={() => setConverting(false)} />}
       {doc && crediting && <CreditNoteDialog invoice={doc} onClose={() => setCrediting(false)} />}
       {creditDialog}

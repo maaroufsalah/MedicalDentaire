@@ -138,14 +138,14 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
             Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Partners.View, Permissions.Partners.Manage,
             Permissions.Stock.View, Permissions.Sales.View, Permissions.Sales.ManageQuotes, Permissions.Sales.ManageOrders,
             Permissions.Sales.Deliver, Permissions.Sales.Invoice, Permissions.Sales.CreditNote, Permissions.Payments.View, Permissions.Payments.Collect,
-            Permissions.Deliveries.View, Permissions.Deliveries.Manage,
+            Permissions.Deliveries.View, Permissions.Deliveries.Manage, Permissions.Mail.Send, Permissions.Sales.Dunning,
         ],
         ["Purchasing"] =
         [
             Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Catalog.Manage, Permissions.Partners.View,
             Permissions.Partners.Manage, Permissions.Stock.View, Permissions.Purchasing.View, Permissions.Purchasing.ManageOrders,
             Permissions.Purchasing.Receive, Permissions.Purchasing.ValidateReceipt, Permissions.Purchasing.ManageInvoices,
-            Permissions.Purchasing.ManageReturns, Permissions.Payments.View, Permissions.Payments.Disburse,
+            Permissions.Purchasing.ManageReturns, Permissions.Payments.View, Permissions.Payments.Disburse, Permissions.Mail.Send,
         ],
         ["Cashier"] =
         [
@@ -160,7 +160,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
             Permissions.Purchasing.View, Permissions.Purchasing.ManageInvoices, Permissions.Sales.View, Permissions.Sales.Invoice,
             Permissions.Sales.CreditNote, Permissions.Sales.ValidateCreditNote, Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Payments.Disburse,
             Permissions.Cash.View, Permissions.Audit.View, Permissions.Settings.View, Permissions.Deliveries.View, Permissions.Deliveries.Remit,
-            Permissions.Accounting.View, Permissions.Accounting.ClosePeriod,
+            Permissions.Accounting.View, Permissions.Accounting.ClosePeriod, Permissions.Mail.Send, Permissions.Sales.Dunning,
         ],
         // Livreur: his own route only (« Ma tournée »), nothing else.
         ["Driver"] = [Permissions.Deliveries.Drive],

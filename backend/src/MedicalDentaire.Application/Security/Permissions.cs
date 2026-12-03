@@ -94,6 +94,15 @@ public static class Permissions
 
         /// <summary>Forces a sale beyond the customer's credit limit, with a mandatory reason (audited).</summary>
         public const string OverrideCreditLimit = "Sales.OverrideCreditLimit";
+
+        /// <summary>Ventes → Relances: overdue invoices and customer reminders (audited).</summary>
+        public const string Dunning = "Sales.Dunning";
+    }
+
+    public static class Mail
+    {
+        /// <summary>Sends a document by e-mail, on top of the view permission of the document's module (audited).</summary>
+        public const string Send = "Mail.Send";
     }
 
     public static class Payments

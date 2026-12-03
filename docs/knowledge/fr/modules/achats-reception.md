@@ -2,7 +2,7 @@
 module: achats-reception
 titre: Achats et réception — commandes fournisseur, réception par scan, factures et retours fournisseur
 rôles: [acheteur, magasinier, administrateur, comptable]
-mots-clés: [achat, écart de prix d'achat, revalorisation, prorata, avoir fournisseur, AVF, remise fournisseur, avoir de retour, avoirs imputés, affecter un avoir, commande fournisseur, bon de commande, réception, scan, GS1, DataMatrix, lot, DLC, péremption, numéro de série, réception partielle, reliquat, excédent, manquant, endommagé, non conforme, CUMP, coût moyen, facture fournisseur, retour fournisseur, règlement fournisseur, étiquettes]
+mots-clés: [achat, écart de prix d'achat, revalorisation, prorata, avoir fournisseur, AVF, remise fournisseur, avoir de retour, avoirs imputés, affecter un avoir, commande fournisseur, bon de commande, réception, scan, GS1, DataMatrix, lot, DLC, péremption, numéro de série, réception partielle, reliquat, excédent, manquant, endommagé, non conforme, CUMP, coût moyen, facture fournisseur, retour fournisseur, règlement fournisseur, étiquettes, envoyer par e-mail, e-mail au fournisseur, bon de commande par e-mail]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -161,6 +161,15 @@ Pour imprimer l'avoir : **Imprimer** (PDF en français ou en arabe).
 
 Sur la commande fournisseur ou la réception, cliquez **Imprimer** (PDF dans un nouvel onglet). La flèche à côté propose **Français**, **Arabe** ou **Bilingue (FR / AR)**. La commande est imprimée avec prix et le bloc **Fournisseur** ; le bon de réception est imprimé sans prix : quantités **Commandé** / **Reçu** / **Refusé**, **Écart** (Manquant, Excédent, Endommagé, Non conforme), lots, DLC, numéros de série et cadres de signature (livreur, réceptionnaire).
 
+### 3.15 Envoyer une commande fournisseur par e-mail
+
+1. Ouvrez la commande dans **Achats → Commandes fournisseur**.
+2. Cliquez **Envoyer par e-mail** (grisé tant que l'envoi est désactivé dans **Paramètres → E-mail**).
+3. Choisissez la **Langue**, vérifiez **À** (e-mail du fournisseur, ou cliquez l'un de ses contacts), l'**Objet** (« Bon de commande BC-… ») et le **Message** qui demande de confirmer la date de livraison, puis **Envoyer**.
+4. Le bon de commande est joint en PDF ; le bloc **E-mails envoyés** de la commande garde l'historique (date, destinataires, statut, auteur).
+
+Le statut de la commande ne change pas : confirmez-la avec **Confirmer** comme d'habitude. Voir [emails-relances.md](emails-relances.md).
+
 ## 4. Règles métier et calculs
 
 ### 4.1 Montants d'une ligne
@@ -286,6 +295,7 @@ Brouillon → **Validé** (imputation sur la facture d'origine, écart de prix e
 | Factures fournisseur | Créer, modifier, valider une facture fournisseur ; créer, valider et affecter un avoir fournisseur | Acheteur, Comptable, Administrateur |
 | Retours fournisseur | Créer et valider un retour ; nécessaire en plus pour créer un avoir depuis un retour encore en brouillon | Acheteur, Administrateur |
 | Décaisser | Bouton **Régler** et règlement fournisseur | Acheteur, Administrateur |
+| Envoyer des documents par e-mail | **Envoyer par e-mail** sur une commande fournisseur | Acheteur, Comptable, Administrateur |
 
 Organisation typique : le magasinier scanne la marchandise et valide la réception ; l'acheteur contrôle les écarts, la facture et les avoirs. Voir [../roles/acheteur.md](../roles/acheteur.md), [../roles/magasinier.md](../roles/magasinier.md), [../roles/administrateur.md](../roles/administrateur.md).
 
@@ -327,6 +337,7 @@ Organisation typique : le magasinier scanne la marchandise et valide la récepti
 - [ventes.md](ventes.md) : la marge des ventes est calculée sur le CUMP issu des réceptions ; les lots reçus sont servis en FEFO.
 - [tableau-de-bord.md](tableau-de-bord.md) : indicateurs d'achat et de stock.
 - [parametres.md](parametres.md) : rôles et droits, entrepôts, TVA.
+- [emails-relances.md](emails-relances.md) : envoi de la commande au fournisseur par e-mail.
 
 ## 9. FAQ
 

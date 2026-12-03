@@ -15,6 +15,7 @@ try
     builder.Services.AddSerilog((services, logger) => Setup.ConfigureSerilog(logger, builder.Configuration, services));
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddBackgroundWorkers();
     builder.Services.AddApiServices(builder.Configuration);
 
     var app = builder.Build();

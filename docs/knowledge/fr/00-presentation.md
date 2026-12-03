@@ -29,10 +29,10 @@ Le menu latéral est organisé en sections :
 | **Tiers** | Clients, Fournisseurs |
 | **Stock** | Niveaux de stock, Mouvements, Ajustements, Transferts, Inventaires, Alertes, Rappel de lot, Entrepôts |
 | **Achats** | Commandes fournisseur, Réceptions, Factures fournisseur, Retours fournisseur, Avoirs fournisseur, Écarts de prix d'achat |
-| **Ventes** | Devis, Commandes client, Bons de livraison, Factures, Avoirs |
+| **Ventes** | Devis, Commandes client, Bons de livraison, Factures, Avoirs, Relances |
 | **Livraisons** | Expéditions, Tournées, Ma tournée (livreur), Remises des fonds, Transporteurs |
 | **Caisse & paiements** | Vente comptoir, Sessions de caisse, Paiements |
-| **Paramètres** | Société, TVA & conditions, Utilisateurs & rôles, Journal d'audit |
+| **Paramètres** | Société, TVA & conditions, Comptabilité & conformité, E-mail, Utilisateurs & rôles, Journal d'audit |
 
 ## Comment les modules s'enchaînent
 Le circuit principal suit le trajet de la marchandise et de l'argent :
@@ -74,7 +74,7 @@ Nouveau CUMP = (10 × 100 + 20 × 115) ÷ 30 = 3 300 ÷ 30 = **110 DH**.
 Depuis n'importe quel écran, **Ctrl+K** (⌘+K sur Mac) ouvre la **Recherche globale**. On peut y taper ou scanner : un nom de produit, un SKU, un code-barres, un client, un numéro de document (par exemple FA-2026-00012) ou le nom d'un écran.
 
 ## Documents et impression
-Les documents (commandes, bons de livraison, factures, avoirs…) portent un numéro automatique par type et par année (BC pour commande fournisseur, BL pour bon de livraison, FA pour facture, AV pour avoir…). Ils peuvent être imprimés avec le bouton **Imprimer**. Les mentions légales de la société (ICE, IF, RC, Patente, CNSS) sont reprises sur les documents.
+Les documents (commandes, bons de livraison, factures, avoirs…) portent un numéro automatique par type et par année (BC pour commande fournisseur, BL pour bon de livraison, FA pour facture, AV pour avoir…). Ils peuvent être imprimés avec le bouton **Imprimer**. Les mentions légales de la société (ICE, IF, RC, Patente, CNSS) sont reprises sur les documents. Devis, factures, avoirs, relevés de compte et commandes fournisseur peuvent aussi partir par e-mail (**Envoyer par e-mail**, PDF joint en français ou en arabe) une fois l'envoi activé dans Paramètres → E-mail ; **Ventes → Relances** prépare les relances des factures échues (voir [modules/emails-relances.md](modules/emails-relances.md)).
 
 ## Sécurité et contrôle
 - Chaque utilisateur se connecte avec son e-mail et son mot de passe.

@@ -2,7 +2,7 @@
 module: ventes
 titre: FAQ Ventes — questions complexes avec exemples chiffrés
 rôles: [commercial, magasinier, comptable, administrateur]
-mots-clés: [livraison partielle, reliquat, facturation partielle, avoir, paiement partiel, crédit disponible, crédit client, encours, plafond de crédit, dépassement de plafond, dérogation, forcer avec dérogation, aucun plafond, palier de quantité, prix manuel, liste de prix, prix de base, annulation de commande, réservation, FEFO, échéance, facture en retard, conditions de paiement, TVA]
+mots-clés: [livraison partielle, reliquat, facturation partielle, avoir, paiement partiel, crédit disponible, crédit client, encours, plafond de crédit, dépassement de plafond, dérogation, forcer avec dérogation, aucun plafond, palier de quantité, prix manuel, liste de prix, prix de base, annulation de commande, réservation, FEFO, échéance, facture en retard, conditions de paiement, TVA, relance, niveau de relance, niveau suggéré, relance groupée, e-mail]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -160,3 +160,29 @@ Vous confirmez une nouvelle commande de **8 000,00 MAD TTC** : 13 500,00 + 8 000
 - Un plafond de **0** veut dire **Aucun plafond**.
 - Les ventes au comptoir ne sont pas contrôlées.
 - Pour une commande clôturée (**Solder la commande**), seule sa partie livrée et non facturée compte dans l'encours.
+
+## 10. Quel niveau de relance l'application propose-t-elle, et quand ?
+
+**Réglages.** Paramètres → E-mail, onglet **Niveaux de relance** : `0, 15, 30` (niveau 1 dès le lendemain de l'échéance, niveau 2 à J+15, niveau 3 à J+30).
+
+**Situation au 03/12/2026** (écran **Ventes → Relances**) pour la **Clinique Atlas** :
+
+| Facture | Échéance | Reste dû | Jours de retard | Dernière relance | Niveau suggéré |
+|---|---|---:|---:|---|---|
+| FA-2026-00041 | 31/10/2026 | 12 450,00 | 33 | Jamais | Niveau 1 |
+| FA-2026-00052 | 20/11/2026 | 3 520,00 | 13 | Jamais | Niveau 1 |
+
+FA-2026-00041 a plus de 30 jours de retard, mais elle n'a jamais été relancée : l'application propose le **niveau 1**, car les niveaux montent un par un.
+
+**Envoi groupé.** Cochez les deux factures → **Envoyer les relances** : un seul e-mail de **Niveau 1** à la clinique, avec les deux factures listées et « Total restant dû : 15 970,00 MAD » (12 450,00 + 3 520,00).
+
+**Prochain niveau de FA-2026-00041.** Niveau 2 = la date la plus tardive entre :
+- l'échéance + 15 jours = 15/11/2026 ;
+- la dernière relance + (15 − 0) jours = 03/12/2026 + 15 = **18/12/2026**.
+
+La colonne affiche « Niveau suivant le 18/12/2026 ». Si le niveau 2 part le 18/12/2026, le niveau 3 sera proposé le **02/01/2027** (18/12/2026 + 15 jours ; l'échéance + 30 jours, le 30/11/2026, est déjà passée).
+
+**Bon à savoir.**
+- Si la clinique paie FA-2026-00052 avant le clic sur **Envoyer**, elle est retirée de la relance automatiquement.
+- Une relance en **Échec** ne compte pas : la facture reste au même niveau suggéré.
+- Rien n'est envoyé automatiquement : la liste est un outil de décision.

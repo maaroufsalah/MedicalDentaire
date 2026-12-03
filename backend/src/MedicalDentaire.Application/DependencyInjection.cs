@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<Stock.IStockEngine, Stock.StockEngine>();
         services.AddScoped<Purchasing.IPurchaseCostAdjuster, Purchasing.PurchaseCostAdjuster>();
         services.AddScoped<Sales.ICustomerCredit, Sales.CustomerCredit>();
+        services.AddScoped<Mail.IOutboundEmailProcessor, Mail.OutboundEmailProcessor>();
 
         // Carrier integrations by key; Phase 2 registers the real carrier APIs next to the manual one.
         services.AddScoped<Deliveries.ICarrierAdapter, Deliveries.ManualCarrierAdapter>();

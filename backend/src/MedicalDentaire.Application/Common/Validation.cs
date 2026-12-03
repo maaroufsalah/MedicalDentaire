@@ -39,6 +39,8 @@ public static class ValidationCodes
     public const string AgingBuckets = "AGING_BUCKETS";
     public const string AccountFormat = "ACCOUNT_FORMAT";
     public const string PeriodRange = "PERIOD_RANGE";
+    public const string DunningLevels = "DUNNING_LEVELS";
+    public const string EmailList = "EMAIL_LIST";
 }
 
 internal static class ValidationRules

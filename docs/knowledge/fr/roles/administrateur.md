@@ -2,7 +2,7 @@
 module: role-administrateur
 titre: Guide de l'administrateur
 rôles: [administrateur]
-mots-clés: [comptabilité & conformité, rouvrir une période, clôture de période, droit de timbre, comptes comptables, administrateur, paramètres, société, utilisateurs, rôles, permissions, TVA, numérotation, audit, mise en route, dérogation plafond, plafond de crédit, forcer avec dérogation, responsable stock, valider un ajustement]
+mots-clés: [comptabilité & conformité, rouvrir une période, clôture de période, droit de timbre, comptes comptables, administrateur, paramètres, société, utilisateurs, rôles, permissions, TVA, numérotation, audit, mise en route, dérogation plafond, plafond de crédit, forcer avec dérogation, responsable stock, valider un ajustement, e-mail, SMTP, activer l'envoi d'e-mails, e-mail de test, modèles d'e-mail, niveaux de relance]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -28,6 +28,7 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 7. **Créer les utilisateurs** : onglet **Utilisateurs** → **Ajouter**. Saisir nom, **E-mail**, **Mot de passe** (8 caractères minimum, une majuscule, un chiffre), **Langue** et **Rôles**.
 8. **Régler la conformité avec le comptable** : Paramètres → Comptabilité & conformité. Onglet **Conformité** (droit de timbre, délai par défaut de 60 jours, tranches de la balance âgée, **Régime de TVA**) et onglet **Comptes comptables**, puis **Enregistrer**. Ces valeurs sont **à valider par le comptable**.
 9. **Créer une caisse** si l'entreprise vend au comptoir : Caisse & paiements → Sessions de caisse → **Nouvelle caisse**.
+10. **Activer l'envoi d'e-mails** : Paramètres → E-mail → onglet **Serveur SMTP** : **Serveur SMTP** (ex. `smtp.exemple.ma`), **Port** 587, **Sécurité** STARTTLS, **Identifiant**, **Mot de passe**, **Adresse de l'expéditeur** → **Enregistrer** → **Envoyer un e-mail de test** → une fois reçu, cocher **Activer l'envoi d'e-mails** → **Enregistrer**. Relire les onglets **Modèles** (FR/AR) et **Niveaux de relance** (0 / 15 / 30 jours par défaut, à valider avec le comptable). L'envoi est désactivé à l'installation.
 
 ## Mes tâches quotidiennes
 - Contrôler le **Journal d'audit** (Paramètres → Journal d'audit) avec les filtres **Du** / **Au** : réceptions sans commande, annulations, modifications de prix, dérogations au plafond de crédit.
@@ -35,6 +36,7 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 - En l'absence du comptable : émettre les **avoirs** préparés par les commerciaux (Ventes → Avoirs → ouvrir l'avoir → **Émettre l'avoir**).
 - **Dérogation au plafond de crédit** : quand la fenêtre « Plafond de crédit dépassé » s'affiche (commande, bon de livraison ou facture), vérifier **Encours**, **Montant de l'opération**, **Encours après opération** et **Plafond**, saisir le **Motif de la dérogation** puis **Forcer avec dérogation**. Exemple : Cabinet Dr Benali, plafond 20 000,00 MAD, encours 13 500,00 MAD, commande de 8 000,00 MAD → 21 500,00 MAD ; motif « Règlement promis le 15 ». La commande affiche « Plafond de crédit dérogé : … ».
 - **Rouvrir une période** : Paramètres → Comptabilité & conformité → onglet **Clôture de période** → **Rouvrir**, choisir **Rouvrir à partir du** et saisir le **Motif** (obligatoire). Exemple : clôturé jusqu'au 30/11/2026, rouvrir à partir du 01/11/2026 → la clôture revient au 31/10/2026. La réouverture est tracée ; pensez à **Clôturer** de nouveau après correction.
+- Surveiller les e-mails en **Échec** (bloc **E-mails envoyés** des documents, onglet **Relances** des clients) : le message du serveur s'affiche sous le statut.
 - Réinitialiser un mot de passe oublié : Utilisateurs & rôles → ligne de l'utilisateur → **Réinitialiser le mot de passe**.
 
 ## Pièges fréquents
@@ -43,6 +45,7 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 - **« Vous ne pouvez pas désactiver votre propre compte. »** : passer par un autre administrateur.
 - **Numérotation** : le compteur ne recule jamais. Ne pas modifier le préfixe en cours d'année sans raison.
 - **Réouverture de période** : chaque réouverture change des chiffres déjà déclarés ; ne rouvrir qu'à la demande du comptable.
+- **Mot de passe SMTP** : il n'est jamais réaffiché ; « Le mot de passe SMTP enregistré ne peut plus être déchiffré » après une réinstallation du serveur → le retaper dans Paramètres → E-mail.
 - **Garder au moins deux administrateurs** pour ne jamais être bloqué.
 - **Dérogation plafond** : ne pas donner ce droit largement ; chaque dérogation est tracée avec son motif. Une commande confirmée avec dérogation n'est plus contrôlée à la livraison ni à la facturation.
 - **Ajustement « En attente de validation par le responsable stock. »** : un ajustement préparé n'a aucun effet tant qu'il n'est pas validé ; vérifier qu'un responsable stock est bien désigné.
@@ -53,6 +56,7 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 - [Stock](../modules/stock.md)
 - [Ventes](../modules/ventes.md) (plafond de crédit, avoirs)
 - [Guide du responsable stock](responsable-stock.md)
+- [E-mails et relances](../modules/emails-relances.md)
 - [Catalogue](../modules/catalogue.md)
 - [Caisse et comptoir](../modules/caisse-comptoir.md)
 - [Tableau de bord](../modules/tableau-de-bord.md)

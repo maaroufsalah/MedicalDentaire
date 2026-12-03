@@ -15,6 +15,7 @@
     <PackageReference Include="ClosedXML" />
     <PackageReference Include="QuestPDF" />
     <PackageReference Include="ZXing.Net" />
+    <PackageReference Include="MailKit" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Pdf\Fonts\*.ttf" />

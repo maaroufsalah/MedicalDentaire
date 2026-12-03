@@ -169,6 +169,14 @@ POS sale = SalesOrder (Channel Pos) + Invoice + DeliveryNote validated immediate
 - `invoice_lines.shipment_id`: the billable delivery-fee line of a shipment. `delivery_notes.status` gains `Returned`.
 - `outbox_messages` (transactional outbox, all modules): type, payload jsonb, occurred_at, processed_at, attempts, error.
 
+## 7c. E-mails and customer reminders (MAIL-01)
+
+- `mail_settings` (one per tenant, created on first save): enabled (false by default), host, port, security (None/StartTls/Ssl), username, password_protected (ASP.NET Core Data Protection payload, never returned, redacted from the audit trail), sender_name, sender_address, reply_to, dunning_level_days int[] (default {0,15,30}), xmin version.
+- `mail_templates`: key (`Quote`, `Invoice`, `CreditNote`, `CustomerStatement`, `PurchaseOrder`, `Dunning.1`…`Dunning.5`) × language (Fr/Ar), subject, body. Only overrides are stored; a missing row = built-in default. Unique (tenant, key, language).
+- `outbound_emails` (queue + history, not in the automatic change trail): purpose (Document/Dunning/Test), partner_id, language, dunning_level, to / cc (comma-separated), subject, body, status Queued/Sent/Failed, attempts, last_error, next_attempt_at, created_at/by, sent_at. Index (status, next_attempt_at) for the worker.
+- `outbound_email_attachments`: file_name, content_type, content bytea (the rendered PDF; emptied once sent, the name stays).
+- `outbound_email_documents`: (document_type, document_id) of each document an e-mail is about — the document history and the last reminder level per invoice read it (a reminder links every invoice it lists; a statement links the customer id).
+
 ## 8. WooCommerce (Phase 2 — designed, not built)
 
 `WooStore` (encrypted keys, price mode TTC/HT, warehouses), `WooProductMap`, `WooCustomerMap`, `WooOrderMap`, `InboxMessage` (idempotency key), `OutboxMessage`, `SyncLog`. See ARCHITECTURE §5.

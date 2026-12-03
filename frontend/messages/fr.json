@@ -126,7 +126,9 @@
     "agedBalance": "Balance âgée",
     "latePayments": "Retards de paiement",
     "stampDuty": "Droit de timbre",
-    "accountingSettings": "Comptabilité & conformité"
+    "accountingSettings": "Comptabilité & conformité",
+    "dunning": "Relances",
+    "emailSettings": "E-mail"
   },
   "search": {
     "title": "Recherche globale",
@@ -274,7 +276,8 @@
       "Cash": "Caisse",
       "Dashboard": "Tableau de bord",
       "Deliveries": "Livraisons",
-      "Accounting": "Comptabilité"
+      "Accounting": "Comptabilité",
+      "Mail": "E-mail"
     },
     "actions": {
       "Settings_View": "Voir les paramètres",
@@ -328,7 +331,9 @@
       "Deliveries_Remit": "Remises des fonds",
       "Accounting_View": "Voir les états comptables et exporter",
       "Accounting_ClosePeriod": "Clôturer une période",
-      "Settings_ReopenPeriod": "Rouvrir une période clôturée"
+      "Settings_ReopenPeriod": "Rouvrir une période clôturée",
+      "Mail_Send": "Envoyer des documents par e-mail",
+      "Sales_Dunning": "Relancer les clients (factures échues)"
     }
   },
   "documentTypes": {
@@ -514,7 +519,17 @@
     "ACCOUNT_KEY_UNKNOWN": "Compte inconnu : {key}.",
     "PERIOD_RANGE": "Période invalide : la fin doit suivre le début (deux ans au maximum).",
     "AGING_BUCKETS": "Tranches invalides : nombres de jours croissants séparés par des virgules (8 au maximum).",
-    "ACCOUNT_FORMAT": "Un compte ou un code journal ne contient que des lettres, des chiffres ou des points."
+    "ACCOUNT_FORMAT": "Un compte ou un code journal ne contient que des lettres, des chiffres ou des points.",
+    "MAIL_DISABLED": "L'envoi d'e-mails est désactivé (Paramètres → E-mail).",
+    "MAIL_NOT_CONFIGURED": "Serveur SMTP ou adresse de l'expéditeur manquant (Paramètres → E-mail).",
+    "MAIL_PASSWORD_UNREADABLE": "Le mot de passe SMTP enregistré ne peut plus être déchiffré : saisissez-le à nouveau.",
+    "MAIL_TEST_FAILED": "L'e-mail de test n'a pas pu être envoyé.",
+    "MAIL_RECIPIENTS": "Indiquez au moins un destinataire valide (20 au maximum).",
+    "MAIL_DOCUMENT_DRAFT": "Émettez le document avant de l'envoyer.",
+    "MAIL_TEMPLATE_UNKNOWN": "Modèle d'e-mail inconnu.",
+    "DUNNING_NOTHING_TO_SEND": "Aucune des factures sélectionnées n'est encore échue et impayée.",
+    "DUNNING_LEVELS": "Niveaux de relance invalides : 1 à 5 nombres de jours croissants (0 à 3650).",
+    "EMAIL_LIST": "Liste d'adresses e-mail invalide."
   },
   "catalog": {
     "nameAr": "Nom en arabe",
@@ -1424,7 +1439,9 @@
     "REFUND_EXCEEDS_CREDIT": "Le montant dépasse le crédit disponible ({available} MAD).",
     "DELIVERY_NOTE_NOT_SHIPPABLE": "{number} n'est pas un bon de livraison validé : il ne peut pas être expédié.",
     "ALREADY_SHIPPED": "{number} est déjà dans l'expédition {shipment}.",
-    "DRAFT_INVOICE_EXISTS": "Supprimez d'abord la facture brouillon {number}."
+    "DRAFT_INVOICE_EXISTS": "Supprimez d'abord la facture brouillon {number}.",
+    "MAIL_TEST_FAILED": "L'e-mail de test n'a pas pu être envoyé : {error}",
+    "MAIL_RECIPIENTS": "Adresse e-mail invalide : {address}"
   },
   "creditLimit": {
     "outstanding": "Encours",
@@ -1935,6 +1952,150 @@
       "count": "Encaissements",
       "total": "Total du droit de timbre",
       "empty": "Aucun droit de timbre sur ce mois."
+    }
+  },
+  "mail": {
+    "send": "Envoyer par e-mail",
+    "disabledHint": "L'envoi d'e-mails est désactivé. Un administrateur peut l'activer dans Paramètres → E-mail.",
+    "dialogTitle": "Envoyer par e-mail",
+    "dialogHint": "Le document est joint en PDF dans la langue choisie. L'e-mail part en arrière-plan dans les secondes qui suivent.",
+    "language": "Langue",
+    "languages": {
+      "Fr": "Français",
+      "Ar": "Arabe"
+    },
+    "to": "À",
+    "cc": "Copie (Cc)",
+    "subject": "Objet",
+    "body": "Message",
+    "recipientsHint": "Séparez les adresses par des virgules. Ajouter un contact :",
+    "noRecipient": "Ce tiers n'a pas d'adresse e-mail : saisissez-en une.",
+    "attachment": "Pièce jointe : {name} (PDF, {language})",
+    "queued": "E-mail mis en file d'envoi.",
+    "sendAction": "Envoyer",
+    "history": {
+      "title": "E-mails envoyés",
+      "date": "Date",
+      "to": "Destinataires",
+      "subject": "Objet",
+      "status": "Statut",
+      "by": "Par",
+      "level": "Relance niveau {level}",
+      "attempts": "{count} tentative(s)",
+      "statuses": {
+        "Queued": "En attente",
+        "Sent": "Envoyé",
+        "Failed": "Échec"
+      },
+      "purposes": {
+        "Document": "Document",
+        "Dunning": "Relance",
+        "Test": "Test"
+      },
+      "languages": {
+        "Fr": "Français",
+        "Ar": "Arabe"
+      }
+    },
+    "settings": {
+      "title": "E-mail",
+      "hint": "Serveur d'envoi (SMTP), modèles des messages et niveaux de relance.",
+      "tabs": {
+        "smtp": "Serveur SMTP",
+        "templates": "Modèles",
+        "dunning": "Niveaux de relance"
+      },
+      "enabled": "Activer l'envoi d'e-mails",
+      "enabledHint": "Désactivé par défaut : tant qu'il est désactivé, aucun e-mail ne part et les boutons d'envoi sont grisés.",
+      "server": "Serveur",
+      "sender": "Expéditeur",
+      "host": "Serveur SMTP",
+      "port": "Port",
+      "security": "Sécurité",
+      "securities": {
+        "None": "Aucune",
+        "StartTls": "STARTTLS",
+        "Ssl": "SSL/TLS"
+      },
+      "username": "Identifiant",
+      "password": "Mot de passe",
+      "passwordSet": "Un mot de passe est enregistré (chiffré). Laissez vide pour le conserver.",
+      "passwordNone": "Aucun mot de passe enregistré.",
+      "clearPassword": "Effacer le mot de passe enregistré",
+      "senderName": "Nom de l'expéditeur",
+      "senderAddress": "Adresse de l'expéditeur",
+      "replyTo": "Adresse de réponse",
+      "test": "Envoyer un e-mail de test",
+      "testTitle": "E-mail de test",
+      "testHint": "Utilise les paramètres enregistrés : enregistrez d'abord vos modifications. Le test fonctionne même si l'envoi est désactivé.",
+      "testTo": "Adresse de destination",
+      "testSend": "Envoyer le test",
+      "testSent": "E-mail de test envoyé à {to}.",
+      "template": "Modèle",
+      "templateKeys": {
+        "Quote": "Devis",
+        "Invoice": "Facture",
+        "CreditNote": "Avoir",
+        "CustomerStatement": "Relevé de compte",
+        "PurchaseOrder": "Bon de commande",
+        "dunning": "Relance niveau {level}"
+      },
+      "languages": {
+        "Fr": "Français",
+        "Ar": "Arabe"
+      },
+      "isDefault": "Modèle par défaut",
+      "customized": "Modèle personnalisé",
+      "subject": "Objet",
+      "body": "Message",
+      "placeholders": "Variables :",
+      "placeholdersHint": "Chaque variable entre accolades est remplacée à l'envoi (nom du client, numéro, montant TTC, échéance, société…).",
+      "reset": "Rétablir le modèle par défaut",
+      "resetDone": "Modèle par défaut rétabli.",
+      "dunningDays": "Jours après l'échéance, par niveau",
+      "dunningDaysInvalid": "1 à 5 nombres de jours croissants (0 à 3650), séparés par des virgules.",
+      "dunningDaysHint": "Par défaut 0, 15, 30 : niveau 1 dès le lendemain de l'échéance, niveau 2 à J+15, niveau 3 à J+30. Chaque niveau a son modèle FR/AR (onglet Modèles).",
+      "levelFrom": "Niveau {level} : à partir de {days} jour(s) de retard",
+      "dunningRule": "Les niveaux montent un par un : le niveau suivant est proposé quand la facture a atteint son nombre de jours de retard et que l'écart entre les deux niveaux s'est écoulé depuis la relance précédente. Rien n'est envoyé automatiquement."
+    },
+    "dunning": {
+      "title": "Relances clients",
+      "hint": "Factures échues non soldées (échéances loi 69-21). Rien n'est envoyé automatiquement.",
+      "columns": {
+        "customer": "Client",
+        "invoice": "Facture",
+        "dueDate": "Échéance",
+        "daysOverdue": "Jours de retard",
+        "balance": "Reste dû",
+        "lastReminder": "Dernière relance",
+        "suggested": "Niveau suggéré"
+      },
+      "selectAll": "Tout sélectionner sur la page",
+      "noEmail": "Pas d'adresse e-mail",
+      "never": "Jamais",
+      "levelOption": "Niveau {level}",
+      "nextOn": "Niveau suivant le {date}",
+      "maxReached": "Dernier niveau atteint",
+      "send": "Envoyer les relances",
+      "selected": "{count} facture(s) sélectionnée(s) · {amount}",
+      "clearSelection": "Vider la sélection",
+      "empty": "Aucune facture échue.",
+      "minDays": "Retard minimum (jours)",
+      "onlySuggested": "À relancer uniquement",
+      "dialogTitle": "Envoyer les relances",
+      "dialogHint": "{count} e-mail(s) : un par client, regroupant ses factures sélectionnées. Vérifiez les destinataires avant d'envoyer.",
+      "level": "Niveau",
+      "levelSuggested": "Niveau suggéré",
+      "attachStatement": "Joindre le relevé de compte (PDF)",
+      "total": "Total dû",
+      "sent": "{emails} relance(s) mise(s) en file d'envoi ({invoices} facture(s)).",
+      "sendCount": "Envoyer ({count})",
+      "historyTitle": "Relances envoyées",
+      "historyEmpty": "Aucune relance envoyée à ce client."
+    },
+    "customerTabs": {
+      "profile": "Fiche",
+      "dunning": "Relances"
     }
   }
 }

@@ -2,7 +2,7 @@
 module: role-commercial
 titre: Guide du commercial
 rôles: [commercial]
-mots-clés: [commercial, ventes, devis, commande client, réservation, FEFO, livraison, facture, émettre, encaisser, clients, liste de prix, avoir brouillon, préparer des avoirs, encours, plafond de crédit, disponible, dérogation]
+mots-clés: [commercial, ventes, devis, commande client, réservation, FEFO, livraison, facture, émettre, encaisser, clients, liste de prix, avoir brouillon, préparer des avoirs, encours, plafond de crédit, disponible, dérogation, envoyer par e-mail, relances, niveau de relance]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -20,13 +20,15 @@ Permissions du rôle **Commercial** :
 - **Voir les ventes**, **Gérer les devis**, **Gérer les commandes**, **Livrer**, **Facturer**.
 - **Préparer des avoirs** : créer un avoir en brouillon depuis une facture (**Faire un avoir**).
 - **Voir les paiements** et **Encaisser**.
+- **Envoyer des documents par e-mail** : devis, factures, avoirs et relevés (bouton **Envoyer par e-mail**).
+- **Relancer les clients (factures échues)** : menu **Ventes → Relances**.
 
 Non inclus par défaut : **Émettre et affecter des avoirs** (comptable ou administrateur), **Dérogation plafond** (administrateur), **Gérer les prix**.
 
 ## Ma première journée
 1. Créer ou vérifier un client : Tiers → Clients → **Nouveau client**. Choisir le **Type** (Cabinet dentaire, Médecin, Clinique, Laboratoire, Revendeur, Particulier), l'**Identifiant fiscal**, la **Condition de paiement**, la **Liste de prix** et le **Plafond de crédit**.
 2. Faire un devis : Ventes → Devis → **Nouveau devis**. Choisir d'abord le client (par exemple Clinique Atlas) : les prix viennent de sa liste de prix. Scanner ou choisir les produits, puis **Enregistrer**.
-3. **Marquer envoyé**, puis **Accepter** ou **Refuser** selon la réponse.
+3. **Envoyer par e-mail** (si l'envoi est activé) : langue **Français** ou **Arabe**, vérifier **À** et le message, **Envoyer** ; le devis part en PDF. Puis **Marquer envoyé**, et **Accepter** ou **Refuser** selon la réponse.
 4. **Transformer en commande** et choisir l'entrepôt : une commande brouillon reprend lignes et prix.
 5. Ventes → Commandes client → ouvrir la commande et regarder le bloc « Encours / Plafond / Disponible / Crédit client » du client. **Confirmer** : le stock disponible est réservé, lots à péremption la plus proche en premier. Si la commande fait dépasser le plafond de crédit, la fenêtre « Plafond de crédit dépassé » s'affiche (voir Pièges fréquents).
 6. **Préparer la livraison** : un bon de livraison est créé pour le magasin.
@@ -38,7 +40,7 @@ Non inclus par défaut : **Émettre et affecter des avoirs** (comptable ou admin
 ## Mes tâches quotidiennes
 - Suivre les devis en attente et les commandes à confirmer.
 - Facturer les livraisons validées : depuis la commande (**Facturer** reprend toutes les livraisons validées) ou depuis le bon de livraison.
-- Relancer les impayés : Ventes → Factures → filtre **En retard uniquement**.
+- Relancer les impayés : **Ventes → Relances** → cocher **À relancer uniquement**, sélectionner les factures, **Envoyer les relances** (un e-mail par client, niveau suggéré, relevé joint si coché). Exemple : Clinique Atlas, FA-2026-00041 échue depuis 33 jours et jamais relancée → **Niveau 1** ; le niveau 2 sera proposé 15 jours après cette relance. L'historique est dans l'onglet **Relances** du client.
 - Surveiller l'encours des gros clients avant de confirmer : fiche client (Tiers → Clients → client, carte « Conditions commerciales ») : **Encours**, **Plafond**, **Disponible**, **Crédit client**.
 - Enregistrer les encaissements : Caisse & paiements → Paiements → **Encaissement**, puis **Imputer automatiquement**.
 
@@ -50,6 +52,8 @@ Non inclus par défaut : **Émettre et affecter des avoirs** (comptable ou admin
 - **Facture émise** : elle ne se modifie plus. Une erreur se corrige par un avoir (**Faire un avoir**) que vous préparez en brouillon ; le comptable ou l'administrateur l'émet.
 - **« Plafond de crédit dépassé : encours … + … = … MAD pour un plafond de … MAD. »** : la commande ferait dépasser le plafond du client. Encaisser un règlement du client (son encours baisse), ou demander à un utilisateur habilité (dérogation plafond) de **Forcer avec dérogation** avec un motif. Exemple : Cabinet Dr Benali, plafond 20 000,00 MAD, encours 13 500,00 MAD → une commande de 8 000,00 MAD TTC est refusée (21 500,00 MAD), une commande de 6 000,00 MAD passe.
 - **Plafond à 0** : cela veut dire **Aucun plafond**, pas « crédit interdit ».
+- **Bouton « Envoyer par e-mail » grisé** : l'envoi d'e-mails n'est pas encore activé (Paramètres → E-mail) ; prévenir l'administrateur. Une facture en brouillon ne s'envoie pas : **Émettre** d'abord.
+- **Relance à un client sans adresse** (« Pas d'adresse e-mail ») : saisir l'adresse dans la fenêtre, puis la compléter sur la fiche client pour la prochaine fois.
 - **Paiement supérieur aux factures** : l'excédent devient une **Avance** sur le compte du client.
 
 ## Pour aller plus loin
@@ -58,3 +62,4 @@ Non inclus par défaut : **Émettre et affecter des avoirs** (comptable ou admin
 - [Catalogue](../modules/catalogue.md)
 - [Trésorerie et paiements](../modules/tresorerie-paiements.md)
 - [Tableau de bord](../modules/tableau-de-bord.md)
+- [E-mails et relances](../modules/emails-relances.md)

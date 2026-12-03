@@ -13,6 +13,7 @@ host PostgreSQL 17 cluster.
 | `/opt/medicaldentaire/.env.prod` | settings and secrets (mode 600, never in git) — template: `.env.prod.example` |
 | `/opt/medicaldentaire/recette-accounts.txt` | initial passwords of the test accounts (mode 600) |
 | `/opt/medicaldentaire/storage` | uploaded files (logos), owned by uid 1654 (`app` user of the API image) |
+| `/opt/medicaldentaire/storage/keys` | ASP.NET Core Data Protection key ring (`DataProtection__KeysPath=/data/storage/keys` in the container): encrypts the SMTP password stored in the database. Created by the API on first use |
 | `/opt/medicaldentaire/state` | `current` / `previous` image tags (git short SHA) |
 | `/opt/medicaldentaire/backups` | database dumps taken before each deployment (last 10 kept) |
 | `/etc/nginx/sites-available/medicaldentaire-recette.conf` | copy of `deploy/nginx/medicaldentaire-recette.conf` |
@@ -130,6 +131,8 @@ Docker logs rotate (10 MB × 5 files per container).
 | `DB_*` | host PostgreSQL connection |
 | `JWT_SECRET` | access-token signing key (≥ 32 bytes) |
 | `STORAGE_DIR` | host folder mounted as `/data/storage` |
+| `DataProtection__KeysPath` (set in `docker-compose.prod.yml`, not in `.env.prod`) | `/data/storage/keys`: the Data Protection key ring lives in the mounted storage volume, so it survives redeployments and is part of the daily storage backup. **Losing or replacing this folder makes the stored SMTP password unreadable**: the API then answers `MAIL_PASSWORD_UNREADABLE` and the administrator types the password again in Paramètres → E-mail |
+| `Mail__PollSeconds` (optional) | how often the API sends the queued e-mails (default 10 s) |
 | `SEED_PASSWORD_*` | initial passwords of the seeded accounts (used only when an account is created) |
 | `APP_ENVIRONMENT` | `Production` (default) or `Recette`. Only `Recette` lets the seed store simple test passwords and honour `SEED_RESET_PASSWORDS` |
 | `SEED_ADMIN_EMAIL` | administrator sign-in address (recette: `admin@gmail.com`); an existing `admin@demo.ma` is renamed on the next seed |
@@ -139,6 +142,12 @@ Sign-in protection: 5 failed sign-ins on one account lock it for 15 minutes; 5 f
 15 minutes (HTTP 429). Re-seed the recette passwords: set `SEED_RESET_PASSWORDS=true`, run
 `docker compose --env-file /opt/medicaldentaire/.env.prod -f /opt/medicaldentaire/app/docker-compose.prod.yml -p medicaldentaire --profile tools run --rm dbtool seed`,
 then set it back to `false`.
+
+E-mail (MAIL-01): the SMTP server is configured per tenant in the app (Paramètres → E-mail), disabled by default;
+no SMTP secret is ever in `.env.prod` or in git. E-mails are queued in the `outbound_emails` table and sent by a
+background worker of the API (5 attempts: 1, 5, 15, 60 min). One API instance only: a second instance would need a
+row lock on the queue first. Outbound SMTP ports (587/465) must be allowed by the VPS firewall for the API container
+(host network).
 
 In production the auth cookies are `Secure`, `HttpOnly` (except the non-secret session marker) and
 `SameSite=Strict`. The web and the API share one origin, so no CORS is configured.

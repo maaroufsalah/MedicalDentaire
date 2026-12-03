@@ -21,6 +21,7 @@ Permissions du rôle **Purchasing** :
 - **Voir les achats**, **Gérer les commandes fournisseur**, **Réceptionner**, **Valider une réception**.
 - **Factures fournisseur** et **Retours fournisseur**.
 - **Voir les paiements** et **Décaisser** (règlements fournisseur).
+- **Envoyer des documents par e-mail** : bouton **Envoyer par e-mail** sur une commande fournisseur (PDF joint, voir [E-mails et relances](../modules/emails-relances.md)).
 
 Non inclus par défaut : **Gérer les prix** (listes de prix), **Importer des produits**, **Réception sans commande**, **Voir la valorisation**.
 

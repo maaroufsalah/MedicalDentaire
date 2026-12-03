@@ -135,6 +135,8 @@ Les termes sont classés par ordre alphabétique. Les mots en gras sont ceux aff
 
 **Règlement fournisseur** — Paiement envoyé à un fournisseur, imputé sur ses factures. Il s'affiche comme un **Décaissement** (préfixe DEC).
 
+**Relance (niveau de relance)** — E-mail envoyé à un client pour une ou plusieurs factures échues. Niveau 1 = rappel, 2 = deuxième relance, 3 = dernière relance avant mise en demeure ; le **Niveau suggéré** dépend des jours de retard et de la dernière relance (réglages 0 / 15 / 30 jours par défaut). Rien ne part automatiquement. Menu : Ventes → Relances.
+
 **Reliquat** — Quantité commandée pas encore reçue ou livrée. Clôturer une commande annule l'attente du reliquat.
 
 **Régime de TVA (débits / encaissements)** — Règle de la date à laquelle la TVA est due : au régime des **débits**, à la date de la facture ; au régime des **encaissements**, au moment du paiement, au prorata de la part payée. Réglage : Paramètres → Comptabilité & conformité (à valider par le comptable).

@@ -171,15 +171,18 @@ public sealed class SalesTests(ApiFactory factory)
         var lines = new[] { new { variantId = variant.VariantId, quantity = 1m, unitPriceHt = 100m, discountPercent = 0m } };
 
         Domain.Settings.PaymentTerm? term;
+        int defaultDays;
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var tenantId = await db.Tenants.Where(t => t.Slug == "demo").Select(t => t.Id).FirstAsync(Ct);
             using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>().Enter(tenantId);
             term = await db.Customers.Where(c => c.Id == customer.Id).Select(c => c.PaymentTerm).FirstOrDefaultAsync(Ct);
+            defaultDays = (await Application.Accounting.AccountingSettingsLoader.LoadAsync(db, Ct)).DefaultPaymentDays;
         }
 
-        DateOnly Due(DateOnly from) => term?.DueDate(from) ?? from;
+        // Without a payment term the invoice falls back to the default delay setting (law 69-21).
+        DateOnly Due(DateOnly from) => term?.DueDate(from) ?? from.AddDays(defaultDays);
 
         var fromTerms = await (await client.PostAsJsonAsync("/api/sales/invoices", new { customerId = customer.Id, documentDate = draftDate, lines }, Ct)).Content.ReadFromJsonAsync<Dated>(Ct);
         fromTerms!.DueDate.Should().Be(Due(draftDate));

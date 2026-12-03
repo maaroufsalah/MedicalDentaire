@@ -2,7 +2,7 @@
 module: tiers
 titre: Tiers — clients et fournisseurs
 rôles: [administrateur, commercial, acheteur, comptable, magasinier, caissier]
-mots-clés: [tiers, client, fournisseur, fiche client, type de client, cabinet dentaire, clinique, laboratoire, revendeur, particulier, ICE, identifiant fiscal, IF, registre de commerce, RC, condition de paiement, échéance, fin de mois, liste de prix, plafond de crédit, solde, encours, avance, contacts, adresses, disponible, crédit client, aucun plafond, dérogation, rembourser, remboursement, avoir fournisseur]
+mots-clés: [tiers, client, fournisseur, fiche client, type de client, cabinet dentaire, clinique, laboratoire, revendeur, particulier, ICE, identifiant fiscal, IF, registre de commerce, RC, condition de paiement, échéance, fin de mois, liste de prix, plafond de crédit, solde, encours, avance, contacts, adresses, disponible, crédit client, aucun plafond, dérogation, rembourser, remboursement, avoir fournisseur, relances, onglet Relances, envoyer le relevé par e-mail, contacts e-mail]
 langue: fr
 mis_à_jour: 2026-12-03
 ---
@@ -72,6 +72,7 @@ Menu : **Tiers** → **Clients** et **Tiers** → **Fournisseurs**.
    - en bas, « Totaux de la période » (débit, crédit) et « Solde final au … ».
 5. **Exporter Excel** télécharge le relevé (`releve-<code>-<du>-<au>.xlsx`, en arabe si l'interface est en arabe).
 6. **Imprimer** ouvre le PDF (français par défaut ; la flèche propose Français, العربية ou bilingue) avec l'en-tête de la société, prêt à envoyer au tiers.
+7. **Envoyer par e-mail** (clients uniquement, si l'envoi est activé dans **Paramètres → E-mail**) : le relevé de la période affichée part en PDF au client, en français ou en arabe ; le bloc **E-mails envoyés** apparaît sous le relevé. Voir [emails-relances.md](emails-relances.md).
 
 Opérations prises en compte :
 - **Client** — au débit : « Facture » (factures émises) et « Annulation de règlement » ; au crédit : « Avoir » (part imputée sur la facture) et « Règlement ».
@@ -93,6 +94,13 @@ Le « Solde final » d'un relevé arrêté à aujourd'hui est exactement le sold
 | | **Solde final au 02/12/2026** | | | **500,00** |
 
 Solde final = 0,00 + 1 200,00 − 700,00 = **500,00 DH**, le même montant que la colonne « Solde » de la liste des clients.
+
+### Voir les relances envoyées à un client
+1. **Tiers** → **Clients** → ouvrez le client.
+2. Onglet **Relances** (à côté de **Fiche**, visible avec la permission « Relancer les clients (factures échues) ») : chaque relance avec sa date, ses destinataires, son objet et son niveau, son statut (**En attente**, **Envoyé**, **Échec**), son auteur et les factures qu'elle listait.
+3. Pour envoyer une nouvelle relance : **Ventes → Relances** (voir [emails-relances.md](emails-relances.md) §3.4).
+
+L'**E-mail** de la fiche et les e-mails des **Contacts** sont proposés comme destinataires de tous les envois (le premier : e-mail de la fiche, sinon le premier contact). Un client sans aucune adresse est signalé « Pas d'adresse e-mail » dans les relances.
 
 ### Associer une liste de prix à un type de client
 1. **Tiers** → **Clients** → **Listes de prix par type**.
@@ -160,6 +168,8 @@ Le passage Actif ↔ Inactif se fait avec l'interrupteur « Actif » de la carte
 | Créer, modifier, supprimer un client ou un fournisseur | Gérer les tiers | Administrateur, Commercial, Acheteur |
 | **Listes de prix par type** | Gérer les prix | Administrateur |
 | **Relevé** de compte (écran, Excel, PDF) | Voir les tiers + Voir les paiements | Administrateur, Commercial, Acheteur, Caissier |
+| **Envoyer par e-mail** le relevé | + Envoyer des documents par e-mail | Administrateur, Commercial, Comptable |
+| Onglet **Relances** du client | Relancer les clients (factures échues) | Administrateur, Commercial, Comptable |
 
 Sans « Gérer les tiers », la fiche s'ouvre en lecture seule. Un caissier sans « Voir les tiers » ne peut vendre au comptoir qu'à un client de passage (voir [caisse-comptoir.md](caisse-comptoir.md)). Guides par rôle : [administrateur](../roles/administrateur.md), [commercial](../roles/commercial.md), [acheteur](../roles/acheteur.md), [comptable](../roles/comptable.md), [magasinier](../roles/magasinier.md), [caissier](../roles/caissier.md).
 
@@ -184,6 +194,7 @@ Sans « Gérer les tiers », la fiche s'ouvre en lecture seule. Un caissier sans
 - **Catalogue** ([catalogue.md](catalogue.md)) : listes de prix et paliers de quantité.
 - **Paramètres** ([parametres.md](parametres.md)) : conditions de paiement, numérotation des codes tiers, rôles.
 - **Tableau de bord** ([tableau-de-bord.md](tableau-de-bord.md)) : suivi global de l'activité.
+- **E-mails et relances** ([emails-relances.md](emails-relances.md)) : destinataires proposés, relevé par e-mail, onglet **Relances**.
 
 ## FAQ
 

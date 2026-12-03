@@ -12,6 +12,8 @@ import { isBefore, useDocumentCheck } from '@/components/documents/document-chec
 import { PrintButton } from '@/components/documents/print-button';
 import { RemoteSelect } from '@/components/forms/fields';
 import { PageHeader } from '@/components/layout/page-header';
+import { EmailHistory } from '@/components/mail/email-history';
+import { SendEmailButton } from '@/components/mail/send-email';
 import { WarehouseSelect } from '@/components/stock/selects';
 import { useWarehouses } from '@/components/stock/use-warehouses';
 import { Button } from '@/components/ui/button';
@@ -113,6 +115,7 @@ function OrderEditor({ id, order }: { id: string; order?: Order }) {
           {order && <StatusBadge tone={statusTone[order.status]}>{td(`statuses.${order.status}`)}</StatusBadge>}
           <Button variant="outline" size="sm" asChild><Link href="/purchasing/orders"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tc('back')}</Link></Button>
           {order && <PrintButton type="purchase-order" id={order.id} />}
+          {order && <SendEmailButton type="purchase-order" id={order.id} />}
           {editable && <Button variant="outline" size="sm" disabled={busy} onClick={save}><Save className="size-4" />{tc('save')}</Button>}
           {editable && <Button size="sm" disabled={busy || lines.length === 0 || !supplierId} onClick={() => changeStatus('Confirmed')}><CheckCircle2 className="size-4" />{t('orders.confirm')}</Button>}
           {order && ['Confirmed', 'PartiallyReceived'].includes(order.status) && can('Purchasing.Receive') && <Button size="sm" disabled={busy} onClick={receive}><PackageCheck className="size-4" />{t('orders.receive')}</Button>}
@@ -131,6 +134,7 @@ function OrderEditor({ id, order }: { id: string; order?: Order }) {
         </CardContent>
       </Card>
       <LinesEditor lines={lines} onChange={setLines} readOnly={!editable} priceFor={(v) => v.purchasePrice} processedLabel={order && !draft ? t('received') : undefined} />
+      {order && <EmailHistory type="purchase-order" id={order.id} />}
     </>
   );
 }
