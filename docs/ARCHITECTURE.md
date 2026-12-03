@@ -33,7 +33,7 @@ MedicalDentaire/
       MedicalDentaire.IntegrationTests/ API + DB (WebApplicationFactory, Postgres)
   frontend/                          Next.js app (pnpm)
   docs/
-  docker-compose.yml
+  docker-compose.dev.yml / docker-compose.prod.yml
   .env.example
 ```
 
@@ -132,7 +132,7 @@ SaveChanges interceptor writes one `AuditLog` row per changed entity (before/aft
 ## 6. Environments
 
 - **Dev**: API and web run locally; PostgreSQL is on the VPS (`medicaldentaire_dev`, dedicated owner without superuser rights), reached through an SSH tunnel (`localhost:15432 → VPS:5432`). Migrations and demo seed only ever target `medicaldentaire_dev`.
-- **Prod** (later): `docker-compose.yml` (postgres, api, web) deployed to `/opt/medicaldentaire` on the VPS, separate `medicaldentaire_prod` database.
+- **Recette**: `docker-compose.prod.yml` deployed to `/opt/medicaldentaire` on the VPS by `deploy/deploy.sh`, database `medicaldentaire_recette` (see `docs/DEPLOY.md`). Production will reuse it with a `medicaldentaire_prod` database.
 
 ## 7. Reuse map
 

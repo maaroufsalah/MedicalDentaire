@@ -1,5 +1,6 @@
-# Deployment stack (not used for local development, which runs against the VPS dev database).
-# Usage: cp .env.example .env && docker compose up -d --build
+# DEVELOPMENT ONLY — self-contained stack with its own PostgreSQL, for trying the app on a machine with Docker.
+# Never used on the VPS (recette/production: docker-compose.prod.yml, docs/DEPLOY.md).
+# Usage: cp .env.example .env && docker compose -f docker-compose.dev.yml up -d --build
 name: medicaldentaire
 
 services:

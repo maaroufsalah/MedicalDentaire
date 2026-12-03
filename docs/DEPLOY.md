@@ -111,10 +111,17 @@ Docker logs rotate (10 MB × 5 files per container).
   every database of the cluster, `medicaldentaire_recette` included, into `/opt/backups/daily` (14 days).
 - **Before each deployment**: `deploy.sh` writes `/opt/medicaldentaire/backups/predeploy_*.dump` (last 10).
 - **Manual**: `sudo -u postgres pg_dump -Fc -d medicaldentaire_recette > /tmp/md_$(date +%F).dump`.
-- **Not covered yet**: `/opt/medicaldentaire/storage` (company logo only in recette). Add it to the host
-  backup script when real files are uploaded.
+- **Uploaded files**: the same host script archives `/opt/medicaldentaire/storage` daily
+  (`pghote_medicaldentaire-storage_<stamp>.tar.zst`, same retention).
 
-## 7. Settings reference (`.env.prod`)
+## 7. Compose files
+
+| File | Use |
+|---|---|
+| `docker-compose.prod.yml` | recette / production on the VPS (host PostgreSQL), driven by `deploy/deploy.sh` |
+| `docker-compose.dev.yml` | **development only**: self-contained stack with its own PostgreSQL container, never used on the VPS |
+
+## 8. Settings reference (`.env.prod`)
 
 | Variable | Use |
 |---|---|
@@ -128,7 +135,7 @@ Docker logs rotate (10 MB × 5 files per container).
 In production the auth cookies are `Secure`, `HttpOnly` (except the non-secret session marker) and
 `SameSite=Strict`. The web and the API share one origin, so no CORS is configured.
 
-## 8. Phase 2 readiness
+## 9. Phase 2 readiness
 
 - WooCommerce webhooks reach the API through the same vhost (`/api/...`); `PUBLIC_URL` gives the callback base.
 - The in-app assistant can be added as another container on a loopback port with its own `location ^~ /api/assistant/`

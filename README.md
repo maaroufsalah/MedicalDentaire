@@ -46,4 +46,4 @@ cd frontend && pnpm typecheck && pnpm check:messages && pnpm test:e2e
 
 ## Deployment
 
-`docker-compose.yml` builds and runs postgres, a one-shot migration job, the API and the web app. Copy `.env.example` to `.env` and fill in the secrets.
+`docker-compose.dev.yml` (development only) builds and runs postgres, a one-shot migration job, the API and the web app. Copy `.env.example` to `.env` and fill in the secrets. Recette / production: `docker-compose.prod.yml` and `docs/DEPLOY.md`.
