@@ -82,7 +82,7 @@ articaïne 20 × 180, thermomètres 5 × 250 → HT **9 050,00**, TVA **1 342,00
 Écart de prix gants : +200,00, tout le stock est encore présent → **CUMP gants 42,00** (4 200 / 100). Valeur du stock **9 050,00**.
 
 **Avoir fournisseur AF-1** (type Remise, n° `DP-AV-031`) : 100,00 HT sur l'articaïne, TVA 7 % 7,00 → **107,00 TTC**.
-Pas d'effet sur le stock ni sur le CUMP. Solde dû à DentaPro : 10 392,00 − 107,00 = **10 285,00**.
+Pas d'effet sur le stock ni sur le CUMP. Solde dû à DentaPro : 10 392,00 − 107,00 = **10 285,00** ; FF-1 au statut « Partiellement payée » une fois l'avoir imputé.
 
 ## 7. Stock (`stock@`)
 
@@ -140,7 +140,7 @@ Clôture : attendu en espèces 500 + 401 = **901,00** ; compté **900,00** → *
 | Stock final | gants **24** (lot GNT-2712), articaïne **8**, thermomètres **1** (`TH-0005`) |
 | Valeur du stock | 24 × 42 + 8 × 180 + 1 × 250 = **2 698,00** |
 | TVA collectée | 401 + 126,40 + 651,20 + 150 − 22 = **1 306,60** |
-| TVA déductible | 1 342 − 7 = **1 335,00** |
+| TVA déductible du mois | **0,00** : règle marocaine « déduction au paiement » (paramètre par défaut) et FF-1 non payée. Sur la base des factures : 1 342 − 7 = 1 335,00 |
 | Droit de timbre (mois) | 3,04 + 11,33 + 1,00 = **15,37** |
 | Clients | Benali 0,00 ; Atlas 0,00 |
 | Fournisseur DentaPro | 10 285,00 dû |

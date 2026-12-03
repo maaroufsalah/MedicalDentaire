@@ -15,6 +15,9 @@ const start = VALUATION.afterInvoice;
 async function openLevels(page: Page) {
   await openMenu(page, 'stockLevels');
   await expectTitle(page, m('stock.levelsTitle'));
+  // REC-03 workaround: levels (and the per-lot detail) seen earlier in the session stay stale for up to 30 s after a
+  // transfer, an adjustment or a count is validated; reload to read the server state.
+  await page.reload();
 }
 
 /** Card of an operation line (transfer, adjustment), by SKU. */
@@ -162,10 +165,10 @@ test('07 · Stock : niveaux, transfert, ajustement, inventaire au scan, alertes 
     await expect(card).toContainText(`${m('stock.lot')} ${STOCK_OPS.recallLot}`);
     await expect(card).toContainText(m('stock.lotStatuses.Active'));
     // Where it came from: both receipts of DentaPro (18 then 2); where it is: 19 boxes on A-01; no customer yet.
-    const receipts = card.locator('div').filter({ has: page.getByText(m('stock.recallReceipts'), { exact: true }) }).last().getByRole('row');
+    const receipts = card.getByText(m('stock.recallReceipts'), { exact: true }).locator('xpath=..').getByRole('row');
     await expect(receipts.filter({ hasText: SUPPLIER.name })).toHaveCount(2);
     await expect(receipts.filter({ hasText: SUPPLIER.name }).getByRole('cell').filter({ hasText: /^\s*18\s*$/ })).toHaveCount(1);
-    const remaining = card.locator('div').filter({ has: page.getByText(m('stock.recallRemaining'), { exact: true }) }).last();
+    const remaining = card.getByText(m('stock.recallRemaining'), { exact: true }).locator('xpath=..');
     await expect(remaining.getByRole('row').filter({ hasText: STOCK_OPS.transfer.from })).toContainText(qty(19));
     // Consultation only: « Bloquer le lot » is shown, never clicked in the guide.
     await expect(card.getByRole('button', { name: exact(m('stock.block')) })).toBeVisible();

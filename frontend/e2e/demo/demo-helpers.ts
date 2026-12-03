@@ -95,7 +95,8 @@ export async function toggle(control: Locator, on: boolean) {
 /** Searchable picker backed by the API (RemoteSelect): opens it, types, picks the row containing `pick`. */
 export async function pickRemote(page: Page, combobox: Locator, search: string, pick: string | RegExp = search) {
   await combobox.click();
-  const popover = page.locator('[data-slot="popover-content"]');
+  // The previous picker may still be closing (its popover lingers a moment): the one just opened is the last portal.
+  const popover = page.locator('[data-slot="popover-content"]').last();
   await popover.getByPlaceholder(m('common.search')).fill(search);
   await popover.getByRole('option').filter({ hasText: pick }).first().click();
 }

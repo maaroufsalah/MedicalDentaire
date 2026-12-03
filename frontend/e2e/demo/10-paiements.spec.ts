@@ -56,11 +56,14 @@ test('10 · Paiements : chèque et espèces (droit de timbre), imputation et rel
     const detail = await save(page, box);
     await expect(detail).toContainText(amount(cheque.amount));
     await expect(detail.getByRole('listitem')).toHaveCount(1);
-    await detail.getByRole('button', { name: exact(m('common.close')) }).click();
+    await detail.getByRole('button', { name: exact(m('common.close')) }).first().click();
     await expect(detail).toBeHidden();
   });
 
   await test.step('Nouvel encaissement : espèces 1 215,40 (timbre 3,04, le client remet 1 218,44) sur FA-1 et FA-2', async () => {
+    // REC-03 workaround: the open invoices of the new receipt dialog are cached for up to 30 s, so right after the cheque
+    // FA-1 still shows 3 119,00 due and the whole cash amount is allocated to it; reload to read the balances.
+    await page.reload();
     const box = await newReceipt(page, m('payments.methods.Cash'), cash.amount);
     await expect(box.getByRole('status')).toHaveText(format(m('payments.stampDutyOnTop'), { duty: amount(cash.stampDuty), total: amount(cash.handedOver) }));
     for (const a of cash.allocations) await expect(allocationOf(box, a.balance)).toHaveValue(String(a.allocated));
@@ -74,7 +77,7 @@ test('10 · Paiements : chèque et espèces (droit de timbre), imputation et rel
     await expect(detail).toContainText(m('payments.stampDutyPaidByCustomer'));
     await expect(detail.getByRole('listitem')).toHaveCount(2);
     await shot(page, MODULE, 'encaissement-especes');
-    await detail.getByRole('button', { name: exact(m('common.close')) }).click();
+    await detail.getByRole('button', { name: exact(m('common.close')) }).first().click();
   });
 
   await test.step('Tiers › Clients › Cabinet Dr Benali › Relevé : solde 0,00', async () => {

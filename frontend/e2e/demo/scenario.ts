@@ -183,7 +183,12 @@ export const ANALYSIS = {
     { product: PRODUCTS.thermometre, qty: 1, cump: 250, value: 250 },
   ],
   stockValue: 2698, glovesLot: 'GNT-2712', lastSerial: 'TH-0005',
-  vatCollected: { ht: 8340, tax: 1306.6 }, vatDeductible: { ht: 8950, tax: 1335 },
+  vatCollected: { ht: 8340, tax: 1306.6 },
+  /**
+   * Deductible VAT is reported when the supplier invoice is paid (setting « Déduction au paiement », on by default, Moroccan
+   * rule) and FF-1 is still unpaid at the end of the scenario: 0,00 this month. On the invoice basis it would be 1 342 − 7 = 1 335,00.
+   */
+  vatDeductible: { ht: 0, tax: 0, invoiceBasis: { ht: 8950, tax: 1335 } },
   stampDuty: { count: 3, total: 15.37, rows: [{ customer: BENALI.name, duty: 3.04 }, { customer: ATLAS.name, duty: 11.33 }] },
   /** Journal totals derived from the documents (invoice D 3421 TTC / C 7111 + 4455; credit notes reversed). */
   journals: { sales: 9910.6, purchases: 10499 },

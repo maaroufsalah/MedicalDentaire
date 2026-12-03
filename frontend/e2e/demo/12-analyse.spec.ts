@@ -70,7 +70,7 @@ test('12 · Analyse : tableau de bord, stock final, journaux, TVA, droit de timb
     await journalTotals(page, m('accounting.journals.kinds.Purchases'), ANALYSIS.journals.purchases);
   });
 
-  await test.step('Comptabilité › TVA : collectée 1 306,60, déductible 1 335,00', async () => {
+  await test.step('Comptabilité › TVA : collectée 1 306,60, déductible 0,00 (FF-1 pas encore payée)', async () => {
     await openMenu(page, 'vat');
     await expectTitle(page, m('accounting.vat.title'));
     await expect(tile(screen, m('accounting.vat.totalHt'))).toHaveText(amount(ANALYSIS.vatCollected.ht));

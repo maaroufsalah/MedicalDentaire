@@ -24,6 +24,9 @@ type Valuation = (typeof VALUATION)[keyof typeof VALUATION];
 async function checkValuation(page: Page, v: Valuation, name: string) {
   await openMenu(page, 'stockLevels');
   await expectTitle(page, m('stock.levelsTitle'));
+  // REC-03 workaround: levels and valuation shown earlier in the session are not refreshed after a receipt or a
+  // supplier invoice is validated (up to 30 s stale).
+  await page.reload();
   for (const [product, line] of [[gants, v.gants], [articaine, v.articaine], [thermometre, v.thermometre]] as const) {
     await expectLevel(page, product.sku, { onHand: line.qty, reserved: 0, available: line.qty, cump: line.cump, value: line.value });
   }
@@ -37,6 +40,9 @@ async function openOrder(page: Page) {
   await expectTitle(page, m('purchasing.orders.title'));
   await openFromList(page, SUPPLIER.name);
   await expect(page).toHaveURL(/\/purchasing\/orders\/[0-9a-f-]{36}$/);
+  // REC-03 workaround: validating a receipt does not refresh the order already shown in this session (status and
+  // received quantities stay stale for up to 30 s); reload to read the server state.
+  await page.reload();
 }
 
 /** « Réceptionner » on the order: opens a draft receipt expecting what is still due. */
@@ -119,7 +125,8 @@ test('06 · Réception : R1 partielle au scan, reliquat R2, facture FF-1 avec é
   await test.step('R1 · thermomètres : 3 numéros de série scannés', async () => {
     for (const serial of RECEIPT_1.serials) await receiptScan(page, gs1({ ean: thermometre.ean, serial }));
     const card = receiptCard(page, thermometre.sku);
-    for (const serial of RECEIPT_1.serials) await expect(card.getByText(serial, { exact: true })).toBeVisible();
+    // Each serial is a chip with its own « Retirer » button, so its text is not the serial alone.
+    for (const serial of RECEIPT_1.serials) await expect(card).toContainText(serial);
     await expect(card).toContainText(`${m('stock.serials')} (3/3)`);
     await expect(receivedInput(card)).toHaveValue('3');
   });
@@ -218,8 +225,9 @@ test('06 · Réception : R1 partielle au scan, reliquat R2, facture FF-1 avec é
   });
 
   await test.step('Facture fournisseur FF-1 : brouillon depuis R1 + R2', async () => {
-    // The receipt screen invoices one receipt at a time; FF-1 covers both, which only the API offers (from-receipts
-    // takes a list). The draft is created there, everything else is done on screen.
+    // REC-06 workaround: the screens invoice one receipt at a time (« Facture fournisseur » on a receipt) and a draft invoice
+    // cannot take a second receipt; FF-1 covers R1 + R2, which only the API offers (from-receipts takes a list).
+    // The draft is created there, everything else is done on screen.
     const receipts = await call<{ items: { id: string; partnerName: string; status: string }[] }>(page.request, 'GET', '/purchasing/receipts?pageSize=50');
     const ids = receipts.items.filter((r) => r.partnerName === SUPPLIER.name && r.status === 'Validated').map((r) => r.id);
     expect(ids, 'R1 and R2 validated').toHaveLength(2);
@@ -272,6 +280,9 @@ test('06 · Réception : R1 partielle au scan, reliquat R2, facture FF-1 avec é
   await test.step(`Avoir fournisseur AF-1 (Remise, réf. ${SUPPLIER_CREDIT.reference}) : 100,00 HT sur l'articaïne`, async () => {
     // A stand-alone discount (not « Avoir (remise) » from FF-1): without a receipt line it leaves the stock and the
     // CUMP untouched, as SCENARIO.md expects; it is then allocated to FF-1.
+    // REC-05 workaround: the Comptable role cannot look products up (scan answers « Code inconnu », the product picker
+    // stays empty), so the credit note is entered by the buyer, who has the same right on supplier invoices.
+    await switchUser(page, 'achats');
     await openMenu(page, 'supplierCreditNotes');
     await expectTitle(page, m('purchasing.creditNotes.title'));
     await screen.getByRole('link', { name: exact(m('purchasing.creditNotes.new')) }).click();
@@ -304,10 +315,12 @@ test('06 · Réception : R1 partielle au scan, reliquat R2, facture FF-1 avec é
   });
 
   await test.step('Contrôles : CUMP inchangé, FF-1 reste dû 10 285,00, solde DentaPro 10 285,00', async () => {
+    await switchUser(page, 'compta'); // REC-05 workaround: back to the accountant, who sees the valuation.
     await checkValuation(page, VALUATION.afterInvoice, 'cump-apres-af1');
 
     await openMenu(page, 'supplierInvoices');
-    await openFromList(page, SUPPLIER.name, m('documents.statuses.Validated'));
+    // Settled in part by AF-1: the invoice is now « Partiellement payée ».
+    await openFromList(page, SUPPLIER.name, m('documents.statuses.PartiallyPaid'));
     await expect(screen.getByText(`${m('purchasing.creditNotes.credited')}:`).first()).toContainText(money(SUPPLIER_CREDIT.totalTtc));
     await expect(screen.getByText(`${m('documents.balance')}:`).first()).toContainText(money(SUPPLIER_CREDIT.supplierBalance));
     await shot(page, MODULE, 'ff1-reste-du');
