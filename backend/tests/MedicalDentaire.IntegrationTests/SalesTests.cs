@@ -28,6 +28,13 @@ public sealed class SalesTests(ApiFactory factory)
 
     private static async Task<Stock> StockOf(HttpClient c, string sku) => (await c.GetFromJsonAsync<Page<Stock>>($"/api/stock/levels?q={sku}", Ct))!.Items.Single();
 
+    /// <summary>Asserts a success status and shows the error body (code and message) when it is not.</summary>
+    private static async Task<HttpResponseMessage> Ok(HttpResponseMessage response)
+    {
+        response.IsSuccessStatusCode.Should().BeTrue($"{response.RequestMessage?.Method} {response.RequestMessage?.RequestUri?.PathAndQuery} returned {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(Ct)}");
+        return response;
+    }
+
     [Fact]
     public async Task Quote_to_credit_note_moves_stock_reservations_and_balances()
     {
@@ -92,6 +99,52 @@ public sealed class SalesTests(ApiFactory factory)
 
         (await client.GetAsync($"/api/documents/invoice/{issued.Id}/pdf?lang=de", Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await client.GetAsync($"/api/documents/invoice/{Guid.NewGuid()}/pdf", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    internal sealed record PickedLine(decimal Quantity, decimal PickedQuantity, string? LotNumber);
+    internal sealed record Picked(List<PickedLine> Lines);
+
+    [Fact]
+    public async Task Delivery_proposal_follows_the_earliest_expiry_and_a_scanned_lot_splits_one_unit()
+    {
+        var client = await factory.LoginAsync();
+        var (main, _) = await StockTests.WarehousesAsync(client);
+        var shelf = main.Locations.Single(l => l.Code == "A-01");
+        var customer = (await (await Ok(await client.PostAsJsonAsync("/api/partners/customers", new
+        {
+            name = "Clinique FEFO " + Guid.NewGuid().ToString("N")[..6], type = "Clinic", isActive = true, creditLimit = 0m,
+            contacts = Array.Empty<object>(), addresses = Array.Empty<object>(),
+        }, Ct))).Content.ReadFromJsonAsync<Customer>(Ct))!;
+        var suffix = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+        var variant = await PurchasingTests.NewProductAsync(client, "TST-FEFO-" + suffix);
+        // Received latest expiry first, so the receipt order (FIFO) alone would give the wrong answer.
+        foreach (var (lot, qty, expiry) in new[] { ("GNT-2712", 40m, new DateOnly(2027, 12, 31)), ("GNT-2709", 30m, new DateOnly(2027, 9, 30)), ("GNT-2702", 9m, new DateOnly(2027, 2, 28)), ("GNT-2806", 5m, new DateOnly(2028, 6, 30)) })
+        {
+            (await StockTests.AdjustAsync(client, main.Id, shelf.Id, variant, qty, lot + "-" + suffix, expiry)).Status.Should().Be("Validated");
+        }
+
+        var order = await (await Ok(await client.PostAsJsonAsync("/api/sales/orders", new
+        {
+            customerId = customer.Id, warehouseId = main.Id, documentDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            lines = new[] { new { variantId = variant, quantity = 50m, unitPriceHt = 10m, discountPercent = 0m } },
+        }, Ct))).Content.ReadFromJsonAsync<Doc>(Ct);
+        await Ok(await client.PostAsync($"/api/sales/orders/{order!.Id}/confirm", null, Ct));
+
+        // Reserved 9 + 30 + 11 at confirmation; the proposal must not start with the lot holding the biggest reservation.
+        var delivery = await (await Ok(await client.PostAsync($"/api/sales/orders/{order.Id}/deliveries", null, Ct))).Content.ReadFromJsonAsync<Delivery>(Ct);
+        delivery!.Lines.Select(l => (l.LotNumber, l.Quantity)).Should().Equal(("GNT-2702-" + suffix, 9m), ("GNT-2709-" + suffix, 30m), ("GNT-2712-" + suffix, 11m));
+
+        // The picker takes one unit of a lot that was not proposed: one unit moves, the other lines keep their lot.
+        var picked = await (await Ok(await client.PostAsJsonAsync($"/api/sales/deliveries/{delivery.Id}/pick", new { variantId = variant, lotNumber = "GNT-2806-" + suffix }, Ct))).Content.ReadFromJsonAsync<Picked>(Ct);
+        picked!.Lines.Select(l => (l.LotNumber, l.Quantity, l.PickedQuantity)).Should().Equal(
+            ("GNT-2702-" + suffix, 9m, 0m), ("GNT-2709-" + suffix, 30m, 0m), ("GNT-2712-" + suffix, 10m, 0m), ("GNT-2806-" + suffix, 1m, 1m));
+        picked = await (await Ok(await client.PostAsJsonAsync($"/api/sales/deliveries/{delivery.Id}/pick", new { variantId = variant, lotNumber = "GNT-2702-" + suffix }, Ct))).Content.ReadFromJsonAsync<Picked>(Ct);
+        picked!.Lines[0].PickedQuantity.Should().Be(1m);
+
+        await Ok(await client.PostAsync($"/api/sales/deliveries/{delivery.Id}/validate", null, Ct));
+        var level = await StockOf(client, "TST-FEFO-" + suffix);
+        level.OnHand.Should().Be(34m);
+        level.Reserved.Should().Be(0m);
     }
 
     [Fact]

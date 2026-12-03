@@ -93,7 +93,7 @@ internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers
                 var lot = l.LotId is { } lid ? lots.GetValueOrDefault(lid) : null;
                 return new DeliveryLineDto(l.Id, l.SalesOrderLineId, l.VariantId, v.Sku, v.Name, d.SalesOrder.Lines.First(o => o.Id == l.SalesOrderLineId).Quantity,
                     l.Quantity, l.PickedQuantity, l.LocationId, locations.GetValueOrDefault(l.LocationId) ?? "", l.LotId, lot?.LotNumber, lot?.ExpiryDate, l.Serials, v.TrackSerials);
-            }).OrderBy(l => l.Name).ToList());
+            }).OrderBy(l => l.Name).ThenBy(l => l.ExpiryDate ?? DateOnly.MaxValue).ToList()); // same product: FEFO order, as picked
     }
 
     public async Task<DeliveryDto> Handle(CreateDelivery c, CancellationToken ct)
@@ -104,7 +104,7 @@ internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers
         return await Handle(new GetDelivery(delivery.Id), ct);
     }
 
-    /// <summary>Proposes a draft delivery of what remains to deliver (reserved stock first, then FEFO); the caller saves.</summary>
+    /// <summary>Proposes a draft delivery of what remains to deliver, FEFO over the stock available to the order; the caller saves.</summary>
     internal async Task<DeliveryNote> DraftForOrderAsync(SalesOrder order, CancellationToken ct)
     {
         if (order.Status is not (SalesOrderStatus.Confirmed or SalesOrderStatus.PartiallyDelivered)) throw new DomainException("ORDER_NOT_DELIVERABLE", "Only a confirmed order can be delivered.");
@@ -118,7 +118,9 @@ internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers
         foreach (var line in order.Lines.Where(l => l.Quantity > l.DeliveredQuantity).OrderBy(l => l.Position))
         {
             var remaining = line.Quantity - line.DeliveredQuantity;
-            // Propose the reserved stock first, then any other sellable stock in the warehouse, earliest expiry first.
+            // FEFO over what this order may take (its own reservations + free stock): the earliest expiry must leave first even
+            // when a later lot holds the bigger reservation; validation moves the reservations to the lots actually delivered.
+            // Lots without expiry come last, then the oldest receipt first (FIFO).
             var sources = await (from l in db.StockLevels
                                  join loc in db.Locations on l.LocationId equals loc.Id
                                  join lot in db.Lots on l.LotId equals lot.Id into lots
@@ -126,7 +128,7 @@ internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers
                                  let reservedForMe = db.StockReservations.Where(r => r.StockLevelId == l.Id && r.SalesOrderLineId == line.Id && r.Status == ReservationStatus.Active).Sum(r => (decimal?)r.Quantity) ?? 0
                                  where l.VariantId == line.VariantId && loc.WarehouseId == order.WarehouseId && loc.Kind != LocationKind.Quarantine && l.OnHand > 0
                                        && (lot == null || (lot.Status == LotStatus.Active && (lot.ExpiryDate == null || lot.ExpiryDate >= today)))
-                                 orderby reservedForMe descending, lot == null ? DateOnly.MaxValue : lot.ExpiryDate ?? DateOnly.MaxValue
+                                 orderby lot == null ? DateOnly.MaxValue : lot.ExpiryDate ?? DateOnly.MaxValue, lot == null ? DateTime.MaxValue : lot.CreatedAt
                                  select new { l.LocationId, l.LotId, Free = l.OnHand - l.Reserved + reservedForMe }).ToListAsync(ct);
             foreach (var source in sources)
             {
@@ -182,13 +184,33 @@ internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers
     {
         var d = await DraftAsync(c.Id, ct);
         var lotId = c.LotNumber is null ? null : await db.Lots.Where(l => l.VariantId == c.VariantId && l.LotNumber == c.LotNumber).Select(l => (Guid?)l.Id).FirstOrDefaultAsync(ct);
-        var line = d.Lines.Where(l => l.VariantId == c.VariantId && l.PickedQuantity < l.Quantity)
-            .OrderByDescending(l => lotId != null && l.LotId == lotId).FirstOrDefault()
-            ?? throw new DomainException("NOT_IN_DELIVERY", "This product is not expected (or already fully picked) on this delivery.");
+        var open = d.Lines.Where(l => l.VariantId == c.VariantId && l.PickedQuantity < l.Quantity).ToList();
+        if (open.Count == 0) throw new DomainException("NOT_IN_DELIVERY", "This product is not expected (or already fully picked) on this delivery.");
+        var openLots = open.Where(l => l.LotId != null).Select(l => l.LotId!.Value).ToList();
+        var expiries = await db.Lots.Where(l => openLots.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.ExpiryDate ?? DateOnly.MaxValue, ct);
+        var line = open.FirstOrDefault(l => lotId != null && l.LotId == lotId)
+            // Another lot than proposed: take the unit off the latest-expiry line so the rest of the proposal stays FEFO.
+            ?? open.OrderByDescending(l => l.LotId is { } id ? expiries.GetValueOrDefault(id, DateOnly.MaxValue) : DateOnly.MaxValue).First();
         if (lotId is not null && line.LotId != lotId)
         {
-            // The picker took another lot: follow what is physically in hand (it must exist at the line's location).
-            line.LotId = lotId;
+            // The picker took another lot: move this one unit to a line of the lot in hand instead of relabelling the
+            // whole proposed line, whose other units are still of the proposed lot.
+            var target = d.Lines.FirstOrDefault(l => l.SalesOrderLineId == line.SalesOrderLineId && l.LotId == lotId);
+            if (target is null)
+            {
+                var warehouseId = d.WarehouseId;
+                var locationId = await (from l in db.StockLevels
+                                        join loc in db.Locations on l.LocationId equals loc.Id
+                                        where l.VariantId == c.VariantId && l.LotId == lotId && l.OnHand > 0 && loc.WarehouseId == warehouseId && loc.Kind != LocationKind.Quarantine
+                                        orderby l.LocationId == line.LocationId descending
+                                        select (Guid?)l.LocationId).FirstOrDefaultAsync(ct) ?? line.LocationId;
+                target = Add(d.Lines, new DeliveryNoteLine { SalesOrderLineId = line.SalesOrderLineId, VariantId = line.VariantId, LocationId = locationId, LotId = lotId });
+            }
+
+            line.Quantity -= 1;
+            target.Quantity += 1;
+            if (line.Quantity == 0) d.Lines.Remove(line);
+            line = target;
         }
 
         if (!string.IsNullOrWhiteSpace(c.Serial) && !line.Serials.Contains(c.Serial)) line.Serials = [.. line.Serials, c.Serial.Trim()];

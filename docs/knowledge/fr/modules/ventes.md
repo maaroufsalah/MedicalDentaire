@@ -87,9 +87,9 @@ La liste des commandes se filtre par statut et par canal (**Tous les canaux**, *
 ### 3.5 Préparer et valider une livraison
 
 1. Ouvrez la commande (**Confirmée** ou **Partiellement livrée**) → **Préparer la livraison**.
-2. Un bon de livraison en **Brouillon** s'ouvre avec ce qui reste à livrer. Pour chaque ligne, le logiciel propose l'**Emplacement** et le **Lot** : d'abord le stock réservé pour cette commande, puis le reste du stock vendable, péremption la plus proche en premier.
+2. Un bon de livraison en **Brouillon** s'ouvre avec ce qui reste à livrer. Pour chaque ligne, le logiciel propose l'**Emplacement** et le **Lot** parmi le stock réservé pour cette commande et le stock libre : **DLC la plus proche d'abord** (FEFO), puis les articles sans DLC, et à DLC égale le lot reçu le plus tôt. Exemple : 50 gants commandés, 9 restants sur le lot GNT-2702 (DLC 28/02/2027), 30 sur GNT-2709 (30/09/2027), 40 sur GNT-2712 (31/12/2027) → le bon propose 9 GNT-2702, 30 GNT-2709 et 11 GNT-2712, dans cet ordre.
 3. Scannez chaque article préparé dans « Scannez chaque article préparé… ». Chaque scan ajoute 1 en **Préparé** ; la ligne devient verte quand elle est complète.
-   - Si le code GS1 porte un lot différent de celui proposé, la ligne suit le lot réellement scanné.
+   - Si le code GS1 porte un lot différent de ceux proposés, seule l'unité scannée passe sur ce lot (une ligne est ajoutée pour lui) ; elle est retirée de la ligne à la DLC la plus lointaine, les autres lignes gardent leur lot.
    - Si le code porte un numéro de série, il est enregistré sur la ligne.
 4. Ajustez si besoin la quantité **À livrer** (elle ne peut pas dépasser ce qui reste à livrer).
 5. Cliquez sur **Valider** → « Valider ce bon de livraison ? — Le stock sort de l'entrepôt ; le bon de livraison n'est plus modifiable. »
@@ -252,7 +252,7 @@ Détail :
 
 - uniquement du stock **libre** (en stock − déjà réservé) ;
 - jamais en zone de quarantaine, jamais un lot **bloqué** ou **périmé** ;
-- lot à la **DLC la plus proche d'abord**, puis les articles sans DLC.
+- lot à la **DLC la plus proche d'abord**, puis les articles sans DLC ; à DLC égale, le lot reçu le plus tôt. C'est le même ordre que la proposition du bon de livraison.
 
 S'il manque du stock, seule la quantité disponible est réservée ; la commande est confirmée quand même.
 

@@ -162,11 +162,14 @@ public sealed class PurchasingTests(ApiFactory factory)
         drafts.Should().ContainSingle();
     }
 
-    private static async Task<Order> ConfirmedOrderAsync(HttpClient client, Guid warehouseId, params (Guid Variant, decimal Quantity, decimal Price)[] lines)
+    private static async Task<Order> ConfirmedOrderAsync(HttpClient client, Guid warehouseId, params (Guid Variant, decimal Quantity, decimal Price)[] lines) =>
+        await ConfirmedOrderAsync(client, warehouseId, await SupplierAsync(client), lines);
+
+    private static async Task<Order> ConfirmedOrderAsync(HttpClient client, Guid warehouseId, Guid supplierId, params (Guid Variant, decimal Quantity, decimal Price)[] lines)
     {
         var order = await (await client.PostAsJsonAsync("/api/purchasing/orders", new
         {
-            supplierId = await SupplierAsync(client), warehouseId, documentDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            supplierId, warehouseId, documentDate = DateOnly.FromDateTime(DateTime.UtcNow),
             lines = lines.Select(l => new { variantId = l.Variant, quantity = l.Quantity, unitPriceHt = l.Price, discountPercent = 0m }).ToArray(),
         }, Ct)).Content.ReadFromJsonAsync<Order>(Ct);
         (await client.PostAsJsonAsync($"/api/purchasing/orders/{order!.Id}/status", new { status = "Confirmed" }, Ct)).EnsureSuccessStatusCode();
@@ -230,11 +233,18 @@ public sealed class PurchasingTests(ApiFactory factory)
         var (main, _) = await StockTests.WarehousesAsync(client);
         var sku = Sku("TST-FF");
         var variant = await NewProductAsync(client, sku);
-        var order = await ConfirmedOrderAsync(client, main.Id, (variant, 20, 100));
+        // Own supplier: its list of receipts to invoice holds only this test's receipts.
+        var supplier = (await (await client.PostAsJsonAsync("/api/partners/suppliers", new
+        {
+            name = "Fournisseur " + sku, isActive = true, contacts = Array.Empty<object>(), addresses = Array.Empty<object>(),
+        }, Ct)).Content.ReadFromJsonAsync<Supplier>(Ct))!.Id;
+        var order = await ConfirmedOrderAsync(client, main.Id, supplier, (variant, 20, 100));
 
-        // R1 then R2 (the remainder), 10 units each at the ordered price.
+        // R1 then R2 (the remainder), 10 units each at the ordered price. The lot numbers must not occur in the
+        // product name (which embeds the random SKU), or the line picked by its lot would be ambiguous.
+        var lots = new[] { "LOT1-" + sku, "LOT2-" + sku };
         var ids = new List<Guid>();
-        foreach (var lot in new[] { "FF-1", "FF-2" })
+        foreach (var lot in lots)
         {
             var receipt = await ReceiveOrderAsync(client, order.Id);
             await ScanAsync(client, receipt.Id, variant, 10, lot);
@@ -242,17 +252,17 @@ public sealed class PurchasingTests(ApiFactory factory)
             ids.Add(receipt.Id);
         }
 
-        var supplier = await SupplierAsync(client);
         var toInvoice = (await client.GetFromJsonAsync<Page<Row>>($"/api/purchasing/receipts?status=Validated&supplierId={supplier}&toInvoice=true&pageSize=100", Ct))!.Items;
-        toInvoice.Select(r => r.Id).Should().Contain(ids);
+        toInvoice.Select(r => r.Id).Should().BeEquivalentTo(ids);
 
         var draft = await (await client.PostAsJsonAsync("/api/purchasing/invoices/from-receipts", new { receiptIds = ids }, Ct)).Content.ReadFromJsonAsync<Invoice>(Ct);
         draft!.Lines.Should().HaveCount(2);
+        draft.Lines.Should().ContainSingle(l => l.Description.EndsWith($"(lot {lots[0]})", StringComparison.Ordinal));
 
         // The supplier invoices R1's lot at 110 instead of 100: everything is still in stock, so the CUMP takes all of it.
         var lines = draft.Lines.Select(l => new
         {
-            id = (Guid?)l.Id, variantId = l.VariantId, quantity = l.Quantity, unitPriceHt = l.Description.Contains("FF-1") ? 110m : l.UnitPriceHt, discountPercent = 0m, description = l.Description,
+            id = (Guid?)l.Id, variantId = l.VariantId, quantity = l.Quantity, unitPriceHt = l.Description.EndsWith($"(lot {lots[0]})", StringComparison.Ordinal) ? 110m : l.UnitPriceHt, discountPercent = 0m, description = l.Description,
         }).ToArray();
         (await client.PutAsJsonAsync($"/api/purchasing/invoices/{draft.Id}", new { supplierId = draft.SupplierId, documentDate = draft.DocumentDate, lines }, Ct)).EnsureSuccessStatusCode();
         var validated = await client.PostAsync($"/api/purchasing/invoices/{draft.Id}/validate", null, Ct);

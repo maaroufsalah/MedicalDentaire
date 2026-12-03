@@ -59,6 +59,7 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
         var variants = await db.Variants.Include(v => v.Product).Where(v => variantIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, ct);
         var lotIds = posting.Lines.Where(l => l.LotId != null).Select(l => l.LotId!.Value).Distinct().ToList();
         if (lotIds.Count > 0) await db.Lots.Where(l => lotIds.Contains(l.Id)).LoadAsync(ct);
+        var consumed = await ConsumeMatchingReservationsAsync(posting, ct);
         foreach (var line in posting.Lines.Where(l => l.Quantity != 0))
         {
             if (line.Quantity < 0) throw new DomainException("NEGATIVE_QUANTITY", "Stock lines carry positive quantities; the direction comes from the locations.");
@@ -87,7 +88,10 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
 
             if (line.FromLocationId is { } from)
             {
-                if (line.ReservationLineId is { } orderLine) await ConsumeReservationAsync(orderLine, from, lot?.Id, line.Quantity, ct);
+                if (line.ReservationLineId is { } orderLine && line.Quantity > consumed.GetValueOrDefault(line))
+                {
+                    await ConsumeReservationAsync(orderLine, line.Quantity - consumed.GetValueOrDefault(line), ct);
+                }
                 var level = await LockLevelAsync(variant.Id, from, lot?.Id, ct);
                 if (level is null || level.Available < line.Quantity)
                 {
@@ -243,7 +247,8 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
                                 where l.VariantId == variantId && loc.WarehouseId == warehouseId && loc.Kind != LocationKind.Quarantine
                                       && l.OnHand - l.Reserved > 0
                                       && (lot == null || (lot.Status == LotStatus.Active && (lot.ExpiryDate == null || lot.ExpiryDate >= today)))
-                                orderby lot == null ? DateOnly.MaxValue : lot.ExpiryDate ?? DateOnly.MaxValue
+                                // Same FEFO-then-FIFO order as the delivery proposal, so what is reserved is what gets proposed.
+                                orderby lot == null ? DateOnly.MaxValue : lot.ExpiryDate ?? DateOnly.MaxValue, lot == null ? DateTime.MaxValue : lot.CreatedAt
                                 select l.Id).ToListAsync(ct);
 
         var remaining = quantity;
@@ -283,15 +288,46 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
     }
 
     /// <summary>
-    /// Before a delivery exit, free the order line's reservation so its own reserved units are available
-    /// to it. The picker may take a different lot than the one allocated: the reservation is released
-    /// anyway, so stock is never held twice.
+    /// Before a delivery exit, free the order line's reservations so its own reserved units are available to it.
+    /// First pass, over the whole posting: each exit consumes the reservation held on its own level (same
+    /// location and lot). Doing it line by line instead let an exit of a lot that was not reserved (the picker
+    /// took another lot) release the reservation of a lot still to leave in the same posting, which then lacked
+    /// stock. Returns the quantity consumed per line.
     /// </summary>
-    private async Task ConsumeReservationAsync(Guid orderLineId, Guid locationId, Guid? lotId, decimal quantity, CancellationToken ct)
+    private async Task<Dictionary<StockLine, decimal>> ConsumeMatchingReservationsAsync(StockPosting posting, CancellationToken ct)
     {
-        var reservations = await db.StockReservations.Where(r => r.SalesOrderLineId == orderLineId && r.Status == ReservationStatus.Active).ToListAsync(ct);
+        var consumed = new Dictionary<StockLine, decimal>(ReferenceEqualityComparer.Instance);
+        var exits = posting.Lines.Where(l => l.ReservationLineId != null && l.FromLocationId != null && l.Quantity > 0).ToList();
+        if (exits.Count == 0) return consumed;
+
+        var orderLines = exits.Select(l => l.ReservationLineId!.Value).Distinct().ToList();
+        var reservations = await (from r in db.StockReservations
+                                  join l in db.StockLevels on r.StockLevelId equals l.Id
+                                  where orderLines.Contains(r.SalesOrderLineId) && r.Status == ReservationStatus.Active
+                                  select new { r.Id, r.SalesOrderLineId, l.LocationId, l.LotId }).ToListAsync(ct);
+        foreach (var line in exits)
+        {
+            var matching = reservations.Where(r => r.SalesOrderLineId == line.ReservationLineId && r.LocationId == line.FromLocationId && r.LotId == line.LotId)
+                .Select(r => r.Id).ToList();
+            if (matching.Count == 0) continue;
+            consumed[line] = await ConsumeAsync(await db.StockReservations.Where(r => matching.Contains(r.Id)).OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).ToListAsync(ct), line.Quantity, ct);
+        }
+
+        return consumed;
+    }
+
+    /// <summary>
+    /// Second pass, for the part of an exit not covered by a reservation on its own level: the picker may take a
+    /// different lot than the one allocated, and the reservation is released anyway so stock is never held twice.
+    /// </summary>
+    private async Task ConsumeReservationAsync(Guid orderLineId, decimal quantity, CancellationToken ct) =>
+        await ConsumeAsync(await db.StockReservations.Where(r => r.SalesOrderLineId == orderLineId && r.Status == ReservationStatus.Active)
+            .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).ToListAsync(ct), quantity, ct);
+
+    private async Task<decimal> ConsumeAsync(IReadOnlyList<StockReservation> reservations, decimal quantity, CancellationToken ct)
+    {
         var remaining = quantity;
-        foreach (var r in reservations.OrderByDescending(r => db.StockLevels.Local.Any(l => l.Id == r.StockLevelId && l.LocationId == locationId && l.LotId == lotId)))
+        foreach (var r in reservations.Where(r => r.Status == ReservationStatus.Active))
         {
             if (remaining <= 0) break;
             var level = await db.StockLevels.FromSqlInterpolated($"SELECT * FROM stock_levels WHERE id = {r.StockLevelId} FOR UPDATE").AsTracking().FirstAsync(ct);
@@ -301,5 +337,7 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
             remaining -= take;
             if (r.Quantity == 0) r.Status = ReservationStatus.Consumed;
         }
+
+        return quantity - remaining;
     }
 }
