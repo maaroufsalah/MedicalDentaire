@@ -2,6 +2,53 @@
 
 This file is the single source for resuming work. Read it first, then `ARCHITECTURE.md` §8 (decisions) and `DATA_MODEL.md`.
 
+## ⏸ PAUSE — reprise du lot A (2026-12-03, soir)
+
+Pause demandée (rendu vidéo, RAM). Rien ne tourne : API, web, tests et tunnel SSH arrêtés.
+
+**Arrêt exact** : fin de l'étape « validation des lignes vides » (backend : chiffres / marques vides ignorés au lieu d'être refusés) + ses tests. Dernier commit de code : `c0af9c3` sur `develop` (poussé). Pas de branche wip.
+
+**Fait et vérifié** (tests `ShowcaseTests` + `FoundationTests` 9/9, `pnpm typecheck`, `pnpm lint` 0 erreur, `pnpm build` OK) :
+- Principes SaaS multi-secteurs dans `ARCHITECTURE.md` §0 (et `CLAUDE.md`, local).
+- Backend : `ShowcaseSite` (contenu JSON), `ContactRequest`, `TenantDomain`, `CompanyProfile.Sector / BrandColor / FaviconFileId`, `StoredFile.IsPublic` ; migration `PublicSite` (non appliquée sur `_dev` ni la recette) ; modèles `medical-dental.json` et `generic.json` ; endpoints anonymes `/api/public/site|files|contact` (tenant par hôte, repli `PublicSite:FallbackTenantSlug=demo`, limites de fréquence, pot de miel) ; `/api/settings/showcase` (+ `reset`, `images`) ; `/api/contact-requests` ; favicon société ; permissions `Showcase.Manage`, `ContactRequests.View/Manage` (rôle Sales via migration) ; nom société + logo dans la session ; repli « MedicalDentaire » retiré de l'e-mail de test.
+- Frontend : page d'accueil publique `/[locale]` (SSR, cache 5 min + tag `showcase` invalidé à l'enregistrement), tableau de bord déplacé sur `/dashboard`, écran Paramètres → Site vitrine + aperçu `/site-preview`, Ventes → Demandes de contact, carte « Identité visuelle et secteur » dans Société, en-tête ERP / connexion / titre / favicon depuis le tenant, messages FR/AR/EN.
+
+**Étapes restantes du lot A, dans l'ordre** :
+1. Appliquer la migration sur `medicaldentaire_dev` (`dbtool migrate`) et lancer **toute** la suite backend (`dotnet test`).
+2. Vérifier par le texte des pages (pas d'E2E) : `/fr`, `/ar`, `/fr/login`, Paramètres → Site vitrine, Demandes de contact ; contrôle RTL et mode sombre (sous-agent unique).
+3. Vérification « nom et logo partout » : PDF (DocumentRenderer lit déjà la société — à confirmer), e-mails (`{societe}` = société), en-tête, connexion.
+4. `docs/SAAS_AUDIT.md` : inventaire (sans correction) de tout ce qui est en dur / spécifique au médical ou au client + manques du point 3 ; découpage `SAAS-xx` dans `ROADMAP.md`.
+5. `docs/knowledge/fr/modules/site-vitrine.md` + mise à jour du guide administrateur (et commercial : demandes de contact).
+6. Décisions D89–D9x dans `ARCHITECTURE.md` §8, état dans ce fichier.
+7. Commit + push `develop`, redéploiement (`deploy.sh`, refusé si un test backend échoue), récapitulatif (URL, sections, où éditer, ce que le client doit fournir).
+
+**Commandes de reprise** :
+```
+ssh -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -N -L 15432:localhost:5432 nocido
+cd backend; dotnet build -v q; dotnet run --project tools/MedicalDentaire.DbTool -- migrate
+dotnet test 2>&1 | grep -E "error|failed|succeeded"
+cd ../frontend; pnpm typecheck; pnpm lint; pnpm check:messages; pnpm build 2>&1 | tail -30
+```
+
+**Décisions prises dans ce lot** (à reporter en §8) :
+- Secteur, couleur et favicon portés par la fiche société (1 ligne par tenant) ; les tenants existants passent en `medical-dental` (migration) ; secteurs proposés : médical-dentaire, parapharmacie, cosmétique, alimentaire, prêt-à-porter, chaussures, sport, services, autre.
+- Modèles de secteur = JSON embarqués (données, pas de code) ; sans enregistrement, le site affiche le modèle complété par les marques du catalogue et les coordonnées société.
+- Contenu du site = un document JSON (`jsonb`) dont la forme appartient à la couche application : pas de migration pour une nouvelle section ; textes FR/AR, l'anglais affiche le français.
+- Tenant public résolu par le nom d'hôte (`tenant_domains`), repli configurable sur un slug ; domaines personnalisés : ajouter des lignes (écran SaaS plus tard).
+- Fichiers publics marqués `is_public` (logo, favicon, images du site) servis sans session avec cache 1 an ; tout le reste exige une session.
+- Images en `<img>` avec cache long côté API (pas d'optimiseur Next) ; redimensionnement à l'envoi = lot SAAS ultérieur.
+- Invalidation du cache via une server action `updateTag('showcase')` appelée après chaque enregistrement (site ou société).
+- Anti-spam : champ caché « website » (réponse 202 sans enregistrement) + 5 messages / 10 min / IP ; e-mail seulement si le SMTP du tenant est actif, vers l'e-mail du site sinon celui de la société.
+- Site désactivé → la racine redirige vers la connexion (ou le tableau de bord si session).
+- Animations : fondu CSS au défilement (`animation-timeline: view()`), rien si non supporté ou mouvement réduit.
+
+**Points en suspens** :
+- Contenu client à fournir : photos réelles (accueil, catégories, qui sommes-nous, partage), logo, favicon, couleur exacte, textes d'Amine, chiffres clés vérifiés (ceux du modèle sont indicatifs), marques partenaires autorisées.
+- Le libellé « Cabinet / clinique » du formulaire est un texte d'interface générique au médical : à rendre paramétrable par secteur (à inscrire dans l'audit SAAS).
+- L'e-mail de notification de contact est en français, en dur dans le code (audit SAAS : modèles de notification).
+- La couleur du tenant n'est appliquée qu'au site public et à la connexion ; l'ERP garde la palette par défaut (audit SAAS).
+- Carte : iframe Google Maps construite depuis l'adresse (pas de clé) ; à confirmer côté confidentialité.
+
 ## 1. Exact state (2026-12-03 night, end of the full acceptance-test session)
 
 | Item | Value |
