@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using MedicalDentaire.Api.Authorization;
 using MedicalDentaire.Application.Abstractions;
@@ -20,20 +21,60 @@ public sealed class FoundationTests(ApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    private static readonly HashSet<string> AnonymousEndpoints = ["POST /api/auth/login", "POST /api/auth/refresh", "POST /api/auth/logout"];
+
+    /// <summary>Endpoints acting on the caller's own session or on tenant-wide utilities: any signed-in user.</summary>
+    private static readonly HashSet<string> AuthenticatedOnlyEndpoints =
+        ["GET /api/auth/me", "PUT /api/auth/me/preferences", "GET /api/search", "POST /api/files", "GET /api/files/{id:guid}"];
+
+    /// <summary>
+    /// Writes mapped with a view permission on purpose: the handler requires the finer right (D49: collect or
+    /// disburse, by payment direction), or the call only renders a printout.
+    /// </summary>
+    private static readonly HashSet<string> WritesWithViewPermission =
+    [
+        "POST /api/payments/{id:guid}/cancel", "POST /api/payments/{id:guid}/allocate",
+        "POST /api/stock/warehouses/{id:guid}/location-labels",
+    ];
+
+    private IReadOnlyList<(string Route, RouteEndpoint Endpoint)> ApiEndpoints() =>
+        factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText?.StartsWith("/api", StringComparison.Ordinal) == true)
+            .SelectMany(e => (e.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["ANY"])
+                .Select(m => ($"{m} {e.RoutePattern.RawText!.TrimEnd('/')}", e)))
+            .ToList();
+
     [Fact]
     public void Every_endpoint_declares_a_permission_or_is_explicitly_anonymous()
     {
-        var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-            .Where(e => e.RoutePattern.RawText?.StartsWith("/api", StringComparison.Ordinal) == true);
+        var endpoints = ApiEndpoints();
+        endpoints.Should().NotBeEmpty();
 
-        var unprotected = endpoints.Where(e =>
-                e.Metadata.GetMetadata<PermissionMetadata>() is null
-                && e.Metadata.GetMetadata<IAllowAnonymous>() is null
-                // Session endpoints only need an authenticated user (they act on the caller's own account).
-                && !e.RoutePattern.RawText!.StartsWith("/api/auth", StringComparison.Ordinal))
-            .Select(e => e.DisplayName).ToList();
+        var unprotected = endpoints.Where(x =>
+                x.Endpoint.Metadata.GetMetadata<PermissionMetadata>() is null
+                && x.Endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null
+                && !AuthenticatedOnlyEndpoints.Contains(x.Route))
+            .Select(x => x.Route).ToList();
+        unprotected.Should().BeEmpty("every endpoint needs .RequirePermission(...) or an explicit allow-list entry");
 
-        unprotected.Should().BeEmpty();
+        var anonymous = endpoints.Where(x => x.Endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null).Select(x => x.Route).ToList();
+        anonymous.Should().BeSubsetOf(AnonymousEndpoints, "only sign-in endpoints may be anonymous");
+
+        var authenticatedOnly = endpoints.Where(x => x.Endpoint.Metadata.GetOrderedMetadata<PermissionMetadata>().Any(p => p.Permission == "Authenticated"))
+            .Select(x => x.Route).ToList();
+        authenticatedOnly.Should().BeSubsetOf(AuthenticatedOnlyEndpoints);
+    }
+
+    [Fact]
+    public void Writes_require_more_than_a_view_permission()
+    {
+        var weak = ApiEndpoints()
+            .Where(x => !x.Route.StartsWith("GET ", StringComparison.Ordinal) && !WritesWithViewPermission.Contains(x.Route))
+            .Where(x => x.Endpoint.Metadata.GetOrderedMetadata<PermissionMetadata>() is { Count: > 0 } permissions
+                && permissions.All(p => p.Permission.EndsWith(".View", StringComparison.Ordinal)))
+            .Select(x => x.Route).ToList();
+
+        weak.Should().BeEmpty("a write mapped with *.View only must check a finer permission in its handler and be listed in WritesWithViewPermission");
     }
 
     [Fact]
@@ -49,6 +90,28 @@ public sealed class FoundationTests(ApiFactory factory)
 
         var mine = await admin.GetFromJsonAsync<Page>("/api/catalog/brands?q=isolée", Ct);
         mine!.Total.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Validation_errors_carry_stable_codes_and_params_per_field()
+    {
+        var client = await factory.LoginAsync();
+        var response = await client.PostAsJsonAsync("/api/partners/customers", new
+        {
+            name = new string('x', 201), ice = "123", type = "Clinic", isActive = true, creditLimit = -1m,
+            contacts = Array.Empty<object>(), addresses = Array.Empty<object>(),
+        }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var body = (await response.Content.ReadFromJsonAsync<JsonObject>(Ct))!;
+        body["code"]!.GetValue<string>().Should().Be("VALIDATION_FAILED");
+        var codes = body["errorCodes"]!.AsObject();
+        codes["partner.name"]![0]!["code"]!.GetValue<string>().Should().Be("MAX_LENGTH");
+        codes["partner.name"]![0]!["params"]!["max"]!.GetValue<int>().Should().Be(200);
+        codes["partner.ice"]![0]!["code"]!.GetValue<string>().Should().Be("ICE_FORMAT");
+        codes["partner.creditLimit"]![0]!["code"]!.GetValue<string>().Should().Be("MUST_BE_AT_LEAST");
+        codes["partner.creditLimit"]![0]!["params"]!["value"]!.GetValue<decimal>().Should().Be(0);
+        body["errors"]!["partner.name"].Should().NotBeNull("the English messages stay for API clients");
     }
 
     [Fact]

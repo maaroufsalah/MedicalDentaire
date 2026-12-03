@@ -72,8 +72,9 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
             if (lot is not null && SaleExits.Contains(posting.Type))
             {
                 // Medical rule: an expired or blocked lot never leaves for a customer.
-                if (lot.IsExpired(today)) throw new DomainException("LOT_EXPIRED", $"Lot {lot.LotNumber} expired on {lot.ExpiryDate:yyyy-MM-dd} and cannot be sold.");
-                if (lot.Status == LotStatus.Blocked) throw new DomainException("LOT_BLOCKED", $"Lot {lot.LotNumber} is blocked.");
+                if (lot.IsExpired(today)) throw new DomainException("LOT_EXPIRED", $"Lot {lot.LotNumber} expired on {lot.ExpiryDate:yyyy-MM-dd} and cannot be sold.",
+            new Dictionary<string, object?> { ["lot"] = lot.LotNumber, ["expiry"] = lot.ExpiryDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) });
+                if (lot.Status == LotStatus.Blocked) throw new DomainException("LOT_BLOCKED", $"Lot {lot.LotNumber} is blocked.", new Dictionary<string, object?> { ["lot"] = lot.LotNumber });
             }
 
             var serials = await ResolveSerialsAsync(variant, product, lot, line, posting.Type, ct);
@@ -145,7 +146,7 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
         {
             // Expiry-only products (no lot number on the box) get a lot named after the expiry date.
             if (!product.TrackLots && line.ExpiryDate is { } exp) number = exp.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
-            else throw new DomainException("LOT_REQUIRED", $"{variant.Sku}: a lot number is required.");
+            else throw new DomainException("LOT_REQUIRED", $"{variant.Sku}: a lot number is required.", new Dictionary<string, object?> { ["sku"] = variant.Sku });
         }
 
         var lot = await db.Lots.FirstOrDefaultAsync(l => l.VariantId == variant.Id && l.LotNumber == number, ct);
@@ -153,15 +154,16 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
         {
             if (line.ExpiryDate is { } e && lot.ExpiryDate is { } known && e != known)
             {
-                throw new DomainException("LOT_EXPIRY_MISMATCH", $"Lot {number} is already known with expiry {known:yyyy-MM-dd}.");
+                throw new DomainException("LOT_EXPIRY_MISMATCH", $"Lot {number} is already known with expiry {known:yyyy-MM-dd}.",
+                new Dictionary<string, object?> { ["lot"] = number, ["expiry"] = known.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) });
             }
 
             lot.ExpiryDate ??= line.ExpiryDate;
             return lot;
         }
 
-        if (!mayCreate) throw new DomainException("LOT_UNKNOWN", $"Lot {number} does not exist for {variant.Sku}.");
-        if (product.TrackExpiry && line.ExpiryDate is null) throw new DomainException("EXPIRY_REQUIRED", $"{variant.Sku}: an expiry date is required for lot {number}.");
+        if (!mayCreate) throw new DomainException("LOT_UNKNOWN", $"Lot {number} does not exist for {variant.Sku}.", new Dictionary<string, object?> { ["lot"] = number, ["sku"] = variant.Sku });
+        if (product.TrackExpiry && line.ExpiryDate is null) throw new DomainException("EXPIRY_REQUIRED", $"{variant.Sku}: an expiry date is required for lot {number}.", new Dictionary<string, object?> { ["sku"] = variant.Sku, ["lot"] = number });
         return db.Lots.Add(new Lot { TenantId = TenantId, VariantId = variant.Id, LotNumber = number, ExpiryDate = line.ExpiryDate }).Entity;
     }
 
@@ -171,7 +173,8 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
         var serials = (line.Serials ?? []).Select(s => s.Trim()).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).ToList();
         if (line.Quantity != Math.Floor(line.Quantity) || serials.Count != (int)line.Quantity)
         {
-            throw new DomainException("SERIALS_REQUIRED", $"{variant.Sku}: {line.Quantity:0} serial number(s) expected, {serials.Count} given.");
+            throw new DomainException("SERIALS_REQUIRED", $"{variant.Sku}: {line.Quantity:0} serial number(s) expected, {serials.Count} given.",
+                new Dictionary<string, object?> { ["sku"] = variant.Sku, ["expected"] = line.Quantity, ["given"] = serials.Count });
         }
 
         var existing = await db.SerialNumbers.Where(s => s.VariantId == variant.Id && serials.Contains(s.Serial)).ToListAsync(ct);
@@ -183,7 +186,7 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
             {
                 if (row is null || row.Status != SerialStatus.InStock || row.LocationId != from)
                 {
-                    throw new DomainException("SERIAL_NOT_IN_STOCK", $"Serial {serial} is not in stock at this location.");
+                    throw new DomainException("SERIAL_NOT_IN_STOCK", $"Serial {serial} is not in stock at this location.", new Dictionary<string, object?> { ["serial"] = serial });
                 }
             }
             else if (row is null)
@@ -192,7 +195,7 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
             }
             else if (row.Status == SerialStatus.InStock)
             {
-                throw new DomainException("SERIAL_DUPLICATE", $"Serial {serial} is already in stock.");
+                throw new DomainException("SERIAL_DUPLICATE", $"Serial {serial} is already in stock.", new Dictionary<string, object?> { ["serial"] = serial });
             }
 
             row.LocationId = line.ToLocationId;

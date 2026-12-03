@@ -48,20 +48,29 @@ internal sealed class SaveProductValidator : AbstractValidator<SaveProduct>
     public SaveProductValidator()
     {
         RuleFor(x => x.Product.Name).NotEmpty().MaximumLength(250);
+        RuleFor(x => x.Product.NameAr).MaximumLength(250);
+        RuleFor(x => x.Product.Description).MaximumLength(4000);
+        RuleFor(x => x.Product.Manufacturer).MaximumLength(200);
+        RuleFor(x => x.Product.ManufacturerRef).MaximumLength(100);
+        RuleFor(x => x.Product.RegistrationNumber).MaximumLength(100);
+        RuleFor(x => x.Product.DeviceClass).IsInEnum();
         RuleFor(x => x.Product.CategoryId).NotEmpty();
         RuleFor(x => x.Product.UnitId).NotEmpty();
         RuleFor(x => x.Product.TaxRateId).NotEmpty();
-        RuleFor(x => x.Product.Variants).NotEmpty().WithMessage("A product needs at least one variant.");
+        RuleFor(x => x.Product.Variants).NotEmpty().WithErrorCode(ValidationCodes.VariantRequired).WithMessage("A product needs at least one variant.");
         RuleForEach(x => x.Product.Variants).ChildRules(v =>
         {
-            v.RuleFor(x => x.Sku).NotEmpty().MaximumLength(64).Matches("^[A-Za-z0-9._/-]+$").WithMessage("SKU may only contain letters, digits and . _ / -");
+            v.RuleFor(x => x.Sku).NotEmpty().MaximumLength(64).Matches("^[A-Za-z0-9._/-]+$").WithErrorCode(ValidationCodes.SkuFormat).WithMessage("SKU may only contain letters, digits and . _ / -");
             v.RuleFor(x => x.PurchasePrice).GreaterThanOrEqualTo(0);
             v.RuleFor(x => x.SalePrice).GreaterThanOrEqualTo(0);
+            v.RuleFor(x => x.Name).MaximumLength(200);
+            v.RuleFor(x => x.MinStock).GreaterThanOrEqualTo(0);
+            v.RuleFor(x => x.MaxStock).GreaterThanOrEqualTo(0);
             v.RuleFor(x => x.MaxStock).GreaterThanOrEqualTo(x => x.MinStock).When(x => x.MaxStock > 0);
             v.RuleForEach(x => x.Barcodes).ChildRules(b => b.RuleFor(x => x.Code).NotEmpty().MaximumLength(64));
         });
         RuleFor(x => x.Product.Variants).Must(v => v.Select(x => x.Sku.Trim().ToUpperInvariant()).Distinct().Count() == v.Count)
-            .WithMessage("Two variants have the same SKU.");
+            .WithErrorCode(ValidationCodes.SkuDuplicateInProduct).WithMessage("Two variants have the same SKU.");
     }
 }
 
@@ -171,7 +180,7 @@ internal sealed class ProductHandlers(IAppDbContext db, IBarcodeAllocator barcod
 
         var variantIds = product.Variants.Select(v => v.Id).ToList();
         var taken = await db.Barcodes.Where(b => allCodes.Contains(b.Code) && !variantIds.Contains(b.VariantId)).Select(b => b.Code).FirstOrDefaultAsync(ct);
-        if (taken is not null) throw new ConflictException("BARCODE_TAKEN", $"Barcode {taken} already belongs to another product.");
+        if (taken is not null) throw new ConflictException("BARCODE_TAKEN", $"Barcode {taken} already belongs to another product.", new Dictionary<string, object?> { ["code"] = taken });
 
         foreach (var v in input.Variants)
         {
@@ -203,7 +212,7 @@ internal sealed class ProductHandlers(IAppDbContext db, IBarcodeAllocator barcod
                     var symbology = Ean.Detect(code);
                     if (code.Length is 8 or 12 or 13 && code.All(char.IsAsciiDigit) && !Ean.IsValidGtin(code))
                     {
-                        throw new DomainException("BARCODE_CHECK_DIGIT", $"Barcode {code} has an invalid check digit.");
+                        throw new DomainException("BARCODE_CHECK_DIGIT", $"Barcode {code} has an invalid check digit.", new Dictionary<string, object?> { ["code"] = code });
                     }
 
                     existing = new Barcode { Code = code, Symbology = symbology, Source = b.Source };
@@ -232,7 +241,7 @@ internal sealed class ProductHandlers(IAppDbContext db, IBarcodeAllocator barcod
         var skus = product.Variants.Select(v => v.Sku).ToList();
         var ids = product.Variants.Select(v => v.Id).ToList();
         var taken = await db.Variants.Where(v => skus.Contains(v.Sku) && !ids.Contains(v.Id)).Select(v => v.Sku).FirstOrDefaultAsync(ct);
-        if (taken is not null) throw new ConflictException("SKU_TAKEN", $"SKU {taken} is already used.");
+        if (taken is not null) throw new ConflictException("SKU_TAKEN", $"SKU {taken} is already used.", new Dictionary<string, object?> { ["sku"] = taken });
     }
 
     public async Task<Unit> Handle(DeleteProduct c, CancellationToken ct)

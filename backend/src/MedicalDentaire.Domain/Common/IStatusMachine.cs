@@ -8,7 +8,7 @@ public static class Transitions
     {
         if (!allowed.TryGetValue(current, out var targets) || !targets.Contains(target))
         {
-            throw new DomainException("INVALID_STATUS_TRANSITION", $"Cannot move from {current} to {target}.");
+            throw new DomainException("INVALID_STATUS_TRANSITION", $"Cannot move from {current} to {target}.", new Dictionary<string, object?> { ["from"] = current.ToString(), ["to"] = target.ToString() });
         }
     }
 
@@ -17,7 +17,7 @@ public static class Transitions
     {
         if (!expected.Contains(current))
         {
-            throw new DomainException("INVALID_STATUS", $"Operation not allowed in status {current}.");
+            throw new DomainException("INVALID_STATUS", $"Operation not allowed in status {current}.", new Dictionary<string, object?> { ["status"] = current.ToString() });
         }
     }
 }

@@ -32,11 +32,25 @@ internal sealed class CreateUserValidator : AbstractValidator<CreateUser>
 {
     public CreateUserValidator()
     {
-        RuleFor(x => x.Email).NotEmpty().EmailAddress();
+        RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(254);
         RuleFor(x => x.FullName).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.Password).NotEmpty().MinimumLength(8);
-        RuleFor(x => x.PreferredLocale).Must(l => l is "fr" or "ar" or "en");
+        RuleFor(x => x.Password).NotEmpty().MinimumLength(8).MaximumLength(128);
+        RuleFor(x => x.PreferredLocale).Locale();
     }
+}
+
+internal sealed class UpdateUserValidator : AbstractValidator<UpdateUser>
+{
+    public UpdateUserValidator()
+    {
+        RuleFor(x => x.FullName).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.PreferredLocale).Locale();
+    }
+}
+
+internal sealed class ResetUserPasswordValidator : AbstractValidator<ResetUserPassword>
+{
+    public ResetUserPasswordValidator() => RuleFor(x => x.Password).NotEmpty().MinimumLength(8).MaximumLength(128);
 }
 
 internal sealed class SaveRoleValidator : AbstractValidator<SaveRole>
@@ -44,7 +58,8 @@ internal sealed class SaveRoleValidator : AbstractValidator<SaveRole>
     public SaveRoleValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(80);
-        RuleForEach(x => x.Permissions).Must(p => Permissions.All.Contains(p)).WithMessage("Unknown permission {PropertyValue}.");
+        RuleFor(x => x.Description).MaximumLength(ValidationRules.Text);
+        RuleForEach(x => x.Permissions).Must(p => Permissions.All.Contains(p)).WithErrorCode(ValidationCodes.PermissionUnknown).WithMessage("Unknown permission {PropertyValue}.");
     }
 }
 
@@ -180,6 +195,7 @@ internal sealed class RoleHandlers(IAppDbContext db, IAuditTrail audit)
         }
 
         db.Remove(role);
+        audit.Record("RoleDeleted", nameof(Role), role.Id, new { role.Name, Permissions = role.Permissions.Select(p => p.Permission).ToList() });
         await db.SaveChangesAsync(ct);
         return Unit.Value;
     }

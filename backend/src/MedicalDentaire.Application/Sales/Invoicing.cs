@@ -29,6 +29,22 @@ public sealed record GetCreditNote(Guid Id) : IQuery<SalesDocumentDto>;
 public sealed record CreateCreditNote(Guid InvoiceId, string Reason, bool Restock, IReadOnlyList<CreditLineInput> Lines) : ICommand<SalesDocumentDto>;
 public sealed record IssueCreditNote(Guid Id) : ICommand<SalesDocumentDto>;
 
+internal sealed class SaveInvoiceValidator : AbstractValidator<SaveInvoice>
+{
+    public SaveInvoiceValidator()
+    {
+        RuleFor(x => x.CustomerId).NotEmpty();
+        RuleFor(x => x.DueDate).NotBefore(x => x.DocumentDate, ValidationCodes.DueBeforeDocumentDate, "The due date cannot precede the invoice date.");
+        RuleFor(x => x.Notes).MaximumLength(ValidationRules.DocumentNotes);
+        RuleForEach(x => x.Lines).SetValidator(new LineInputValidator());
+    }
+}
+
+internal sealed class CreateInvoiceFromDeliveriesValidator : AbstractValidator<CreateInvoiceFromDeliveries>
+{
+    public CreateInvoiceFromDeliveriesValidator() => RuleFor(x => x.DeliveryIds).NotEmpty();
+}
+
 internal sealed class CreateCreditNoteValidator : AbstractValidator<CreateCreditNote>
 {
     public CreateCreditNoteValidator()
@@ -36,6 +52,8 @@ internal sealed class CreateCreditNoteValidator : AbstractValidator<CreateCredit
         RuleFor(x => x.Reason).NotEmpty().MaximumLength(300);
         RuleFor(x => x.Lines).NotEmpty();
         RuleForEach(x => x.Lines).ChildRules(l => l.RuleFor(x => x.Quantity).GreaterThan(0));
+        RuleFor(x => x.Lines).Must(l => l.Select(x => x.InvoiceLineId).Distinct().Count() == l.Count)
+            .WithErrorCode(ValidationCodes.DuplicateEntries).WithMessage("An invoice line appears twice.");
     }
 }
 

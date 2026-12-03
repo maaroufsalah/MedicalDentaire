@@ -60,8 +60,39 @@ internal sealed class PosSaleValidator : AbstractValidator<PosSale>
         RuleForEach(x => x.Payments).ChildRules(p =>
         {
             p.RuleFor(x => x.Amount).GreaterThan(0);
-            p.RuleFor(x => x.Reference).NotEmpty().When(x => x.Method is PaymentMethod.Cheque or PaymentMethod.Transfer).WithMessage("Cheque or transfer number is required.");
+            p.RuleFor(x => x.Method).IsInEnum();
+            p.RuleFor(x => x.Reference).MaximumLength(100);
+            p.RuleFor(x => x.Reference).NotEmpty().When(x => x.Method is PaymentMethod.Cheque or PaymentMethod.Transfer)
+                .WithErrorCode(ValidationCodes.PaymentReferenceRequired).WithMessage("Cheque or transfer number is required.");
         });
+    }
+}
+
+internal sealed class SaveCashRegisterValidator : AbstractValidator<SaveCashRegister>
+{
+    public SaveCashRegisterValidator()
+    {
+        RuleFor(x => x.Register.Code).NotEmpty().MaximumLength(20);
+        RuleFor(x => x.Register.Name).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Register.WarehouseId).NotEmpty();
+    }
+}
+
+internal sealed class OpenCashSessionValidator : AbstractValidator<OpenCashSession>
+{
+    public OpenCashSessionValidator()
+    {
+        RuleFor(x => x.CashRegisterId).NotEmpty();
+        RuleFor(x => x.OpeningFloat).GreaterThanOrEqualTo(0);
+    }
+}
+
+internal sealed class CloseCashSessionValidator : AbstractValidator<CloseCashSession>
+{
+    public CloseCashSessionValidator()
+    {
+        RuleFor(x => x.CountedAmount).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.Notes).MaximumLength(ValidationRules.Text);
     }
 }
 
@@ -70,8 +101,8 @@ internal sealed class AddCashMovementValidator : AbstractValidator<AddCashMoveme
     public AddCashMovementValidator()
     {
         RuleFor(x => x.Amount).GreaterThan(0);
-        RuleFor(x => x.Reason).NotEmpty();
-        RuleFor(x => x.Type).Must(t => t is CashMovementType.CashIn or CashMovementType.CashOut or CashMovementType.Expense).WithMessage("Only cash in, cash out or expense can be entered by hand.");
+        RuleFor(x => x.Reason).NotEmpty().MaximumLength(ValidationRules.Text);
+        RuleFor(x => x.Type).Must(t => t is CashMovementType.CashIn or CashMovementType.CashOut or CashMovementType.Expense).WithErrorCode(ValidationCodes.CashMovementTypeManual).WithMessage("Only cash in, cash out or expense can be entered by hand.");
     }
 }
 
@@ -234,7 +265,7 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IA
         var tracked = await db.Variants.Where(v => variantIds.Contains(v.Id) && v.Product!.TrackSerials).ToDictionaryAsync(v => v.Id, v => v.Sku, ct);
         var all = posLines.SelectMany(Clean).ToList();
         var twice = all.GroupBy(s => s, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1);
-        if (twice is not null) throw new DomainException("SERIAL_SCANNED_TWICE", $"Serial {twice.Key} is scanned twice.");
+        if (twice is not null) throw new DomainException("SERIAL_SCANNED_TWICE", $"Serial {twice.Key} is scanned twice.", new Dictionary<string, object?> { ["serial"] = twice.Key });
         foreach (var line in posLines)
         {
             var count = Clean(line).Count;
@@ -246,7 +277,8 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IA
 
             if (line.Quantity != Math.Floor(line.Quantity) || count != (int)line.Quantity)
             {
-                throw new DomainException("SERIALS_REQUIRED", $"{sku}: {line.Quantity:0} serial number(s) expected, {count} given.");
+                throw new DomainException("SERIALS_REQUIRED", $"{sku}: {line.Quantity:0} serial number(s) expected, {count} given.",
+                new Dictionary<string, object?> { ["sku"] = sku, ["expected"] = line.Quantity, ["given"] = count });
             }
         }
 
@@ -271,14 +303,14 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IA
                 if (row is null)
                 {
                     throw rows.Any(r => r.Serial == serial)
-                        ? new DomainException("SERIAL_OTHER_PRODUCT", $"Serial {serial} belongs to another product.")
-                        : new DomainException("SERIAL_UNKNOWN", $"Serial {serial} is unknown.");
+                        ? new DomainException("SERIAL_OTHER_PRODUCT", $"Serial {serial} belongs to another product.", new Dictionary<string, object?> { ["serial"] = serial })
+                        : new DomainException("SERIAL_UNKNOWN", $"Serial {serial} is unknown.", new Dictionary<string, object?> { ["serial"] = serial });
                 }
 
                 if (row.Status != SerialStatus.InStock || row.LocationId is not { } locationId || warehouseOf.GetValueOrDefault(locationId) != warehouseId
                     || onDrafts.Contains((line.VariantId, serial)))
                 {
-                    throw new DomainException("SERIAL_NOT_AVAILABLE", $"Serial {serial} is not available in this warehouse (sold, reserved or elsewhere).");
+                    throw new DomainException("SERIAL_NOT_AVAILABLE", $"Serial {serial} is not available in this warehouse (sold, reserved or elsewhere).", new Dictionary<string, object?> { ["serial"] = serial });
                 }
 
                 list.Add(new CheckedSerial(serial, locationId, row.LotId));

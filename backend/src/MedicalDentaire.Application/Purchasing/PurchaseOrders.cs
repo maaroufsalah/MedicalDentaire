@@ -33,13 +33,15 @@ internal sealed class SavePurchaseOrderValidator : AbstractValidator<SavePurchas
     {
         RuleFor(x => x.SupplierId).NotEmpty();
         RuleFor(x => x.WarehouseId).NotEmpty();
-        RuleForEach(x => x.Lines).ChildRules(l =>
-        {
-            l.RuleFor(x => x.Quantity).GreaterThan(0);
-            l.RuleFor(x => x.UnitPriceHt).GreaterThanOrEqualTo(0);
-            l.RuleFor(x => x.DiscountPercent).InclusiveBetween(0, 100);
-        });
+        RuleFor(x => x.ExpectedDate).NotBefore(x => x.DocumentDate, ValidationCodes.ExpectedBeforeDate, "The expected date cannot precede the order date.");
+        RuleFor(x => x.Notes).MaximumLength(ValidationRules.DocumentNotes);
+        RuleForEach(x => x.Lines).SetValidator(new LineInputValidator());
     }
+}
+
+internal sealed class ChangePurchaseOrderStatusValidator : AbstractValidator<ChangePurchaseOrderStatus>
+{
+    public ChangePurchaseOrderStatusValidator() => RuleFor(x => x.Status).IsInEnum();
 }
 
 /// <summary>Fills description and VAT rate of document lines from the catalogue.</summary>

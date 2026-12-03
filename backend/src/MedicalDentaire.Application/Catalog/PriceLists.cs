@@ -37,6 +37,7 @@ internal sealed class SavePriceListItemValidator : AbstractValidator<SavePriceLi
 {
     public SavePriceListItemValidator()
     {
+        RuleFor(x => x.VariantId).NotEmpty();
         RuleFor(x => x.PriceHt).GreaterThanOrEqualTo(0);
         RuleFor(x => x.MinQuantity).GreaterThan(0);
     }
@@ -88,7 +89,7 @@ internal sealed class PriceResolver(IAppDbContext db) : IPriceResolver
     }
 }
 
-internal sealed class PriceListHandlers(IAppDbContext db)
+internal sealed class PriceListHandlers(IAppDbContext db, IAuditTrail audit)
     : IQueryHandler<ListPriceLists, IReadOnlyList<PriceListDto>>, ICommandHandler<SavePriceList, PriceListDto>, ICommandHandler<DeletePriceList, Unit>,
         IQueryHandler<ListPriceListItems, PagedResult<PriceListItemDto>>, ICommandHandler<SavePriceListItem, PriceListItemDto>, ICommandHandler<DeletePriceListItem, Unit>
 {
@@ -139,6 +140,7 @@ internal sealed class PriceListHandlers(IAppDbContext db)
         e.VariantId = c.VariantId;
         e.PriceHt = c.PriceHt;
         e.MinQuantity = c.MinQuantity;
+        audit.Record("PriceListPriceSaved", nameof(PriceListItem), e.Id, new { c.PriceListId, c.VariantId, c.PriceHt, c.MinQuantity });
         await db.SaveChangesAsync(ct);
         return (await Handle(new ListPriceListItems(c.PriceListId, new PageRequest(1, 200)), ct)).Items.First(i => i.Id == e.Id);
     }
@@ -147,6 +149,7 @@ internal sealed class PriceListHandlers(IAppDbContext db)
     {
         var e = await db.PriceListItems.FirstOrDefaultAsync(i => i.Id == c.Id && i.PriceListId == c.PriceListId, ct) ?? throw new NotFoundException("PriceListItem", c.Id);
         db.Remove(e);
+        audit.Record("PriceListPriceDeleted", nameof(PriceListItem), e.Id, new { c.PriceListId, e.VariantId, e.PriceHt, e.MinQuantity });
         await db.SaveChangesAsync(ct);
         return Unit.Value;
     }

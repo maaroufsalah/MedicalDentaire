@@ -53,16 +53,30 @@ internal sealed class AllocatePaymentValidator : AbstractValidator<AllocatePayme
     }
 }
 
+internal sealed class CancelPaymentValidator : AbstractValidator<CancelPayment>
+{
+    // Payment notes hold 500 characters and the reason is appended to them.
+    public CancelPaymentValidator() => RuleFor(x => x.Reason).NotEmpty().MaximumLength(150);
+}
+
 internal sealed class RecordPaymentValidator : AbstractValidator<RecordPayment>
 {
     public RecordPaymentValidator()
     {
         RuleFor(x => x.Amount).GreaterThan(0);
-        RuleFor(x => x).Must(x => (x.CustomerId is null) != (x.SupplierId is null)).WithMessage("A payment belongs to exactly one customer or supplier.");
-        RuleFor(x => x).Must(x => x.Direction == PaymentDirection.In ? x.CustomerId != null || x.SupplierId != null : true);
-        RuleFor(x => x.Reference).NotEmpty().When(x => x.Method is PaymentMethod.Cheque or PaymentMethod.Transfer).WithMessage("Cheque or transfer number is required.");
+        RuleFor(x => x.Direction).IsInEnum();
+        RuleFor(x => x.Method).IsInEnum();
+        RuleFor(x => x).Must(x => (x.CustomerId is null) != (x.SupplierId is null))
+            .WithErrorCode(ValidationCodes.PaymentPartnerExclusive).WithMessage("A payment belongs to exactly one customer or supplier.");
+        RuleFor(x => x.Reference).MaximumLength(100);
+        RuleFor(x => x.Reference).NotEmpty().When(x => x.Method is PaymentMethod.Cheque or PaymentMethod.Transfer)
+            .WithErrorCode(ValidationCodes.PaymentReferenceRequired).WithMessage("Cheque or transfer number is required.");
+        RuleFor(x => x.Notes).MaximumLength(300);
+        RuleFor(x => x.ChequeDueDate).NotBefore(x => x.PaymentDate, ValidationCodes.DueBeforeDocumentDate, "The cheque due date cannot precede the payment date.")
+            .When(x => x.Method == PaymentMethod.Cheque);
         RuleForEach(x => x.Allocations).ChildRules(a => a.RuleFor(x => x.Amount).GreaterThan(0));
-        RuleFor(x => x.Allocations).Must((x, a) => a == null || a.Sum(i => i.Amount) <= x.Amount).WithMessage("Allocations exceed the payment amount.");
+        RuleFor(x => x.Allocations).Must((x, a) => a == null || a.Sum(i => i.Amount) <= x.Amount)
+            .WithErrorCode(ValidationCodes.AllocationsExceedAmount).WithMessage("Allocations exceed the payment amount.");
     }
 }
 
@@ -202,7 +216,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
                 var invoice = db.Invoices.Local.FirstOrDefault(i => i.Id == invoiceId && i.CustomerId == payment.CustomerId)
                     ?? await db.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId && i.CustomerId == payment.CustomerId, ct) ?? throw new NotFoundException("Invoice", invoiceId);
                 if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only issued invoices can be paid.");
-                if (a.Amount > invoice.Balance) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.");
+                if (a.Amount > invoice.Balance) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.", new Dictionary<string, object?> { ["number"] = invoice.Number, ["balance"] = invoice.Balance });
                 invoice.PaidAmount += a.Amount;
                 invoice.RefreshPaymentStatus();
             }
@@ -210,7 +224,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
             {
                 var invoice = await db.SupplierInvoices.FirstOrDefaultAsync(i => i.Id == supplierInvoiceId && i.SupplierId == payment.SupplierId, ct) ?? throw new NotFoundException("SupplierInvoice", supplierInvoiceId);
                 if (invoice.Status is SupplierInvoiceStatus.Draft or SupplierInvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only validated invoices can be paid.");
-                if (a.Amount > invoice.Balance) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.");
+                if (a.Amount > invoice.Balance) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.", new Dictionary<string, object?> { ["number"] = invoice.Number, ["balance"] = invoice.Balance });
                 invoice.ApplyPayment(a.Amount);
             }
             else

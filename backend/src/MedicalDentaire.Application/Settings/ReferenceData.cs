@@ -26,9 +26,21 @@ internal sealed class CompanyProfileValidator : AbstractValidator<UpdateCompanyP
     {
         RuleFor(x => x.Profile.LegalName).NotEmpty().MaximumLength(200);
         // ICE: 15 digits (Identifiant Commun de l'Entreprise).
-        RuleFor(x => x.Profile.Ice).Matches(@"^\d{15}$").When(x => !string.IsNullOrEmpty(x.Profile.Ice)).WithMessage("ICE must have 15 digits.");
-        RuleFor(x => x.Profile.InternalBarcodePrefix).Matches("^2[0-9]$").WithMessage("Internal barcode prefix must be 20-29.");
-        RuleFor(x => x.Profile.Email).EmailAddress().When(x => !string.IsNullOrEmpty(x.Profile.Email));
+        RuleFor(x => x.Profile.Ice).Ice();
+        RuleFor(x => x.Profile.InternalBarcodePrefix).NotEmpty().Matches("^2[0-9]$").WithErrorCode(ValidationCodes.BarcodePrefixRange).WithMessage("Internal barcode prefix must be 20-29.");
+        RuleFor(x => x.Profile.Email).OptionalEmail();
+        RuleFor(x => x.Profile.Phone).Phone();
+        RuleFor(x => x.Profile.Rib).Rib();
+        RuleFor(x => x.Profile.TradeName).MaximumLength(200);
+        RuleFor(x => x.Profile.IdentifiantFiscal).MaximumLength(20);
+        RuleFor(x => x.Profile.Rc).MaximumLength(50);
+        RuleFor(x => x.Profile.Patente).MaximumLength(50);
+        RuleFor(x => x.Profile.Cnss).MaximumLength(50);
+        RuleFor(x => x.Profile.Address).MaximumLength(ValidationRules.Text);
+        RuleFor(x => x.Profile.City).MaximumLength(100);
+        RuleFor(x => x.Profile.Website).MaximumLength(200);
+        RuleFor(x => x.Profile.BankName).MaximumLength(100);
+        RuleFor(x => x.Profile.Currency).NotEmpty().Length(3);
         RuleFor(x => x.Profile.ShareCapital).GreaterThanOrEqualTo(0).LessThan(1_000_000_000_000m);
     }
 }
@@ -285,8 +297,9 @@ internal sealed class SaveNamedValidator : AbstractValidator<SaveNamed>
     public SaveNamedValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(150);
+        RuleFor(x => x.NameAr).MaximumLength(150);
         RuleFor(x => x.Code).NotEmpty().MaximumLength(20).When(x => x.Kind == NamedKind.Unit);
-        RuleFor(x => x.ParentId).Must((c, parent) => parent != c.Id || parent is null).WithMessage("A category cannot be its own parent.");
+        RuleFor(x => x.ParentId).Must((c, parent) => parent != c.Id || parent is null).WithErrorCode(ValidationCodes.CategorySelfParent).WithMessage("A category cannot be its own parent.");
     }
 }
 

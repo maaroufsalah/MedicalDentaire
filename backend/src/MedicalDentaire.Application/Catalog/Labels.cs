@@ -1,5 +1,6 @@
 using FluentValidation;
 using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Common;
 using MedicalDentaire.Application.Messaging;
 using Microsoft.EntityFrameworkCore;
 
@@ -40,7 +41,7 @@ internal sealed class GenerateLabelsValidator : AbstractValidator<GenerateLabels
     {
         RuleFor(x => x.Items).NotEmpty();
         RuleForEach(x => x.Items).ChildRules(i => i.RuleFor(x => x.Quantity).InclusiveBetween(1, 1000));
-        RuleFor(x => x.Items.Sum(i => i.Quantity)).LessThanOrEqualTo(5000).WithMessage("At most 5000 labels at once.");
+        RuleFor(x => x.Items.Sum(i => i.Quantity)).LessThanOrEqualTo(5000).WithErrorCode(ValidationCodes.LabelsTooMany).WithMessage("At most 5000 labels at once.");
     }
 }
 

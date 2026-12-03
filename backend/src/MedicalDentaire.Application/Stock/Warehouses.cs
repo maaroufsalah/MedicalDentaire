@@ -1,5 +1,6 @@
 using FluentValidation;
 using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Common;
 using MedicalDentaire.Application.Messaging;
 using MedicalDentaire.Domain;
 using MedicalDentaire.Domain.Stock;
@@ -24,7 +25,7 @@ internal sealed class SaveWarehouseValidator : AbstractValidator<SaveWarehouse>
     {
         RuleFor(x => x.Warehouse.Code).NotEmpty().MaximumLength(20);
         RuleFor(x => x.Warehouse.Name).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.Warehouse.Locations).Must(l => l.Select(x => x.Code.Trim().ToUpperInvariant()).Distinct().Count() == l.Count).WithMessage("Two locations have the same code.");
+        RuleFor(x => x.Warehouse.Locations).Must(l => l.Select(x => x.Code.Trim().ToUpperInvariant()).Distinct().Count() == l.Count).WithErrorCode(ValidationCodes.LocationCodeDuplicate).WithMessage("Two locations have the same code.");
         RuleForEach(x => x.Warehouse.Locations).ChildRules(l => l.RuleFor(x => x.Code).NotEmpty().MaximumLength(40).Matches("^[A-Za-z0-9._-]+$"));
     }
 }
@@ -59,7 +60,7 @@ internal sealed class WarehouseHandlers(IAppDbContext db)
         {
             if (await db.StockLevels.AnyAsync(s => s.LocationId == removed.Id && s.OnHand > 0, ct))
             {
-                throw new ConflictException("LOCATION_NOT_EMPTY", $"Location {removed.Code} still holds stock.");
+                throw new ConflictException("LOCATION_NOT_EMPTY", $"Location {removed.Code} still holds stock.", new Dictionary<string, object?> { ["location"] = removed.Code });
             }
 
             db.Remove(removed);

@@ -34,8 +34,59 @@ internal sealed class SaveAdjustmentValidator : AbstractValidator<SaveAdjustment
     {
         RuleFor(x => x.Adjustment.WarehouseId).NotEmpty();
         RuleFor(x => x.Adjustment.Reason).NotEmpty().MaximumLength(300);
-        RuleForEach(x => x.Adjustment.Lines).ChildRules(l => l.RuleFor(x => x.Quantity).NotEqual(0));
+        RuleForEach(x => x.Adjustment.Lines).ChildRules(l =>
+        {
+            l.RuleFor(x => x.VariantId).NotEmpty();
+            l.RuleFor(x => x.LocationId).NotEmpty();
+            l.RuleFor(x => x.Quantity).NotEqual(0);
+            l.RuleFor(x => x.LotNumber).MaximumLength(64);
+            l.RuleForEach(x => x.Serials).MaximumLength(64);
+        });
     }
+}
+
+internal sealed class SaveTransferValidator : AbstractValidator<SaveTransfer>
+{
+    public SaveTransferValidator()
+    {
+        RuleFor(x => x.Transfer.FromWarehouseId).NotEmpty();
+        RuleFor(x => x.Transfer.ToWarehouseId).NotEmpty();
+        RuleFor(x => x.Transfer.Notes).MaximumLength(ValidationRules.Text);
+        RuleForEach(x => x.Transfer.Lines).ChildRules(l =>
+        {
+            l.RuleFor(x => x.VariantId).NotEmpty();
+            l.RuleFor(x => x.FromLocationId).NotEmpty();
+            l.RuleFor(x => x.ToLocationId).NotEmpty();
+            l.RuleFor(x => x.Quantity).GreaterThan(0);
+            l.RuleForEach(x => x.Serials).MaximumLength(64);
+        });
+    }
+}
+
+internal sealed class OpenCountValidator : AbstractValidator<OpenCount>
+{
+    public OpenCountValidator()
+    {
+        RuleFor(x => x.WarehouseId).NotEmpty();
+        RuleFor(x => x.Scope).IsInEnum();
+        RuleFor(x => x.Notes).MaximumLength(ValidationRules.Text);
+    }
+}
+
+internal sealed class RecordCountValidator : AbstractValidator<RecordCount>
+{
+    public RecordCountValidator()
+    {
+        RuleFor(x => x.VariantId).NotEmpty();
+        RuleFor(x => x.LocationId).NotEmpty();
+        RuleFor(x => x.LotNumber).MaximumLength(64);
+        RuleFor(x => x.Quantity).GreaterThanOrEqualTo(0);
+    }
+}
+
+internal sealed class SetLotStatusValidator : AbstractValidator<SetLotStatus>
+{
+    public SetLotStatusValidator() => RuleFor(x => x.Status).IsInEnum();
 }
 
 internal sealed class AdjustmentHandlers(IAppDbContext db, INumberSequence numbers, IStockEngine stock, IAuditTrail audit, ICurrentUser user)

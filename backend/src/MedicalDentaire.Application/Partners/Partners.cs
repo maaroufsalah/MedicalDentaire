@@ -42,16 +42,41 @@ internal sealed class SavePartnerValidator : AbstractValidator<SavePartner>
     public SavePartnerValidator()
     {
         RuleFor(x => x.Partner.Name).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.Partner.Ice).Matches(@"^\d{15}$").When(x => !string.IsNullOrEmpty(x.Partner.Ice)).WithMessage("ICE must have 15 digits.");
-        RuleFor(x => x.Partner.Email).EmailAddress().When(x => !string.IsNullOrEmpty(x.Partner.Email));
+        RuleFor(x => x.Partner.Code).MaximumLength(30);
+        RuleFor(x => x.Partner.Ice).Ice();
+        RuleFor(x => x.Partner.IdentifiantFiscal).MaximumLength(20);
+        RuleFor(x => x.Partner.Rc).MaximumLength(50);
+        RuleFor(x => x.Partner.Email).OptionalEmail();
+        RuleFor(x => x.Partner.Phone).Phone();
+        RuleFor(x => x.Partner.City).MaximumLength(100);
+        RuleFor(x => x.Partner.Notes).MaximumLength(ValidationRules.Text);
         RuleFor(x => x.Partner.Type).NotNull().When(x => x.Kind == PartnerKind.Customer);
         RuleFor(x => x.Partner.CreditLimit).GreaterThanOrEqualTo(0);
-        RuleForEach(x => x.Partner.Contacts).ChildRules(c => c.RuleFor(x => x.Name).NotEmpty());
+        RuleForEach(x => x.Partner.Contacts).ChildRules(c =>
+        {
+            c.RuleFor(x => x.Name).NotEmpty().MaximumLength(150);
+            c.RuleFor(x => x.Role).MaximumLength(100);
+            c.RuleFor(x => x.Phone).Phone();
+            c.RuleFor(x => x.Email).OptionalEmail();
+        });
         RuleForEach(x => x.Partner.Addresses).ChildRules(a =>
         {
-            a.RuleFor(x => x.Line1).NotEmpty();
-            a.RuleFor(x => x.City).NotEmpty();
+            a.RuleFor(x => x.Line1).NotEmpty().MaximumLength(200);
+            a.RuleFor(x => x.Line2).MaximumLength(200);
+            a.RuleFor(x => x.City).NotEmpty().MaximumLength(100);
+            a.RuleFor(x => x.PostalCode).MaximumLength(10);
+            a.RuleFor(x => x.Country).NotEmpty().Length(2);
         });
+    }
+}
+
+internal sealed class SaveTypePriceListsValidator : AbstractValidator<SaveTypePriceLists>
+{
+    public SaveTypePriceListsValidator()
+    {
+        RuleForEach(x => x.Items).ChildRules(i => i.RuleFor(x => x.Type).IsInEnum());
+        RuleFor(x => x.Items).Must(i => i.Select(x => x.Type).Distinct().Count() == i.Count)
+            .WithErrorCode(ValidationCodes.DuplicateEntries).WithMessage("A customer type appears twice.");
     }
 }
 

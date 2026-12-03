@@ -27,6 +27,23 @@ public sealed record SaveSupplierInvoice(Guid? Id, Guid SupplierId, string? Supp
 
 public sealed record ValidateSupplierInvoice(Guid Id) : ICommand<SupplierInvoiceDto>;
 
+internal sealed class CreateSupplierInvoiceFromReceiptsValidator : AbstractValidator<CreateSupplierInvoiceFromReceipts>
+{
+    public CreateSupplierInvoiceFromReceiptsValidator() => RuleFor(x => x.ReceiptIds).NotEmpty();
+}
+
+internal sealed class SaveSupplierInvoiceValidator : AbstractValidator<SaveSupplierInvoice>
+{
+    public SaveSupplierInvoiceValidator()
+    {
+        RuleFor(x => x.SupplierId).NotEmpty();
+        RuleFor(x => x.SupplierReference).MaximumLength(100);
+        RuleFor(x => x.DueDate).NotBefore(x => x.DocumentDate, ValidationCodes.DueBeforeDocumentDate, "The due date cannot precede the invoice date.");
+        RuleFor(x => x.Notes).MaximumLength(ValidationRules.DocumentNotes);
+        RuleForEach(x => x.Lines).SetValidator(new LineInputValidator());
+    }
+}
+
 internal sealed class SupplierInvoiceHandlers(IAppDbContext db, INumberSequence numbers, IAuditTrail audit)
     : IQueryHandler<ListSupplierInvoices, PagedResult<DocumentRow>>, IQueryHandler<GetSupplierInvoice, SupplierInvoiceDto>,
         ICommandHandler<CreateSupplierInvoiceFromReceipts, SupplierInvoiceDto>, ICommandHandler<SaveSupplierInvoice, SupplierInvoiceDto>, ICommandHandler<ValidateSupplierInvoice, SupplierInvoiceDto>
@@ -160,7 +177,7 @@ internal sealed class CreateSupplierReturnValidator : AbstractValidator<CreateSu
 {
     public CreateSupplierReturnValidator()
     {
-        RuleFor(x => x.Reason).NotEmpty();
+        RuleFor(x => x.Reason).NotEmpty().MaximumLength(ValidationRules.Text);
         RuleFor(x => x.Lines).NotEmpty();
         RuleForEach(x => x.Lines).ChildRules(l => l.RuleFor(x => x.Quantity).GreaterThan(0));
     }

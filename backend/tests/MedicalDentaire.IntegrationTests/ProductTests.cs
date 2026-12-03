@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
+using MedicalDentaire.Application.Catalog;
 using MedicalDentaire.IntegrationTests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace MedicalDentaire.IntegrationTests;
 
@@ -103,5 +105,32 @@ public sealed class ProductTests(ApiFactory factory)
         result.Updated.Should().BeGreaterThan(10);
     }
 
+    [Fact]
+    public async Task Import_report_returns_a_code_and_params_per_rejected_row()
+    {
+        var client = await factory.LoginAsync();
+        using var scope = factory.Services.CreateScope();
+        var sheet = scope.ServiceProvider.GetRequiredService<IProductSpreadsheet>();
+        ProductSheetRow Row(int n, string? name, string? sku, string? category = "Import test") =>
+            new(n, name, null, sku, null, category, null, null, null, 1m, 2m, null, null, null, null, null, null, null, null, null, null);
+        var sku = "IMP-" + Guid.NewGuid().ToString("N")[..8];
+        var file = sheet.Write([Row(0, "Produit importé", sku), Row(0, "Produit importé", sku), Row(0, "Sans SKU", null), Row(0, "Mauvais SKU", "A B")]);
+
+        using var form = new MultipartFormDataContent();
+        var content = new ByteArrayContent(file);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        form.Add(content, "file", "produits.xlsx");
+        var result = await (await client.PostAsync("/api/catalog/products/import", form, Ct)).Content.ReadFromJsonAsync<CodedImportResult>(Ct);
+
+        result!.Created.Should().Be(1);
+        result.Errors.Select(e => e.Code).Should().BeEquivalentTo("IMPORT_SKU_DUPLICATE_IN_FILE", "IMPORT_SKU_REQUIRED", "IMPORT_SKU_FORMAT");
+        result.Errors.Single(e => e.Code == "IMPORT_SKU_DUPLICATE_IN_FILE").Params!["sku"].ToString().Should().Be(sku);
+        result.Errors.Should().OnlyContain(e => e.Row > 1);
+    }
+
     internal sealed record ImportResult(int Created, int Updated, List<object> Errors);
+
+    internal sealed record CodedImportError(int Row, string Code, Dictionary<string, object>? Params, string Message);
+
+    internal sealed record CodedImportResult(int Created, int Updated, List<CodedImportError> Errors);
 }

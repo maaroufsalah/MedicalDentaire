@@ -1,3 +1,4 @@
+using FluentValidation;
 using MedicalDentaire.Application.Abstractions;
 using MedicalDentaire.Application.Common;
 using MedicalDentaire.Application.Messaging;
@@ -30,6 +31,31 @@ public sealed record SaveDelivery(Guid Id, DateOnly DeliveryDate, string? Notes,
 public sealed record PickDelivery(Guid Id, Guid VariantId, string? LotNumber, string? Serial) : ICommand<DeliveryDto>;
 public sealed record ValidateDelivery(Guid Id, MovementType Type = MovementType.Delivery) : ICommand<DeliveryDto>;
 public sealed record CancelDelivery(Guid Id) : ICommand<DeliveryDto>;
+
+internal sealed class SaveDeliveryValidator : AbstractValidator<SaveDelivery>
+{
+    public SaveDeliveryValidator()
+    {
+        RuleFor(x => x.Notes).MaximumLength(ValidationRules.DocumentNotes);
+        RuleForEach(x => x.Lines).ChildRules(l =>
+        {
+            l.RuleFor(x => x.SalesOrderLineId).NotEmpty();
+            l.RuleFor(x => x.LocationId).NotEmpty();
+            l.RuleFor(x => x.Quantity).GreaterThanOrEqualTo(0);
+            l.RuleForEach(x => x.Serials).MaximumLength(64);
+        });
+    }
+}
+
+internal sealed class PickDeliveryValidator : AbstractValidator<PickDelivery>
+{
+    public PickDeliveryValidator()
+    {
+        RuleFor(x => x.VariantId).NotEmpty();
+        RuleFor(x => x.LotNumber).MaximumLength(64);
+        RuleFor(x => x.Serial).MaximumLength(64);
+    }
+}
 
 internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers, IStockEngine stock, IAuditTrail audit)
     : IQueryHandler<ListDeliveries, PagedResult<DocumentRow>>, IQueryHandler<GetDelivery, DeliveryDto>, ICommandHandler<CreateDelivery, DeliveryDto>,

@@ -46,12 +46,8 @@ internal sealed class SalesLinesValidator : AbstractValidator<SaveSalesOrder>
     {
         RuleFor(x => x.CustomerId).NotEmpty();
         RuleFor(x => x.WarehouseId).NotEmpty();
-        RuleForEach(x => x.Lines).ChildRules(l =>
-        {
-            l.RuleFor(x => x.Quantity).GreaterThan(0);
-            l.RuleFor(x => x.UnitPriceHt).GreaterThanOrEqualTo(0);
-            l.RuleFor(x => x.DiscountPercent).InclusiveBetween(0, 100);
-        });
+        RuleFor(x => x.Notes).MaximumLength(ValidationRules.DocumentNotes);
+        RuleForEach(x => x.Lines).SetValidator(new LineInputValidator());
     }
 }
 
@@ -60,13 +56,20 @@ internal sealed class QuoteLinesValidator : AbstractValidator<SaveQuote>
     public QuoteLinesValidator()
     {
         RuleFor(x => x.CustomerId).NotEmpty();
-        RuleForEach(x => x.Lines).ChildRules(l =>
-        {
-            l.RuleFor(x => x.Quantity).GreaterThan(0);
-            l.RuleFor(x => x.UnitPriceHt).GreaterThanOrEqualTo(0);
-            l.RuleFor(x => x.DiscountPercent).InclusiveBetween(0, 100);
-        });
+        RuleFor(x => x.ValidUntil).NotBefore(x => x.DocumentDate, ValidationCodes.ValidUntilBeforeDate, "The validity date cannot precede the quote date.");
+        RuleFor(x => x.Notes).MaximumLength(ValidationRules.DocumentNotes);
+        RuleForEach(x => x.Lines).SetValidator(new LineInputValidator());
     }
+}
+
+internal sealed class ChangeQuoteStatusValidator : AbstractValidator<ChangeQuoteStatus>
+{
+    public ChangeQuoteStatusValidator() => RuleFor(x => x.Status).IsInEnum();
+}
+
+internal sealed class ConvertQuoteToOrderValidator : AbstractValidator<ConvertQuoteToOrder>
+{
+    public ConvertQuoteToOrderValidator() => RuleFor(x => x.WarehouseId).NotEmpty();
 }
 
 internal static class SalesMapping

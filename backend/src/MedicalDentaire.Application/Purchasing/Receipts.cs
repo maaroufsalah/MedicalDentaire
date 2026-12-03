@@ -45,10 +45,41 @@ public sealed record ValidateReceipt(Guid Id) : ICommand<ReceiptValidated>;
 
 public sealed record CancelReceipt(Guid Id) : ICommand<ReceiptDto>;
 
+internal sealed class CreateReceiptValidator : AbstractValidator<CreateReceipt>
+{
+    public CreateReceiptValidator() => RuleFor(x => x.SupplierDeliveryRef).MaximumLength(100);
+}
+
+internal sealed class ScanReceiptValidator : AbstractValidator<ScanReceipt>
+{
+    public ScanReceiptValidator()
+    {
+        RuleFor(x => x.VariantId).NotEmpty();
+        RuleFor(x => x.Quantity).GreaterThan(0);
+        RuleFor(x => x.LotNumber).MaximumLength(64);
+        RuleFor(x => x.Serial).MaximumLength(64);
+    }
+}
+
+internal sealed class UpdateReceiptHeaderValidator : AbstractValidator<UpdateReceiptHeader>
+{
+    public UpdateReceiptHeaderValidator()
+    {
+        RuleFor(x => x.SupplierDeliveryRef).MaximumLength(100);
+        RuleFor(x => x.Notes).MaximumLength(ValidationRules.Text);
+    }
+}
+
 internal sealed class UpdateReceiptLineValidator : AbstractValidator<UpdateReceiptLine>
 {
     public UpdateReceiptLineValidator()
     {
+        RuleFor(x => x.LocationId).NotEmpty();
+        RuleFor(x => x.UnitCost).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.LotNumber).MaximumLength(64);
+        RuleFor(x => x.DiscrepancyType).IsInEnum();
+        RuleFor(x => x.DiscrepancyReason).MaximumLength(ValidationRules.Text);
+        RuleForEach(x => x.Serials).MaximumLength(64);
         RuleFor(x => x.ReceivedQuantity).GreaterThanOrEqualTo(0);
         RuleFor(x => x.RejectedQuantity).GreaterThanOrEqualTo(0).LessThanOrEqualTo(x => x.ReceivedQuantity);
         // The reason of a damaged / non-compliant line is enforced at validation, not here: the draft must be able
