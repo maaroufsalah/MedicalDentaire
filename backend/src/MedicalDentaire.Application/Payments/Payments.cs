@@ -229,6 +229,13 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
             payment.CashSessionId = session.Id;
             if (c.Method == PaymentMethod.Cash)
             {
+                if (c.Direction == PaymentDirection.Out)
+                {
+                    // Cash only leaves the drawer if it is there (CORE-01): load the session's movements, saved or not.
+                    await db.CashMovements.Where(m => m.CashSessionId == session.Id).LoadAsync(ct);
+                    if (!CashBalance.CanPayOut(session, c.Amount)) throw new DomainException("CASH_INSUFFICIENT", "Not enough cash in the drawer.");
+                }
+
                 db.CashMovements.Add(new CashMovement
                 {
                     CashSessionId = session.Id, PaymentId = payment.Id, At = DateTime.UtcNow, UserId = user.UserId,

@@ -259,6 +259,39 @@ public sealed class CashTests(ApiFactory factory)
     }
 
     /// <summary>The open session of CAISSE-1, opened when there is none.</summary>
+    [Fact]
+    public async Task A_cash_payment_out_cannot_take_more_than_the_drawer_holds()
+    {
+        // CORE-01: cash paid to a supplier from the user's open session went out without checking the drawer.
+        var admin = await factory.LoginAsync();
+        var warehouseId = (await admin.GetFromJsonAsync<List<Register>>("/api/cash/registers", Ct))!.Single(r => r.Code == "CAISSE-1").WarehouseId;
+        var created = await admin.PostAsJsonAsync("/api/cash/registers", new { code = "CAISSE-CORE01", name = "Caisse test", warehouseId, isActive = true }, Ct);
+        created.IsSuccessStatusCode.Should().BeTrue(await created.Content.ReadAsStringAsync(Ct));
+        var register = (await created.Content.ReadFromJsonAsync<Register>(Ct))!;
+        var session = (await (await admin.PostAsJsonAsync("/api/cash/sessions", new { cashRegisterId = register.Id, openingFloat = 100m }, Ct)).Content.ReadFromJsonAsync<Session>(Ct))!;
+        try
+        {
+            var supplier = (await admin.GetFromJsonAsync<Page<PartnerRow>>("/api/partners/suppliers?q=Septodont", Ct))!.Items[0];
+            var tooMuch = await admin.PostAsJsonAsync("/api/payments/out", new
+            {
+                supplierId = supplier.Id, method = "Cash", amount = 150m, paymentDate = DateOnly.FromDateTime(DateTime.UtcNow), autoAllocate = false,
+            }, Ct);
+            tooMuch.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await tooMuch.Content.ReadAsStringAsync(Ct)).Should().Contain("CASH_INSUFFICIENT");
+
+            var fits = await admin.PostAsJsonAsync("/api/payments/out", new
+            {
+                supplierId = supplier.Id, method = "Cash", amount = 100m, paymentDate = DateOnly.FromDateTime(DateTime.UtcNow), autoAllocate = false,
+            }, Ct);
+            fits.IsSuccessStatusCode.Should().BeTrue(await fits.Content.ReadAsStringAsync(Ct));
+            (await admin.GetFromJsonAsync<Session>($"/api/cash/sessions/{session.Id}", Ct))!.ExpectedAmount.Should().Be(0m);
+        }
+        finally
+        {
+            (await admin.PostAsJsonAsync($"/api/cash/sessions/{session.Id}/close", new { countedAmount = 0m }, Ct)).EnsureSuccessStatusCode();
+        }
+    }
+
     private static async Task<(Register Register, Guid SessionId)> OpenSessionAsync(HttpClient client)
     {
         var register = (await client.GetFromJsonAsync<List<Register>>("/api/cash/registers", Ct))!.Single(r => r.Code == "CAISSE-1");
