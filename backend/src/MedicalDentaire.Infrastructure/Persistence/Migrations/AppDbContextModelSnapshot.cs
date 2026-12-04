@@ -1947,6 +1947,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(5)")
                         .HasColumnName("preferred_locale");
 
+                    b.Property<string>("PreferredPalette")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("preferred_palette");
+
                     b.Property<string>("PreferredTheme")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -5731,6 +5736,10 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("address");
 
+                    b.Property<bool>("AllowUserPalette")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_user_palette");
+
                     b.Property<string>("BankName")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -5764,6 +5773,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("character varying(3)")
                         .HasColumnName("currency");
+
+                    b.Property<string>("DefaultPalette")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("default_palette");
 
                     b.Property<string>("Email")
                         .HasMaxLength(500)

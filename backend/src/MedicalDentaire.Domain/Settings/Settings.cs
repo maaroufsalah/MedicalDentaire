@@ -31,6 +31,12 @@ public sealed class CompanyProfile : TenantEntity
 
     /// <summary>Main colour of the tenant's identity, « #RRGGBB » (public site, sign-in page). Null: the product default.</summary>
     public string? BrandColor { get; set; }
+
+    /// <summary>Colour palette of the ERP for everyone who has not picked one. Null: the product default palette.</summary>
+    public string? DefaultPalette { get; set; }
+
+    /// <summary>False: users cannot pick their own palette, the default palette applies to everyone.</summary>
+    public bool AllowUserPalette { get; set; } = true;
 }
 
 public sealed class TaxRate : ReferenceEntity

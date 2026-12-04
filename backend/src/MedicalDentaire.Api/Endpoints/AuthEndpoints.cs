@@ -1,5 +1,6 @@
 using MedicalDentaire.Api.Hosting;
 using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Settings;
 using MedicalDentaire.Infrastructure.Identity;
 using MedicalDentaire.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ namespace MedicalDentaire.Api.Endpoints;
 internal static class AuthEndpoints
 {
     public sealed record LoginRequest(string Email, string Password);
-    public sealed record PreferencesRequest(string? Locale, string? Theme);
+    public sealed record PreferencesRequest(string? Locale, string? Theme, string? Palette = null);
     public sealed record SessionResponse(SessionUser User, DateTime AccessExpiresAt);
 
     public static void MapAuth(this IEndpointRouteBuilder api)
@@ -73,6 +74,13 @@ internal static class AuthEndpoints
             var entity = await db.Users.FirstAsync(u => u.Id == user.UserId, ct);
             if (request.Locale is "fr" or "ar" or "en") entity.PreferredLocale = request.Locale;
             if (request.Theme is "light" or "dark" or "system") entity.PreferredTheme = request.Theme;
+            // Palette: "default" (or empty) follows the tenant again; ignored when the tenant imposes its palette.
+            if (request.Palette is not null)
+            {
+                var allowed = await db.CompanyProfiles.Select(p => (bool?)p.AllowUserPalette).FirstOrDefaultAsync(ct) ?? true;
+                if (allowed && (request.Palette is "" or "default")) entity.PreferredPalette = null;
+                else if (allowed && Palettes.IsKnown(request.Palette)) entity.PreferredPalette = request.Palette;
+            }
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         }).RequireAuthorization();

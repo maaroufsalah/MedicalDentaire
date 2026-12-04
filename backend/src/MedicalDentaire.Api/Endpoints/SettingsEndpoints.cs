@@ -32,6 +32,10 @@ internal static class SettingsEndpoints
         settings.MapDelete("/branding/{slot}", async (string slot, IDispatcher d, CancellationToken ct) =>
             BrandSlotNames.Parse(slot) is { } s ? Results.Ok(await d.Send(new RemoveBrandLogo(s), ct)) : Results.NotFound()).RequirePermission(Permissions.Settings.Manage);
 
+        // Colour palettes of the ERP: tenant default and whether users may pick their own (same screen as the logos).
+        settings.MapGet("/appearance", (IDispatcher d, CancellationToken ct) => d.Query(new GetAppearance(), ct)).RequirePermission(Permissions.Settings.View);
+        settings.MapPut("/appearance", (UpdateAppearance body, IDispatcher d, CancellationToken ct) => d.Send(body, ct)).RequirePermission(Permissions.Settings.Manage);
+
         // Older routes: the logo is the main slot, the favicon its own slot. They answer the company profile as before.
         foreach (var (path, slot) in new[] { ("logo", BrandSlot.Primary), ("favicon", BrandSlot.Favicon) })
         {
