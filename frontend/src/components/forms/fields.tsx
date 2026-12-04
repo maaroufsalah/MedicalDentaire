@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -25,7 +26,9 @@ export function TextField<T extends FieldValues>({ control, name, label, require
       <FormItem className={className}>
         <FormLabel required={required}>{label}</FormLabel>
         <FormControl>
-          <Input {...field} value={field.value ?? ''} type={type} aria-required={required} dir={ltr ? 'ltr' : undefined} placeholder={placeholder} disabled={disabled} autoFocus={autoFocus} />
+          {type === 'password'
+            ? <PasswordInput {...field} value={field.value ?? ''} aria-required={required} dir={ltr ? 'ltr' : undefined} placeholder={placeholder} disabled={disabled} autoFocus={autoFocus} autoComplete="new-password" />
+            : <Input {...field} value={field.value ?? ''} type={type} aria-required={required} dir={ltr ? 'ltr' : undefined} placeholder={placeholder} disabled={disabled} autoFocus={autoFocus} />}
         </FormControl>
         {description && <FormDescription>{description}</FormDescription>}
         <FormMessage />

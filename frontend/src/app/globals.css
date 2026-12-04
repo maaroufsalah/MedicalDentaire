@@ -182,6 +182,46 @@
   .dark [class*='shadow'] {
     --tw-shadow: 0 0 #0000;
   }
+  /*
+   * Tailwind v4's preflight gives buttons the default arrow cursor. Everything clickable shows the hand again, once,
+   * here: buttons, links, menu items, toggles, selects, labels of a field, checkboxes, radios and file pickers.
+   * Disabled controls show « not allowed » instead.
+   */
+  button,
+  a[href],
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'],
+  [role='menuitemcheckbox'],
+  [role='menuitemradio'],
+  [role='option'],
+  [role='switch'],
+  [role='checkbox'],
+  [role='radio'],
+  [role='combobox'],
+  summary,
+  select,
+  label[for],
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='file'],
+  input[type='color'],
+  input[type='range'],
+  input[type='file']::file-selector-button {
+    cursor: pointer;
+  }
+  button:disabled,
+  [role='button'][aria-disabled='true'],
+  [role='menuitem'][data-disabled],
+  [role='option'][data-disabled],
+  [role='tab'][data-disabled],
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  fieldset:disabled *,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
 }
 
 @utility tabular {
