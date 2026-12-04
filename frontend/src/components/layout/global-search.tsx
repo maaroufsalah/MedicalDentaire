@@ -54,7 +54,7 @@ export function GlobalSearch() {
 
   return (
     <>
-      <Button variant="outline" className="text-muted-foreground h-9 w-full max-w-md justify-start gap-2 font-normal" onClick={() => setOpen(true)}>
+      <Button variant="outline" className="text-muted-foreground h-9 w-full min-w-0 max-w-md shrink justify-start gap-2 font-normal" onClick={() => setOpen(true)}>
         <Search className="size-4" />
         <span className="truncate">{t('placeholder')}</span>
         <kbd className="bg-muted ms-auto hidden rounded px-1.5 font-mono text-[10px] sm:inline" dir="ltr">Ctrl K</kbd>

@@ -92,7 +92,7 @@ function BalanceCard({ title, icon, data, href, ns }: { title: string; icon: typ
   const dh = useDh();
   return (
     <Section title={title} icon={icon} action={<SeeAll href={href} />}>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
         <div className="flex flex-col gap-0.5">
           <span className="text-muted-foreground text-xs">{t(`${ns}.open`)}</span>
           <span className="tabular text-lg font-semibold">{dh(data.open)}</span>
@@ -111,14 +111,14 @@ function BalanceCard({ title, icon, data, href, ns }: { title: string; icon: typ
 export function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-busy="true">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 [&>*]:min-w-0 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-3">
         <Skeleton className="h-80 rounded-xl lg:col-span-2" />
         <Skeleton className="h-80 rounded-xl" />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-2">
         {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-64 rounded-xl" />)}
       </div>
     </div>
@@ -141,7 +141,7 @@ export function DashboardView({ data }: { data: Dashboard }) {
   return (
     <div className="flex flex-col gap-4">
       {(sales || margin || stock?.stockValue != null) && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 [&>*]:min-w-0 sm:grid-cols-2 xl:grid-cols-3">
           {sales && (
             <>
               <Kpi title={t('kpi.today')} value={dh(sales.today.current)} delta={<Delta value={sales.today} />} footer={t('previous.today', { value: dh(sales.today.previous) })} />
@@ -156,7 +156,7 @@ export function DashboardView({ data }: { data: Dashboard }) {
       )}
 
       {sales && (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-3">
           <Section title={t('chart.daily')} className="lg:col-span-2" action={<span className="text-muted-foreground text-xs">{t('ht')}</span>}>
             <RevenueChart data={sales.daily} />
           </Section>
@@ -165,7 +165,7 @@ export function DashboardView({ data }: { data: Dashboard }) {
       )}
 
       {(sales || finance) && (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-3">
           {sales && (
             <Section title={t('top.title')} className={finance ? 'lg:col-span-2' : 'lg:col-span-3'}>
               {sales.topProducts.length === 0 ? <Empty>{t('top.empty')}</Empty> : (
@@ -201,7 +201,7 @@ export function DashboardView({ data }: { data: Dashboard }) {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-2">
         {stock && (
           <Section title={t('stock.title')} icon={PackageX} action={<SeeAll href="/stock/alerts" />}>
             <div className="mb-3 flex gap-3">
@@ -302,7 +302,7 @@ function DeliveriesCard({ data }: { data: DeliveriesSection }) {
   const dh = useDh();
   return (
     <Section title={t('title')} icon={Truck} action={<SeeAll href="/deliveries/shipments" />}>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
         <Link href="/deliveries/shipments" className="bg-muted/40 hover:bg-muted flex flex-col gap-0.5 rounded-lg border p-3 transition-colors">
           <span className="text-muted-foreground text-xs">{t('today')}</span>
           <span className="tabular text-xl font-semibold">{data.today}</span>
