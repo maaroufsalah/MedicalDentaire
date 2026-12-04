@@ -76,6 +76,7 @@ Ordered by priority. Each lot brings the code back in line with ARCHITECTURE §0
 | STORAGE-01 ✅ | File storage | `IFileStorage` (local, S3-ready), `file_objects` (category, owner, SHA-256, public / private, soft delete), tenant tree `tenants/{id}/…`, magic-byte checks (no SVG), EXIF removal, signed links, immutable archive of validated PDFs, exports purge, migration of existing files | — | L |
 | BRAND-01 ✅ | Visual identity per use | 8 logo slots with fallbacks (main, vertical, dark, symbol, monochrome, favicon, app icons 180 / 512) used by site, sign-in, ERP shell, PDFs, tickets, browser tab, manifest | STORAGE-01 | M |
 | SITE-02 ✅ | Public site from the catalogue | Categories « Visible sur le site », featured products (optional prices), managed services list, legal identifiers hidden by default | BRAND-01 | M |
+| SEC-RLS ✅ | Database-level tenant isolation | PostgreSQL row-level security (FORCE) on every tenant table, application role without BYPASSRLS, tenant set per transaction by an EF interceptor, traced migration role, SECURITY DEFINER lookups, composite tenant foreign keys, unique indexes with tenant, token ↔ domain tenant check (D141–D146, DEPLOY §11) | — | L |
 
 ## Phase 3 — SaaS
 Tenant sign-up, plans, limits, subscription billing, super-admin.

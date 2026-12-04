@@ -9,7 +9,10 @@ x-logging: &logging
   driver: json-file
   options: { max-size: "10m", max-file: "5" }
 
-x-db: &db-connection "Host=${DB_HOST:-127.0.0.1};Port=${DB_PORT:-5432};Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
+# Two PostgreSQL roles (docs/DEPLOY.md §11): the migration role (owner, BYPASSRLS, traced) for the dbtool only, the
+# application role (row-level security applies) for the API.
+x-db: &db-migration-connection "Host=${DB_HOST:-127.0.0.1};Port=${DB_PORT:-5432};Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD};Application Name=medicaldentaire-dbtool"
+x-db-app: &db-app-connection "Host=${DB_HOST:-127.0.0.1};Port=${DB_PORT:-5432};Database=${DB_NAME};Username=${DB_APP_USER:?DB_APP_USER is required, see docs/DEPLOY.md};Password=${DB_APP_PASSWORD:?DB_APP_PASSWORD is required, see docs/DEPLOY.md};Application Name=medicaldentaire-api"
 
 services:
   api:
@@ -22,7 +25,7 @@ services:
       ASPNETCORE_ENVIRONMENT: ${APP_ENVIRONMENT:-Production}
       ASPNETCORE_URLS: http://127.0.0.1:${API_PORT:-4131}
       App__PublicUrl: ${PUBLIC_URL}
-      ConnectionStrings__Default: *db-connection
+      ConnectionStrings__Default: *db-app-connection
       Jwt__Secret: ${JWT_SECRET}
       # Recette only: IP of the automated acceptance-test runner, never throttled at sign-in. Ignored in Production.
       Auth__ThrottleExemptIps: ${E2E_EXEMPT_IPS:-}
@@ -77,7 +80,7 @@ services:
       Seed__ResetPasswords: ${SEED_RESET_PASSWORDS:-false}
       # Migrations and seed log every SQL statement at Information level otherwise.
       Logging__LogLevel__Microsoft.EntityFrameworkCore: Warning
-      ConnectionStrings__Default: *db-connection
+      ConnectionStrings__Migrations: *db-migration-connection
       Jwt__Secret: ${JWT_SECRET}
       Seed__Passwords__admin: ${SEED_PASSWORD_ADMIN:-}
       Seed__Passwords__achats: ${SEED_PASSWORD_ACHATS:-}
