@@ -2,54 +2,18 @@
 
 This file is the single source for resuming work. Read it first, then `ARCHITECTURE.md` §8 (decisions) and `DATA_MODEL.md`.
 
-## ⏸ PAUSE — reprise du lot A (2026-12-03, 2e pause)
+## Lot A — public homepage (SITE-01) ✅ (2026-12-04)
 
-Pause demandée (rendu vidéo, RAM). Rien ne tourne : API, web, tests et tunnel SSH arrêtés.
+Commits: `c0af9c3` (feature) · `19a3aba` (editor no longer flashes « no access » while the session loads) · `512ac99` (knowledge `site-vitrine.md`, admin and sales guides, decisions D89–D97) · `145fc9b` (`docs/SAAS_AUDIT.md` + lots SAAS-01…14 in `ROADMAP.md`) · `6d6b8d4` (prod web container on the host network: the server-rendered homepage must reach the API on the host loopback, it fell back to the sign-in page otherwise).
 
-**2e pause — arrêt exact** : étape 1 en cours. Migration `PublicSite` **appliquée sur `medicaldentaire_dev`** (OK). Build backend 0 erreur. Suite backend complète **lancée puis interrompue** par la pause (> 10 min, aucun résultat) : à relancer. Aucun changement de code depuis `c0af9c3` ; dernier commit = cette note. Tunnel, tests et serveurs de build arrêtés.
+**Online: https://medical.nocido.com** (`/fr`, `/ar`) on `6d6b8d4`, healthy; migration `PublicSite` applied on the recette by the deploy.
 
-**Arrêt précédent** : fin de l'étape « validation des lignes vides » (backend : chiffres / marques vides ignorés au lieu d'être refusés) + ses tests. Dernier commit de code : `c0af9c3` sur `develop` (poussé). Pas de branche wip.
-
-**Fait et vérifié** (tests `ShowcaseTests` + `FoundationTests` 9/9, `pnpm typecheck`, `pnpm lint` 0 erreur, `pnpm build` OK) :
-- Principes SaaS multi-secteurs dans `ARCHITECTURE.md` §0 (et `CLAUDE.md`, local).
-- Backend : `ShowcaseSite` (contenu JSON), `ContactRequest`, `TenantDomain`, `CompanyProfile.Sector / BrandColor / FaviconFileId`, `StoredFile.IsPublic` ; migration `PublicSite` (non appliquée sur `_dev` ni la recette) ; modèles `medical-dental.json` et `generic.json` ; endpoints anonymes `/api/public/site|files|contact` (tenant par hôte, repli `PublicSite:FallbackTenantSlug=demo`, limites de fréquence, pot de miel) ; `/api/settings/showcase` (+ `reset`, `images`) ; `/api/contact-requests` ; favicon société ; permissions `Showcase.Manage`, `ContactRequests.View/Manage` (rôle Sales via migration) ; nom société + logo dans la session ; repli « MedicalDentaire » retiré de l'e-mail de test.
-- Frontend : page d'accueil publique `/[locale]` (SSR, cache 5 min + tag `showcase` invalidé à l'enregistrement), tableau de bord déplacé sur `/dashboard`, écran Paramètres → Site vitrine + aperçu `/site-preview`, Ventes → Demandes de contact, carte « Identité visuelle et secteur » dans Société, en-tête ERP / connexion / titre / favicon depuis le tenant, messages FR/AR/EN.
-
-**Étapes restantes du lot A, dans l'ordre** :
-1. ~~Appliquer la migration sur `medicaldentaire_dev`~~ (fait) ; lancer **toute** la suite backend (`dotnet test`, en arrière-plan : > 10 min).
-2. Vérifier par le texte des pages (pas d'E2E) : `/fr`, `/ar`, `/fr/login`, Paramètres → Site vitrine, Demandes de contact ; contrôle RTL et mode sombre (sous-agent unique).
-3. Vérification « nom et logo partout » : PDF (DocumentRenderer lit déjà la société — à confirmer), e-mails (`{societe}` = société), en-tête, connexion.
-4. `docs/SAAS_AUDIT.md` : inventaire (sans correction) de tout ce qui est en dur / spécifique au médical ou au client + manques du point 3 ; découpage `SAAS-xx` dans `ROADMAP.md`.
-5. `docs/knowledge/fr/modules/site-vitrine.md` + mise à jour du guide administrateur (et commercial : demandes de contact).
-6. Décisions D89–D9x dans `ARCHITECTURE.md` §8, état dans ce fichier.
-7. Commit + push `develop`, redéploiement (`deploy.sh`, refusé si un test backend échoue), récapitulatif (URL, sections, où éditer, ce que le client doit fournir).
-
-**Commandes de reprise** :
-```
-ssh -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -N -L 15432:localhost:5432 nocido
-cd backend; dotnet build -v q; dotnet run --project tools/MedicalDentaire.DbTool -- migrate
-dotnet test 2>&1 | grep -E "error|failed|succeeded"
-cd ../frontend; pnpm typecheck; pnpm lint; pnpm check:messages; pnpm build 2>&1 | tail -30
-```
-
-**Décisions prises dans ce lot** (à reporter en §8) :
-- Secteur, couleur et favicon portés par la fiche société (1 ligne par tenant) ; les tenants existants passent en `medical-dental` (migration) ; secteurs proposés : médical-dentaire, parapharmacie, cosmétique, alimentaire, prêt-à-porter, chaussures, sport, services, autre.
-- Modèles de secteur = JSON embarqués (données, pas de code) ; sans enregistrement, le site affiche le modèle complété par les marques du catalogue et les coordonnées société.
-- Contenu du site = un document JSON (`jsonb`) dont la forme appartient à la couche application : pas de migration pour une nouvelle section ; textes FR/AR, l'anglais affiche le français.
-- Tenant public résolu par le nom d'hôte (`tenant_domains`), repli configurable sur un slug ; domaines personnalisés : ajouter des lignes (écran SaaS plus tard).
-- Fichiers publics marqués `is_public` (logo, favicon, images du site) servis sans session avec cache 1 an ; tout le reste exige une session.
-- Images en `<img>` avec cache long côté API (pas d'optimiseur Next) ; redimensionnement à l'envoi = lot SAAS ultérieur.
-- Invalidation du cache via une server action `updateTag('showcase')` appelée après chaque enregistrement (site ou société).
-- Anti-spam : champ caché « website » (réponse 202 sans enregistrement) + 5 messages / 10 min / IP ; e-mail seulement si le SMTP du tenant est actif, vers l'e-mail du site sinon celui de la société.
-- Site désactivé → la racine redirige vers la connexion (ou le tableau de bord si session).
-- Animations : fondu CSS au défilement (`animation-timeline: view()`), rien si non supporté ou mouvement réduit.
-
-**Points en suspens** :
-- Contenu client à fournir : photos réelles (accueil, catégories, qui sommes-nous, partage), logo, favicon, couleur exacte, textes d'Amine, chiffres clés vérifiés (ceux du modèle sont indicatifs), marques partenaires autorisées.
-- Le libellé « Cabinet / clinique » du formulaire est un texte d'interface générique au médical : à rendre paramétrable par secteur (à inscrire dans l'audit SAAS).
-- L'e-mail de notification de contact est en français, en dur dans le code (audit SAAS : modèles de notification).
-- La couleur du tenant n'est appliquée qu'au site public et à la connexion ; l'ERP garde la palette par défaut (audit SAAS).
-- Carte : iframe Google Maps construite depuis l'adresse (pas de clé) ; à confirmer côté confidentialité.
+- **URL**: `/` → the tenant's public homepage (`/fr`, `/ar`; English shows French). « Se connecter » top right, « Accéder à mon espace » with a session. ERP dashboard moved to `/dashboard`.
+- **Sections** (on/off and order): header, Accueil, Nos produits, Nos services, Pourquoi nous (chiffres clés), Marques partenaires, Qui sommes-nous, Contact (form + details + map), footer (legal mentions, social links).
+- **Where to edit**: Paramètres → Société → « Identité visuelle et secteur » (sector, colour, favicon, logo); Paramètres → Site vitrine (texts FR/AR, lists, images, contact details, SEO, Aperçu, Site publié); Ventes → Demandes de contact.
+- **Checked**: backend 155/155 (full suite, migration `PublicSite` applied on `_dev`), typecheck, lint 0 error, build; page text `/fr`, `/ar` (RTL, no horizontal scroll), `/fr/login`, Site vitrine (FR and AR, no untranslated label), Demandes de contact; dark mode on the public page. Tenant name and logo: ERP header, sign-in, tab title / favicon, PDFs (`PrintableDocuments` reads company + logo), e-mails (`{societe}` = company name). Not checked: a real contact submission end to end with SMTP on.
+- **Customer must supply**: real photos (hero, categories, about, share image 1200 × 630), logo, favicon, exact brand colour, Amine's texts (FR + AR), verified key figures (template ones are indicative), authorised partner brands, social links, shop URL.
+- **Open points** (all in `SAAS_AUDIT.md`): « Cabinet / clinique » form label is medical vocabulary (SAAS-02); contact notification e-mail hard-coded in French (SAAS-03); tenant colour only on the public site and sign-in, not the ERP (SAAS-02); Google Maps iframe built from the address — confirm privacy wording with the customer.
 
 ## 1. Exact state (2026-12-03 night, end of the full acceptance-test session)
 
@@ -57,10 +21,10 @@ cd ../frontend; pnpm typecheck; pnpm lint; pnpm check:messages; pnpm build 2>&1 
 |---|---|
 | Branch | `develop` (pushed). No parked branch (`wip/pos-serials` merged and deleted) |
 | Phase | **Phase 1 complete + business modules + full acceptance test (RECETTE-01)**: scenario 01→12 automated, 15 anomalies found, all blocking/major fixed and deployed. Next: TST-01/02 (two test-script fixes), MONEY-01, native AR review, accountant validation, then Phase 2 |
-| Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived`, `SupplierCreditNotesAndCreditLimit` (DEC-01, data migration of credit notes + permission grants), `Deliveries` (LIV-01), `ComplianceAccounting` (COMPTA-MA-01: accounting settings, account mappings, period closures, payment stamp duty, backfill of missing due dates = date + 60 d), `MailAndDunning` (MAIL-01: mail settings, templates, outbound e-mail queue + attachments + document links) — all applied on `medicaldentaire_dev`, `AccountingCatalogView` (REC-05: Catalog.View for the Accounting role) — applied on `_dev` and the recette |
-| Backend tests | 152/152 green (two full integration runs after the flaky-test fix) |
+| Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived`, `SupplierCreditNotesAndCreditLimit` (DEC-01, data migration of credit notes + permission grants), `Deliveries` (LIV-01), `ComplianceAccounting` (COMPTA-MA-01: accounting settings, account mappings, period closures, payment stamp duty, backfill of missing due dates = date + 60 d), `MailAndDunning` (MAIL-01: mail settings, templates, outbound e-mail queue + attachments + document links) — all applied on `medicaldentaire_dev`, `AccountingCatalogView` (REC-05: Catalog.View for the Accounting role) — applied on `_dev` and the recette, `PublicSite` (SITE-01: showcase site, contact requests, tenant domains, sector / brand colour / favicon, public files) |
+| Backend tests | 155/155 green (2026-12-04, after lot A) |
 | Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1802 keys). E2E journeys against the recette: green except the new REC-15 test (TST-02, regex typo in the test). Acceptance scenario `pnpm demo:check`: 11/12 (12 fails on stale expected data TST-01) |
-| Servers | Local API and web stopped. **Recette online: https://medical.nocido.com** on `9d278f9` (healthy) |
+| Servers | Local API and web stopped. **Recette online: https://medical.nocido.com** on `6d6b8d4` (healthy, public homepage at `/`) |
 | Database | Still through the SSH tunnel: VPS port 5432 is closed (I1, D54) |
 | Demo data | Tenant « Démo Guide » (`@md-guide.test`) reset to the guide's starting state on 2026-12-03 21:04; reset again before each manual run: `ssh nocido /opt/medicaldentaire/app/deploy/reset-demo.sh`. Tenant « Medical Dentaire Démo » (E2E) unchanged |
 
