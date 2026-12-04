@@ -1,187 +1,238 @@
 ---
 module: caisse-comptoir
-titre: Vente comptoir — scan, panier, client, numéros de série, paiement mixte, monnaie, ticket 80 mm
+titre: Vente comptoir — caisse plein écran, grille d'articles, déclinaisons, ticket ou facture, paiement mixte, retours, ticket thermique, raccourcis
 rôles: [caissier, administrateur]
-mots-clés: [droit de timbre, total à payer, vente comptoir, caisse comptoir, comptoir, POS, scan, code-barres, panier, client comptoir, anonyme, liste de prix, numéro de série, N/S, encaisser, F9, montant reçu, montant exact, monnaie à rendre, paiement mixte, reste à payer, carte, espèces, ticket, 80 mm, facture, caisse fermée, remboursement, rembourser en espèces, crédit client, avoir, plafond de crédit, encours]
+mots-clés: [vente comptoir, caisse, POS, point de vente, plein écran, grille, catégories, déclinaisons, taille, couleur, scan, code-barres, panier, ticket, numéro de ticket, TK, facture, ICE, transformer en facture, client comptoir, anonyme, liste de prix, remise, mettre en attente, rappeler, retour, avoir, rembourser, avoir client, numéro de série, lot, paiement mixte, pavé numérique, montants rapides, monnaie à rendre, droit de timbre, ticket thermique, 80 mm, 58 mm, impression automatique, réimprimer, historique des tickets, raccourcis clavier, F1, F9, paramètres caisse]
 langue: fr
-mis_à_jour: 2026-12-03
+mis_à_jour: 2026-12-04
 ---
 
 # Vente comptoir
 
 ## 1. À quoi il sert
 
-L'écran **Vente comptoir** permet de vendre rapidement à un client qui se présente à l'entrepôt : on scanne les articles, on encaisse, on rend la monnaie et on imprime un ticket. En un seul clic sur **Encaisser**, le logiciel crée la commande (canal **Comptoir**), sort le stock, émet la **facture** avec son numéro légal et enregistre les paiements dans la session de caisse.
+La **Vente comptoir** est la caisse du magasin : un écran plein écran, pensé pour l'écran tactile, le scanner et le clavier. Le caissier choisit les articles dans une grille ou les scanne, encaisse avec un ou plusieurs modes de paiement, rend la monnaie et imprime un ticket thermique. Il peut aussi émettre une facture au nom d'un client professionnel, reprendre un article rendu et retrouver un ancien ticket.
 
-Menu : **Caisse et paiements › Vente comptoir**. L'ouverture, les mouvements et la clôture de la caisse sont décrits dans [tresorerie-paiements.md](tresorerie-paiements.md).
+En un seul clic sur **Valider**, le logiciel crée la commande (canal **Comptoir**), sort le stock, émet le **ticket** (ou la **facture**) et enregistre les paiements dans la session de caisse.
+
+Menus :
+- **Caisse et paiements › Vente comptoir** : l'écran de caisse.
+- **Caisse et paiements › Tickets de caisse** : l'historique des tickets et factures du comptoir.
+- **Paramètres › Caisse** : modes de paiement, montants rapides, catégories affichées, impression.
+
+L'ouverture, les mouvements et la clôture de la caisse sont décrits dans [tresorerie-paiements.md](tresorerie-paiements.md).
 
 ## 2. Concepts clés
 
-- **Caisse** : le tiroir utilisé (ex. `CAISSE-1`). Elle est rattachée à un **entrepôt** : le stock vendu sort de cet entrepôt.
+- **Caisse** : le tiroir utilisé (ex. `CAISSE-1`), rattaché à un **entrepôt** : le stock vendu sort de cet entrepôt.
 - **Session** : la caisse doit être **ouverte** (fond de caisse saisi) pour vendre. Sinon l'écran affiche **Caisse fermée**.
-- **Panier** : les articles scannés, avec quantité et prix TTC.
-- **Client comptoir (anonyme)** : le client par défaut. Il paie le prix de vente de base.
-- **Client** : facultatif. Si vous choisissez un client (ex. Pharmacie Al Amal), le panier est recalculé avec **sa liste de prix**.
-- **Produit suivi par numéro de série** : chaque unité vendue doit avoir son numéro (affiché **N/S** sur le ticket).
-- **À payer** : total TTC du panier.
-- **Montant reçu** : ce que le client donne en espèces.
-- **Monnaie à rendre** = Montant reçu − À payer (quand c'est positif).
-- **Paiement mixte** : plusieurs modes pour une même vente (ex. carte + espèces).
-- **Droit de timbre** : si le paramètre est activé, la part payée en **espèces** supporte un droit de timbre (0,25 % par défaut, à valider par le comptable) ; ajouté au montant à payer, il apparaît sur les lignes **Droit de timbre** et **Total à payer**.
+- **Écran de caisse** : en haut, la caisse, la session, le caissier et **Quitter la caisse** ; à gauche (à droite en arabe), la recherche, les onglets de catégories et la grille d'articles ; à droite, le **Ticket en cours** avec le très grand **Total à payer** ; en bas, les boutons **Client**, **Remise**, **Mettre en attente**, **Rappeler**, **Retour** et **Payer**.
+- **Scan toujours actif** : un scanner fonctionne à tout moment, sans cliquer dans un champ.
+- **Déclinaisons** : un article décliné (ex. taille × couleur) ouvre une grille qui montre le stock de chaque combinaison ; les combinaisons épuisées sont grisées.
+- **Client comptoir (anonyme)** : le client par défaut, au prix de vente de base. Choisir un client recalcule le ticket avec **sa liste de prix**.
+- **Ticket** : document de vente par défaut, avec sa propre numérotation (`TK-2026-…`).
+- **Facture** : document légal numéroté (`FA-2026-…`), uniquement pour un client qui a un **ICE**.
+- **Ticket mis en attente** : ticket mis de côté sur ce poste pour servir un autre client, puis rappelé.
+- **Retour** : reprise d'articles d'un ticket ou d'une facture du comptoir. Il crée un **avoir**, remet le stock et rembourse le client.
+- **Avoir client** : au lieu d'être remboursé, le client garde le montant pour un prochain achat.
+- **Droit de timbre** : si le paramètre est activé, la part payée en **espèces** supporte un droit de timbre (0,25 % par défaut, à valider par le comptable).
 
 ## 3. Procédures pas à pas
 
-### 3.1 Ouvrir la caisse depuis l'écran de vente
-1. Menu **Caisse et paiements › Vente comptoir**.
-2. Si plusieurs caisses sont actives, choisissez la vôtre dans la liste en haut à droite.
-3. Si l'écran affiche **Caisse fermée**, cliquez **Ouvrir la caisse**, saisissez le **Fond de caisse** compté dans le tiroir, puis **Ouvrir la caisse**.
+### 3.1 Ouvrir la caisse
+1. Menu **Caisse et paiements › Vente comptoir**. L'écran passe en plein écran, sans le menu de l'ERP.
+2. Si plusieurs caisses sont actives, choisissez la vôtre dans la liste en haut. Le poste s'en souvient.
+3. Si l'écran affiche **Caisse fermée**, cliquez **Ouvrir la caisse**, saisissez le **Fond de caisse**, puis **Ouvrir la caisse**.
 4. Sans le droit d'ouvrir la caisse, le message « Demandez à un responsable d'ouvrir la caisse. » s'affiche.
 
-### 3.2 Faire une vente simple
-1. Le curseur est dans le champ « Scannez un article… ». Scannez chaque article (ou tapez son code-barres puis Entrée).
-2. Scanner deux fois le même article ajoute 1 à la quantité. Ajustez avec **Augmenter** / **Diminuer** ou tapez la quantité. L'icône corbeille retire la ligne.
-3. Facultatif : dans **Client**, choisissez le client. Les prix sont recalculés.
-4. Le total s'affiche sous **À payer**.
-5. Saisissez le **Montant reçu**, ou cliquez **Montant exact**.
-6. Vérifiez la **Monnaie à rendre**.
-7. Cliquez **Encaisser** ou appuyez sur **F9**.
-8. La fenêtre **Vente enregistrée** affiche le numéro de facture (lien vers la facture) et la monnaie. Cliquez **Imprimer le ticket** si le client le demande (la flèche à côté choisit **Français** ou **Arabe**), puis **Nouvelle vente**. Pour réimprimer plus tard : ouvrez la facture, bouton **Imprimer le ticket**.
+### 3.2 Faire une vente
+1. Ajoutez les articles :
+   - scannez-les (à tout moment) ;
+   - ou touchez la catégorie puis la vignette de l'article ;
+   - ou tapez un nom dans « Rechercher ou scanner un article… » pour filtrer la grille, ou un code-barres suivi de **Entrée**.
+2. Article décliné : choisissez la case de la grille (ex. taille M, couleur Bleu). Une case grisée est **Épuisé**.
+3. Quantité : **+** / **−** sur la ligne, ou touchez la quantité pour la saisir au pavé (**F10**). La corbeille retire la ligne.
+4. Facultatif : **Client** (**F3**) pour choisir le client. Les prix sont recalculés.
+5. Cliquez **Payer** (**F9**).
 
-**Vider le panier** annule la vente en cours sans rien enregistrer.
+### 3.3 Payer
+1. L'écran **Paiement** affiche **À payer** en grand.
+2. **Document** : **Ticket** (par défaut) ou **Facture**. **Facture** n'est possible que si le client a un ICE (« Facture : choisissez un client avec ICE (F3). »).
+3. Tapez le montant au pavé numérique, puis touchez le mode (**Espèces**, **Carte bancaire**, **Chèque**, **Virement**). Sans montant saisi, le mode prend le reste à payer.
+4. En espèces, utilisez **Montant exact** ou un montant rapide (100,00, 200,00, 500,00 par défaut).
+5. Paiement mixte : ajoutez un deuxième mode avec le reste. Chaque paiement s'affiche dans la liste ; la croix le retire.
+6. Chèque ou virement : saisissez le **N° de chèque** ou la **Référence** sur la ligne.
+7. **Monnaie à rendre** s'affiche en très grand. Cliquez **Valider** (ou **F9**).
+8. La fenêtre **Vente enregistrée** rappelle le numéro du ticket ou de la facture et la monnaie. Le ticket s'imprime tout seul si l'impression automatique est activée ; sinon **Imprimer**. Puis **Nouvelle vente**.
 
-### 3.3 Vendre un produit suivi par numéro de série
-1. Scannez l'appareil (ex. un détartreur à ultrasons).
-2. Si le code-barres GS1 contient déjà le numéro de série, l'unité est ajoutée directement.
-3. Sinon, la fenêtre **Numéro de série** s'ouvre : scannez ou saisissez le numéro de cette unité, puis **Ajouter**.
-4. Pour une deuxième unité, cliquez le bouton **+** de la ligne (« Ajouter une unité (scanner son numéro de série) ») et scannez le numéro suivant. La quantité suit le nombre de numéros.
-5. Pour retirer une unité, cliquez la croix à côté de son numéro.
+### 3.4 Vendre un produit suivi par numéro de série
+1. Scannez l'appareil. Si le code GS1 contient le numéro de série, l'unité est ajoutée directement.
+2. Sinon, la fenêtre **Numéro de série** s'ouvre : scannez ou saisissez le numéro, puis **Ajouter**.
+3. Pour une autre unité, cliquez **+** sur la ligne et scannez le numéro suivant. La croix à côté d'un numéro retire l'unité.
 
-### 3.4 Payer avec plusieurs modes
-1. Dans le bloc de paiement, la première ligne est **Espèces**.
-2. Cliquez **+ Payer le reste avec un autre mode** : une ligne **Carte bancaire** apparaît avec le reste à payer.
-3. Changez le mode si besoin (Espèces, Carte bancaire, Chèque, Virement). Pour un chèque ou un virement, saisissez le **N° de chèque** ou la **Référence**.
-4. Tant que le total n'est pas couvert, **Reste à payer** s'affiche en orange et **Encaisser** reste grisé.
-5. Cliquez **Encaisser** (ou **F9**).
+### 3.5 Remise
+1. Touchez la ligne concernée, puis **Remise** (ou **F4**, ou le bouton **Remise** de la ligne).
+2. Choisissez **Ligne choisie** ou **Tout le ticket**, tapez le pourcentage, puis **Confirmer**.
+
+### 3.6 Mettre en attente et rappeler
+1. **Mettre en attente** (**F5**) range le ticket en cours ; l'écran est libre pour un autre client.
+2. **Rappeler** (**F6**) liste les tickets en attente du poste ; touchez-en un pour le reprendre. Si un ticket était en cours, il est mis en attente à son tour.
+
+### 3.7 Faire un retour
+1. **Retour** (**F8**).
+2. Scannez le code du ticket ou de la facture, ou tapez son numéro, puis **Rechercher**.
+3. Pour chaque article rendu, réglez la quantité (**+** / **−** ou **Tout**). Le lot, les numéros de série et la remise d'origine sont rappelés.
+4. Saisissez le **Motif**. Laissez **Remettre en stock** coché si l'article est revendable.
+5. **Remboursement** : **Espèces**, **Carte** ou **Avoir client**.
+6. **Valider le retour**. L'écran affiche l'avoir créé et, en grand, le montant à rendre.
+
+### 3.8 Retrouver, réimprimer, transformer en facture
+1. **Historique** (**F7**) sur la caisse, ou menu **Caisse et paiements › Tickets de caisse**.
+2. Cherchez par numéro, client ou dates ; filtrez **Ticket** ou **Facture**.
+3. Touchez une ligne pour voir le détail, puis :
+   - **Réimprimer** ;
+   - **Transformer en facture** : choisissez le client avec ICE si le ticket n'en a pas ;
+   - **Faire un retour** (depuis le menu Tickets de caisse, le retour s'ouvre sur la caisse).
+
+### 3.9 Régler la caisse (administrateur)
+**Paramètres › Caisse** :
+- **Modes de paiement proposés** ;
+- **Montants rapides (espèces)**, séparés par « ; » (8 au maximum) ;
+- **Imprimer automatiquement** ;
+- **Largeur du papier** : 80 mm ou 58 mm ;
+- **Message en bas du ticket** (horaires, conditions d'échange…) ;
+- **Catégories affichées** : les onglets de la grille. Aucune case cochée : toutes les catégories qui ont des articles actifs.
+
+Cliquez **Enregistrer**.
 
 ## 4. Règles métier et calculs
 
 ### 4.1 Monnaie à rendre
-- La monnaie ne concerne que les espèces : seul le montant dû est enregistré dans la caisse.
-- Carte, chèque et virement ne peuvent pas dépasser le total (« Carte, chèque ou virement ne peuvent pas dépasser le total. »).
-- Les modes autres que les espèces sont imputés en premier ; les espèces couvrent le reste.
+- Seules les espèces donnent lieu à monnaie ; la caisse n'enregistre que le montant dû.
+- Carte, chèque et virement ne peuvent pas dépasser le reste à payer.
 
-**Exemple (vente simple, client comptoir, TVA 20 %).**
+**Exemple (client comptoir, TVA 20 %).** Gants nitrile 2 × 45,00 HT = 108,00 TTC ; bain de bouche 1 × 22,00 HT = 26,40 TTC ; **À payer 134,40 MAD**. Le client donne 200,00 → **Monnaie à rendre** = 200,00 − 134,40 = **65,60 MAD**.
 
-| Article | Calcul | TTC |
-|---|---|---|
-| Gants nitrile, boîte de 100 | 2 × 45,00 HT × 1,20 | 108,00 MAD |
-| Bain de bouche 500 ml | 1 × 22,00 HT × 1,20 | 26,40 MAD |
-| **À payer** | | **134,40 MAD** |
+### 4.2 Droit de timbre (à valider par le comptable)
+Il porte seulement sur la part payée en espèces.
 
-Le client donne un billet de 200,00 MAD → **Monnaie à rendre** = 200,00 − 134,40 = **65,60 MAD**. La caisse enregistre une vente en espèces de 134,40 MAD.
+**Exemple.** Ticket de 1 230,00 MAD payé en espèces, droit à 0,25 % ajouté au montant : 1 230,00 × 0,25 % = 3,075 → **3,08 MAD**. **À payer** = **1 233,08 MAD**. Le client donne 1 300,00 → monnaie = **66,92 MAD**.
 
-**Exemple avec droit de timbre (à valider par le comptable).** Ticket de 1 230,00 MAD payé en espèces, droit de timbre activé à 0,25 % et ajouté au montant : **Droit de timbre** 3,08 → **Total à payer** 1 233,08. Le client donne 1 300,00 → **Monnaie à rendre** = 1 300,00 − 1 233,08 = **66,92 MAD**. La facture est payée (1 230,00) et la caisse enregistre 1 233,08. Si le client ne remet que 1 230,00, la facture n'est réglée que de la part que l'argent remis peut couvrir avec le droit (1 226,93 + 3,07 de droit) et reste **Partiellement payée**. Sur une vente mixte, seul le montant payé en espèces supporte le droit.
+**Exemple mixte.** Ticket de 900,00 MAD : carte 500,00, puis espèces. Part en espèces = 400,00 → droit = **1,00 MAD** ; **À payer** = 901,00. Le client donne 500,00 en espèces → monnaie = 500,00 − 401,00 = **99,00 MAD**.
 
-### 4.2 Paiement mixte
-**Exemple.** Cabinet Dr Benali achète un détartreur à 2 500,00 MAD HT (3 000,00 MAD TTC) et une boîte de gants (54,00 MAD TTC) : **À payer 3 054,00 MAD**.
-- Carte : 3 000,00 MAD.
-- Espèces reçues : 100,00 MAD.
-- Encaissé en espèces = 3 054,00 − 3 000,00 = **54,00 MAD** ; **Monnaie à rendre** = 100,00 − 54,00 = **46,00 MAD**.
+Si le paramètre indique « à la charge de la société », le droit n'est pas ajouté au montant du client.
 
-La facture est entièrement payée par deux paiements (carte 3 000,00 et espèces 54,00).
+### 4.3 Ticket ou facture
+- **Ticket** : numéro `TK-…`, client comptoir ou client choisi.
+- **Facture** : numéro légal `FA-…`, client avec ICE obligatoire ; l'ICE est imprimé.
+- **Transformer en facture** : la facture prend un nouveau numéro `FA-…`, garde la date de la vente et mentionne « Réf. ticket ». Impossible si le ticket a déjà eu un retour, ou si son paiement règle aussi d'autres documents.
+- Les tickets n'apparaissent pas dans **Ventes › Factures** ; ils restent dans **Tickets de caisse**. Ils comptent dans la TVA et le chiffre d'affaires comme les factures.
 
-### 4.3 Prix et client
-- Client comptoir : prix de vente de base de la fiche produit.
-- Client choisi : prix de sa liste de prix, y compris les remises par quantité. Le prix est recalculé quand vous changez la quantité.
+### 4.4 Retour au prorata, remise comprise
+Chaque article rendu est repris au prix et à la remise du ticket d'origine.
 
-### 4.4 Stock et numéros de série
-- Le stock sort de l'entrepôt de la caisse, lot qui périme le plus tôt en premier (FEFO). Les lots périmés ou bloqués ne sont pas vendus.
-- Chaque numéro de série doit appartenir au produit scanné, être en stock dans l'entrepôt de la caisse et ne pas être déjà vendu ou réservé.
-- Un même numéro ne peut pas figurer deux fois dans le panier.
+**Exemple.** Ticket de Clinique Atlas : 3 boîtes de gants à 45,00 HT, remise 10 %, TVA 20 %.
+- Ligne vendue : 3 × 45,00 × 0,90 = 121,50 HT ; TVA 24,30 ; **145,80 TTC**.
+- Retour de 1 boîte : 1 × 45,00 × 0,90 = 40,50 HT ; TVA 8,10 ; **avoir de 48,60 TTC**.
+- Un deuxième retour ne peut porter que sur les 2 boîtes restantes.
 
-### 4.5 Ce que crée une vente
-- Une commande client au canal **Comptoir** (filtrable dans **Ventes › Commandes client**).
-- Une sortie de stock de type **Vente comptoir** dans le journal des mouvements.
-- Une **facture émise** (numéro `FA-2026-…`) et **payée**.
-- Un ou plusieurs paiements, tous rattachés à la session (visibles par mode dans la session), et pour les espèces un mouvement **Vente** dans le tiroir.
-Tout est enregistré ensemble : si une étape échoue (stock, numéro de série…), rien n'est enregistré.
-- Le **plafond de crédit** du client n'est pas contrôlé au comptoir : la vente est payée immédiatement, elle n'augmente pas son encours.
+Le **droit de timbre** payé à la vente n'est **pas** remboursé.
 
-### 4.7 Remboursement en espèces d'un avoir
-Quand un client récupère en espèces le crédit d'un avoir (**Rembourser**, mode **Espèces**, depuis l'avoir ou la fiche client), le montant sort de **votre** session de caisse ouverte : un mouvement **Remboursement** diminue les espèces attendues. Sans session ouverte : « Ouvrez votre session de caisse pour rembourser en espèces. » Le droit « Décaisser » est nécessaire (Comptable, Administrateur dans la démonstration).
+### 4.5 Stock au retour
+- Avec **Remettre en stock**, les articles reviennent dans l'entrepôt de la caisse, **dans le même lot** et **avec les mêmes numéros de série** que ceux vendus.
+- Sans cette case (article abîmé), l'avoir est créé mais le stock ne bouge pas.
 
-*Exemple* : fond de caisse 500,00 MAD, ventes en espèces 669,60 MAD, remboursement de 100,00 MAD à Clinique Atlas → espèces attendues = 500,00 + 669,60 − 100,00 = **1 069,60 MAD**.
+### 4.6 Remboursement
+- **Espèces** : le montant sort de votre session de caisse (mouvement **Remboursement**). Il faut assez d'espèces dans le tiroir.
+- **Carte** : remboursement enregistré sur la carte, sans effet sur le tiroir.
+- **Avoir client** : l'avoir reste disponible sur la fiche du client pour un prochain règlement. Impossible pour le client comptoir anonyme.
 
-### 4.6 Ticket 80 mm
-Le ticket est un PDF de 80 mm de large (la longueur suit le contenu), en français ou en arabe. Il reprend le logo, le nom de la société, l'adresse, l'ICE, le numéro de facture, la date et l'heure, le caissier, la caisse, le client s'il est choisi, les lignes (quantité × prix TTC, numéros de série), le **Total HT**, la **TVA** par taux, le **Total TTC**, les paiements par mode, le **Montant reçu** et le **Monnaie rendue**, le droit de timbre s'il y en a (« Droit de timbre (0,25 %) », puis « Total payé », ou la mention « à la charge de la société »), le montant en lettres, « Merci de votre visite » et les mentions légales. Le montant remis par le client est conservé avec la vente : une réimpression depuis la facture affiche le même **Montant reçu** et le même **Monnaie rendue**.
+*Exemple* : fond de caisse 500,00, ventes en espèces 669,60, retour remboursé en espèces 48,60 → espèces attendues = 500,00 + 669,60 − 48,60 = **1 121,00 MAD**.
+
+### 4.7 Prix et client
+- Client comptoir : prix de vente de base.
+- Client choisi : prix de sa liste de prix, y compris les remises par quantité, recalculés quand la quantité change.
+
+### 4.8 Stock vendu
+- Sortie de l'entrepôt de la caisse, lot qui périme le plus tôt en premier (FEFO). Les lots périmés ou bloqués ne sont pas vendus.
+- Le stock affiché sur la grille est le stock vendable (hors réservations et quarantaine).
+- Un numéro de série doit appartenir au produit, être en stock dans l'entrepôt et ne pas figurer deux fois sur le ticket.
+
+### 4.9 Ce que crée une vente
+- Une commande client au canal **Comptoir**, sa sortie de stock **Vente comptoir**, un ticket (ou une facture) émis et payé.
+- Les paiements rattachés à la session ; pour les espèces, un mouvement **Vente** dans le tiroir.
+- Tout est enregistré ensemble : si une étape échoue, rien n'est enregistré.
+- Le plafond de crédit du client n'est pas contrôlé : la vente est payée immédiatement.
+
+### 4.10 Ticket thermique
+Ticket PDF de 80 mm (ou 58 mm selon le réglage), en français ou en arabe : logo et coordonnées de la société, numéro et date, caissier, caisse, client (et son ICE pour une facture), lignes avec numéros de série, **Total HT**, **TVA** par taux, **Total TTC**, droit de timbre, paiements par mode, **Montant reçu** et **Monnaie rendue**, puis le message de bas de ticket. Une réimpression affiche les mêmes montants.
 
 ## 5. Statuts et transitions
 
-- **Caisse fermée** → (Ouvrir la caisse) → écran de vente actif.
-- Panier vide → articles scannés → **Encaisser** possible quand le total est couvert.
-- Après **Encaisser** : **Vente enregistrée** ; la facture est **Payée**, la commande est au canal Comptoir.
-- Une vente comptoir ne s'annule pas depuis la caisse : la correction se fait par un **avoir** sur la facture (voir [ventes.md](ventes.md)).
+- **Caisse fermée** → (Ouvrir la caisse) → écran de caisse actif.
+- Ticket en cours → **Mettre en attente** → en attente sur ce poste → **Rappeler** → ticket en cours.
+- **Payer** → **Valider** → ticket (ou facture) **Payé**.
+- Ticket → **Transformer en facture** → facture (numéro `FA-…`, « Réf. ticket »).
+- Ticket ou facture → **Retour** → avoir émis ; un ticket avec retour est marqué **Retour** dans l'historique.
 
 ## 6. Permissions
 
 | Permission (libellé à l'écran) | Ce qu'elle permet | Rôles de démonstration |
 |---|---|---|
-| Vendre au comptoir | Accéder à l'écran et encaisser une vente | Administrateur, Caissier (Cashier) |
+| Vendre au comptoir | Écran de caisse, historique, réimpression, transformation en facture | Administrateur, Caissier |
+| Faire des retours au comptoir | Bouton **Retour** et remboursement | Administrateur, Caissier |
 | Ouvrir / fermer la caisse | Bouton **Ouvrir la caisse** | Administrateur, Caissier |
-| Voir les tiers | Choisir un **Client** dans la vente | Administrateur, Caissier et les autres rôles de démonstration |
-
-Sans **Voir les tiers**, le champ Client reste figé sur **Client comptoir (anonyme)** : la vente se fait au prix de base.
+| Voir les tiers | Choisir un **Client** | Administrateur, Caissier et les autres rôles |
+| Voir / gérer les paramètres | Lire / modifier **Paramètres › Caisse** | Administrateur |
 
 ## 7. Erreurs fréquentes
 
 | Message | Cause | Solution |
 |---|---|---|
-| Caisse fermée | Aucune session ouverte sur cette caisse. | **Ouvrir la caisse** avec le fond de caisse. |
-| La session de caisse est fermée : ouvrez la caisse. | La caisse a été clôturée pendant que l'écran était ouvert. | Rechargez la page et rouvrez la caisse. |
-| Stock insuffisant. | Quantité supérieure au stock vendable de l'entrepôt de la caisse. | Réduisez la quantité ; vérifiez **Stock › Niveaux de stock**. |
-| Aucun stock vendable pour cette commande. | Tout le stock est réservé, périmé ou bloqué. | Vérifiez les lots dans Niveaux de stock. |
+| Caisse fermée | Aucune session ouverte. | **Ouvrir la caisse** avec le fond de caisse. |
+| Une facture exige un client avec un ICE. | **Facture** choisie pour un client sans ICE. | Choisissez un client avec ICE, ou émettez un ticket. |
+| Ce mode de paiement n'est pas activé pour la caisse. | Mode retiré dans Paramètres › Caisse. | Utilisez un autre mode ou demandez à l'administrateur. |
+| Stock insuffisant. | Quantité supérieure au stock vendable. | Réduisez la quantité ; vérifiez **Stock › Niveaux de stock**. |
 | Le numéro de série {N/S} est déjà dans le panier. | Même numéro scanné deux fois. | Scannez l'unité suivante. |
-| Numéro de série inconnu. | Numéro jamais entré en stock. | Vérifiez l'étiquette ; contrôlez la réception. |
-| Ce numéro de série appartient à un autre produit. | Mauvais appareil scanné. | Scannez le bon article. |
-| Numéro de série indisponible : déjà vendu, réservé ou dans un autre entrepôt. | Unité vendue, réservée pour une commande ou dans un autre entrepôt. | Prenez une autre unité ; recherchez le numéro dans **Stock › Rappel de lot**. |
-| Un numéro de série par unité est requis. | Quantité et nombre de numéros différents. | Ajoutez les numéros manquants. |
-| Carte, chèque ou virement ne peuvent pas dépasser le total. | Montant carte/chèque/virement trop élevé. | Réduisez-le ; seule l'espèce donne lieu à monnaie. |
-| **Encaisser** grisé | Panier vide, total non couvert, ou chèque/virement sans numéro. | Complétez le paiement ou la référence. |
+| Numéro de série indisponible : déjà vendu, réservé ou dans un autre entrepôt. | Unité non vendable ici. | Prenez une autre unité. |
+| Aucun ticket ni facture de caisse ne correspond à ce code. | Numéro mal saisi, ou document qui n'a pas été vendu au comptoir. | Vérifiez le numéro ; un document de **Ventes** se traite par un avoir dans Ventes. |
+| Un avoir conservé exige un client identifié (pas le client comptoir). | **Avoir client** sur un ticket anonyme. | Remboursez en espèces ou par carte. |
+| Pas assez d'espèces dans la caisse. | Remboursement en espèces supérieur au tiroir. | Remboursez par carte ou en avoir client. |
+| Ce ticket a déjà fait l'objet d'un retour : il ne peut plus devenir une facture. | Transformation après un retour. | Faites la facture avant tout retour. |
+| L'impression n'a pas pu démarrer : réimprimez depuis l'historique. | Navigateur ou imprimante indisponible. | **Historique** (F7) › **Réimprimer**. |
+| **Valider** grisé | Total non couvert, chèque/virement sans référence, ou facture sans ICE. | Complétez le paiement, la référence ou le client. |
 
 ## 8. Liens avec les autres modules
 
-- [Paiements et sessions de caisse](tresorerie-paiements.md) : ouverture, mouvements, clôture et écart ; les ventes en espèces alimentent les espèces attendues.
-- [Ventes](ventes.md) : la vente crée commande, bon de livraison et facture ; un retour client passe par un avoir.
-- [Stock](stock.md) : sortie de stock immédiate (FEFO), contrôle des numéros de série.
-- [Catalogue](catalogue.md) : codes-barres, prix de vente, TVA, suivi par numéro de série.
-- [Tiers](tiers.md) : listes de prix des clients.
-- [Paramètres](parametres.md) : nom de la société imprimé sur le ticket, droits.
-- [Comptabilité et conformité](comptabilite.md) : réglage et état mensuel du droit de timbre ; une vente ne peut pas être datée dans une période clôturée.
+- [Paiements et sessions de caisse](tresorerie-paiements.md) : ouverture, mouvements, clôture, écart ; ventes et remboursements en espèces.
+- [Ventes](ventes.md) : commande au canal Comptoir, avoirs créés par les retours ; les factures du comptoir apparaissent dans Ventes › Factures.
+- [Stock](stock.md) : sortie FEFO, retour dans le même lot et avec les mêmes numéros de série.
+- [Catalogue](catalogue.md) : catégories, déclinaisons, codes-barres, prix, TVA.
+- [Tiers](tiers.md) : listes de prix, ICE des clients.
+- [Paramètres](parametres.md) : société imprimée sur le ticket, réglages de la caisse.
+- [Comptabilité et conformité](comptabilite.md) : droit de timbre et période clôturée.
 - Rôles : [caissier](../roles/caissier.md), [administrateur](../roles/administrateur.md).
 - FAQ détaillée : [Caisse et paiements](../faq/caisse-et-paiements.md).
 
 ## 9. FAQ
 
 **Puis-je vendre à crédit au comptoir ?**
-Non : **Encaisser** n'est possible que lorsque le total est entièrement couvert. Pour une vente à crédit, passez par **Ventes** (commande, livraison, facture).
+Non : **Valider** n'est possible que lorsque le total est couvert. Pour une vente à crédit, passez par **Ventes**.
 
 **Le client veut une facture à son nom.**
-Choisissez-le dans **Client** avant d'encaisser : la facture et le ticket portent son nom, au prix de sa liste.
+Choisissez-le (**F3**) puis **Facture** dans l'écran Paiement : il faut son ICE. Après coup, retrouvez le ticket dans l'historique et **Transformer en facture**.
 
-**J'ai changé de client après avoir scanné : les prix ont changé, est-ce normal ?**
-Oui. Le panier est recalculé avec la liste de prix du nouveau client.
+**Pourquoi la facture d'un ticket transformé porte-t-elle la date de la vente ?**
+La facture reprend la vente telle qu'elle a eu lieu ; seul le numéro change (numéro légal `FA-…`), et le ticket d'origine est rappelé par « Réf. ticket ».
 
-**Le raccourci F9 ne marche pas.**
-Il est inactif pendant la saisie d'un numéro de série, et tant que le paiement ne couvre pas le total.
+**Le droit de timbre est-il rendu lors d'un retour ?**
+Non. L'avoir porte sur les articles (prix et remise d'origine), pas sur le droit de timbre.
 
-**Le client rapporte un article vendu au comptoir.**
-Faites un avoir sur la facture de la vente (**Ventes › Factures**, **Créer un avoir**, en cochant « Remettre les articles en stock (retour client) »).
+**Les touches F1 à F12 ne font rien.**
+Elles sont inactives quand une fenêtre est ouverte (paiement, client…). **F1** affiche la liste des raccourcis ; **Échap** ferme la fenêtre.
 
-**Le client rapporte un article et veut être remboursé en espèces.**
-1) Faites l'avoir sur la facture de la vente (avec retour en stock) ; 2) un utilisateur habilité l'émet : la facture étant déjà payée, l'avoir devient du **Crédit disponible** ; 3) sur l'avoir, **Rembourser**, mode **Espèces**, avec votre session de caisse ouverte. Le caissier de démonstration n'a pas le droit « Décaisser » : le remboursement est fait par le comptable ou l'administrateur.
+**Un ticket mis en attente est-il visible sur un autre poste ?**
+Non : il reste sur le poste où il a été mis en attente et n'est pas une vente enregistrée.
 
-**Le client a dépassé son plafond de crédit : puis-je lui vendre au comptoir ?**
-Oui. Les ventes comptoir sont payées sur-le-champ et ne sont pas soumises au contrôle du plafond.
-
-**Où retrouver une vente comptoir ?**
-Dans **Ventes › Factures** (lien depuis **Vente enregistrée**) et dans **Ventes › Commandes client** avec le filtre de canal Comptoir.
+**Le scanner ne réagit pas.**
+Fermez la fenêtre ouverte : le scan permanent reprend dès que l'écran de caisse est au premier plan.
