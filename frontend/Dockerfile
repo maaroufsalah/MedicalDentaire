@@ -9,6 +9,10 @@ WORKDIR /app
 RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Next.js bakes rewrite destinations at build time: the /api proxy (used when the web port is reached without
+# nginx, e.g. the internal SSH tunnel) must point at the real API, not at the development default.
+ARG API_URL=http://127.0.0.1:4131
+ENV API_URL=$API_URL
 RUN pnpm build
 
 # Standalone output: only the traced files and a minimal server, no full node_modules.
