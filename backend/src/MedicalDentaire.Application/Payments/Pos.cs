@@ -407,7 +407,7 @@ internal sealed class PosHandlers(IAppDbContext db, INumberSequence numbers, IAu
         if (refundable > 0 && c.Refund != PosRefundMode.CustomerCredit)
         {
             var method = c.Refund == PosRefundMode.Cash ? PaymentMethod.Cash : PaymentMethod.Card;
-            if (method == PaymentMethod.Cash && session.OpeningFloat + session.Movements.Sum(m => m.Amount) < refundable)
+            if (method == PaymentMethod.Cash && !CashBalance.CanPayOut(session, refundable))
             {
                 throw new DomainException("CASH_INSUFFICIENT", "Not enough cash in the drawer.");
             }

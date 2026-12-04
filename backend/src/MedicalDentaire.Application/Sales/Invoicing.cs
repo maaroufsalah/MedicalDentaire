@@ -334,7 +334,7 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         foreach (var input in lines)
         {
             var il = invoice.Lines.FirstOrDefault(l => l.Id == input.InvoiceLineId) ?? throw new NotFoundException("InvoiceLine", input.InvoiceLineId);
-            if (input.Quantity > il.Quantity - il.CreditedQuantity) throw new DomainException("CREDIT_TOO_LARGE", "Cannot credit more than invoiced.");
+            if (CreditNoteRules.IsTooLarge(input.Quantity, il.Quantity, il.CreditedQuantity)) throw new DomainException("CREDIT_TOO_LARGE", "Cannot credit more than invoiced.");
             var source = il.DeliveryNoteLineId is { } dlId && lots.TryGetValue(dlId, out var s) ? s : (null, []);
             credit.Lines.Add(new CreditNoteLine
             {
@@ -369,12 +369,12 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         foreach (var line in credit.Lines)
         {
             var il = invoice.Lines.First(l => l.Id == line.InvoiceLineId);
-            if (line.Quantity > il.Quantity - il.CreditedQuantity) throw new DomainException("CREDIT_TOO_LARGE", "Cannot credit more than invoiced.");
+            if (CreditNoteRules.IsTooLarge(line.Quantity, il.Quantity, il.CreditedQuantity)) throw new DomainException("CREDIT_TOO_LARGE", "Cannot credit more than invoiced.");
             il.CreditedQuantity += line.Quantity;
         }
 
         // The credit reduces what the customer owes on that invoice; any excess stays as customer credit (allocated later or refunded).
-        var applied = Math.Min(credit.TotalTtc, Math.Max(0, invoice.Balance));
+        var applied = CreditNoteRules.AppliedToInvoice(credit.TotalTtc, invoice.Balance);
         if (applied > 0) Allocate(credit, invoice, applied);
 
         if (credit.Restock && credit.WarehouseId is { } wh)
@@ -395,13 +395,13 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
     {
         var credit = await db.CreditNotes.FirstOrDefaultAsync(x => x.Id == c.Id, ct) ?? throw new NotFoundException("CreditNote", c.Id);
         Domain.Common.Transitions.EnsureIn(credit.Status, CreditNoteStatus.Issued);
-        if (c.Allocations.Sum(a => a.Amount) > credit.Available) throw new DomainException("ALLOCATION_EXCEEDS_REMAINDER", "Allocations exceed the available amount of the credit note.");
+        if (Domain.Payments.Allocation.Exceeds(c.Allocations.Sum(a => a.Amount), credit.Available)) throw new DomainException("ALLOCATION_EXCEEDS_REMAINDER", "Allocations exceed the available amount of the credit note.");
         if (c.Allocations.Select(a => a.DocumentId).Distinct().Count() != c.Allocations.Count) throw new DomainException("ALLOCATION_DUPLICATE", "An invoice appears twice.");
         foreach (var a in c.Allocations)
         {
             var invoice = await db.Invoices.FirstOrDefaultAsync(i => i.Id == a.DocumentId && i.CustomerId == credit.CustomerId, ct) ?? throw new NotFoundException("Invoice", a.DocumentId);
             if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only issued invoices can be settled.");
-            if (a.Amount > invoice.Balance)
+            if (Domain.Payments.Allocation.Exceeds(a.Amount, invoice.Balance))
             {
                 throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.", new Dictionary<string, object?> { ["number"] = invoice.Number, ["balance"] = invoice.Balance });
             }

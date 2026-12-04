@@ -321,13 +321,13 @@ internal sealed class SupplierCreditNoteHandlers(IAppDbContext db, INumberSequen
     {
         var x = await db.SupplierCreditNotes.FirstOrDefaultAsync(d => d.Id == c.Id, ct) ?? throw new NotFoundException("SupplierCreditNote", c.Id);
         Transitions.EnsureIn(x.Status, SupplierCreditNoteStatus.Validated);
-        if (c.Allocations.Sum(a => a.Amount) > x.Available) throw new DomainException("ALLOCATION_EXCEEDS_REMAINDER", "Allocations exceed the available amount of the credit note.");
+        if (Domain.Payments.Allocation.Exceeds(c.Allocations.Sum(a => a.Amount), x.Available)) throw new DomainException("ALLOCATION_EXCEEDS_REMAINDER", "Allocations exceed the available amount of the credit note.");
         if (c.Allocations.Select(a => a.DocumentId).Distinct().Count() != c.Allocations.Count) throw new DomainException("ALLOCATION_DUPLICATE", "An invoice appears twice.");
         foreach (var a in c.Allocations)
         {
             var invoice = await db.SupplierInvoices.FirstOrDefaultAsync(i => i.Id == a.DocumentId && i.SupplierId == x.SupplierId, ct) ?? throw new NotFoundException("SupplierInvoice", a.DocumentId);
             if (invoice.Status is SupplierInvoiceStatus.Draft or SupplierInvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only validated invoices can be settled.");
-            if (a.Amount > invoice.Balance)
+            if (Domain.Payments.Allocation.Exceeds(a.Amount, invoice.Balance))
             {
                 throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.", new Dictionary<string, object?> { ["number"] = invoice.Number, ["balance"] = invoice.Balance });
             }
