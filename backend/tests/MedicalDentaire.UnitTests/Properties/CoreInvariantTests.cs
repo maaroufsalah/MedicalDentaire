@@ -104,22 +104,47 @@ public sealed class CoreInvariantTests
         }, iter: Iterations);
     }
 
-    private const string Core02 = "CORE-02: each partial credit note line is rounded on its own, so returning an invoice line in several "
-        + "credit notes can credit a few centimes more than invoiced; fix (credit the remainder of the line on the last return) needs a business decision";
-
-    [Fact(Skip = Core02)]
-    public void Three_separate_returns_of_one_invoice_line_credit_exactly_the_invoiced_amount()
+    /// <summary>
+    /// Issues one credit note per part on <paramref name="line"/>, each computed like the application does (D147):
+    /// amounts capped by what the invoice line has left, the last part taking the exact remainder. Returns the total credited.
+    /// </summary>
+    private static decimal CreditInParts(InvoiceLine line, IEnumerable<decimal> parts)
     {
-        // Invoice line: 3 × 0.05 HT, VAT 10 % → HT 0.15, VAT 0.015 → 0.02, TTC 0.17.
-        var invoiced = Money.ComputeLine(3, 0.05m, 0, 10m);
-        invoiced.TotalTtc.Should().Be(0.17m);
+        var source = new CreditBase(line.Quantity, new LineAmounts(line.TotalHt, line.TotalTax, line.TotalTtc), 0, default);
+        var total = 0m;
+        foreach (var quantity in parts)
+        {
+            var note = new CreditNote();
+            note.Lines.Add(new CreditNoteLine
+            {
+                InvoiceLineId = line.Id, Quantity = quantity, UnitPriceHt = line.UnitPriceHt, DiscountPercent = line.DiscountPercent, TaxRate = line.TaxRate,
+            });
+            note.Recalculate(new Dictionary<Guid, CreditBase> { [line.Id] = source });
+            var l = note.Lines[0];
+            source = source with
+            {
+                CreditedQuantity = source.CreditedQuantity + quantity,
+                Credited = new LineAmounts(source.Credited.TotalHt + l.TotalHt, source.Credited.TotalTax + l.TotalTax, source.Credited.TotalTtc + l.TotalTtc),
+            };
+            total += note.TotalTtc;
+        }
 
-        // Three returns of 1: each HT 0.05, VAT 0.005 → 0.01, TTC 0.06 → 0.18 credited.
-        var credited = Enumerable.Range(0, 3).Sum(_ => Money.ComputeLine(1, 0.05m, 0, 10m).TotalTtc);
-        credited.Should().BeLessThanOrEqualTo(invoiced.TotalTtc);
+        return total;
     }
 
-    [Fact(Skip = Core02)]
+    [Fact]
+    public void Three_separate_returns_of_one_invoice_line_credit_exactly_the_invoiced_amount()
+    {
+        // CORE-02. Invoice line: 3 × 0.05 HT, VAT 10 % → HT 0.15, VAT 0.015 → 0.02, TTC 0.17.
+        var line = new InvoiceLine { Quantity = 3, UnitPriceHt = 0.05m, TaxRate = 10m };
+        line.Recompute();
+        line.TotalTtc.Should().Be(0.17m);
+
+        // Each return of 1 alone would be 0.06 (0.05 + 0.01): 0.18 in all. The last one takes the remainder: 0.06 + 0.06 + 0.05.
+        CreditInParts(line, [1, 1, 1]).Should().Be(0.17m);
+    }
+
+    [Fact]
     public void Partial_credit_notes_never_credit_more_than_the_invoice_line_amount()
     {
         Gen.Select(Line, Gen.Int[1, 10]).Sample((line, parts) =>
@@ -127,16 +152,13 @@ public sealed class CoreInvariantTests
             line.Quantity = Math.Max(parts, Math.Floor(line.Quantity));
             line.Recompute();
             var each = Math.Floor(line.Quantity / parts);
-            var credited = 0m;
-            var creditedQuantity = 0m;
-            for (var i = 0; i < parts; i++)
-            {
-                var quantity = i == parts - 1 ? line.Quantity - creditedQuantity : each;
-                credited += Money.ComputeLine(quantity, line.UnitPriceHt, line.DiscountPercent, line.TaxRate).TotalTtc;
-                creditedQuantity += quantity;
-            }
+            var quantities = Enumerable.Range(0, parts).Select(i => i == parts - 1 ? line.Quantity - (each * (parts - 1)) : each).ToList();
 
-            credited.Should().BeLessThanOrEqualTo(line.TotalTtc);
+            // Credited in full over several notes: exactly the line, never a centime more.
+            CreditInParts(line, quantities).Should().Be(line.TotalTtc);
+
+            // Stopped before the end: never more than the line either.
+            CreditInParts(line, quantities.Take(parts - 1)).Should().BeLessThanOrEqualTo(line.TotalTtc);
         }, iter: Iterations);
     }
 

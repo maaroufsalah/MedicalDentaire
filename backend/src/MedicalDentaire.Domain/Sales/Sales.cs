@@ -202,6 +202,30 @@ public sealed class CreditNote : PricedDocument
     public List<CreditNoteLine> Lines { get; } = [];
 
     public void Recalculate() => SumLines(Lines);
+
+    /// <summary>
+    /// Totals capped by what each invoice line has left to credit (<see cref="CreditNoteRules.CreditedAmounts"/>): the sum
+    /// of the credit notes of an invoice line never exceeds the line, even by a centime. Lines of the same invoice line
+    /// in this credit note follow each other.
+    /// </summary>
+    public void Recalculate(IReadOnlyDictionary<Guid, CreditBase> invoiceLines)
+    {
+        var running = new Dictionary<Guid, CreditBase>(invoiceLines);
+        foreach (var line in Lines)
+        {
+            line.Recompute();
+            if (!running.TryGetValue(line.InvoiceLineId, out var source)) continue;
+            var amounts = CreditNoteRules.CreditedAmounts(new LineAmounts(line.TotalHt, line.TotalTax, line.TotalTtc), line.Quantity, source);
+            (line.TotalHt, line.TotalTax, line.TotalTtc) = (amounts.TotalHt, amounts.TotalTax, amounts.TotalTtc);
+            running[line.InvoiceLineId] = source with
+            {
+                CreditedQuantity = source.CreditedQuantity + line.Quantity,
+                Credited = new LineAmounts(source.Credited.TotalHt + amounts.TotalHt, source.Credited.TotalTax + amounts.TotalTax, source.Credited.TotalTtc + amounts.TotalTtc),
+            };
+        }
+
+        (TotalHt, TotalTax, TotalTtc) = DocumentTotals.Sum(Lines.Select(l => new LineAmounts(l.TotalHt, l.TotalTax, l.TotalTtc)));
+    }
 }
 
 public sealed class CreditNoteLine : PricedLine
