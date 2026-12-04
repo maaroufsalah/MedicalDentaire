@@ -17,6 +17,13 @@ export type SessionUser = {
   logoFileId: string | null;
   /** Logo of each use, fallbacks applied by the API (main, dark background, symbol…). */
   logos?: import('@/components/site/types').BrandLogos | null;
+  /** Palette to show (own pick when allowed, else the tenant default). */
+  palette?: string;
+  /** Own pick, null when following the tenant default. */
+  preferredPalette?: string | null;
+  defaultPalette?: string;
+  /** False: the tenant imposes its palette, the Apparence entries are hidden. */
+  allowUserPalette?: boolean;
 };
 
 /** A 5xx or a network failure: the API is (re)starting or unreachable, worth retrying. */

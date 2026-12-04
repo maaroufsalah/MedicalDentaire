@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { LogOut, Volume2, VolumeX } from 'lucide-react';
+import { LogOut, Palette, Volume2, VolumeX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -12,8 +12,10 @@ import { api } from '@/lib/api-client';
 import { setMuted, useMuted } from '@/lib/scan/feedback';
 import { useSession } from '@/lib/session';
 
-export function UserMenu() {
+/** `onAppearance`: opens the Apparence panel (entry hidden when absent or when the tenant imposes its palette). */
+export function UserMenu({ onAppearance }: { onAppearance?: () => void }) {
   const t = useTranslations('shell');
+  const tAppearance = useTranslations('appearance');
   const { data: user } = useSession();
   const queryClient = useQueryClient();
   const muted = useMuted();
@@ -46,6 +48,12 @@ export function UserMenu() {
           {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
           {muted ? t('sound.off') : t('sound.on')}
         </DropdownMenuItem>
+        {onAppearance && user?.allowUserPalette !== false && (
+          <DropdownMenuItem onSelect={onAppearance}>
+            <Palette className="size-4" />
+            {tAppearance('title')}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={logout}>
           <LogOut className="size-4 rtl:-scale-x-100" />

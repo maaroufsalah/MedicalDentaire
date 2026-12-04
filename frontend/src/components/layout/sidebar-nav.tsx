@@ -49,7 +49,7 @@ export function SidebarNav({ rail }: { rail: boolean }) {
         return (
           <div key={section.key} className="flex flex-col gap-0.5">
             {!rail && (
-              <div className="text-muted-foreground px-2 pb-1 text-[11px] font-semibold tracking-wide uppercase">
+              <div className="text-sidebar-muted-foreground px-2 pb-1 text-[11px] font-semibold tracking-wide uppercase">
                 {t(`sections.${section.key}`)}
               </div>
             )}
@@ -62,8 +62,8 @@ export function SidebarNav({ rail }: { rail: boolean }) {
                   href={item.href}
                   data-active={active || undefined}
                   className={cn(
-                    'text-foreground/80 hover:bg-muted flex h-9 items-center gap-3 rounded-md px-2 text-sm transition-colors',
-                    'data-[active]:bg-primary-subtle data-[active]:text-accent-foreground data-[active]:font-medium',
+                    'text-sidebar-foreground/80 hover:bg-sidebar-accent flex h-9 items-center gap-3 rounded-md px-2 text-sm transition-colors',
+                    'data-[active]:bg-sidebar-active data-[active]:text-sidebar-active-foreground data-[active]:font-medium',
                     rail && 'justify-center px-0',
                   )}
                 >

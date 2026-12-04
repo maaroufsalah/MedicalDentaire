@@ -13,6 +13,7 @@ import { StateMessage } from '@/components/data/query-state';
 import { documentTotals, lineTotals } from '@/components/documents/lines-editor';
 import { useStampDutyRule } from '@/components/payments/stamp-duty';
 import { customerPrice } from '@/components/sales/types';
+import { AppearanceControl, usePaletteSync } from '@/components/layout/appearance';
 import { LocaleSwitcher } from '@/components/layout/locale-switcher';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { CameraScanner } from '@/components/scan/camera-scanner';
@@ -65,6 +66,7 @@ function readRegister() {
  * (open, cash movements, close and difference) stay on their own screens.
  */
 export function PosScreen() {
+  usePaletteSync();
   const t = useTranslations('pos');
   const tc = useTranslations('common');
   const tcash = useTranslations('cash');
@@ -123,7 +125,7 @@ export function PosScreen() {
 function Centered({ children }: { children: React.ReactNode }) {
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 p-6">
-      <div className="absolute end-3 top-3 flex gap-1"><LocaleSwitcher /><ThemeToggle /></div>
+      <div className="absolute end-3 top-3 flex gap-1"><LocaleSwitcher /><ThemeToggle /><AppearanceControl /></div>
       {children}
     </main>
   );
@@ -384,6 +386,7 @@ function Till({ register, sessionId, settings, picker }: { register: CashRegiste
         <div className="ms-auto flex items-center gap-1">
           <LocaleSwitcher />
           <ThemeToggle />
+          <AppearanceControl />
           <HeaderButton icon={History} label={t('actions.history')} hotkey="F7" onClick={() => setDialog('history')} />
           <HeaderButton icon={Maximize} label={t('actions.fullScreen')} hotkey="F11" onClick={fullScreen} />
           <HeaderButton icon={CircleHelp} label={t('actions.help')} hotkey="F1" onClick={() => setDialog('help')} />

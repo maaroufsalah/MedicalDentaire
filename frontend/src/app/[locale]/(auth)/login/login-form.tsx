@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { setLocaleCookie } from '@/lib/locale-cookie';
 import { setThemeCookie } from '@/lib/theme';
+import { setPaletteCookie, toPalette } from '@/lib/palettes';
 import { LocaleSwitcher } from '@/components/layout/locale-switcher';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { Button } from '@/components/ui/button';
@@ -27,7 +28,7 @@ const schema = z.object({
   password: z.string().min(1, 'required'),
 });
 
-type SessionResponse = { user: { locale: string; theme: string } };
+type SessionResponse = { user: { locale: string; theme: string; palette?: string } };
 
 export function LoginForm({ branding, hasSite }: { branding: PublicBranding | null; hasSite: boolean }) {
   const t = useTranslations('auth');
@@ -61,6 +62,8 @@ export function LoginForm({ branding, hasSite }: { branding: PublicBranding | nu
       setTheme(session.user.theme);
       setThemeCookie(session.user.theme);
     }
+    // Palette resolved by the API (own pick or tenant default): the next page renders with it, no flash.
+    setPaletteCookie(toPalette(session.user.palette));
     window.location.assign(target);
   });
 

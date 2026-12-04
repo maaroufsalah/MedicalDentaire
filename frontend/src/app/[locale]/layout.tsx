@@ -10,6 +10,7 @@ import { publicFileUrl } from '@/components/site/types';
 import { logosOf } from '@/components/site/brand-mark';
 import { getPublicSite } from '@/lib/site-server';
 import { THEME_COOKIE, toTheme } from '@/lib/theme';
+import { PALETTE_COOKIE, toPalette } from '@/lib/palettes';
 import '../globals.css';
 
 const plexSans = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-plex-sans', display: 'swap' });
@@ -44,10 +45,13 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const dir = localeDirection(locale);
-  const theme = toTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const jar = await cookies();
+  const theme = toTheme(jar.get(THEME_COOKIE)?.value);
+  // Rendered in the HTML so the first paint already has the palette (the default restates the base tokens).
+  const palette = toPalette(jar.get(PALETTE_COOKIE)?.value);
 
   return (
-    <html lang={locale} dir={dir} suppressHydrationWarning className={`${theme} ${plexSans.variable} ${plexArabic.variable} ${plexMono.variable}`}
+    <html lang={locale} dir={dir} data-palette={palette} suppressHydrationWarning className={`${theme} ${plexSans.variable} ${plexArabic.variable} ${plexMono.variable}`}
       style={{ colorScheme: theme }}>
       <body className="min-h-dvh">
         <NextIntlClientProvider>

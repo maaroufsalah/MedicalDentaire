@@ -887,6 +887,14 @@
           "fallback": "icône 180 px, sinon symbole."
         }
       }
+    },
+    "appearance": {
+      "title": "Palette de couleurs de l'ERP",
+      "hint": "Palette utilisée par tous ceux qui n'en ont pas choisi une. Chaque palette existe en clair et en sombre.",
+      "allowUser": "Laisser chaque utilisateur choisir sa palette",
+      "allowUserHint": "Désactivé : la palette de la société s'applique à tous et le bouton Apparence disparaît.",
+      "save": "Enregistrer la palette",
+      "saved": "Apparence enregistrée"
     }
   },
   "scan": {
@@ -3279,6 +3287,27 @@
         "Fr": "Français",
         "Ar": "Arabe"
       }
+    }
+  },
+  "appearance": {
+    "title": "Apparence",
+    "open": "Choisir la palette de couleurs",
+    "hint": "Palette de couleurs de l'ERP. Survolez une palette pour l'essayer, cliquez pour la garder.",
+    "palettes": "Palettes de couleurs",
+    "tenantDefault": "Palette de la société",
+    "following": "Vous suivez la palette de la société.",
+    "followTenant": "Revenir à la palette de la société",
+    "mode": "Mode clair / sombre",
+    "publicNote": "Le site public et la page de connexion gardent la couleur de la marque.",
+    "names": {
+      "medical": "Vert médical",
+      "blue": "Bleu",
+      "orange": "Orange",
+      "navy": "Bleu nuit",
+      "turquoise": "Turquoise",
+      "violet": "Violet",
+      "slate": "Ardoise",
+      "graphite": "Graphite"
     }
   }
 }

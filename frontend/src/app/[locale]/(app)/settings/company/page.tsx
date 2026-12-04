@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { AppearanceCard } from './appearance-card';
 import { BrandingCard } from './branding-card';
 import { revalidateShowcase } from '@/lib/showcase-actions';
 import { SECTORS } from '@/components/site/types';
@@ -78,6 +79,7 @@ export default function CompanyPage() {
           </Card>
           {/* Logo slots have their own endpoints: kept apart from the form so an upload does not reset unsaved edits. */}
           <BrandingCard readOnly={readOnly} companyName={data?.tradeName || data?.legalName || ''} />
+          <AppearanceCard readOnly={readOnly} />
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle className="text-base">{t('branding')}</CardTitle>

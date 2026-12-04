@@ -11,6 +11,7 @@ import { readLocaleCookie, setLocaleCookie } from '@/lib/locale-cookie';
 import { readThemeCookie, setThemeCookie } from '@/lib/theme';
 import { useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
+import { AppearanceControl, usePaletteSync } from './appearance';
 import { GlobalSearch } from './global-search';
 import { LocaleSwitcher } from './locale-switcher';
 import { SidebarNav } from './sidebar-nav';
@@ -62,10 +63,12 @@ function useApplyPreferredTheme() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   useApplyPreferredLocale();
   useApplyPreferredTheme();
+  usePaletteSync();
   const t = useTranslations('shell');
   const locale = useLocale();
   const rail = useSyncExternalStore(subscribeRail, readRail, () => false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
 
   const toggleRail = () => {
     try {
@@ -80,18 +83,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh">
       {/* Desktop sidebar: logical `start` placement puts it on the right in Arabic. */}
       <aside
+        data-sidebar
         className={cn(
           'bg-sidebar text-sidebar-foreground border-sidebar-border fixed inset-y-0 start-0 z-30 hidden flex-col border-e transition-[width] duration-200 lg:flex',
           rail ? 'w-16' : 'w-64',
         )}
       >
-        <div className="flex h-14 items-center gap-2 border-b px-3">
-          <Brand compact={rail} />
+        <div className="border-sidebar-border flex h-14 items-center gap-2 border-b px-3">
+          <Brand compact={rail} onSidebar />
         </div>
         <div className="flex-1 overflow-y-auto py-3">
           <SidebarNav rail={rail} />
         </div>
-        <div className="border-t p-2">
+        <div className="border-sidebar-border border-t p-2">
           <Button variant="ghost" size="sm" className="w-full justify-start gap-2" onClick={toggleRail} aria-label={t('collapse')}>
             <ChevronsLeft className={cn('size-4 transition-transform rtl:-scale-x-100', rail && 'rotate-180')} />
             {!rail && <span>{t('collapse')}</span>}
@@ -100,10 +104,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side={locale === 'ar' ? 'right' : 'left'} className="bg-sidebar w-72 p-0">
+        <SheetContent data-sidebar side={locale === 'ar' ? 'right' : 'left'}
+          className="bg-sidebar text-sidebar-foreground border-sidebar-border w-72 p-0">
           <SheetTitle className="sr-only">{t('menu')}</SheetTitle>
-          <div className="flex h-14 items-center border-b px-3">
-            <Brand />
+          <div className="border-sidebar-border flex h-14 items-center border-b px-3">
+            <Brand onSidebar />
           </div>
           <div className="overflow-y-auto py-3" onClick={() => setMobileOpen(false)}>
             <SidebarNav rail={false} />
@@ -123,7 +128,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="ms-auto flex shrink-0 items-center gap-1">
             <LocaleSwitcher />
             <ThemeToggle />
-            <UserMenu />
+            {/* Phones reach Apparence from the user menu: the bar keeps its room for search. */}
+            <AppearanceControl open={appearanceOpen} onOpenChange={setAppearanceOpen} className="hidden sm:inline-flex" />
+            <UserMenu onAppearance={() => setAppearanceOpen(true)} />
           </div>
         </header>
         <main className="w-full min-w-0 flex-1 p-3 sm:p-5 2xl:px-8">{children}</main>
@@ -136,14 +143,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
  * Tenant identity from its settings, never a hard-coded product or customer name: the main logo (dark-background logo
  * in dark mode) when there is room, the symbol (else the first letter) in the collapsed sidebar and the phone header.
  */
-function Brand({ compact = false }: { compact?: boolean }) {
+function Brand({ compact = false, onSidebar = false }: { compact?: boolean; onSidebar?: boolean }) {
   const t = useTranslations('app');
   const { data: user } = useSession();
   const name = user?.companyName || user?.tenantName || t('name');
   const branding = { name, logoId: user?.logoFileId ?? null, logos: user?.logos ?? null };
   return (
     <div className="flex items-center gap-2 overflow-hidden">
-      <BrandMark branding={branding} variant={compact ? 'symbol' : 'horizontal'} className={compact ? undefined : 'max-w-[150px]'} />
+      <BrandMark branding={branding} variant={compact ? 'symbol' : 'horizontal'} tone={onSidebar ? 'sidebar' : 'auto'}
+        className={compact ? undefined : 'max-w-[150px]'} />
     </div>
   );
 }

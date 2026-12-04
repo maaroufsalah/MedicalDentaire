@@ -887,6 +887,14 @@
           "fallback": "180 px icon, else symbol."
         }
       }
+    },
+    "appearance": {
+      "title": "ERP colour palette",
+      "hint": "Palette used by everyone who has not picked one. Each palette exists in light and dark.",
+      "allowUser": "Let each user pick their palette",
+      "allowUserHint": "Off: the company palette applies to everyone and the Appearance button disappears.",
+      "save": "Save palette",
+      "saved": "Appearance saved"
     }
   },
   "scan": {
@@ -3279,6 +3287,27 @@
         "Fr": "French",
         "Ar": "Arabic"
       }
+    }
+  },
+  "appearance": {
+    "title": "Appearance",
+    "open": "Choose the colour palette",
+    "hint": "Colour palette of the ERP. Hover a palette to try it, click to keep it.",
+    "palettes": "Colour palettes",
+    "tenantDefault": "Company palette",
+    "following": "You follow the company palette.",
+    "followTenant": "Back to the company palette",
+    "mode": "Light / dark mode",
+    "publicNote": "The public site and the sign-in page keep the brand colour.",
+    "names": {
+      "medical": "Medical green",
+      "blue": "Blue",
+      "orange": "Orange",
+      "navy": "Navy",
+      "turquoise": "Turquoise",
+      "violet": "Violet",
+      "slate": "Slate",
+      "graphite": "Graphite"
     }
   }
 }
