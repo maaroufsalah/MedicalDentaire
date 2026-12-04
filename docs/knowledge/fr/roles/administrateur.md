@@ -4,7 +4,7 @@ titre: Guide de l'administrateur
 rôles: [administrateur]
 mots-clés: [comptabilité et conformité, rouvrir une période, clôture de période, droit de timbre, comptes comptables, administrateur, paramètres, société, utilisateurs, rôles, permissions, TVA, numérotation, audit, mise en route, déroger au plafond de crédit, plafond de crédit, valider avec dérogation, responsable stock, valider un ajustement, e-mail, SMTP, activer l'envoi d'e-mails, livraisons, transporteurs, livreur, frais de livraison, paramètres de livraison, e-mail de test, modèles d'e-mail, niveaux de relance]
 langue: fr
-mis_à_jour: 2026-12-03
+mis_à_jour: 2026-12-04
 ---
 
 # Guide de l'administrateur
@@ -32,6 +32,8 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 
 11. **Préparer les livraisons** (si l'entreprise livre ses clients) : Livraisons → Transporteurs → **Nouveau transporteur** (**Frais par défaut HT**, **Commission contre-remboursement** : **% du montant**, **Montant fixe**, **Minimum**) ; bouton **Paramètres de livraison** pour choisir l'article « Frais de livraison » ajouté aux factures ; créer chaque livreur comme utilisateur avec le rôle **Livreur** (il ne verra que **Ma tournée**).
 
+12. **Préparer le site vitrine** : Paramètres → Société → carte **Identité visuelle et secteur** (**Secteur d'activité**, **Couleur principale**, **Icône d'onglet (favicon)**, logo) → **Enregistrer** ; puis Paramètres → **Site vitrine** : relire chaque onglet (textes **Français** et **Arabe**), remplacer les chiffres clés indicatifs par les vôtres, ajouter de vraies photos, contrôler avec **Aperçu**, puis **Enregistrer**. Voir [Site vitrine](../modules/site-vitrine.md).
+
 ## Mes tâches quotidiennes
 - Contrôler le **Journal d'audit** (Paramètres → Journal d'audit) avec les filtres **Du** / **Au** : réceptions sans commande, annulations, modifications de prix, dérogations au plafond de crédit.
 - En l'absence du responsable stock : valider les **inventaires** (Stock → Inventaires → ouvrir l'inventaire → **Valider**) et les **ajustements** en attente (Stock → Ajustements → ouvrir l'ajustement → **Valider**).
@@ -57,6 +59,7 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 
 ## Pour aller plus loin
 - [Paramètres](../modules/parametres.md)
+- [Site vitrine](../modules/site-vitrine.md)
 - [Comptabilité et conformité](../modules/comptabilite.md)
 - [Stock](../modules/stock.md)
 - [Ventes](../modules/ventes.md) (plafond de crédit, avoirs)

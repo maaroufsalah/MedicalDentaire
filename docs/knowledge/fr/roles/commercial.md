@@ -4,7 +4,7 @@ titre: Guide du commercial
 rôles: [commercial]
 mots-clés: [commercial, ventes, devis, commande client, réservation, FEFO, livraison, facture, émettre, encaisser, clients, liste de prix, avoir brouillon, préparer des avoirs, encours, plafond de crédit, disponible, dérogation, envoyer par e-mail, relances, niveau de relance, expédition, livreur, transporteur, frais de livraison, contre-remboursement, en retard]
 langue: fr
-mis_à_jour: 2026-12-03
+mis_à_jour: 2026-12-04
 ---
 
 # Guide du commercial
@@ -45,6 +45,7 @@ Non inclus par défaut : **Émettre et imputer des avoirs** (comptable ou admini
 - Surveiller l'encours des gros clients avant de confirmer : fiche client (Tiers → Clients → client, carte « Conditions commerciales ») : **Encours**, **Plafond**, **Disponible**, **Crédit client**.
 - Enregistrer les encaissements : Caisse et paiements → Paiements → **Nouvel encaissement**, puis **Imputer automatiquement**.
 - Suivre les livraisons : bloc **Livraisons** du tableau de bord (**En retard**, **En échec**). Une expédition en **Échec** : prévenir le client puis **Reprogrammer**, ou **Retour en stock**. Exemple : Clinique Atlas, expédition prévue hier toujours **Prête** → comptée **En retard** ; appeler la clinique, changer la **Date prévue** (**Modifier**).
+- Traiter les **demandes de contact** du site vitrine : **Ventes → Demandes de contact** → filtre **Nouvelle** → ouvrir la demande → rappeler ou répondre → **Statut** **En cours** puis **Traitée** (ou **Indésirable**) → **Enregistrer**. Exemple : Cabinet Dr Benali demande un devis de fauteuil le matin → appel dans l'heure, statut **En cours**, devis créé, statut **Traitée**.
 
 ## Pièges fréquents
 - **Prix inattendu** : choisir le client **avant** d'ajouter les produits, sinon les prix de sa liste ne s'appliquent pas.
@@ -68,3 +69,4 @@ Non inclus par défaut : **Émettre et imputer des avoirs** (comptable ou admini
 - [Tableau de bord](../modules/tableau-de-bord.md)
 - [E-mails et relances](../modules/emails-relances.md)
 - [Livraisons](../modules/livraisons.md)
+- [Site vitrine](../modules/site-vitrine.md)
