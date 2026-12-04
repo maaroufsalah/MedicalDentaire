@@ -80,7 +80,7 @@ public sealed class MailTests(ApiFactory factory)
             message.Message.Attachments.Single().Content.Take(4).Should().Equal("%PDF"u8.ToArray());
 
             // 40 days overdue, never reminded → level 1; after sending, level 2 comes 15 days later.
-            await using (var connection = new NpgsqlConnection(factory.ConnectionString))
+            await using (var connection = new NpgsqlConnection(factory.OwnerConnectionString))
             {
                 await connection.OpenAsync(Ct);
                 await using var update = new NpgsqlCommand("UPDATE invoices SET due_date = @due WHERE id = @id", connection);

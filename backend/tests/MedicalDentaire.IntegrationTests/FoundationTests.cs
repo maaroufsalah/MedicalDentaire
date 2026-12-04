@@ -149,7 +149,8 @@ public sealed class FoundationTests(ApiFactory factory)
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var demo = await db.Users.IgnoreQueryFilters([AppDbContext.TenantFilter]).Where(u => u.Email == "admin@demo.ma").Select(u => u.TenantId).FirstAsync(Ct);
+            var demo = await db.Tenants.Where(t => t.Slug == DemoSeeder.DemoTenantSlug).Select(t => t.Id).SingleAsync(Ct);
+            using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>().Enter(demo);
             db.TenantDomains.Add(new TenantDomain { TenantId = demo, Host = host });
             await db.SaveChangesAsync(Ct);
         }
