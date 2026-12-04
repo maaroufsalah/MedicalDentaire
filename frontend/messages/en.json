@@ -2883,7 +2883,8 @@
       "ShowcaseTemplateApplied": "{actor} applied the public website template",
       "AccountMappingsUpdated": "{actor} changed the account mapping",
       "RoleDeleted": "{actor} deleted {entity} {label}",
-      "AppearanceUpdated": "{actor} changed the company colour palette"
+      "AppearanceUpdated": "{actor} changed the company colour palette",
+      "CrossTenantAccessRefused": "{actor}: access refused, session presented on another company's address"
     },
     "fields": {
       "Name": "Name",

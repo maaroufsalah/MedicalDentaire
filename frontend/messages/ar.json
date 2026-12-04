@@ -2883,7 +2883,8 @@
       "ShowcaseTemplateApplied": "طبّق {actor} نموذج الموقع التعريفي",
       "AccountMappingsUpdated": "عدّل {actor} إعداد الحسابات",
       "RoleDeleted": "حذف {actor} {entity} {label}",
-      "AppearanceUpdated": "غيّر {actor} لوحة ألوان الشركة"
+      "AppearanceUpdated": "غيّر {actor} لوحة ألوان الشركة",
+      "CrossTenantAccessRefused": "{actor}: رُفض الوصول، قُدّمت الجلسة على عنوان شركة أخرى"
     },
     "fields": {
       "Name": "الاسم",
