@@ -109,6 +109,10 @@ if wait_healthy; then
   [ -n "$PREV" ] && [ "$PREV" != "$TAG" ] && echo "$PREV" > "$STATE/previous"
   echo "$TAG" > "$STATE/current"
   log "deployed $TAG — healthy"
+  # Keep only this project's current and previous images (each deployment adds ~1 GB; the disk is shared with
+  # other projects, whose images are never touched).
+  keep="$TAG${PREV:+|$PREV}"
+  "${DOCKER[@]}" images --format '{{.Repository}}:{{.Tag}}' | grep -E '^medicaldentaire-(api|web|dbtool):'     | grep -vE ":($keep)\$" | xargs -r "${DOCKER[@]}" rmi >/dev/null 2>&1 || true
 else
   if [ -n "$PREV" ] && [ "$PREV" != "$TAG" ]; then
     log "health check failed: rolling back to $PREV"
