@@ -1,6 +1,6 @@
 import createMiddleware from 'next-intl/middleware';
 import { type NextRequest, NextResponse } from 'next/server';
-import { routing } from './i18n/routing';
+import { LOCALE_COOKIE, routing } from './i18n/routing';
 
 const intl = createMiddleware(routing);
 
@@ -11,29 +11,34 @@ export const ACCESS_COOKIE = 'md_at';
 const PUBLIC_PATHS = ['/login'];
 
 /**
- * Locale prefix + a cheap session gate: without an access cookie the user is sent to the
- * login page. The real check is the API's (every endpoint is permission-protected); this only
- * avoids rendering an empty shell. An expired access token is refreshed client side.
+ * Language + a cheap session gate. The language is not in the URL (cookie > Accept-Language > French, resolved by
+ * next-intl); old links with /fr, /ar or /en are moved permanently to the same page without prefix and keep their
+ * language through the cookie. Without an access cookie the user is sent to the sign-in page. The real check is the
+ * API's (every endpoint is permission-protected); this only avoids rendering an empty shell.
  */
 export function proxy(request: NextRequest) {
-  const response = intl(request);
-  const { pathname } = request.nextUrl;
-  const segments = pathname.split('/');
-  const locale = routing.locales.find((l) => l === segments[1]);
-  if (!locale) return response;
+  const { pathname, search } = request.nextUrl;
+  const first = pathname.split('/')[1];
+  const legacy = routing.locales.find((l) => l === first);
+  if (legacy) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.slice(legacy.length + 1) || '/';
+    url.search = search;
+    const response = NextResponse.redirect(url, 301);
+    response.cookies.set(LOCALE_COOKIE, legacy, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' });
+    return response;
+  }
 
-  const rest = '/' + segments.slice(2).join('/');
-  const isPublic = rest === '/' || PUBLIC_PATHS.some((p) => rest === p || rest.startsWith(p + '/'));
+  const isPublic = pathname === '/' || PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));
   const hasSession = request.cookies.has(ACCESS_COOKIE) || request.cookies.has('md_session');
-
   if (!isPublic && !hasSession) {
     const url = request.nextUrl.clone();
-    url.pathname = `/${locale}/login`;
-    url.search = rest !== '/' ? `?next=${encodeURIComponent(rest)}` : '';
+    url.pathname = '/login';
+    url.search = `?next=${encodeURIComponent(pathname + search)}`;
     return NextResponse.redirect(url);
   }
 
-  return response;
+  return intl(request);
 }
 
 export const config = {

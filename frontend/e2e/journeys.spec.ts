@@ -39,7 +39,7 @@ test.describe('business journeys (fr)', () => {
     await call(api, 'POST', `/purchasing/orders/${order.id}/status`, { status: 'Confirmed' });
     const before = await onHand(api, variant.variantId, wh.id);
 
-    await page.goto(`/fr/purchasing/orders/${order.id}`);
+    await page.goto(`/purchasing/orders/${order.id}`);
     await page.getByRole('button', { name: exact(m('purchasing.orders.receive')) }).click();
     await expect(page).toHaveURL(/\/purchasing\/receipts\/[0-9a-f-]{36}$/);
 
@@ -75,7 +75,7 @@ test.describe('business journeys (fr)', () => {
     const before = await levelOf();
 
     // Stock levels are loaded (and cached) first; everything after is in-app navigation, never a page reload.
-    await page.goto(`/fr/stock/levels?q=${variant.sku}`);
+    await page.goto(`/stock/levels?q=${variant.sku}`);
     await expect(page.getByText(variant.sku, { exact: true }).first()).toBeVisible();
     await page.getByRole('link', { name: exact(m('nav.purchaseOrders')) }).first().click();
     await page.getByText(order.number, { exact: true }).first().click();
@@ -131,7 +131,7 @@ test.describe('business journeys (fr)', () => {
       receipts.push(r);
     }
 
-    await page.goto(`/fr/purchasing/receipts/${receipts[0]!.id}`);
+    await page.goto(`/purchasing/receipts/${receipts[0]!.id}`);
     await page.getByRole('button', { name: exact(m('purchasing.receipts.invoice')) }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText(m('purchasing.receipts.invoiceTitle'))).toBeVisible();
@@ -158,7 +158,7 @@ test.describe('business journeys (fr)', () => {
       lines: variants.map((v) => ({ id: null, variantId: v.variantId, quantity: 1, unitPriceHt: 100, discountPercent: 0 })),
     });
 
-    await page.goto(`/fr/sales/quotes/${quote.id}`);
+    await page.goto(`/sales/quotes/${quote.id}`);
     await page.getByRole('button', { name: exact(m('sales.quotes.convert')) }).click();
     await page.getByRole('dialog').getByRole('button', { name: exact(m('sales.quotes.convert')) }).click();
     await expect(page).toHaveURL(/\/sales\/orders\/[0-9a-f-]{36}$/);
@@ -212,7 +212,7 @@ test.describe('business journeys (fr)', () => {
 
     // Closed after the test whatever happens (own hook timeout): the dev database is left without an open session.
     cashSession = { api, id: register.openSessionId };
-    await page.goto('/fr/cash/pos');
+    await page.goto('/cash/pos');
     if (!cashSession.id) {
       await page.getByRole('button', { name: exact(m('cash.registers.openSession')) }).click();
       await page.locator('#opening-float').fill('200');
@@ -287,7 +287,7 @@ test.describe('business journeys (fr)', () => {
       await expect(detail).toBeHidden();
     };
 
-    await page.goto('/fr/cash/payments');
+    await page.goto('/cash/payments');
     const first = await receive(older.totalTtc - left, unique('CHQ-'));
     await expect(allocationOf(first, older.number)).toHaveValue(String(older.totalTtc - left));
     await save(first);
@@ -317,7 +317,7 @@ test.describe('forms (fr)', () => {
       await route.continue();
     });
     const loaded = page.waitForResponse((r) => r.url().endsWith('/api/settings/company') && r.request().method() === 'GET');
-    await page.goto('/fr/settings/company');
+    await page.goto('/settings/company');
     const legalName = page.getByRole('main').getByLabel(new RegExp(`^\s*${m('settings.company.legalName')}\s*\*?\s*$`));
     await legalName.fill('Saisie en cours SARL');
     await loaded;
@@ -331,7 +331,7 @@ test.describe('read-only screens', () => {
     const m = messages(locale);
     const api = await login(page);
 
-    await page.goto(`/${locale}`);
+    await page.goto(`/${locale}/dashboard`);
     await expect(page.locator('main h1')).toHaveText(m('dashboard.title'));
     for (const kpi of ['today', 'month', 'year']) await expect(page.getByText(m(`dashboard.kpi.${kpi}`), { exact: true })).toBeVisible();
 

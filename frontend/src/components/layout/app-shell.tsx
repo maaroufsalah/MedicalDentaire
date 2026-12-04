@@ -2,11 +2,12 @@
 
 import { ChevronsLeft, Menu } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { initials } from '@/components/site/brand-mark';
 import { publicFileUrl } from '@/components/site/types';
+import { readLocaleCookie, setLocaleCookie } from '@/lib/locale-cookie';
 import { useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { GlobalSearch } from './global-search';
@@ -32,7 +33,22 @@ function subscribeRail(callback: () => void) {
   return () => window.removeEventListener(RAIL_EVENT, callback);
 }
 
+/**
+ * The signed-in user's saved language wins over the browser language: when no language was chosen on this device
+ * (no cookie, e.g. a session that outlived it), apply the preference once and render again.
+ */
+function useApplyPreferredLocale() {
+  const locale = useLocale();
+  const { data: user } = useSession();
+  useEffect(() => {
+    if (!user?.locale || user.locale === locale || readLocaleCookie()) return;
+    setLocaleCookie(user.locale);
+    window.location.reload();
+  }, [user?.locale, locale]);
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
+  useApplyPreferredLocale();
   const t = useTranslations('shell');
   const locale = useLocale();
   const rail = useSyncExternalStore(subscribeRail, readRail, () => false);

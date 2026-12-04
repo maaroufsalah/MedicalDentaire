@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { LogOut, Volume2, VolumeX } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,7 +14,6 @@ import { useSession } from '@/lib/session';
 
 export function UserMenu() {
   const t = useTranslations('shell');
-  const locale = useLocale();
   const { data: user } = useSession();
   const queryClient = useQueryClient();
   const muted = useMuted();
@@ -23,7 +22,7 @@ export function UserMenu() {
   const logout = async () => {
     await api.post('/auth/logout').catch(() => undefined);
     queryClient.clear();
-    window.location.assign(`/${locale}/login`);
+    window.location.assign('/login');
   };
 
   return (

@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     // Absolute: the layout's template would append the name a second time.
     title: { absolute: seoTitle ? `${seoTitle} · ${name}` : name },
     description,
-    alternates: { languages: { fr: '/fr', ar: '/ar' } },
+    alternates: { canonical: '/' },
     openGraph: {
       title: seoTitle || name, description, siteName: name, type: 'website', locale: locale === 'ar' ? 'ar_MA' : 'fr_MA',
       images: image && host ? [{ url: `https://${host}${publicFileUrl(image)}` }] : undefined,
@@ -34,6 +34,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   setRequestLocale(locale);
   const [site, signedIn] = await Promise.all([getPublicSite(), hasSession()]);
-  if (!site?.content) redirect(`/${locale}/${signedIn ? 'dashboard' : 'login'}`);
+  if (!site?.content) redirect(signedIn ? '/dashboard' : '/login');
   return <SiteView branding={site.branding} company={site.company} content={site.content} signedIn={signedIn} />;
 }

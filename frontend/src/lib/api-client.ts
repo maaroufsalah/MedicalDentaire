@@ -75,8 +75,7 @@ async function request<T>(method: string, path: string, body?: unknown, retry = 
   if (response.status === 401 && retry && !/^\/auth\/(login|refresh|logout)/.test(path)) {
     if (await refreshSession()) return request<T>(method, path, body, false);
     if (typeof window !== 'undefined') {
-      const locale = window.location.pathname.split('/')[1] || 'fr';
-      window.location.assign(`/${locale}/login?next=${encodeURIComponent(window.location.pathname)}`);
+      window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
     }
   }
 

@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, ExternalLink, ImageUp, Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/data/confirm';
@@ -35,7 +35,6 @@ export default function ShowcaseSettingsPage() {
   const ts = useTranslations('settings.sectors');
   const can = useCan();
   const session = useSession();
-  const locale = useLocale();
   const confirm = useConfirm();
   const onError = useApiErrorHandler();
   const queryClient = useQueryClient();
@@ -82,7 +81,7 @@ export default function ShowcaseSettingsPage() {
 
   const preview = () => {
     localStorage.setItem(PREVIEW_KEY, JSON.stringify({ content, savedAt: Date.now() }));
-    window.open(`/${locale}/site-preview`, '_blank', 'noopener');
+    window.open(`/site-preview`, '_blank', 'noopener');
   };
 
   const applyTemplate = async () => {
@@ -104,7 +103,7 @@ export default function ShowcaseSettingsPage() {
       <PageHeader title={t('title')} description={t('hint')} actions={
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
-            <a href={`/${locale}`} target="_blank" rel="noopener"><ExternalLink className="size-4 rtl:-scale-x-100" />{t('open')}</a>
+            <a href="/" target="_blank" rel="noopener"><ExternalLink className="size-4 rtl:-scale-x-100" />{t('open')}</a>
           </Button>
           <Button variant="outline" onClick={preview}>{t('preview')}</Button>
           <Button onClick={() => void save()} disabled={saving}>{saving && <Loader2 className="size-4 animate-spin" />}{tc('save')}</Button>

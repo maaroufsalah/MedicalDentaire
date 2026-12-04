@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { setLocaleCookie } from '@/lib/locale-cookie';
 import { LocaleSwitcher } from '@/components/layout/locale-switcher';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { Button } from '@/components/ui/button';
@@ -49,7 +50,9 @@ export function LoginForm({ branding, hasSite }: { branding: PublicBranding | nu
     // Land in the user's preferred language; keep the requested page if any.
     const next = search.get('next');
     const target = next && next.startsWith('/') && !next.startsWith('//') && next !== '/' ? next : '/dashboard';
-    window.location.assign(`/${session.user.locale}${target}`);
+    // The saved preference wins over the cookie and the browser language from now on.
+    setLocaleCookie(session.user.locale);
+    window.location.assign(target);
   });
 
   return (

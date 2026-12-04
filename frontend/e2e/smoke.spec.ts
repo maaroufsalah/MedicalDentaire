@@ -5,8 +5,9 @@ const lang = (projectName: string) => (projectName === 'ar' ? 'ar' : 'fr');
 
 test('login, shell direction and theme switch', async ({ page }, info) => {
   const locale = lang(info.project.name);
-  await page.goto(`/${locale}`);
-  await expect(page).toHaveURL(new RegExp(`/${locale}/login`));
+  // Old prefixed links still work: moved permanently to the same page without language in the URL.
+  await page.goto(`/${locale}/dashboard`);
+  await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/);
 
   await page.locator('input[type=email]').fill(ADMIN_EMAIL);
   await page.locator('input[type=password]').fill(passwordFor(ADMIN_EMAIL));
@@ -14,7 +15,8 @@ test('login, shell direction and theme switch', async ({ page }, info) => {
 
   await expect(page.locator('main h1')).toBeVisible();
   // Login lands in the user's saved language; switching is done from the shell.
-  await page.goto(`/${locale}`);
+  await page.goto(`/${locale}/dashboard`);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator('main h1')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
 

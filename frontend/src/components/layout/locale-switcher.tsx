@@ -2,10 +2,9 @@
 
 import { Languages } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { usePathname, useRouter } from '@/i18n/navigation';
+import { setLocaleCookie } from '@/lib/locale-cookie';
 import { routing } from '@/i18n/routing';
 import { api } from '@/lib/api-client';
 
@@ -14,14 +13,14 @@ const NAMES: Record<string, string> = { fr: 'Français', ar: 'العربية', e
 export function LocaleSwitcher({ persist = true }: { persist?: boolean }) {
   const t = useTranslations('shell');
   const locale = useLocale();
-  const router = useRouter();
-  const pathname = usePathname();
-  const search = useSearchParams();
 
-  const change = (next: string) => {
-    if (persist) void api.put('/auth/me/preferences', { locale: next }).catch(() => undefined);
-    const query = search.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { locale: next });
+  // Same URL in every language: store the choice (cookie, and the profile when signed in) then reload, so the
+  // server renders the page again with the new language, direction and metadata.
+  const change = async (next: string) => {
+    if (next === locale) return;
+    setLocaleCookie(next);
+    if (persist) await api.put('/auth/me/preferences', { locale: next }).catch(() => undefined);
+    window.location.reload();
   };
 
   return (
@@ -33,7 +32,7 @@ export function LocaleSwitcher({ persist = true }: { persist?: boolean }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup value={locale} onValueChange={change}>
+        <DropdownMenuRadioGroup value={locale} onValueChange={(v) => void change(v)}>
           {routing.locales.map((l) => (
             <DropdownMenuRadioItem key={l} value={l} lang={l}>
               {NAMES[l]}
