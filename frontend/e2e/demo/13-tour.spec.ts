@@ -73,7 +73,8 @@ test('13 · Tour : produit à variantes taille × couleur, réception complète,
     await call(api, 'POST', `/purchasing/orders/${order.id}/status`, { status: 'Confirmed' });
     const receipt = await call<{ id: string; number: string }>(api, 'POST', '/purchasing/receipts', { purchaseOrderId: order.id, supplierId: null, warehouseId: null, supplierDeliveryRef: 'BL-TOUR' });
     for (const v of variants) await call(api, 'POST', `/purchasing/receipts/${receipt.id}/scan`, { variantId: v.id, quantity: 10 });
-    const validated = await call<{ status: string; received: number; expected: number }>(api, 'POST', `/purchasing/receipts/${receipt.id}/validate`);
+    await call(api, 'POST', `/purchasing/receipts/${receipt.id}/validate`);
+    const validated = await call<{ status: string; received: number; expected: number }>(api, 'GET', `/purchasing/receipts/${receipt.id}`);
     expect(validated).toMatchObject({ status: 'Validated', received: 40, expected: 40 });
     const after = await call<{ status: string }>(api, 'GET', `/purchasing/orders/${order.id}`);
     expect(after.status).toBe('Received');

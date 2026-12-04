@@ -49,3 +49,9 @@ Déroulé : modules 01 → 12 du scénario (`pnpm demo:check`, tenant « Démo G
 | TOUR-01 | Produits | La fiche produit n'avait aucun moyen de saisir les attributs d'une variante (taille, couleur…) et **effaçait** ceux enregistrés à chaque « Enregistrer » (`attributes` envoyé vide). Bloquant pour les secteurs vêtements / chaussures et pour la grille taille × couleur du POS. | Majeure | `13-tour.spec.ts` étape 1 | Corrigé : attributs éditables par variante + « Générer une grille » (1 ou 2 attributs, une variante par combinaison, SKU dérivés) |
 | TOUR-02 | Produits | « Générer une grille » prenait le SKU de base tel qu'il était à l'ouverture de la fiche (vide → `ART-…`) au lieu du SKU saisi juste avant. | Mineure | `13-tour.spec.ts` étape 1 | Corrigé : SKU lu au moment de « Générer » |
 | TOUR-03 | Paramètres › Société | Deux boutons « Ajouter un logo » sur la même page (carte Société et bloc « Identité visuelle et secteur ») pour le même logo : ambigu, et faisait échouer le module 01 du scénario (puis 05 → 12 en cascade, comptes non créés). | Mineure | `01-utilisateurs.spec.ts` | Listée (script adapté : premier bouton) |
+
+Résultat final (2026-12-04, version 15fb547, tenant guide remis à zéro) : **13 modules sur 13 verts** (`pnpm demo:check`).
+Fiabilisation des scripts au passage : fenêtre ouverte uniquement (un menu déroulant fermé restait compté), clic de menu répété
+jusqu'au changement d'URL, réponse de validation de réception relue par un GET. Chiffres vérifiés par le scénario : prix par liste et
+paliers, CUMP et écarts de prix, FEFO, TVA, droit de timbre, soldes, tableau de bord ; module 13 : 4 variantes × 10 reçues, chaque
+mouvement porte l'utilisateur, la date et le numéro de la réception.

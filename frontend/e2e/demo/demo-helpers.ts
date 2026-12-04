@@ -53,7 +53,13 @@ export async function switchUser(page: Page, name: GuideAccount) {
 
 /** Opens a screen from the side menu (`nav.<item>` key), as a user would. */
 export async function openMenu(page: Page, item: string) {
-  await page.locator('nav').getByRole('link', { name: exact(m(`nav.${item}`)) }).click();
+  const link = page.locator('nav').getByRole('link', { name: exact(m(`nav.${item}`)) });
+  const href = await link.getAttribute('href');
+  // A click during hydration can be lost: retry until the URL is the menu entry's.
+  await expect(async () => {
+    await link.click();
+    if (href) await expect.poll(() => new URL(page.url()).pathname, { timeout: 5_000 }).toBe(href);
+  }).toPass({ timeout: 60_000 });
 }
 
 /** The screen's own content, away from the shell (side menu, header search). */
@@ -102,7 +108,8 @@ export async function pickRemote(page: Page, combobox: Locator, search: string, 
 }
 
 /** The open dialog (form dialogs, confirmations). */
-export const dialog = (page: Page) => page.getByRole('dialog');
+// Open dialogs only: a closed popover (role « dialog », data-state « closed ») may linger in the DOM while it animates out.
+export const dialog = (page: Page) => page.getByRole('dialog').and(page.locator('[data-state="open"]'));
 
 /** Submits a form dialog and waits for it to close (a validation error keeps it open and fails here). */
 export async function saveDialog(page: Page, label = m('common.save')) {
