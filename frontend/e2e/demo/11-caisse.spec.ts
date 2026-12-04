@@ -29,57 +29,62 @@ test('11 · Caisse : ouverture, vente comptoir au scan, paiement mixte, clôture
     await shot(page, MODULE, 'ouverture');
     await box.getByRole('button', { name: exact(m('cash.registers.openSession')) }).click();
     await expect(box).toBeHidden();
-    await expect(page.getByPlaceholder(m('pos.scanHint'))).toBeVisible();
+    await expect(page.getByPlaceholder(m('pos.searchHint'))).toBeVisible();
   });
 
   await test.step('Scan : thermomètre TH-0004 (numéro de série) et 5 boîtes de gants, client comptoir au prix de base', async () => {
-    await scan(page, m('pos.scanHint'), gs1({ ean: thermometre.ean, serial: COUNTER.serial }));
+    await scan(page, m('pos.searchHint'), gs1({ ean: thermometre.ean, serial: COUNTER.serial }));
     await expect(screen.getByRole('list', { name: m('pos.serials') }).getByText(COUNTER.serial)).toBeVisible();
-    await scan(page, m('pos.scanHint'), gants.ean);
-    await screen.getByRole('textbox', { name: exact(m('documents.quantity')) }).fill(String(COUNTER.gloves));
+    await scan(page, m('pos.searchHint'), gants.ean);
+    // The quantity of a line is typed on the keypad dialog.
+    await screen.getByRole('button', { name: exact(m('pos.ticket.quantity')) }).last().click();
+    const qty = dialog(page);
+    await qty.getByRole('textbox', { name: exact(m('pos.ticket.quantity')) }).fill(String(COUNTER.gloves));
+    await qty.getByRole('button', { name: exact(m('common.confirm')) }).click();
+    await expect(qty).toBeHidden();
 
-    const summary = screen.locator('dl').first();
-    await expect(summary.locator('div').filter({ hasText: m('documents.totalHt') }).first()).toContainText(amount(COUNTER.ht));
-    await expect(summary.locator('div').filter({ hasText: m('documents.totalTax') }).first()).toContainText(amount(COUNTER.tax));
+    const summary = screen.locator('dl').last();
+    await expect(summary.locator('div').filter({ hasText: m('pos.ticket.totalHt') }).first()).toContainText(amount(COUNTER.ht));
+    await expect(summary.locator('div').filter({ hasText: m('pos.ticket.totalTax') }).first()).toContainText(amount(COUNTER.tax));
     await expect(summary.locator('div').filter({ hasText: m('pos.toPay') }).first()).toContainText(amount(COUNTER.ttc));
     await shot(page, MODULE, 'panier');
   });
 
   await test.step('Paiement mixte : carte 500,00 + espèces 400,00 + timbre 1,00 (reçu 500, rendu 99,00)', async () => {
-    const methods = screen.getByRole('radiogroup', { name: m('payments.method') });
-    const payment = (i: number) => methods.nth(i).locator('xpath=..');
-
-    await methods.nth(0).getByRole('radio', { name: exact(m('payments.methods.Card')) }).click();
-    await payment(0).getByRole('textbox', { name: exact(m('payments.amount')) }).fill(String(COUNTER.card));
-    await screen.getByRole('button', { name: exact(m('pos.splitPayment')) }).click();
-    await methods.nth(1).getByRole('radio', { name: exact(m('payments.methods.Cash')) }).click();
-    await payment(1).getByRole('textbox', { name: exact(m('pos.given')) }).fill(String(COUNTER.cashGiven));
+    // The button also shows its keyboard shortcut ("Payer F9").
+    await screen.getByRole('button', { name: new RegExp(`^\\s*${m('pos.actions.pay')}`) }).click();
+    const pay = page.getByRole('dialog', { name: m('pos.pay.title') });
+    const entry = pay.getByRole('textbox', { name: exact(m('pos.pay.amount')) });
+    await entry.fill(String(COUNTER.card));
+    await pay.getByRole('button', { name: exact(m('payments.methods.Card')) }).click();
+    await entry.fill(String(COUNTER.cashGiven));
+    await pay.getByRole('button', { name: exact(m('payments.methods.Cash')) }).click();
 
     // Stamp duty on the cash part only (400,00 × 0,25 % = 1,00), added to what the customer pays.
-    await expect(screen.locator('dl').filter({ hasText: m('pos.stampDuty') }).last()).toContainText(amount(COUNTER.stampDuty));
-    await expect(screen).toContainText(amount(COUNTER.ttc + COUNTER.stampDuty));
-    await expect(screen.locator('div').filter({ hasText: new RegExp(`^${m('pos.change')}`) }).last()).toContainText(amount(COUNTER.change));
+    await expect(pay).toContainText(m('pos.pay.stampDuty'));
+    await expect(pay).toContainText(amount(COUNTER.stampDuty));
+    await expect(pay).toContainText(amount(COUNTER.ttc + COUNTER.stampDuty));
+    await expect(pay.locator('div').filter({ hasText: new RegExp(`^${m('pos.pay.change')}`) }).last()).toContainText(amount(COUNTER.change));
     await shot(page, MODULE, 'paiement-mixte');
 
     const sold = page.waitForResponse((r) => r.url().endsWith('/api/cash/pos') && r.request().method() === 'POST');
-    // The button also shows its keyboard shortcut ("Encaisser F9").
-    await screen.getByRole('button', { name: new RegExp(`^\\s*${m('pos.checkout')}`) }).click();
+    await pay.getByRole('button', { name: new RegExp(`^\\s*${m('pos.pay.validate')}`) }).click();
     const response = await sold;
     expect(response.ok(), await response.text()).toBeTruthy();
     const receipt = (await response.json()) as { totalTtc: number; stampDuty: number; change: number };
     expect(receipt).toMatchObject({ totalTtc: COUNTER.ttc, stampDuty: COUNTER.stampDuty, change: COUNTER.change });
 
-    const done = page.getByRole('dialog', { name: m('pos.done') });
+    const done = page.getByRole('dialog', { name: m('pos.pay.done') });
     await expect(done).toContainText(amount(COUNTER.ttc));
     await expect(done).toContainText(amount(COUNTER.stampDuty));
     await expect(done).toContainText(amount(COUNTER.change));
     await shot(page, MODULE, 'vente-enregistree');
-    await done.getByRole('button', { name: exact(m('pos.newSale')) }).click();
+    await done.getByRole('button', { name: exact(m('pos.pay.newSale')) }).click();
     await expect(done).toBeHidden();
   });
 
   await test.step('Session › Clôturer la caisse : attendu 901,00, compté 900,00, écart −1,00', async () => {
-    await screen.getByRole('link', { name: exact(m('pos.session')) }).click();
+    await screen.getByRole('link', { name: exact(m('pos.exit')) }).click();
     await expect(page).toHaveURL(/\/cash\/sessions\/[0-9a-f-]{36}$/);
     await expect(tile(screen, m('cash.openingFloat'))).toContainText(amount(COUNTER.openingFloat));
     await expect(tile(screen, m('cash.expected'))).toContainText(amount(COUNTER.expected));

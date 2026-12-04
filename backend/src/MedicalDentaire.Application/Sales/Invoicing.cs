@@ -12,7 +12,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MedicalDentaire.Application.Sales;
 
-public sealed record ListInvoices(PageRequest Page, InvoiceStatus? Status, Guid? CustomerId, bool? Overdue) : IQuery<PagedResult<DocumentRow>>;
+/// <summary>Invoices only by default: counter tickets have their own history (POS).</summary>
+public sealed record ListInvoices(PageRequest Page, InvoiceStatus? Status, Guid? CustomerId, bool? Overdue, InvoiceKind? Kind = null) : IQuery<PagedResult<DocumentRow>>;
 public sealed record GetInvoice(Guid Id) : IQuery<SalesDocumentDto>;
 
 /// <summary>Draft invoice from validated delivery notes of one customer (what is delivered and not yet invoiced).</summary>
@@ -79,7 +80,8 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
 
     public Task<PagedResult<DocumentRow>> Handle(ListInvoices q, CancellationToken ct)
     {
-        var src = db.Invoices.AsNoTracking();
+        var kind = q.Kind ?? InvoiceKind.Invoice;
+        var src = db.Invoices.AsNoTracking().Where(x => x.Kind == kind);
         if (q.Status is { } s) src = src.Where(x => x.Status == s);
         if (q.CustomerId is { } c) src = src.Where(x => x.CustomerId == c);
         if (q.Overdue == true)
@@ -234,7 +236,8 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         var draftDate = x.DocumentDate;
         var fromTerms = x.DueDate is null || x.DueDate == await DueDateAsync(x.CustomerId, draftDate, ct);
         x.DocumentDate = DateOnly.FromDateTime(DateTime.UtcNow);
-        x.Number = await numbers.NextAsync(DocumentType.Invoice, x.DocumentDate, ct);
+        // A counter ticket is not a legal invoice: its own sequence keeps the invoice numbering gapless.
+        x.Number = await numbers.NextAsync(x.Kind == InvoiceKind.Ticket ? DocumentType.PosTicket : DocumentType.Invoice, x.DocumentDate, ct);
         if (fromTerms) x.DueDate = await DueDateAsync(x.CustomerId, x.DocumentDate, ct);
         x.Status = InvoiceStatus.Issued;
         x.IssuedAt = DateTime.UtcNow;
@@ -306,18 +309,29 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
     public async Task<SalesDocumentDto> Handle(CreateCreditNote c, CancellationToken ct)
     {
         var invoice = await db.Invoices.Include(i => i.Lines).FirstOrDefaultAsync(i => i.Id == c.InvoiceId, ct) ?? throw new NotFoundException("Invoice", c.InvoiceId);
+        var credit = await DraftCreditNoteAsync(invoice, c.Reason, c.Restock, c.Lines, ct);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetCreditNote(credit.Id), ct);
+    }
+
+    /// <summary>
+    /// Draft credit note of some invoice lines: each line keeps the invoice's unit price and discount (a partial return is
+    /// credited pro rata) and the lot / serials it left with. The caller passes the invoice with its lines, and saves.
+    /// </summary>
+    internal async Task<CreditNote> DraftCreditNoteAsync(Invoice invoice, string reason, bool restock, IReadOnlyList<CreditLineInput> lines, CancellationToken ct)
+    {
         if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only an issued invoice can be credited.");
         var warehouse = invoice.SalesOrderId is { } oid ? await db.SalesOrders.Where(o => o.Id == oid).Select(o => (Guid?)o.WarehouseId).FirstOrDefaultAsync(ct)
             : await db.Warehouses.Where(w => w.IsDefault).Select(w => (Guid?)w.Id).FirstOrDefaultAsync(ct);
         var credit = new CreditNote
         {
             Number = await numbers.NextAsync(DocumentType.CreditNote, DateOnly.FromDateTime(DateTime.UtcNow), ct), CustomerId = invoice.CustomerId, InvoiceId = invoice.Id,
-            DocumentDate = DateOnly.FromDateTime(DateTime.UtcNow), Reason = c.Reason.Trim(), Restock = c.Restock, WarehouseId = warehouse,
+            DocumentDate = DateOnly.FromDateTime(DateTime.UtcNow), Reason = reason.Trim(), Restock = restock, WarehouseId = warehouse,
         };
         var deliveryLineIds = invoice.Lines.Where(l => l.DeliveryNoteLineId != null).Select(l => l.DeliveryNoteLineId!.Value).ToList();
         var lots = await db.DeliveryNoteLines.Where(l => deliveryLineIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => (l.LotId, l.Serials), ct);
         var position = 0;
-        foreach (var input in c.Lines)
+        foreach (var input in lines)
         {
             var il = invoice.Lines.FirstOrDefault(l => l.Id == input.InvoiceLineId) ?? throw new NotFoundException("InvoiceLine", input.InvoiceLineId);
             if (input.Quantity > il.Quantity - il.CreditedQuantity) throw new DomainException("CREDIT_TOO_LARGE", "Cannot credit more than invoiced.");
@@ -326,21 +340,32 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
             {
                 InvoiceLineId = il.Id, VariantId = il.VariantId, Description = il.Description, Quantity = input.Quantity, UnitPriceHt = il.UnitPriceHt,
                 DiscountPercent = il.DiscountPercent, TaxRate = il.TaxRate, Position = position++, LotId = source.Item1,
-                Serials = source.Item2.Take((int)Math.Floor(input.Quantity)).ToList(),
+                // Serials already credited on this line came back first: a later return takes the following ones.
+                Serials = source.Item2.Skip((int)Math.Floor(il.CreditedQuantity)).Take((int)Math.Floor(input.Quantity)).ToList(),
             });
         }
 
         credit.Recalculate();
         db.CreditNotes.Add(credit);
-        await db.SaveChangesAsync(ct);
-        return await Handle(new GetCreditNote(credit.Id), ct);
+        return credit;
     }
 
     public async Task<SalesDocumentDto> Handle(IssueCreditNote c, CancellationToken ct)
     {
         var credit = await db.CreditNotes.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == c.Id, ct) ?? throw new NotFoundException("CreditNote", c.Id);
-        Domain.Common.Transitions.EnsureIn(credit.Status, CreditNoteStatus.Draft);
         var invoice = await db.Invoices.Include(i => i.Lines).FirstAsync(i => i.Id == credit.InvoiceId, ct);
+        await IssueCreditNoteAsync(credit, invoice, ct);
+        await db.SaveChangesAsync(ct);
+        return await Handle(new GetCreditNote(credit.Id), ct);
+    }
+
+    /// <summary>
+    /// Issues a draft credit note: credited quantities on the invoice, the amount applied to what is still owed on it,
+    /// returned goods back in stock (exact lot and serials) when asked. The caller saves.
+    /// </summary>
+    internal async Task IssueCreditNoteAsync(CreditNote credit, Invoice invoice, CancellationToken ct)
+    {
+        Domain.Common.Transitions.EnsureIn(credit.Status, CreditNoteStatus.Draft);
         foreach (var line in credit.Lines)
         {
             var il = invoice.Lines.First(l => l.Id == line.InvoiceLineId);
@@ -364,8 +389,6 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
         credit.Status = CreditNoteStatus.Issued;
         credit.IssuedAt = DateTime.UtcNow;
         audit.Record("CreditNoteIssued", nameof(CreditNote), credit.Id, new { credit.Number, Invoice = invoice.Number, credit.TotalTtc, credit.Restock });
-        await db.SaveChangesAsync(ct);
-        return await Handle(new GetCreditNote(credit.Id), ct);
     }
 
     public async Task<SalesDocumentDto> Handle(AllocateCreditNote c, CancellationToken ct)

@@ -4,6 +4,7 @@ using MedicalDentaire.Application.Messaging;
 using MedicalDentaire.Application.Payments;
 using MedicalDentaire.Application.Security;
 using MedicalDentaire.Domain.Payments;
+using MedicalDentaire.Domain.Sales;
 
 namespace MedicalDentaire.Api.Endpoints;
 
@@ -39,5 +40,26 @@ internal static class PaymentEndpoints
         c.MapPost("/sessions/{id:guid}/movements", (Guid id, MovementRequest b, IDispatcher d, CancellationToken ct) => d.Send(new AddCashMovement(id, b.Type, b.Amount, b.Reason), ct)).RequirePermission(Permissions.Cash.Operate);
         c.MapPost("/sessions/{id:guid}/close", (Guid id, CloseRequest b, IDispatcher d, CancellationToken ct) => d.Send(new CloseCashSession(id, b.CountedAmount, b.Notes), ct)).RequirePermission(Permissions.Cash.Operate);
         c.MapPost("/pos", (PosSale b, IDispatcher d, CancellationToken ct) => d.Send(b, ct)).RequirePermission(Permissions.Cash.Pos);
+
+        // Store POS: settings read by the till, product grid, ticket history, conversion and returns.
+        c.MapGet("/pos/settings", (IDispatcher d, CancellationToken ct) => d.Query(new GetPosSettings(), ct)).RequirePermission(Permissions.Cash.Pos);
+        c.MapGet("/pos/categories", (IDispatcher d, CancellationToken ct) => d.Query(new ListPosCategories(), ct)).RequirePermission(Permissions.Cash.Pos);
+        c.MapGet("/pos/products", ([AsParameters] PageRequest page, Guid warehouseId, Guid? categoryId, IDispatcher d, CancellationToken ct) =>
+            d.Query(new ListPosProducts(page, warehouseId, categoryId), ct)).RequirePermission(Permissions.Cash.Pos);
+        c.MapGet("/pos/products/{id:guid}/variants", (Guid id, Guid warehouseId, IDispatcher d, CancellationToken ct) => d.Query(new ListPosVariants(id, warehouseId), ct))
+            .RequirePermission(Permissions.Cash.Pos);
+        c.MapGet("/pos/tickets", ([AsParameters] PageRequest page, DateOnly? from, DateOnly? to, InvoiceKind? kind, Guid? customerId, IDispatcher d, CancellationToken ct) =>
+            d.Query(new ListPosTickets(page, from, to, kind, customerId), ct)).RequirePermission(Permissions.Cash.Pos);
+        c.MapGet("/pos/tickets/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetPosTicket(id), ct)).RequirePermission(Permissions.Cash.Pos);
+        c.MapGet("/pos/tickets/find", (string code, IDispatcher d, CancellationToken ct) => d.Query(new FindPosTicket(code), ct)).RequirePermission(Permissions.Cash.Pos);
+        c.MapPost("/pos/tickets/{id:guid}/invoice", (Guid id, ConvertRequest b, IDispatcher d, CancellationToken ct) => d.Send(new ConvertTicketToInvoice(id, b.CustomerId), ct))
+            .RequirePermission(Permissions.Cash.Pos);
+        c.MapPost("/pos/returns", (PosReturn b, IDispatcher d, CancellationToken ct) => d.Send(b, ct)).RequirePermission(Permissions.Cash.PosReturn);
+
+        var s = api.MapGroup("/settings/pos").WithTags("Settings");
+        s.MapGet("/", (IDispatcher d, CancellationToken ct) => d.Query(new GetPosSettings(), ct)).RequirePermission(Permissions.Settings.View);
+        s.MapPut("/", (SavePosSettings b, IDispatcher d, CancellationToken ct) => d.Send(b, ct)).RequirePermission(Permissions.Settings.Manage);
     }
+
+    public sealed record ConvertRequest(Guid? CustomerId);
 }

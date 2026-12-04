@@ -79,6 +79,7 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         b.HasIndex(x => x.Uuid).IsUnique();
         b.Property(x => x.DgiStatus).HasMaxLength(30);
         b.Property(x => x.DgiReference).HasMaxLength(100);
+        b.Property(x => x.TicketNumber).HasMaxLength(40);
         b.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.ClientCascade);
     }
 }

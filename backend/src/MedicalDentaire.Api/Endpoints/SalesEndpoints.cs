@@ -49,7 +49,7 @@ internal static class SalesEndpoints
             await d.Send(new ValidateDelivery(id, CreditOverrideReason: await CreditOverride.ReadAsync(req, ct)), ct)).RequirePermission(Permissions.Sales.Deliver);
         g.MapPost("/deliveries/{id:guid}/cancel", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new CancelDelivery(id), ct)).RequirePermission(Permissions.Sales.Deliver);
 
-        g.MapGet("/invoices", ([AsParameters] PageRequest page, InvoiceStatus? status, Guid? customerId, bool? overdue, IDispatcher d, CancellationToken ct) => d.Query(new ListInvoices(page, status, customerId, overdue), ct)).RequirePermission(Permissions.Sales.View);
+        g.MapGet("/invoices", ([AsParameters] PageRequest page, InvoiceStatus? status, Guid? customerId, bool? overdue, InvoiceKind? kind, IDispatcher d, CancellationToken ct) => d.Query(new ListInvoices(page, status, customerId, overdue, kind), ct)).RequirePermission(Permissions.Sales.View);
         g.MapGet("/invoices/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Query(new GetInvoice(id), ct)).RequirePermission(Permissions.Sales.View);
         g.MapPost("/invoices/from-deliveries", (FromDeliveriesRequest b, IDispatcher d, CancellationToken ct) => d.Send(new CreateInvoiceFromDeliveries(b.DeliveryIds), ct)).RequirePermission(Permissions.Sales.Invoice);
         g.MapPost("/invoices", (InvoiceRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveInvoice(null, b.CustomerId, b.DocumentDate, b.DueDate, b.Notes, b.Lines), ct)).RequirePermission(Permissions.Sales.Invoice);

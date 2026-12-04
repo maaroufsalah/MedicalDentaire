@@ -79,6 +79,7 @@ export const navigation: NavSection[] = [
     key: 'cash',
     items: [
       { key: 'pos', href: '/cash/pos', icon: Store, permission: 'Cash.Pos' },
+      { key: 'tickets', href: '/cash/tickets', icon: ReceiptText, permission: 'Cash.Pos' },
       { key: 'cashSessions', href: '/cash/sessions', icon: Landmark, permission: 'Cash.View' },
       { key: 'payments', href: '/cash/payments', icon: Wallet, permission: 'Payments.View' },
     ],
@@ -101,6 +102,7 @@ export const navigation: NavSection[] = [
       { key: 'taxes', href: '/settings/taxes', icon: Gauge, permission: 'Settings.View' },
       { key: 'accountingSettings', href: '/settings/accounting', icon: BookOpenCheck, permission: 'Settings.View' },
       { key: 'emailSettings', href: '/settings/email', icon: Mail, permission: 'Settings.View' },
+      { key: 'posSettings', href: '/settings/pos', icon: Store, permission: 'Settings.View' },
       { key: 'users', href: '/settings/users', icon: ShieldCheck, permission: 'Users.View' },
       { key: 'audit', href: '/settings/audit', icon: History, permission: 'Audit.View' },
     ],

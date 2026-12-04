@@ -125,6 +125,12 @@ public sealed class DeliveryNoteLine : TenantEntity
 public enum InvoiceStatus { Draft, Issued, PartiallyPaid, Paid, Cancelled }
 
 /// <summary>
+/// A counter sale is recorded as a ticket (own number sequence, not a legal invoice) or as an invoice. Both are the
+/// same sales document for VAT, accounting, payments and credit notes; a ticket can later become an invoice.
+/// </summary>
+public enum InvoiceKind { Invoice, Ticket }
+
+/// <summary>
 /// Customer invoice. The legal number is assigned when it is issued (gapless sequence), and an issued
 /// invoice is immutable: it is corrected by a credit note. Fields for the DGI e-invoice are kept ready.
 /// </summary>
@@ -141,6 +147,11 @@ public sealed class Invoice : PricedDocument
     public Guid Uuid { get; set; } = Guid.NewGuid();
     public string? DgiStatus { get; set; }
     public string? DgiReference { get; set; }
+    public InvoiceKind Kind { get; set; } = InvoiceKind.Invoice;
+
+    /// <summary>Number the document had as a ticket, kept when it is converted into an invoice (printed as its reference).</summary>
+    public string? TicketNumber { get; set; }
+    public DateTime? ConvertedAt { get; set; }
     public List<InvoiceLine> Lines { get; } = [];
 
     public decimal Balance => TotalTtc - PaidAmount - CreditedAmount;

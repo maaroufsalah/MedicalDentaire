@@ -47,6 +47,16 @@ internal sealed class CashRegisterConfiguration : IEntityTypeConfiguration<CashR
     }
 }
 
+internal sealed class PosSettingsConfiguration : IEntityTypeConfiguration<PosSettings>
+{
+    public void Configure(EntityTypeBuilder<PosSettings> b)
+    {
+        b.HasIndex(x => x.TenantId).IsUnique();
+        b.Property(x => x.Version).IsRowVersion();
+        b.Property(x => x.TicketFooter).HasMaxLength(300);
+    }
+}
+
 internal sealed class CashSessionConfiguration : IEntityTypeConfiguration<CashSession>
 {
     public void Configure(EntityTypeBuilder<CashSession> b)

@@ -3,6 +3,7 @@ using MedicalDentaire.Application.Documents;
 using MedicalDentaire.Application.Partners;
 using MedicalDentaire.Domain.Payments;
 using MedicalDentaire.Domain.Purchasing;
+using MedicalDentaire.Domain.Sales;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -49,10 +50,12 @@ internal sealed class DocumentRenderer : IDocumentRenderer
         var l = new Labels(language);
         var logo = UsableLogo(t.Logo);
         var c = t.Company;
+        // 58 mm rolls print about 48 mm: narrower margins, the same layout.
+        var narrow = t.Width == TicketWidth.Mm58;
         return Document.Create(container => container.Page(page =>
         {
-            page.ContinuousSize(80, Unit.Millimetre);
-            page.MarginHorizontal(4, Unit.Millimetre);
+            page.ContinuousSize(narrow ? 58 : 80, Unit.Millimetre);
+            page.MarginHorizontal(narrow ? 2.5f : 4, Unit.Millimetre);
             page.MarginVertical(5, Unit.Millimetre);
             page.DefaultTextStyle(x => x.FontFamily(PdfSetup.Font).FontSize(8).FontColor(Colors.Black));
             if (language == DocumentLanguage.Ar) page.ContentFromRightToLeft();
@@ -68,12 +71,14 @@ internal sealed class DocumentRenderer : IDocumentRenderer
                 if (Labelled(l.Get(Key.Ice), c.Ice) is { } ice) col.Item().AlignCenter().Text(ice).FontSize(7.5f).Bold();
 
                 Dashes(col);
-                col.Item().AlignCenter().Text(l.Title(PrintableType.PosTicket)).FontSize(10).Bold();
+                col.Item().AlignCenter().Text(l.Title(t.Kind == InvoiceKind.Invoice ? PrintableType.Invoice : PrintableType.PosTicket)).FontSize(10).Bold();
                 Line(col, l.Get(Key.Number), Iso(t.Number));
+                if (t.TicketReference is { Length: > 0 }) Line(col, l.Field(DocumentFieldKey.TicketNumber), Iso(t.TicketReference));
                 Line(col, l.Get(Key.Date), Iso(t.At.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)));
                 if (t.Cashier is { Length: > 0 }) Line(col, l.Get(Key.Cashier), Iso(t.Cashier));
                 if (t.Register is { Length: > 0 }) Line(col, l.Get(Key.Register), Iso(t.Register));
                 if (t.Customer is { Length: > 0 }) Line(col, l.Get(Key.Customer), Iso(t.Customer));
+                if (t.CustomerIce is { Length: > 0 }) Line(col, l.Get(Key.Ice), Iso(t.CustomerIce));
 
                 Dashes(col);
                 foreach (var line in t.Lines)
@@ -117,7 +122,9 @@ internal sealed class DocumentRenderer : IDocumentRenderer
                 }
 
                 Dashes(col);
-                col.Item().AlignCenter().Text(l.Get(Key.Thanks)).Bold();
+                // The tenant's own footer (POS settings) replaces the generic thanks line.
+                if (t.Footer is { Length: > 0 }) col.Item().AlignCenter().Text(Iso(t.Footer)).Bold();
+                else col.Item().AlignCenter().Text(l.Get(Key.Thanks)).Bold();
                 col.Item().PaddingTop(3).AlignCenter().Text(Join("  ·  ", c.LegalName, Capital(l, c))).FontSize(6.5f);
                 var ids = LegalIds(l, c);
                 if (ids.Length > 0) col.Item().AlignCenter().Text(ids).FontSize(6.5f);
@@ -773,6 +780,7 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             [DocumentFieldKey.Tracking] = ("N° de suivi", "رقم التتبع"),
             [DocumentFieldKey.CashOnDelivery] = ("À encaisser", "المبلغ المستحق عند التسليم"),
             [DocumentFieldKey.Contact] = ("Contact", "جهة الاتصال"),
+            [DocumentFieldKey.TicketNumber] = ("Réf. ticket", "مرجع التذكرة"),
         };
 
         private static readonly Dictionary<PrintableType, (string Fr, string Ar)> InWords = new()

@@ -130,7 +130,9 @@
     "dunning": "Relances",
     "emailSettings": "E-mail",
     "showcase": "Site vitrine",
-    "contactRequests": "Demandes de contact"
+    "contactRequests": "Demandes de contact",
+    "tickets": "Tickets de caisse",
+    "posSettings": "Caisse"
   },
   "search": {
     "title": "Recherche globale",
@@ -342,7 +344,8 @@
       "Showcase_Manage": "Modifier le site vitrine",
       "ContactRequests_View": "Voir les demandes de contact",
       "ContactRequests_Manage": "Traiter les demandes de contact"
-    }
+    },
+    "Cash_PosReturn": "Faire des retours au comptoir"
   },
   "documentTypes": {
     "PurchaseOrder": "Commande fournisseur",
@@ -547,7 +550,17 @@
     "COLOR_FORMAT": "La couleur doit être au format #RRGGBB.",
     "IMAGE_TOO_LARGE": "L'image ne doit pas dépasser 4 Mo.",
     "IMAGE_INVALID_TYPE": "L'image doit être au format JPEG, PNG ou WebP.",
-    "CONTACT_REACH_REQUIRED": "Indiquez un téléphone ou un e-mail."
+    "CONTACT_REACH_REQUIRED": "Indiquez un téléphone ou un e-mail.",
+    "INVOICE_REQUIRES_ICE": "Une facture exige un client avec un ICE.",
+    "PAYMENT_METHOD_DISABLED": "Ce mode de paiement n'est pas activé pour la caisse.",
+    "NOT_A_POS_DOCUMENT": "Ce document n'a pas été vendu au comptoir.",
+    "NOT_A_TICKET": "Ce document n'est pas un ticket.",
+    "TICKET_HAS_RETURNS": "Ce ticket a déjà fait l'objet d'un retour : il ne peut plus devenir une facture.",
+    "TICKET_PAYMENT_SHARED": "Le paiement de ce ticket règle aussi d'autres documents : conversion impossible.",
+    "CREDIT_NEEDS_CUSTOMER": "Un avoir conservé exige un client identifié (pas le client comptoir).",
+    "POS_TICKET_NOT_FOUND": "Aucun ticket ni facture de caisse ne correspond à ce code.",
+    "POS_PAYMENT_METHOD": "Mode de paiement non autorisé à la caisse, ou en double.",
+    "POS_QUICK_AMOUNTS": "Montants rapides : 8 au maximum, chacun entre 0,01 et 1 000 000."
   },
   "catalog": {
     "nameAr": "Nom en arabe",
@@ -1541,29 +1554,16 @@
   },
   "pos": {
     "title": "Vente comptoir",
-    "session": "Session",
     "closed": "Caisse fermée",
     "closedHint": "Ouvrez la caisse avec le fond de caisse pour commencer à vendre.",
     "closedNoRight": "Demandez à un responsable d'ouvrir la caisse.",
-    "scanHint": "Scannez un article…",
     "emptyCart": "Panier vide : scannez le premier article.",
     "perUnitTtc": "TTC / unité",
     "less": "Diminuer",
     "more": "Augmenter",
-    "customer": "Client",
     "walkIn": "Client comptoir (anonyme)",
     "toPay": "Total à payer",
-    "given": "Montant reçu",
-    "exact": "Montant exact",
-    "splitPayment": "+ Payer le reste avec un autre mode",
-    "remaining": "Reste à payer",
-    "overpaidNonCash": "Carte, chèque ou virement ne peuvent pas dépasser le total.",
-    "change": "Monnaie à rendre",
-    "checkout": "Encaisser",
-    "clear": "Vider le panier",
-    "done": "Vente enregistrée",
     "printTicket": "Imprimer le ticket",
-    "newSale": "Nouvelle vente",
     "serials": "Numéros de série",
     "addSerial": "Ajouter une unité (scanner son numéro de série)",
     "removeSerial": "Retirer le numéro de série {serial}",
@@ -1571,8 +1571,189 @@
     "serialHint": "Scannez ou saisissez le numéro de série de cette unité.",
     "serialPlaceholder": "Numéro de série…",
     "serialInCart": "Le numéro de série {serial} est déjà dans le panier.",
-    "stampDuty": "Droit de timbre",
-    "stampDutyBorne": "à la charge de la société"
+    "exit": "Quitter la caisse",
+    "searchHint": "Rechercher ou scanner un article…",
+    "clearSearch": "Effacer la recherche",
+    "actions": {
+      "customer": "Client",
+      "discount": "Remise",
+      "hold": "Mettre en attente",
+      "recall": "Rappeler",
+      "return": "Retour",
+      "pay": "Payer",
+      "history": "Historique",
+      "help": "Aide",
+      "fullScreen": "Plein écran"
+    },
+    "ticket": {
+      "title": "Ticket en cours",
+      "quantity": "Quantité",
+      "lineDiscount": "Remise",
+      "remove": "Retirer la ligne",
+      "totalHt": "Total HT",
+      "totalTax": "TVA",
+      "items": "Articles : {count}"
+    },
+    "discount": {
+      "title": "Remise",
+      "hint": "Pourcentage de remise, appliqué à la ligne choisie ou à tout le ticket.",
+      "line": "Ligne choisie",
+      "ticket": "Tout le ticket"
+    },
+    "held": {
+      "done": "Ticket mis en attente",
+      "title": "Tickets en attente",
+      "empty": "Aucun ticket en attente.",
+      "walkIn": "Client comptoir",
+      "lines": "{count, plural, one {# ligne} other {# lignes}}"
+    },
+    "history": {
+      "title": "Tickets de caisse",
+      "hint": "Tickets et factures du comptoir : réimprimer, transformer un ticket en facture, faire un retour.",
+      "goToPos": "Ouvrir la caisse",
+      "search": "N° de ticket ou de facture, client…",
+      "from": "Du",
+      "to": "Au",
+      "kind": "Type",
+      "kinds": {
+        "Ticket": "Ticket",
+        "Invoice": "Facture"
+      },
+      "empty": "Aucun ticket pour ces critères.",
+      "returned": "Retour",
+      "walkIn": "Client comptoir",
+      "pick": "Choisissez un ticket pour voir son détail.",
+      "loadError": "Ticket introuvable.",
+      "converted": "Facture {number} émise",
+      "fromTicket": "issue du ticket",
+      "lineReturned": "{qty} retourné(s)",
+      "totalHt": "Total HT",
+      "totalTax": "TVA",
+      "total": "Total TTC",
+      "refunded": "Remboursé ({method})",
+      "returns": "Retours (avoirs)",
+      "creditLeft": "reste {amount} à utiliser",
+      "reprint": "Réimprimer",
+      "toInvoice": "Transformer en facture",
+      "return": "Faire un retour",
+      "toInvoiceTitle": "Client de la facture (ICE obligatoire)"
+    },
+    "customer": {
+      "title": "Client",
+      "iceHint": "Une facture exige un client avec un ICE.",
+      "hint": "Les prix suivent la liste de prix du client.",
+      "noRight": "Vous n'avez pas accès à la liste des clients.",
+      "search": "Nom, code ou ICE…",
+      "walkIn": "Client comptoir (anonyme)",
+      "ice": "ICE",
+      "noIce": "sans ICE",
+      "none": "Aucun client trouvé.",
+      "cancel": "Annuler"
+    },
+    "keypad": {
+      "clear": "Effacer",
+      "back": "Retour arrière"
+    },
+    "pay": {
+      "title": "Paiement",
+      "walkIn": "Client comptoir",
+      "toPay": "À payer",
+      "total": "Total",
+      "stampDuty": "Droit de timbre",
+      "stampDutyLine": "Droit de timbre (espèces) : {amount}",
+      "stampDutyBorne": "à la charge de la société",
+      "document": "Document",
+      "ticket": "Ticket",
+      "invoice": "Facture",
+      "invoiceNeedsIce": "Facture : choisissez un client avec ICE (F3).",
+      "payments": "Paiements",
+      "noPayment": "Choisissez un mode puis saisissez le montant.",
+      "removePayment": "Retirer ce paiement",
+      "overpaidNonCash": "Carte, chèque ou virement ne peuvent pas dépasser le reste à payer.",
+      "referenceRequired": "Référence obligatoire pour ce mode.",
+      "remaining": "Reste à payer",
+      "received": "Reçu",
+      "amount": "Montant",
+      "exact": "Montant exact",
+      "validate": "Valider",
+      "done": "Vente enregistrée",
+      "ticketIssued": "Ticket n°",
+      "invoiceIssued": "Facture n°",
+      "change": "Monnaie à rendre",
+      "print": "Imprimer",
+      "newSale": "Nouvelle vente",
+      "printFailed": "L'impression n'a pas pu démarrer : réimprimez depuis l'historique."
+    },
+    "returns": {
+      "title": "Retour client",
+      "hint": "Retrouvez le ticket ou la facture, choisissez les articles rendus et le mode de remboursement.",
+      "done": "Retour enregistré",
+      "creditNote": "Avoir",
+      "giveBackCash": "Rendre en espèces",
+      "giveBackCard": "Rembourser sur la carte",
+      "creditKept": "Avoir conservé par le client : {amount}",
+      "appliedToBalance": "Dont {amount} imputés sur ses factures ouvertes",
+      "printCreditNote": "Imprimer l'avoir",
+      "close": "Fermer",
+      "findLabel": "Ticket ou facture",
+      "findPlaceholder": "Scannez ou saisissez le numéro…",
+      "find": "Rechercher",
+      "other": "Autre ticket",
+      "lot": "Lot",
+      "serial": "N° série",
+      "discount": "remise {percent}",
+      "sold": "Vendu : {qty} · déjà retourné : {returned}",
+      "less": "Diminuer",
+      "more": "Augmenter",
+      "all": "Tout",
+      "reason": "Motif",
+      "reasonPlaceholder": "Ex. : taille non adaptée",
+      "restock": "Remettre en stock",
+      "restockHint": "Avec le même lot et les mêmes numéros de série.",
+      "refundMode": "Remboursement",
+      "modes": {
+        "Cash": "Espèces",
+        "Card": "Carte",
+        "CustomerCredit": "Avoir client"
+      },
+      "creditNeedsCustomer": "Client comptoir : remboursement en espèces ou par carte uniquement.",
+      "amount": "Montant du retour",
+      "confirm": "Valider le retour"
+    },
+    "shortcuts": {
+      "title": "Raccourcis clavier",
+      "hint": "Utilisables sur l'écran de caisse quand aucune fenêtre n'est ouverte.",
+      "F1": "Aide (cette fenêtre)",
+      "F2": "Rechercher un article",
+      "F3": "Choisir le client",
+      "F4": "Remise",
+      "F5": "Mettre en attente",
+      "F6": "Rappeler un ticket en attente",
+      "F7": "Historique des tickets",
+      "F8": "Retour",
+      "F9": "Payer / valider le paiement",
+      "F10": "Quantité de la ligne choisie",
+      "F11": "Plein écran",
+      "F12": "Réimprimer le dernier ticket",
+      "Escape": "Fermer la fenêtre ouverte",
+      "scanAlways": "Le scanner reste actif en permanence : pas besoin de cliquer dans un champ."
+    },
+    "grid": {
+      "all": "Tout",
+      "categories": "Catégories",
+      "noMatch": "Aucun article pour « {q} ».",
+      "empty": "Aucun article à afficher.",
+      "products": "Articles",
+      "from": "à partir de",
+      "soldOut": "Épuisé",
+      "stock": "Stock : {qty}",
+      "variants": "{count} déclinaisons"
+    },
+    "variants": {
+      "soldOut": "Épuisé",
+      "inStock": "Stock : {qty}",
+      "hint": "Choisissez la déclinaison ; les combinaisons grisées sont épuisées."
+    }
   },
   "errorDetails": {
     "SKU_TAKEN": "Le SKU {sku} est déjà utilisé.",
@@ -2326,6 +2507,33 @@
       "InProgress": "En cours",
       "Done": "Traitée",
       "Spam": "Indésirable"
+    }
+  },
+  "posSettings": {
+    "title": "Caisse",
+    "hint": "Réglages du point de vente : modes de paiement, montants rapides, catégories affichées et impression des tickets.",
+    "payment": {
+      "title": "Paiement",
+      "methods": "Modes de paiement proposés",
+      "methodsRequired": "Au moins un mode de paiement.",
+      "quickAmounts": "Montants rapides (espèces)",
+      "quickAmountsHint": "Séparés par « ; » ou des espaces, {max} au maximum."
+    },
+    "printing": {
+      "title": "Impression du ticket",
+      "autoPrint": "Imprimer automatiquement",
+      "autoPrintHint": "Le ticket part à l'imprimante dès la fin de la vente.",
+      "width": "Largeur du papier",
+      "widths": {
+        "Mm80": "80 mm",
+        "Mm58": "58 mm"
+      },
+      "footer": "Message en bas du ticket",
+      "footerHint": "Ex. : horaires, conditions d'échange. 300 caractères maximum."
+    },
+    "categories": {
+      "title": "Catégories affichées",
+      "hint": "Onglets de la grille de caisse. Aucune case cochée : toutes les catégories qui ont des articles actifs."
     }
   }
 }
