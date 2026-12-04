@@ -55,3 +55,12 @@ Fiabilisation des scripts au passage : fenêtre ouverte uniquement (un menu dér
 jusqu'au changement d'URL, réponse de validation de réception relue par un GET. Chiffres vérifiés par le scénario : prix par liste et
 paliers, CUMP et écarts de prix, FEFO, TVA, droit de timbre, soldes, tableau de bord ; module 13 : 4 variantes × 10 reçues, chaque
 mouvement porte l'utilisateur, la date et le numéro de la réception.
+
+Contrôle AR (RTL) + sombre des nouveaux écrans (caisse plein écran, tickets, Paramètres › Caisse, Journal d'activité, mouvements, onglets Historique) : RTL, aucune clé non traduite, pas de défilement horizontal, mode sombre OK, aucune erreur console.
+
+| ID | Module | Description | Gravité | Statut |
+|---|---|---|---|---|
+| TOUR-04 | Journal d'activité (AR) | Résumés de lignes avec virgule latine dans une phrase arabe (« 10 Boîte من Gants nitrile M (boîte de 100), الحصة … ») | Mineure | Listée |
+| TOUR-05 | Référentiels (AR) | Libellés de données saisis en français affichés tels quels en arabe : unité « Boîte », condition de paiement « 30 jours » (pas de nom arabe sur ces référentiels) | Mineure | Listée (champ « Nom en arabe » sur unités / conditions à prévoir) |
+| TOUR-06 | Démo | Les données de démonstration sont validées sans utilisateur connecté : leurs entrées de journal et mouvements affichent « Système » | Mineure | Listée |
+| TOUR-07 | Caisse (plein écran) | Écran « Caisse fermée » sans titre de page (h1) : lecteurs d'écran sans repère, et le module 11 du scénario ne trouvait pas « Vente comptoir » (12 en cascade) | Mineure | Corrigé : titre « Vente comptoir » pour lecteurs d'écran |

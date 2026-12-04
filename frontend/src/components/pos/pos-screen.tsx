@@ -100,6 +100,7 @@ export function PosScreen() {
   if (!register.openSessionId) {
     return (
       <Centered>
+        <h1 className="sr-only">{t('title')}</h1>
         <div className="bg-card flex max-w-md flex-col items-center gap-4 rounded-2xl border px-8 py-10 text-center">
           <LockOpen className="text-muted-foreground size-10" />
           <div className="text-xl font-semibold">{t('closed')}</div>
