@@ -2,14 +2,15 @@ import {
   ArrowUpRight, Award, Box, Clock, CreditCard, FileText, Headset, Mail, MapPin, MessageCircle, MessagesSquare, Phone, ScanBarcode,
   ShieldCheck, Truck, Warehouse, type LucideIcon,
 } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 import { cn } from '@/lib/utils';
 import { BrandMark } from './brand-mark';
 import { ContactForm } from './contact-form';
 import { type NavItem, SiteHeader } from './site-header';
 import {
-  type CardItem, type PublicBranding, type PublicCompany, type SectionKey, type ShowcaseContent, SECTION_ANCHORS, pick, publicFileUrl,
+  type PublicBranding, type PublicCatalog, type PublicCompany, type PublicProduct, type PublicService, type SectionKey, type ShowcaseContent,
+  SECTION_ANCHORS, pick, pickPair, publicFileUrl,
 } from './types';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -21,6 +22,10 @@ type Props = {
   branding: PublicBranding;
   company: PublicCompany;
   content: ShowcaseContent;
+  /** Categories marked visible and featured products of the real catalogue (never typed into the site content). */
+  catalog?: PublicCatalog | null;
+  /** Visible services, already ordered by the API. */
+  services?: PublicService[] | null;
   signedIn: boolean;
   /** Admin preview: links stay on the preview, the form does not send. */
   preview?: boolean;
@@ -30,19 +35,22 @@ type Props = {
  * Public homepage of a tenant. Pure rendering of the API data (no fetch), so the server page and the admin
  * preview share it. Sections appear in the order and with the switches chosen in « Paramètres → Site vitrine ».
  */
-export function SiteView({ branding, company, content, signedIn, preview = false }: Props) {
+export function SiteView({ branding, company, content, catalog, services, signedIn, preview = false }: Props) {
   const t = useTranslations('site');
   const locale = useLocale();
   const L = (text: Parameters<typeof pick>[0]) => pick(text, locale);
-  const enabled = content.sections.filter((s) => s.enabled && hasContent(s.key, content)).map((s) => s.key);
+  const P = (fr: string | null | undefined, ar: string | null | undefined) => pickPair(fr, ar, locale);
+  const cat: PublicCatalog = { categories: catalog?.categories ?? [], featured: catalog?.featured ?? [], showPrices: catalog?.showPrices ?? false };
+  const serviceList = services ?? [];
+  const enabled = content.sections.filter((s) => s.enabled && hasContent(s.key, content, cat, serviceList)).map((s) => s.key);
 
   const navLabels: Partial<Record<SectionKey, string>> = { products: t('nav.products'), services: t('nav.services'), about: t('nav.about'), contact: t('nav.contact') };
   const nav: NavItem[] = enabled.filter((k) => navLabels[k]).map((k) => ({ anchor: SECTION_ANCHORS[k], label: navLabels[k]! }));
 
   const sections: Record<SectionKey, () => React.ReactNode> = {
     hero: () => <Hero content={content} L={L} hasProducts={enabled.includes('products')} hasContact={enabled.includes('contact')} />,
-    products: () => <Products content={content} L={L} />,
-    services: () => <Services content={content} L={L} />,
+    products: () => <Products content={content} catalog={cat} L={L} P={P} />,
+    services: () => <Services content={content} services={serviceList} L={L} P={P} />,
     why: () => <Why content={content} L={L} />,
     brands: () => <Brands content={content} L={L} />,
     about: () => <About content={content} L={L} />,
@@ -57,16 +65,16 @@ export function SiteView({ branding, company, content, signedIn, preview = false
         {!enabled.includes('hero') && <span id="top" />}
         {enabled.map((key) => <Fragment key={key}>{sections[key]()}</Fragment>)}
       </main>
-      <Footer branding={branding} company={company} content={content} nav={nav} />
+      <Footer branding={branding} company={company} content={content} />
     </div>
   );
 }
 
 /** A switched-on section with nothing to show is skipped rather than rendered empty. */
-function hasContent(key: SectionKey, c: ShowcaseContent) {
+function hasContent(key: SectionKey, c: ShowcaseContent, catalog: PublicCatalog, services: PublicService[]) {
   switch (key) {
-    case 'products': return c.categories.length > 0 || !!c.shopUrl;
-    case 'services': return c.serviceItems.length > 0;
+    case 'products': return catalog.categories.length > 0 || catalog.featured.length > 0 || !!c.shopUrl;
+    case 'services': return services.length > 0;
     case 'why': return c.figures.length > 0;
     case 'brands': return c.brandItems.length > 0;
     case 'about': return !!(c.about.text.fr || c.about.text.ar);
@@ -75,6 +83,8 @@ function hasContent(key: SectionKey, c: ShowcaseContent) {
 }
 
 type L = (text: Parameters<typeof pick>[0]) => string;
+/** French / Arabic pair of a catalogue record in the visitor's language. */
+type P = (fr: string | null | undefined, ar: string | null | undefined) => string;
 
 /** Real photo when uploaded, otherwise a neutral, quiet frame of the same size (never a stock illustration). */
 function ImageSlot({ id, alt, className, priority = false }: { id?: string | null; alt: string; className?: string; priority?: boolean }) {
@@ -126,7 +136,7 @@ function Hero({ content, L, hasProducts, hasContact }: { content: ShowcaseConten
   );
 }
 
-function Products({ content, L }: { content: ShowcaseContent; L: L }) {
+function Products({ content, catalog, L, P }: { content: ShowcaseContent; catalog: PublicCatalog; L: L; P: P }) {
   const t = useTranslations('site');
   const shop = content.shopUrl ? (
     <a href={content.shopUrl} target="_blank" rel="noopener" className="text-primary hover:text-primary-hover focus-visible:outline-ring inline-flex items-center gap-1.5 rounded text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -137,41 +147,70 @@ function Products({ content, L }: { content: ShowcaseContent; L: L }) {
     <section id="products" className="site-anchor border-t">
       <div className="site-container py-20 md:py-28">
         <SectionHeading title={L(content.products.title)} text={L(content.products.text)} aside={shop} />
-        <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-          {content.categories.map((c, i) => (
-            <li key={i} className="site-reveal group">
-              <ImageSlot id={c.imageId} alt={L(c.title)} className="aspect-[4/3] w-full rounded-xl" />
-              <h3 className="mt-5 text-lg font-semibold tracking-tight">{L(c.title)}</h3>
-              {L(c.text) && <p className="text-muted-foreground mt-1.5 leading-relaxed">{L(c.text)}</p>}
-            </li>
-          ))}
-        </ul>
+        {catalog.categories.length > 0 && (
+          <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {catalog.categories.map((c) => (
+              <li key={c.id} className="site-reveal group">
+                <ImageSlot id={c.imageId} alt={P(c.name, c.nameAr)} className="aspect-[4/3] w-full rounded-xl" />
+                <h3 className="mt-5 text-lg font-semibold tracking-tight">{P(c.name, c.nameAr)}</h3>
+                {P(c.description, c.descriptionAr) && <p className="text-muted-foreground mt-1.5 leading-relaxed">{P(c.description, c.descriptionAr)}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {catalog.featured.length > 0 && (
+          <div className={cn(catalog.categories.length > 0 && 'mt-20')}>
+            <h3 className="mb-8 text-xl font-semibold tracking-tight">{t('featured')}</h3>
+            <ul className="grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
+              {catalog.featured.map((p) => <ProductCard key={p.id} product={p} showPrice={catalog.showPrices} P={P} />)}
+            </ul>
+          </div>
+        )}
       </div>
     </section>
   );
 }
 
-function ServiceRow({ item, L }: { item: CardItem; L: L }) {
+function ProductCard({ product, showPrice, P }: { product: PublicProduct; showPrice: boolean; P: P }) {
+  const t = useTranslations('site');
+  const format = useFormatter();
+  const name = P(product.name, product.nameAr);
+  // Western digits in every language, like every other figure of the site.
+  const price = showPrice && product.priceTtc != null
+    ? format.number(product.priceTtc, { minimumFractionDigits: 2, maximumFractionDigits: 2, numberingSystem: 'latn' })
+    : null;
+  return (
+    <li className="site-reveal">
+      <ImageSlot id={product.imageId} alt={name} className="aspect-square w-full rounded-xl" />
+      {product.categoryName && <p className="text-muted-foreground mt-4 text-xs">{product.categoryName}</p>}
+      <h4 className={cn('font-medium leading-snug', product.categoryName ? 'mt-1' : 'mt-4')}>{name}</h4>
+      {price && <p className="text-primary mt-1.5 text-sm font-medium">{t('fromPrice', { price })}</p>}
+    </li>
+  );
+}
+
+function ServiceRow({ item, P }: { item: PublicService; P: P }) {
   const Icon = (item.icon && ICONS[item.icon]) || Box;
+  const text = P(item.description, item.descriptionAr);
   return (
     <li className="site-reveal flex gap-5 border-t py-7 first:border-t-0 first:pt-0">
       <span aria-hidden className="bg-primary-subtle text-primary grid size-11 shrink-0 place-items-center rounded-lg"><Icon className="size-5" strokeWidth={1.75} /></span>
       <div>
-        <h3 className="text-lg font-semibold tracking-tight">{L(item.title)}</h3>
-        {L(item.text) && <p className="text-muted-foreground mt-1.5 leading-relaxed">{L(item.text)}</p>}
+        <h3 className="text-lg font-semibold tracking-tight">{P(item.title, item.titleAr)}</h3>
+        {text && <p className="text-muted-foreground mt-1.5 leading-relaxed">{text}</p>}
       </div>
     </li>
   );
 }
 
-function Services({ content, L }: { content: ShowcaseContent; L: L }) {
+function Services({ content, services, L, P }: { content: ShowcaseContent; services: PublicService[]; L: L; P: P }) {
   return (
     <section id="services" className="site-anchor bg-muted/50 border-t">
       <div className="site-container grid gap-12 py-20 md:py-28 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <SectionHeading title={L(content.services.title)} text={L(content.services.text)} />
         </div>
-        <ul>{content.serviceItems.map((s, i) => <ServiceRow key={i} item={s} L={L} />)}</ul>
+        <ul>{services.map((s) => <ServiceRow key={s.id} item={s} P={P} />)}</ul>
       </div>
     </section>
   );
@@ -287,8 +326,13 @@ function Contact({ content, L, preview }: { content: ShowcaseContent; L: L; prev
   );
 }
 
-function Footer({ branding, company, content, nav }: { branding: PublicBranding; company: PublicCompany; content: ShowcaseContent; nav: NavItem[] }) {
+/**
+ * Dark footer: identity, address, phone, e-mail and social networks. The legal identifiers (ICE, RC, IF) only come
+ * when the administrator chose to publish them; otherwise the API sends them empty.
+ */
+function Footer({ branding, company, content }: { branding: PublicBranding; company: PublicCompany; content: ShowcaseContent }) {
   const t = useTranslations('site');
+  const locale = useLocale();
   const social = content.contact.social;
   const socials = (['facebook', 'instagram', 'linkedin', 'youtube', 'tiktok', 'x'] as const).filter((k) => social[k]);
   const legal = [
@@ -296,26 +340,24 @@ function Footer({ branding, company, content, nav }: { branding: PublicBranding;
     company.rc && `${t('legal.rc')} ${company.rc}`,
     company.identifiantFiscal && `${t('legal.if')} ${company.identifiantFiscal}`,
   ].filter(Boolean) as string[];
-  const address = [company.address, company.city].filter(Boolean).join(', ');
+  const address = pick(content.contact.address, locale) || [company.address, company.city].filter(Boolean).join(', ');
+  const phone = content.contact.phone || company.phone;
+  const email = content.contact.email || company.email;
+  const name = company.legalName || branding.name;
 
   return (
-    <footer className="bg-muted/50 border-t">
-      <div className="site-container grid gap-10 py-14 md:grid-cols-[1.5fr_1fr_1fr]">
+    // The « dark » scope switches the colour tokens, so the footer stays dark in both themes.
+    <footer className="dark bg-background text-foreground border-t">
+      <div className="site-container grid gap-10 py-14 md:grid-cols-[1.5fr_1fr]">
         <div className="flex flex-col gap-4">
-          <BrandMark branding={branding} />
-          <div className="text-muted-foreground space-y-1 text-sm">
-            <p className="text-foreground font-medium">{company.legalName}</p>
-            {address && <p>{address}</p>}
-            {legal.length > 0 && <p dir="ltr" className="text-start">{legal.join(' · ')}</p>}
+          <BrandMark branding={branding} tone="dark" />
+          <div className="text-muted-foreground space-y-1.5 text-sm">
+            <p className="text-foreground font-medium">{name}</p>
+            {address && <p className="whitespace-pre-line">{address}</p>}
+            {phone && <p><a href={`tel:${phone.replace(/\s/g, '')}`} dir="ltr" className="hover:text-foreground">{phone}</a></p>}
+            {email && <p><a href={`mailto:${email}`} dir="ltr" className="hover:text-foreground break-all">{email}</a></p>}
           </div>
         </div>
-        {nav.length > 0 && (
-          <nav aria-label={t('footerNav')}>
-            <ul className="grid gap-2.5 text-sm">
-              {nav.map((n) => <li key={n.anchor}><a href={`#${n.anchor}`} className="text-muted-foreground hover:text-foreground">{n.label}</a></li>)}
-            </ul>
-          </nav>
-        )}
         {socials.length > 0 && (
           <ul className="grid content-start gap-2.5 text-sm" aria-label={t('social')}>
             {socials.map((k) => (
@@ -325,7 +367,10 @@ function Footer({ branding, company, content, nav }: { branding: PublicBranding;
         )}
       </div>
       <div className="border-t">
-        <p className="site-container text-muted-foreground py-6 text-xs">© {new Date().getFullYear()} {company.legalName || branding.name}. {t('rights')}</p>
+        <div className="site-container text-muted-foreground flex flex-col gap-2 py-6 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} {name}. {t('rights')}</p>
+          {legal.length > 0 && <p dir="ltr" className="text-start">{legal.join(' · ')}</p>}
+        </div>
       </div>
     </footer>
   );

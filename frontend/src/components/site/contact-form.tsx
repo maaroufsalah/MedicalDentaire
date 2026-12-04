@@ -68,7 +68,7 @@ export function ContactForm({ preview = false }: { preview?: boolean }) {
     <form onSubmit={onSubmit} noValidate className="grid gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
         {field('name', t('name'), { autoComplete: 'name', required: true })}
-        {field('organization', t('organization'), { autoComplete: 'organization' })}
+        {field('organization', t('company'), { autoComplete: 'organization' })}
         {field('phone', t('phone'), { type: 'tel', autoComplete: 'tel', dir: 'ltr' })}
         {field('email', t('email'), { type: 'email', autoComplete: 'email', dir: 'ltr' })}
       </div>

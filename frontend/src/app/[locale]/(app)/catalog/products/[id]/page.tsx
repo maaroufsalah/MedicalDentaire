@@ -22,6 +22,7 @@ import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useCan } from '@/lib/session';
 import type { ProductDto } from '@/lib/types';
+import { ProductSiteCard } from './site-card';
 import { VariantAttributes, VariantGridDialog } from './variant-attributes';
 
 const num = z.number({ error: 'number' }).min(0, 'positive');
@@ -138,6 +139,9 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                 <TextField control={form.control} name="registrationNumber" label={t('registrationNumber')} ltr />
               </CardContent>
             </Card>
+            {!readOnly && product?.id && (
+              <ProductSiteCard key={product.id} productId={product.id} featured={product.isFeaturedOnSite ?? false} imageFileId={product.imageFileId ?? null} />
+            )}
           </div>
           <Card className="xl:col-span-3">
             <CardHeader className="flex flex-row items-center justify-between">

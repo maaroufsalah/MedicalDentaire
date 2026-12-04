@@ -9,13 +9,13 @@ import { useConfirm } from '@/components/data/confirm';
 import { StateMessage } from '@/components/data/query-state';
 import { PageHeader } from '@/components/layout/page-header';
 import {
-  PREVIEW_KEY, type CardItem, type Localized, type SectionKey, type ShowcaseContent, type ShowcaseSettings, publicFileUrl,
+  PREVIEW_KEY, type Localized, type SectionKey, type ShowcaseContent, type ShowcaseSettings, publicFileUrl,
 } from '@/components/site/types';
+import { IMAGE_MAX_BYTES, IMAGE_TYPES } from '@/components/forms/image-picker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
@@ -24,9 +24,8 @@ import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 import { revalidateShowcase } from '@/lib/showcase-actions';
 import { useCan, useSession } from '@/lib/session';
+import { CategoriesManager, ServicesManager } from './site-managers';
 
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const IMAGE_MAX_BYTES = 4 * 1024 * 1024;
 const empty: Localized = { fr: '', ar: '' };
 
 export default function ShowcaseSettingsPage() {
@@ -45,9 +44,13 @@ export default function ShowcaseSettingsPage() {
   // Unsaved edits live apart from the record: a refetch never wipes what was typed.
   const [draft, setDraft] = useState<ShowcaseContent | null>(null);
   const [publishedDraft, setPublishedDraft] = useState<boolean | null>(null);
+  const [showPricesDraft, setShowPricesDraft] = useState<boolean | null>(null);
+  const [showLegalDraft, setShowLegalDraft] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const content = draft ?? data?.content ?? null;
   const published = publishedDraft ?? data?.isPublished ?? true;
+  const showPrices = showPricesDraft ?? data?.showPrices ?? false;
+  const showLegalMentions = showLegalDraft ?? data?.showLegalMentions ?? false;
 
   if (!session.data) return null;
   if (!allowed) return <StateMessage title={tc('forbidden')} />;
@@ -66,10 +69,12 @@ export default function ShowcaseSettingsPage() {
   const save = async () => {
     setSaving(true);
     try {
-      const saved = await api.put<ShowcaseSettings>('/settings/showcase', { isPublished: published, content });
+      const saved = await api.put<ShowcaseSettings>('/settings/showcase', { isPublished: published, content, showPrices, showLegalMentions });
       queryClient.setQueryData(['/settings/showcase'], saved);
       setDraft(null);
       setPublishedDraft(null);
+      setShowPricesDraft(null);
+      setShowLegalDraft(null);
       await revalidateShowcase();
       toast.success(t('saved'));
     } catch (e) {
@@ -128,6 +133,22 @@ export default function ShowcaseSettingsPage() {
             </div>
           </CardContent>
           {data.fromTemplate && <p className="text-muted-foreground px-6 pb-4 text-xs">{t('template.notSaved')}</p>}
+          <CardContent className="grid gap-4 border-t pt-6 md:grid-cols-2">
+            <div className="flex items-start gap-3">
+              <Switch id="show-prices" checked={showPrices} onCheckedChange={setShowPricesDraft} />
+              <div>
+                <Label htmlFor="show-prices">{t('display.showPrices')}</Label>
+                <p className="text-muted-foreground text-xs">{t('display.showPricesHint')}</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <Switch id="show-legal" checked={showLegalMentions} onCheckedChange={setShowLegalDraft} />
+              <div>
+                <Label htmlFor="show-legal">{t('display.showLegal')}</Label>
+                <p className="text-muted-foreground text-xs">{t('display.showLegalHint')}</p>
+              </div>
+            </div>
+          </CardContent>
         </Card>
 
         <Tabs defaultValue="sections">
@@ -153,15 +174,15 @@ export default function ShowcaseSettingsPage() {
             <Panel title={t('tabs.products')}>
               <IntroInputs block={content.products} onChange={(b) => edit((d) => { d.products = b; })} />
               <TextInput label={t('fields.shopUrl')} hint={t('fields.shopUrlHint')} ltr value={content.shopUrl} onChange={(v) => edit((d) => { d.shopUrl = v; })} />
-              <CardList items={content.categories} withImage onChange={(items) => edit((d) => { d.categories = items; })} addLabel={t('lists.addCategory')} />
             </Panel>
+            <div className="mt-4"><CategoriesManager /></div>
           </TabsContent>
 
           <TabsContent value="services">
             <Panel title={t('tabs.services')}>
               <IntroInputs block={content.services} onChange={(b) => edit((d) => { d.services = b; })} />
-              <CardList items={content.serviceItems} icons={data.icons} onChange={(items) => edit((d) => { d.serviceItems = items; })} addLabel={t('lists.addService')} />
             </Panel>
+            <div className="mt-4"><ServicesManager icons={data.icons} /></div>
           </TabsContent>
 
           <TabsContent value="why">
@@ -349,29 +370,6 @@ function Rows<T>({ items, onChange, render, make, max, addLabel }: {
         <Button type="button" variant="outline" className="w-fit" onClick={() => onChange([...items, make()])}><Plus className="size-4" />{addLabel}</Button>
       )}
     </div>
-  );
-}
-
-function CardList({ items, onChange, withImage, icons, addLabel }: { items: CardItem[]; onChange: (items: CardItem[]) => void; withImage?: boolean; icons?: string[]; addLabel: string }) {
-  const t = useTranslations('settings.showcase');
-  return (
-    <Rows items={items} onChange={onChange} max={12} addLabel={addLabel} make={() => ({ title: empty, text: empty, imageId: null, icon: icons?.[0] ?? null })}
-      render={(c, set) => (
-        <>
-          <LocalizedInput label={t('fields.title')} value={c.title} onChange={(v) => set({ ...c, title: v })} />
-          <LocalizedInput label={t('fields.line')} value={c.text} onChange={(v) => set({ ...c, text: v })} />
-          {icons && (
-            <div className="grid max-w-xs gap-1.5">
-              <Label>{t('fields.icon')}</Label>
-              <Select value={c.icon ?? icons[0]} onValueChange={(v) => set({ ...c, icon: v })}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>{icons.map((i) => <SelectItem key={i} value={i}>{t(`icons.${i}`)}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-          )}
-          {withImage && <ImageInput label={t('fields.image')} compact value={c.imageId} onChange={(id) => set({ ...c, imageId: id })} />}
-        </>
-      )} />
   );
 }
 

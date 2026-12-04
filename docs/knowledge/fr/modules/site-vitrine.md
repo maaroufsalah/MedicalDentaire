@@ -41,11 +41,28 @@ Tout le contenu se modifie dans l'ERP, sans développeur : **Paramètres** → *
 1. **Paramètres** → **Site vitrine**.
 2. Onglet **Sections** : cochez les sections à afficher et réglez leur ordre avec **Monter** / **Descendre**. L'interrupteur **Site publié** rend la page visible par tous ; désactivé, l'adresse du site ouvre la page de connexion.
 3. Onglets **Accueil**, **Produits**, **Services**, **Chiffres clés**, **Marques**, **Qui sommes-nous**, **Contact**, **Référencement** : saisissez les textes en **Français** et en **Arabe**.
-4. Listes : **Ajouter une catégorie**, **Ajouter un service**, **Ajouter un chiffre**, **Ajouter une marque** ; **Retirer** supprime un élément.
+4. Listes : **Ajouter un chiffre**, **Ajouter une marque** ; **Retirer** supprime un élément. Les catégories et les services ne se saisissent plus ici en texte libre : voir les deux procédures suivantes.
+4 bis. Options d'affichage : **Afficher les prix sur le site** (prix TTC des produits mis en avant, « à partir de … DH TTC ») et **Afficher les mentions légales sur le site** (désactivée par défaut : l'ICE, le RC et l'IF restent confidentiels ; les documents PDF les impriment toujours).
 5. Images : **Ajouter une image**, **Remplacer**, **Retirer** (JPEG, PNG ou WebP, 4 Mo maximum ; photos réelles de préférence).
 6. Cliquez sur **Aperçu** pour voir le résultat avant de le publier. Le bandeau « Aperçu — modifications non enregistrées, non visibles du public » le rappelle.
 7. Cliquez sur **Enregistrer** : message « Site vitrine enregistré et mis à jour en ligne ».
 8. **Voir le site** ouvre la page publique dans un nouvel onglet.
+
+### Choisir ce qui s'affiche dans « Nos produits »
+
+La section reprend le **vrai catalogue** : rien n'est saisi en dur.
+1. **Paramètres** → **Site vitrine**, bloc **Catégories affichées** : cochez **Visible sur le site** pour chaque catégorie à montrer, saisissez la **Description sur le site** (français et arabe), l'**Ordre** (10, 20, 30…) et ajoutez une image. Enregistrez la ligne.
+2. Produits mis en avant (facultatif, 12 au maximum) : **Catalogue** → **Produits**, ouvrez la fiche, carte **Site vitrine** : cochez **Mis en avant sur le site** et ajoutez la **Photo du produit** (JPEG, PNG ou WebP, 4 Mo maximum ; la photo sert aussi à la caisse). Le lien **Choisir les produits mis en avant** y mène depuis la page du site.
+3. Le prix ne s'affiche que si **Afficher les prix sur le site** est cochée.
+
+Exemple : Clinique Atlas Distribution coche « Dentaire » (ordre 10) et « Médical » (ordre 20) et met en avant le composite Filtek Z250 ; prix affichés : le visiteur voit « à partir de 408,00 DH TTC » (340,00 DH HT + TVA 20 %).
+
+### Gérer « Nos services »
+
+1. **Paramètres** → **Site vitrine**, bloc **Nos services**.
+2. Tant que vous n'avez rien modifié, la liste vient du modèle de votre secteur (message « Liste proposée par le modèle de votre secteur ; votre première modification l'enregistre. »).
+3. Pour chaque service : **Titre**, **Description** (français et arabe), icône, **Ordre**, **Visible sur le site** ; bouton **Enregistrer** de la ligne. **Ajouter un service** crée une nouvelle ligne ; la corbeille supprime (confirmation « Supprimer ce service ? »).
+4. Un service décoché reste dans la liste mais disparaît du site. Sans aucun service visible, la section est masquée.
 
 ### Repartir du modèle du secteur
 
@@ -99,12 +116,17 @@ Le site public lui-même est visible sans compte.
 
 ## 8. Liens avec les autres modules
 
-- **Paramètres → Société** : nom, logo, favicon, couleur, secteur, coordonnées par défaut, mentions légales (ICE, RC, IF) affichées dans le pied de page.
+- **Paramètres → Société** : nom, **Identité visuelle** (logo principal dans l'en-tête, logo pour fond sombre dans le pied de page et en mode sombre, favicon, icônes d'application), couleur, secteur, coordonnées par défaut. Les mentions légales (ICE, RC, IF) n'apparaissent dans le pied de page que si **Afficher les mentions légales sur le site** est cochée.
+- **Catalogue** : catégories « Visible sur le site » et produits « Mis en avant sur le site ».
 - **Catalogue → Marques** : les marques du catalogue alimentent la section Marques partenaires tant que le site n'a pas été enregistré.
 - **Paramètres → E-mail** : nécessaire pour recevoir les demandes de contact par e-mail.
 - **Ventes** : les demandes de contact servent de point de départ à un devis.
 
 ## 9. FAQ
+
+**Pourquoi un produit coché « Mis en avant » n'apparaît-il pas ?** Il doit être actif, et la section **Nos produits** doit être activée dans l'onglet **Sections**. Au-delà de 12 produits, la case est refusée (« 12 produits au maximum »).
+
+**Le site affiche-t-il notre ICE ?** Non par défaut. Le pied de page montre le nom, l'adresse, le téléphone, l'e-mail et les réseaux sociaux. Cochez **Afficher les mentions légales sur le site** pour y ajouter ICE, RC et IF.
 
 **Le site est-il disponible en arabe ?** Oui. Le visiteur bascule avec **FR** / **ع** dans l'en-tête ; la page passe de droite à gauche. Pensez à saisir les textes arabes.
 

@@ -16,6 +16,8 @@ export type ProductDto = {
   brandId: string | null; brandName?: string | null; unitId: string; unitName?: string | null; taxRateId: string; taxRate: number;
   manufacturer: string | null; manufacturerRef: string | null; deviceClass: 'I' | 'IIa' | 'IIb' | 'III' | null; registrationNumber: string | null;
   trackLots: boolean; trackExpiry: boolean; trackSerials: boolean; isActive: boolean; variants: VariantDto[];
+  /** Public homepage: featured in « Nos produits »; photo shown there and at the POS. */
+  isFeaturedOnSite?: boolean; imageFileId?: string | null;
 };
 
 export type Named = { id: string; name: string; code?: string | null };

@@ -35,5 +35,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
   const [site, signedIn] = await Promise.all([getPublicSite(), hasSession()]);
   if (!site?.content) redirect(signedIn ? '/dashboard' : '/login');
-  return <SiteView branding={site.branding} company={site.company} content={site.content} signedIn={signedIn} />;
+  return (
+    <SiteView branding={site.branding} company={site.company} content={site.content} catalog={site.catalog} services={site.services} signedIn={signedIn} />
+  );
 }

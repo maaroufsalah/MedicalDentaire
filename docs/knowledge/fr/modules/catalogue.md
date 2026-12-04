@@ -211,6 +211,8 @@ Sans « Gérer les produits », la fiche produit s'ouvre en lecture seule (pas d
 
 ## FAQ
 
+**Comment mettre un produit en vitrine sur le site public ?** Ouvrez la fiche produit, carte **Site vitrine** : cochez **Mis en avant sur le site** (12 produits au maximum) et ajoutez la **Photo du produit** (JPEG, PNG ou WebP, 4 Mo maximum). La même photo s'affiche à la caisse. Les catégories visibles sur le site se règlent dans **Paramètres** → **Site vitrine**, bloc **Catégories affichées**.
+
 **Un produit existe en 3 tailles : un produit ou trois ?**
 Un seul produit avec trois variantes (S, M, L). Chaque variante a son SKU, son prix et son code-barres ; le stock est suivi par variante.
 
