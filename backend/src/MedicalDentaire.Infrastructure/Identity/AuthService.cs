@@ -12,7 +12,9 @@ namespace MedicalDentaire.Infrastructure.Identity;
 /// <param name="CompanyName">Name the tenant shows (trade name, else legal name, else tenant name): ERP header.</param>
 /// <param name="LogoFileId">Tenant logo (public file), null when none.</param>
 public sealed record SessionUser(Guid Id, Guid TenantId, string Email, string FullName, string Locale, string Theme, string TenantName, IReadOnlyCollection<string> Permissions,
-    string CompanyName = "", Guid? LogoFileId = null, Application.Settings.ResolvedBrandLogos? Logos = null);
+    string CompanyName = "", Guid? LogoFileId = null, Application.Settings.ResolvedBrandLogos? Logos = null,
+    string Palette = Application.Settings.Palettes.Default, string? PreferredPalette = null,
+    string DefaultPalette = Application.Settings.Palettes.Default, bool AllowUserPalette = true);
 
 public sealed record LoginResult(IssuedTokens Tokens, SessionUser User);
 
@@ -136,7 +138,11 @@ public sealed class AuthService(
             .Where(p => p.TenantId == user.TenantId).FirstOrDefaultAsync(cancellationToken);
         var slots = await brandingReader.SlotsAsync(user.TenantId, cancellationToken);
         var branding = Application.Showcase.TenantBranding.Of(company, tenantName, slots);
+        var allowPalette = company?.AllowUserPalette ?? true;
+        var defaultPalette = Application.Settings.Palettes.Effective(null, company?.DefaultPalette, false);
         return new SessionUser(user.Id, user.TenantId, user.Email!, user.FullName, user.PreferredLocale, user.PreferredTheme, tenantName, permissions,
-            branding.Name, branding.LogoId, branding.Logos);
+            branding.Name, branding.LogoId, branding.Logos,
+            Application.Settings.Palettes.Effective(user.PreferredPalette, company?.DefaultPalette, allowPalette),
+            user.PreferredPalette, defaultPalette, allowPalette);
     }
 }

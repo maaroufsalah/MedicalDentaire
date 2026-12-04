@@ -41,7 +41,9 @@ type Variant = 'horizontal' | 'vertical' | 'symbol';
  * Never the product's name.
  */
 export function BrandMark({ branding, className, showName = true, variant = 'horizontal', tone = 'auto' }: {
-  branding: Pick<PublicBranding, 'name' | 'logoId' | 'faviconId' | 'logos'>; className?: string; showName?: boolean; variant?: Variant; tone?: 'auto' | 'dark';
+  branding: Pick<PublicBranding, 'name' | 'logoId' | 'faviconId' | 'logos'>; className?: string; showName?: boolean; variant?: Variant;
+  /** « sidebar »: like « auto », but also the dark-background logo on a palette whose sidebar is dark in light mode. */
+  tone?: 'auto' | 'dark' | 'sidebar';
 }) {
   const logos = logosOf(branding);
   const sized = variant === 'symbol' ? 'size-8 object-contain' : variant === 'vertical' ? 'h-16 w-auto max-w-[220px] object-contain' : 'h-8 w-auto max-w-[200px] object-contain';
@@ -74,9 +76,11 @@ export function BrandMark({ branding, className, showName = true, variant = 'hor
     return (
       <>
         {/* eslint-disable-next-line @next/next/no-img-element -- public tenant file */}
-        <img src={publicFileUrl(lightSrc)} alt={branding.name} className={cn(sized, 'dark:hidden', className)} />
+        <img src={publicFileUrl(lightSrc)} alt={branding.name}
+          className={cn(sized, tone === 'sidebar' ? 'sidebar-dark:hidden' : 'dark:hidden', className)} />
         {/* eslint-disable-next-line @next/next/no-img-element -- public tenant file */}
-        <img src={publicFileUrl(darkSrc)} alt={branding.name} className={cn(sized, 'hidden dark:block', className)} />
+        <img src={publicFileUrl(darkSrc)} alt={branding.name}
+          className={cn(sized, tone === 'sidebar' ? 'hidden sidebar-dark:block' : 'hidden dark:block', className)} />
       </>
     );
   }

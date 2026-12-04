@@ -16,6 +16,8 @@ public sealed class User : IdentityUser<Guid>, ITenantOwned
     public string FullName { get; set; } = "";
     public string PreferredLocale { get; set; } = "fr";
     public string PreferredTheme { get; set; } = "system";
+    /// <summary>Colour palette id the user picked (Apparence). Null: the tenant's default palette.</summary>
+    public string? PreferredPalette { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? LastLoginAt { get; set; }

@@ -129,6 +129,7 @@ public sealed partial class AppDbContext(
             b.Property(u => u.FullName).HasMaxLength(200);
             b.Property(u => u.PreferredLocale).HasMaxLength(5);
             b.Property(u => u.PreferredTheme).HasMaxLength(10);
+            b.Property(u => u.PreferredPalette).HasMaxLength(20);
         });
         builder.Entity<Role>(b =>
         {

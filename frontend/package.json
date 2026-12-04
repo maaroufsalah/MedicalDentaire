@@ -10,6 +10,7 @@
     "lint": "eslint . && node scripts/check-logical-css.mjs",
     "typecheck": "tsc --noEmit",
     "check:messages": "node scripts/check-messages.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
     "test:e2e": "playwright test",
     "demo:check": "playwright test -c playwright.demo.config.ts",
     "demo:record": "node scripts/demo-collect.mjs --record",

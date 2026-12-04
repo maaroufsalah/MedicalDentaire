@@ -38,6 +38,7 @@ internal sealed class CompanyProfileConfiguration : IEntityTypeConfiguration<Com
         b.Property(x => x.ShareCapital).HasPrecision(18, 2);
         b.Property(x => x.Sector).HasMaxLength(40).HasDefaultValue("generic");
         b.Property(x => x.BrandColor).HasMaxLength(7);
+        b.Property(x => x.DefaultPalette).HasMaxLength(20);
     }
 }
 
