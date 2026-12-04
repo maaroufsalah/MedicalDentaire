@@ -1,8 +1,10 @@
 'use client';
 
 import { Menu, X } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { LocaleSwitcher } from '@/components/layout/locale-switcher';
+import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { BrandMark } from './brand-mark';
@@ -11,12 +13,11 @@ import type { PublicBranding } from './types';
 export type NavItem = { anchor: string; label: string };
 
 /**
- * Sticky header of the public site: identity, anchors of the enabled sections, FR / AR, sign-in (or « my space »
- * when a session exists). On small screens the menu folds into a panel.
+ * Sticky header of the public site: identity, anchors of the enabled sections, then language menu, theme switch and
+ * sign-in (or « my space » when a session exists). On small screens the anchors fold into a panel.
  */
-export function SiteHeader({ branding, nav, signedIn, preview = false }: { branding: PublicBranding; nav: NavItem[]; signedIn: boolean; preview?: boolean }) {
+export function SiteHeader({ branding, nav, signedIn }: { branding: PublicBranding; nav: NavItem[]; signedIn: boolean; preview?: boolean }) {
   const t = useTranslations('site');
-  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -30,14 +31,6 @@ export function SiteHeader({ branding, nav, signedIn, preview = false }: { brand
   const account = signedIn
     ? { href: '/dashboard', label: t('mySpace') }
     : { href: '/login', label: t('signIn') };
-
-  const languages = (['fr', 'ar'] as const).map((l) => (
-    <Link key={l} href={preview ? '/site-preview' : '/'} locale={l} lang={l} aria-current={l === locale ? 'true' : undefined}
-      className={cn('rounded px-1.5 py-1 text-xs font-semibold uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-        l === locale ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
-      {l === 'fr' ? 'FR' : 'ع'}
-    </Link>
-  ));
 
   return (
     <header className={cn('bg-background/95 supports-[backdrop-filter]:bg-background/85 sticky top-0 z-40 border-b transition-colors supports-[backdrop-filter]:backdrop-blur',
@@ -55,10 +48,12 @@ export function SiteHeader({ branding, nav, signedIn, preview = false }: { brand
           ))}
         </nav>
 
-        <div className="ms-auto flex items-center gap-2 md:ms-0">
-          <div className="hidden items-center sm:flex" aria-label={t('language')} role="group">{languages}</div>
+        <div className="ms-auto flex items-center gap-1 md:ms-0">
+          {/* Preferences go to the profile only when a session exists. */}
+          <LocaleSwitcher persist={signedIn} />
+          <ThemeToggle persist={signedIn} />
           <Link href={account.href}
-            className="bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:outline-ring hidden h-9 items-center rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:inline-flex">
+            className="bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:outline-ring ms-1 hidden h-9 items-center rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:inline-flex">
             {account.label}
           </Link>
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="site-mobile-menu" aria-label={open ? t('close') : t('menu')}
@@ -77,8 +72,7 @@ export function SiteHeader({ branding, nav, signedIn, preview = false }: { brand
               </a>
             ))}
           </nav>
-          <div className="site-container flex items-center justify-between gap-3 border-t py-4">
-            <div className="flex items-center" role="group" aria-label={t('language')}>{languages}</div>
+          <div className="site-container flex items-center justify-end gap-3 border-t py-4">
             <Link href={account.href} className="bg-primary text-primary-foreground inline-flex h-10 items-center rounded-md px-4 text-sm font-medium">
               {account.label}
             </Link>

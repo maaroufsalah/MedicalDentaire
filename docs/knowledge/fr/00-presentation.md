@@ -67,8 +67,8 @@ Exemple : 10 boîtes de gants en stock à 100 MAD. On reçoit 20 boîtes à 115 
 Nouveau CUMP = (10 × 100 + 20 × 115) ÷ 30 = 3 300 ÷ 30 = **110 MAD**.
 
 ## Langues et thème
-- L'interface est disponible en **français, arabe et anglais**. En arabe, l'écran passe de droite à gauche. Changement via le menu **Compte → Langue**.
-- Le **Thème** se choisit dans le même menu : **Clair**, **Sombre** ou **Système** (suit le réglage de l'ordinateur).
+- L'interface est disponible en **français, arabe et anglais**. En arabe, l'écran passe de droite à gauche. Changement par l'icône de traduction (en haut, sur le site, la page de connexion, le logiciel et la caisse) : un petit menu propose **Français**, **العربية**, **English** ; la langue active est en gras.
+- Le logiciel s'ouvre en **mode clair**. L'icône lune passe en **mode sombre** en un clic ; l'icône soleil revient en mode clair. Le choix est mémorisé sur l'appareil et, une fois connecté, sur votre compte.
 
 ## Recherche globale (Ctrl+K)
 Depuis n'importe quel écran, **Ctrl+K** (⌘+K sur Mac) ouvre la **Recherche globale**. On peut y taper ou scanner : un nom de produit, un SKU, un code-barres, un client, un numéro de document (par exemple FA-2026-00012) ou le nom d'un écran.

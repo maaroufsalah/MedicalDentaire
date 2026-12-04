@@ -1,6 +1,7 @@
 'use client';
 
 import { ChevronsLeft, Menu } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { initials } from '@/components/site/brand-mark';
 import { publicFileUrl } from '@/components/site/types';
 import { readLocaleCookie, setLocaleCookie } from '@/lib/locale-cookie';
+import { readThemeCookie, setThemeCookie } from '@/lib/theme';
 import { useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { GlobalSearch } from './global-search';
@@ -47,8 +49,20 @@ function useApplyPreferredLocale() {
   }, [user?.locale, locale]);
 }
 
+/** Same for the theme: a light / dark choice saved on the profile applies on a device that has none yet. */
+function useApplyPreferredTheme() {
+  const { data: user } = useSession();
+  const { setTheme } = useTheme();
+  useEffect(() => {
+    if ((user?.theme !== 'light' && user?.theme !== 'dark') || readThemeCookie()) return;
+    setTheme(user.theme);
+    setThemeCookie(user.theme);
+  }, [user?.theme, setTheme]);
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   useApplyPreferredLocale();
+  useApplyPreferredTheme();
   const t = useTranslations('shell');
   const locale = useLocale();
   const rail = useSyncExternalStore(subscribeRail, readRail, () => false);
@@ -110,7 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <UserMenu />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1600px] flex-1 p-3 sm:p-5">{children}</main>
+        <main className="w-full min-w-0 flex-1 p-3 sm:p-5 2xl:px-8">{children}</main>
       </div>
     </div>
   );

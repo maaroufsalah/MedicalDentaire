@@ -1,37 +1,34 @@
 'use client';
 
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { api } from '@/lib/api-client';
+import { setThemeCookie, toTheme } from '@/lib/theme';
 
-export function ThemeToggle() {
+/**
+ * One click switches light ↔ dark (no menu). The icon shows the mode it switches to: moon in light mode, sun in dark
+ * mode — chosen by CSS on the html class, so the server render and the first paint agree. The choice is kept in a
+ * cookie (server render of the next visit) and, when signed in, on the profile (follows the user to another device).
+ */
+export function ThemeToggle({ persist = true, className }: { persist?: boolean; className?: string }) {
   const t = useTranslations('shell.theme');
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
 
-  const change = (value: string) => {
-    setTheme(value);
-    // Remember it on the profile too, so it follows the user to another device.
-    void api.put('/auth/me/preferences', { theme: value }).catch(() => undefined);
+  const toggle = () => {
+    const next = toTheme(resolvedTheme) === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    setThemeCookie(next);
+    if (persist) void api.put('/auth/me/preferences', { theme: next }).catch(() => undefined);
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={t('label')}>
-          <Sun className="size-4 dark:hidden" />
-          <Moon className="hidden size-4 dark:block" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup value={theme ?? 'system'} onValueChange={change}>
-          <DropdownMenuRadioItem value="light"><Sun className="size-4" />{t('light')}</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="dark"><Moon className="size-4" />{t('dark')}</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="system"><Monitor className="size-4" />{t('system')}</DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Button variant="ghost" size="icon" className={className} onClick={toggle} title={t('label')}>
+      <Moon className="size-4 dark:hidden" aria-hidden />
+      <Sun className="hidden size-4 dark:block" aria-hidden />
+      <span className="sr-only dark:hidden">{t('toDark')}</span>
+      <span className="sr-only hidden dark:inline">{t('toLight')}</span>
+    </Button>
   );
 }

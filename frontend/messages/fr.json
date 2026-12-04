@@ -59,7 +59,8 @@
       "label": "Thème",
       "light": "Clair",
       "dark": "Sombre",
-      "system": "Système"
+      "toDark": "Passer en mode sombre",
+      "toLight": "Passer en mode clair"
     },
     "sessionError": "Serveur injoignable. Le menu se rechargera automatiquement.",
     "retry": "Réessayer",

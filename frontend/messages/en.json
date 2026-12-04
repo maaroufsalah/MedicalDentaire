@@ -59,7 +59,8 @@
       "label": "Theme",
       "light": "Light",
       "dark": "Dark",
-      "system": "System"
+      "toDark": "Switch to dark mode",
+      "toLight": "Switch to light mode"
     },
     "sessionError": "Server unreachable. The menu will reload automatically.",
     "retry": "Retry",

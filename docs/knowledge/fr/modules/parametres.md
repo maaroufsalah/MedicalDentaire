@@ -100,8 +100,8 @@ Pour modifier : icône crayon (l'e-mail ne se modifie pas ; décochez **Actif** 
 4. Détail complet, exemples et export Excel : [Journal d'activité](journal-activite.md).
 
 ### 3.8 Changer la langue et le thème
-- **Langue** : bouton de langue dans la barre du haut (Français, العربية, English). En arabe, l'écran passe de droite à gauche.
-- **Thème** : **Clair**, **Sombre** ou **Système**. Le choix est mémorisé pour votre compte.
+- **Langue** : icône de traduction dans la barre du haut → **Français**, **العربية** ou **English** (la langue active est en gras). En arabe, l'écran passe de droite à gauche.
+- **Thème** : clair par défaut. Un clic sur l'icône lune passe en sombre, un clic sur l'icône soleil revient en clair. Le choix est mémorisé pour votre compte.
 - **Sons du scan** : menu du compte (initiales en haut à droite) → « Sons du scan : activés » / « Sons du scan : coupés ». Un clic coupe ou rétablit les bips de lecture (réception, préparation, inventaire, caisse…). Le choix est mémorisé sur cet appareil (tablette, poste) ; la vibration d'erreur des téléphones reste active.
 
 ### 3.9 Utiliser la recherche globale

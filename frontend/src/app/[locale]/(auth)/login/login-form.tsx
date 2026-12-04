@@ -3,11 +3,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useTheme } from 'next-themes';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { setLocaleCookie } from '@/lib/locale-cookie';
+import { setThemeCookie } from '@/lib/theme';
 import { LocaleSwitcher } from '@/components/layout/locale-switcher';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { Button } from '@/components/ui/button';
@@ -28,6 +30,7 @@ type SessionResponse = { user: { locale: string; theme: string } };
 
 export function LoginForm({ branding, hasSite }: { branding: PublicBranding | null; hasSite: boolean }) {
   const t = useTranslations('auth');
+  const { setTheme } = useTheme();
   const search = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } });
@@ -52,6 +55,11 @@ export function LoginForm({ branding, hasSite }: { branding: PublicBranding | nu
     const target = next && next.startsWith('/') && !next.startsWith('//') && next !== '/' ? next : '/dashboard';
     // The saved preference wins over the cookie and the browser language from now on.
     setLocaleCookie(session.user.locale);
+    // A theme saved on the profile follows the user; « system » (never chosen) keeps this device's choice.
+    if (session.user.theme === 'light' || session.user.theme === 'dark') {
+      setTheme(session.user.theme);
+      setThemeCookie(session.user.theme);
+    }
     window.location.assign(target);
   });
 
@@ -65,7 +73,7 @@ export function LoginForm({ branding, hasSite }: { branding: PublicBranding | nu
       )}
       <div className="absolute end-3 top-3 flex gap-1">
         <LocaleSwitcher persist={false} />
-        <ThemeToggle />
+        <ThemeToggle persist={false} />
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">

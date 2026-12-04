@@ -3,14 +3,20 @@
 import { Languages } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { setLocaleCookie } from '@/lib/locale-cookie';
-import { routing } from '@/i18n/routing';
+import { localeDirection, routing } from '@/i18n/routing';
 import { api } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
 
+/** Each language written in itself: the list must be readable whatever the current language. */
 const NAMES: Record<string, string> = { fr: 'Français', ar: 'العربية', en: 'English' };
 
-export function LocaleSwitcher({ persist = true }: { persist?: boolean }) {
+/**
+ * Language menu used everywhere (public site, sign-in, ERP, POS): a « translate » icon opening the three languages,
+ * the active one in bold.
+ */
+export function LocaleSwitcher({ persist = true, className }: { persist?: boolean; className?: string }) {
   const t = useTranslations('shell');
   const locale = useLocale();
 
@@ -24,21 +30,19 @@ export function LocaleSwitcher({ persist = true }: { persist?: boolean }) {
   };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu dir={localeDirection(locale)} modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-1.5" aria-label={t('language')}>
-          <Languages className="size-4" />
-          <span className="text-xs font-semibold uppercase">{locale}</span>
+        <Button variant="ghost" size="icon" className={className} aria-label={t('language')} title={t('language')}>
+          <Languages className="size-4" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup value={locale} onValueChange={(v) => void change(v)}>
-          {routing.locales.map((l) => (
-            <DropdownMenuRadioItem key={l} value={l} lang={l}>
-              {NAMES[l]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+      <DropdownMenuContent align="end" className="min-w-36">
+        {routing.locales.map((l) => (
+          <DropdownMenuItem key={l} lang={l} aria-current={l === locale ? 'true' : undefined}
+            className={cn(l === locale ? 'font-bold' : 'text-muted-foreground')} onSelect={() => void change(l)}>
+            {NAMES[l]}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

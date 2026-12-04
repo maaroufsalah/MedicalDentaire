@@ -8,7 +8,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ApiError } from '@/lib/api-client';
 
-export function Providers({ children, dir }: { children: React.ReactNode; dir: 'ltr' | 'rtl' }) {
+export function Providers({ children, dir, theme }: { children: React.ReactNode; dir: 'ltr' | 'rtl'; theme: 'light' | 'dark' }) {
   const [client] = useState(
     () =>
       new QueryClient({
@@ -23,8 +23,12 @@ export function Providers({ children, dir }: { children: React.ReactNode; dir: '
       }),
   );
 
+  // Light unless the user chose dark; the system setting is not followed. The cookie choice is the default so the
+  // first paint of a new tab (or device after sign-in) is already right. A new storage key drops the former
+  // « system » value kept by browsers.
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme={theme} enableSystem={false} themes={['light', 'dark']}
+      storageKey="md-theme" disableTransitionOnChange>
       <QueryClientProvider client={client}>
         <TooltipProvider delayDuration={300}>
           <ConfirmProvider>{children}</ConfirmProvider>
