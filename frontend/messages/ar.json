@@ -860,7 +860,30 @@
       "registrationNumber": "رقم التسجيل"
     },
     "removeBarcode": "إزالة هذا الرمز الشريطي",
-    "sku": "SKU"
+    "sku": "SKU",
+    "attributes": {
+      "title": "الخصائص",
+      "name": "اسم الخاصية",
+      "value": "القيمة",
+      "namePlaceholder": "المقاس",
+      "valuePlaceholder": "M",
+      "remove": "إزالة الخاصية",
+      "add": "خاصية"
+    },
+    "grid": {
+      "open": "توليد شبكة",
+      "title": "توليد المتغيرات",
+      "hint": "أدخل خاصية أو خاصيتين وقيمهما مفصولة بفواصل: يُنشأ متغير لكل تركيبة (الأسعار مأخوذة من المتغير الأول).",
+      "attribute": "الخاصية {n}",
+      "values": "القيم",
+      "namePlaceholder1": "المقاس",
+      "namePlaceholder2": "اللون",
+      "valuesPlaceholder1": "S, M, L, XL",
+      "valuesPlaceholder2": "أبيض، أزرق",
+      "count": "{count, plural, =0 {لا متغير} one {متغير واحد} other {# متغيرات}} للإنشاء",
+      "cancel": "إلغاء",
+      "generate": "توليد"
+    }
   },
   "priceLists": {
     "title": "قوائم الأسعار",

@@ -22,6 +22,7 @@ import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 import { useCan } from '@/lib/session';
 import type { ProductDto } from '@/lib/types';
+import { VariantAttributes, VariantGridDialog } from './variant-attributes';
 
 const num = z.number({ error: 'number' }).min(0, 'positive');
 const schema = z.object({
@@ -41,13 +42,14 @@ const schema = z.object({
     id: z.string().nullable().optional(),
     sku: z.string().trim().min(1, 'required').regex(/^[A-Za-z0-9._/-]+$/, 'invalid'),
     name: z.string().nullable().optional(),
+    attributes: z.record(z.string(), z.string()).nullable().optional(),
     purchasePrice: num, salePrice: num, minStock: num, maxStock: num, isActive: z.boolean(),
     barcodes: z.array(z.object({ code: z.string(), source: z.enum(['Supplier', 'Internal']), isPrimary: z.boolean() })),
   })).min(1),
 });
 type Values = z.infer<typeof schema>;
 
-const emptyVariant = (): Values['variants'][number] => ({ sku: '', name: '', purchasePrice: 0, salePrice: 0, minStock: 0, maxStock: 0, isActive: true, barcodes: [] });
+const emptyVariant = (): Values['variants'][number] => ({ sku: '', name: '', attributes: null, purchasePrice: 0, salePrice: 0, minStock: 0, maxStock: 0, isActive: true, barcodes: [] });
 
 export default function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -79,7 +81,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
 
   const submit = form.handleSubmit(async (values) => {
     try {
-      const body = { ...values, id: isNew ? null : id, taxRate: 0, variants: values.variants.map((v) => ({ ...v, attributes: null, averageCost: 0, barcodes: v.barcodes.map((b) => ({ ...b, symbology: 'Ean13' })) })) };
+      const body = { ...values, id: isNew ? null : id, taxRate: 0, variants: values.variants.map((v) => ({ ...v, attributes: v.attributes ?? null, averageCost: 0, barcodes: v.barcodes.map((b) => ({ ...b, symbology: 'Ean13' })) })) };
       const saved = isNew ? await api.post<ProductDto>('/catalog/products', body) : await api.put<ProductDto>(`/catalog/products/${id}`, body);
       await queryClient.invalidateQueries({ queryKey: ['/catalog/products'] });
       toast.success(tc('saved'));
@@ -140,7 +142,23 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
           <Card className="xl:col-span-3">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">{t('variants')}</CardTitle>
-              {!readOnly && <Button type="button" variant="outline" size="sm" onClick={() => variants.append(emptyVariant())}><Plus className="size-4" />{t('addVariant')}</Button>}
+              {!readOnly && (
+                <div className="flex flex-wrap gap-2">
+                  <VariantGridDialog baseSku={form.getValues('variants.0.sku')} onGenerate={(grid) => {
+                    // Keep the prices of the first variant; skip combinations that already exist.
+                    const current = form.getValues('variants');
+                    const template = current[0] ?? emptyVariant();
+                    const key = (a: Record<string, string> | null | undefined) => JSON.stringify(Object.entries(a ?? {}).sort());
+                    const known = new Set(current.map((v) => key(v.attributes)));
+                    const fresh = grid.filter((g) => !known.has(key(g.attributes)))
+                      .map((g) => ({ ...emptyVariant(), purchasePrice: template.purchasePrice, salePrice: template.salePrice, ...g }));
+                    // A lone blank first variant is replaced by the grid instead of staying as an empty line.
+                    if (current.length === 1 && !current[0]!.attributes && !current[0]!.id && fresh.length) variants.replace(fresh);
+                    else variants.append(fresh);
+                  }} />
+                  <Button type="button" variant="outline" size="sm" onClick={() => variants.append(emptyVariant())}><Plus className="size-4" />{t('addVariant')}</Button>
+                </div>
+              )}
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <p className="text-muted-foreground text-xs">{t('barcodeHint')}</p>
@@ -160,6 +178,9 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                       <Button type="button" variant="ghost" size="icon" className="text-destructive size-8" onClick={() => variants.remove(index)} aria-label={tc('delete')}><Trash2 className="size-4" /></Button>
                     )}
                   </div>
+                  <FormField control={form.control} name={`variants.${index}.attributes`} render={({ field: f }) => (
+                    <VariantAttributes value={f.value} onChange={f.onChange} readOnly={readOnly} />
+                  )} />
                   <Barcodes control={form.control} index={index} readOnly={readOnly} variantId={product?.variants[index]?.id ?? null} />
                 </div>
               ))}

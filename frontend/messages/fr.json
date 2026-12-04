@@ -860,7 +860,30 @@
       "registrationNumber": "N° d'enregistrement"
     },
     "removeBarcode": "Retirer ce code-barres",
-    "sku": "SKU"
+    "sku": "SKU",
+    "attributes": {
+      "title": "Attributs",
+      "name": "Nom de l'attribut",
+      "value": "Valeur",
+      "namePlaceholder": "Taille",
+      "valuePlaceholder": "M",
+      "remove": "Retirer l'attribut",
+      "add": "Attribut"
+    },
+    "grid": {
+      "open": "Générer une grille",
+      "title": "Générer les variantes",
+      "hint": "Saisissez un ou deux attributs et leurs valeurs séparées par des virgules : une variante est créée pour chaque combinaison (prix repris de la première variante).",
+      "attribute": "Attribut {n}",
+      "values": "Valeurs",
+      "namePlaceholder1": "Taille",
+      "namePlaceholder2": "Couleur",
+      "valuesPlaceholder1": "S, M, L, XL",
+      "valuesPlaceholder2": "Blanc, Bleu",
+      "count": "{count, plural, =0 {Aucune variante} one {# variante} other {# variantes}} à créer",
+      "cancel": "Annuler",
+      "generate": "Générer"
+    }
   },
   "priceLists": {
     "title": "Listes de prix",

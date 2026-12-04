@@ -36,5 +36,14 @@ des scripts de test, pas de l'application ; ils sont listés ici sans correction
 
 | ID | Script | Description | Gravité | Statut |
 |---|---|---|---|---|
-| TST-01 | `frontend/e2e/demo/scenario.ts` (module 12) | La donnée attendue du « Top produits » pour les gants est restée à 3 900,00 ; l'écran affiche 3 790,00, valeur correcte nette de l'avoir (REC-12). Remplacer 3900 par 3790 | Mineur (test) | Ouvert |
-| TST-02 | `frontend/e2e/journeys.spec.ts` (test REC-15) | Expression régulière mal échappée (`\s` écrit `s`) : le test s'arrête sur « Invalid regular expression » avant de vérifier la saisie. La correction REC-15 est déployée mais pas encore prouvée par ce test | Mineur (test) | Ouvert |
+| TST-01 ✅ corrigé 2026-12-04 | `frontend/e2e/demo/scenario.ts` (module 12) | La donnée attendue du « Top produits » pour les gants est restée à 3 900,00 ; l'écran affiche 3 790,00, valeur correcte nette de l'avoir (REC-12). Remplacer 3900 par 3790 | Mineur (test) | Ouvert |
+| TST-02 ✅ corrigé 2026-12-04 | `frontend/e2e/journeys.spec.ts` (test REC-15) | Expression régulière mal échappée (`\s` écrit `s`) : le test s'arrête sur « Invalid regular expression » avant de vérifier la saisie. La correction REC-15 est déployée mais pas encore prouvée par ce test | Mineur (test) | Ouvert |
+
+## Tour fonctionnel du 2026-12-04 (TOUR-01)
+
+Déroulé : modules 01 → 12 du scénario (`pnpm demo:check`, tenant « Démo Guide » remis à zéro) + module 13 `frontend/e2e/demo/13-tour.spec.ts`
+(produit à variantes taille × couleur, réception complète, niveaux et mouvements avec utilisateur, date et document d'origine).
+
+| ID | Module | Description | Gravité | Test qui la reproduit | Statut |
+|---|---|---|---|---|---|
+| TOUR-01 | Produits | La fiche produit n'avait aucun moyen de saisir les attributs d'une variante (taille, couleur…) et **effaçait** ceux enregistrés à chaque « Enregistrer » (`attributes` envoyé vide). Bloquant pour les secteurs vêtements / chaussures et pour la grille taille × couleur du POS. | Majeure | `13-tour.spec.ts` étape 1 | Corrigé : attributs éditables par variante + « Générer une grille » (1 ou 2 attributs, une variante par combinaison, SKU dérivés) |

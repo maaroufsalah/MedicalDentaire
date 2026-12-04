@@ -66,6 +66,16 @@ Le scan fonctionne avec un EAN classique, un code GS1 (DataMatrix) ou le SKU. Vo
 5. Carte « Variantes et codes-barres » : pour la première variante, saisissez le **SKU**, la « Variante (taille, couleur…) », « Prix d'achat HT », « Prix de vente HT », « Stock minimum » et « Stock maximum ».
 6. Pour ajouter le code-barres fournisseur, cliquez dans le champ « Ajouter un code… » et scannez l'emballage (ou tapez le code puis Entrée). Sans code, un EAN-13 interne sera généré.
 7. Pour une autre taille ou couleur, cliquez sur **Ajouter une variante** et recommencez l'étape 5.
+
+### Créer d'un coup toutes les tailles et couleurs (grille de variantes)
+Pour un article décliné en tailles et en couleurs (blouse, chaussure, gant…) :
+1. Sur la fiche produit, saisissez d'abord le **SKU** de la première variante (il sert de base, ex. `BLS`) et ses prix.
+2. Carte « Variantes et codes-barres » → **Générer une grille**.
+3. « Attribut 1 » : `Taille`, « Valeurs » : `S, M, L` ; « Attribut 2 » (facultatif) : `Couleur`, « Valeurs » : `Blanc, Bleu`. La fenêtre annonce « 6 variantes à créer ».
+4. **Générer** : une variante par combinaison, avec un SKU déduit (`BLS-S-BLANC`, `BLS-S-BLEU`…), le nom « S / Blanc » et les prix de la première variante. Les combinaisons déjà présentes ne sont pas recréées.
+5. Ajustez si besoin un prix ou un seuil, puis **Enregistrer**.
+
+Chaque variante garde ses **Attributs** (ligne « Attributs » sous la variante) : vous pouvez les modifier, en ajouter (bouton **Attribut**, ex. « Longueur ») ou en retirer. Ce sont ces attributs qui permettent à la caisse d'afficher la grille taille × couleur avec le stock de chaque combinaison.
 8. Cliquez sur **Enregistrer**. Le message « Enregistré » confirme la création.
 
 ### Modifier ou désactiver un produit

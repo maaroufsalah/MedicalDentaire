@@ -860,7 +860,30 @@
       "registrationNumber": "Registration number"
     },
     "removeBarcode": "Remove this barcode",
-    "sku": "SKU"
+    "sku": "SKU",
+    "attributes": {
+      "title": "Attributes",
+      "name": "Attribute name",
+      "value": "Value",
+      "namePlaceholder": "Size",
+      "valuePlaceholder": "M",
+      "remove": "Remove attribute",
+      "add": "Attribute"
+    },
+    "grid": {
+      "open": "Generate a grid",
+      "title": "Generate variants",
+      "hint": "Enter one or two attributes and their values separated by commas: one variant is created per combination (prices copied from the first variant).",
+      "attribute": "Attribute {n}",
+      "values": "Values",
+      "namePlaceholder1": "Size",
+      "namePlaceholder2": "Colour",
+      "valuesPlaceholder1": "S, M, L, XL",
+      "valuesPlaceholder2": "White, Blue",
+      "count": "{count, plural, =0 {No variant} one {# variant} other {# variants}} to create",
+      "cancel": "Cancel",
+      "generate": "Generate"
+    }
   },
   "priceLists": {
     "title": "Price lists",
