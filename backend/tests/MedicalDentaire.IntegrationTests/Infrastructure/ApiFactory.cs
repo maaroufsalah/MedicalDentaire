@@ -39,6 +39,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimit:AuthPerMinute", "10000");
         builder.UseSetting("RateLimit:ContactPer10Minutes", "10000");
         builder.UseSetting("Mail:PollSeconds", "1");
+        builder.UseSetting("Storage:Maintenance", "false");
         builder.ConfigureServices(services =>
         {
             services.AddScoped<DemoSeeder>();

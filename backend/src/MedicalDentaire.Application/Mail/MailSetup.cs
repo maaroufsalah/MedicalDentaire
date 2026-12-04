@@ -169,7 +169,7 @@ internal sealed class MailSetupHandlers(IAppDbContext db, IAuditTrail audit, ISe
 
         // The tenant's own name, never the product's: the test e-mail goes out under the customer's identity.
         var profile = await db.CompanyProfiles.AsNoTracking().FirstOrDefaultAsync(ct);
-        var company = Showcase.TenantBranding.Of(profile, await db.Tenants.AsNoTracking().Where(t => t.Id == tenant.TenantId).Select(t => t.Name).FirstOrDefaultAsync(ct)).Name;
+        var company = Showcase.TenantBranding.Of(profile, await db.Tenants.AsNoTracking().Where(t => t.Id == tenant.TenantId).Select(t => t.Name).FirstOrDefaultAsync(ct), Settings.BrandSlots.Empty).Name;
         var body = $"Bonjour,\n\nCe message confirme que l'envoi d'e-mails de {company} fonctionne.\n\nهذه رسالة تجريبية: إرسال البريد الإلكتروني يعمل بشكل صحيح.";
         var message = MailSettingsLoader.Message(s, [c.To.Trim()], [], $"Test d'envoi — {company}", body, MailLanguage.Fr, []);
         try

@@ -38,8 +38,17 @@ public interface IAuditTrail
     void Record(string action, string entityType, Guid? entityId, object? details = null);
 }
 
+/// <summary>
+/// Raw byte store addressed by a relative key (« tenants/{tenantId}/branding/{guid}.png »). Local disk today
+/// (<c>Storage:Provider=Local</c>); an object store (S3-compatible) can be plugged in through configuration later.
+/// Callers never build keys from user input: <see cref="Files.FileKeys"/> does.
+/// </summary>
 public interface IFileStorage
 {
-    Task<string> SaveAsync(Stream content, string fileName, CancellationToken cancellationToken);
+    Task SaveAsync(string key, Stream content, CancellationToken cancellationToken);
     Task<Stream?> OpenAsync(string key, CancellationToken cancellationToken);
+    Task DeleteAsync(string key, CancellationToken cancellationToken);
+
+    /// <summary>Keys under a prefix last written before <paramref name="olderThan"/> (purge of temporary exports).</summary>
+    IAsyncEnumerable<string> ListOlderThanAsync(string prefix, DateTime olderThan, CancellationToken cancellationToken);
 }

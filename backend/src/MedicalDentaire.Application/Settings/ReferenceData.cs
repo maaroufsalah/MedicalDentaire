@@ -48,42 +48,11 @@ internal sealed class CompanyProfileValidator : AbstractValidator<UpdateCompanyP
     }
 }
 
-/// <summary>Logo (documents, ERP header, public pages) or favicon (browser tab) of the tenant's identity.</summary>
-public enum BrandAsset { Logo, Favicon }
-
-/// <summary>
-/// Replaces the logo or the favicon. The file goes to the regular file storage, marked public (it is shown on the
-/// sign-in page and the public homepage); the profile points at it.
-/// </summary>
-public sealed record SetCompanyLogo(byte[] Content, string ContentType, string FileName, BrandAsset Asset = BrandAsset.Logo) : ICommand<CompanyProfileDto>;
-
-public sealed record RemoveCompanyLogo(BrandAsset Asset = BrandAsset.Logo) : ICommand<CompanyProfileDto>;
-
-internal sealed class SetCompanyLogoValidator : AbstractValidator<SetCompanyLogo>
-{
-    public const int MaxBytes = 500 * 1024;
-
-    public SetCompanyLogoValidator()
-    {
-        RuleFor(x => x.Content).NotEmpty().Must(c => c.Length <= MaxBytes).WithErrorCode("LOGO_TOO_LARGE").WithMessage("The logo must be 500 KB or less.");
-
-        // The declared type is client-supplied: the bytes must really be a PNG or a JPEG, or the PDF would fail to embed it.
-        RuleFor(x => x).Must(x => Sniff(x.Content) is { } actual && actual == x.ContentType.ToLowerInvariant())
-            .WithName("ContentType").WithErrorCode("LOGO_INVALID_TYPE").WithMessage("The logo must be a PNG or JPEG image.");
-    }
-
-    private static string? Sniff(byte[] c) =>
-        c.Length >= 8 && c[0] == 0x89 && c[1] == 0x50 && c[2] == 0x4E && c[3] == 0x47 ? "image/png"
-        : c.Length >= 3 && c[0] == 0xFF && c[1] == 0xD8 && c[2] == 0xFF ? "image/jpeg"
-        : null;
-}
-
-internal sealed class CompanyProfileHandlers(IAppDbContext db, IAuditTrail audit, IFileStorage storage)
-    : IQueryHandler<GetCompanyProfile, CompanyProfileDto>, ICommandHandler<UpdateCompanyProfile, CompanyProfileDto>,
-        ICommandHandler<SetCompanyLogo, CompanyProfileDto>, ICommandHandler<RemoveCompanyLogo, CompanyProfileDto>
+internal sealed class CompanyProfileHandlers(IAppDbContext db, IAuditTrail audit, IBrandingReader branding)
+    : IQueryHandler<GetCompanyProfile, CompanyProfileDto>, ICommandHandler<UpdateCompanyProfile, CompanyProfileDto>
 {
     public async Task<CompanyProfileDto> Handle(GetCompanyProfile query, CancellationToken ct) =>
-        ToDto(await db.CompanyProfiles.AsNoTracking().FirstOrDefaultAsync(ct) ?? new CompanyProfile());
+        ToDto(await db.CompanyProfiles.AsNoTracking().FirstOrDefaultAsync(ct) ?? new CompanyProfile(), await branding.SlotsAsync(ct));
 
     public async Task<CompanyProfileDto> Handle(UpdateCompanyProfile command, CancellationToken ct)
     {
@@ -115,41 +84,16 @@ internal sealed class CompanyProfileHandlers(IAppDbContext db, IAuditTrail audit
         if (p.Sector is not null) entity.Sector = p.Sector;
         entity.BrandColor = string.IsNullOrWhiteSpace(p.BrandColor) ? null : p.BrandColor.ToUpperInvariant();
 
-        // LogoFileId is deliberately not taken from the form: only the logo endpoints (validated upload) change it.
+        // Logo ids are deliberately not taken from the form: only the identity slot endpoints (checked upload) change them.
         audit.Record("CompanyProfileUpdated", nameof(CompanyProfile), entity.Id);
         await db.SaveChangesAsync(ct);
-        return ToDto(entity);
+        return ToDto(entity, await branding.SlotsAsync(ct));
     }
 
-    public async Task<CompanyProfileDto> Handle(SetCompanyLogo command, CancellationToken ct)
-    {
-        var entity = await db.CompanyProfiles.FirstOrDefaultAsync(ct) ?? db.CompanyProfiles.Add(new CompanyProfile()).Entity;
-        var extension = command.ContentType == "image/png" ? ".png" : ".jpg";
-        var name = (command.Asset == BrandAsset.Favicon ? "favicon" : "logo") + extension;
-        using var stream = new MemoryStream(command.Content, writable: false);
-        var key = await storage.SaveAsync(stream, name, ct);
-        var file = db.StoredFiles.Add(new StoredFile { Key = key, FileName = name, ContentType = command.ContentType, Size = command.Content.Length, IsPublic = true }).Entity;
-        if (command.Asset == BrandAsset.Favicon) entity.FaviconFileId = file.Id;
-        else entity.LogoFileId = file.Id;
-        audit.Record(command.Asset == BrandAsset.Favicon ? "CompanyFaviconChanged" : "CompanyLogoChanged", nameof(CompanyProfile), entity.Id, new { file.Size, file.ContentType });
-        await db.SaveChangesAsync(ct);
-        return ToDto(entity);
-    }
-
-    public async Task<CompanyProfileDto> Handle(RemoveCompanyLogo command, CancellationToken ct)
-    {
-        var entity = await db.CompanyProfiles.FirstOrDefaultAsync(ct);
-        if (entity is null) return ToDto(new CompanyProfile());
-        if (command.Asset == BrandAsset.Favicon) entity.FaviconFileId = null;
-        else entity.LogoFileId = null;
-        audit.Record(command.Asset == BrandAsset.Favicon ? "CompanyFaviconRemoved" : "CompanyLogoRemoved", nameof(CompanyProfile), entity.Id);
-        await db.SaveChangesAsync(ct);
-        return ToDto(entity);
-    }
-
-    private static CompanyProfileDto ToDto(CompanyProfile e) => new(
+    /// <summary>Logo and favicon ids are read-only here: the identity slots (Paramètres → Société → Identité visuelle) set them.</summary>
+    internal static CompanyProfileDto ToDto(CompanyProfile e, BrandSlots slots) => new(
         e.LegalName, e.TradeName, e.Ice, e.IdentifiantFiscal, e.Rc, e.Patente, e.Cnss, e.Address, e.City, e.Phone, e.Email,
-        e.Website, e.BankName, e.Rib, e.Currency, e.InternalBarcodePrefix, e.LogoFileId, e.ShareCapital, e.Sector, e.BrandColor, e.FaviconFileId);
+        e.Website, e.BankName, e.Rib, e.Currency, e.InternalBarcodePrefix, slots.Primary, e.ShareCapital, e.Sector, e.BrandColor, slots.Favicon);
 }
 
 // ---------- Tax rates ----------

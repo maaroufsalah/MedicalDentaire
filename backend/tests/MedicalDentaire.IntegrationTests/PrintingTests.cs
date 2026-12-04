@@ -108,7 +108,7 @@ public sealed class PrintingTests(ApiFactory factory)
             return new MultipartFormDataContent { { file, "file", name } };
         }
 
-        var tooLarge = Png.Concat(new byte[600 * 1024]).ToArray();
+        var tooLarge = Png.Concat(new byte[1100 * 1024]).ToArray();
         (await client.PostAsync("/api/settings/company/logo", Form(tooLarge, "image/png", "logo.png"), Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await client.PostAsync("/api/settings/company/logo", Form("GIF89a......"u8.ToArray(), "image/gif", "logo.gif"), Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await client.PostAsync("/api/settings/company/logo", Form("not an image"u8.ToArray(), "image/png", "logo.png"), Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);

@@ -37,12 +37,13 @@ public sealed partial class AppDbContext(
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<CompanyProfile> CompanyProfiles => Set<CompanyProfile>();
     public DbSet<ShowcaseSite> ShowcaseSites => Set<ShowcaseSite>();
+    public DbSet<ShowcaseService> ShowcaseServices => Set<ShowcaseService>();
     public DbSet<ContactRequest> ContactRequests => Set<ContactRequest>();
     public DbSet<TenantDomain> TenantDomains => Set<TenantDomain>();
     public DbSet<TaxRate> TaxRates => Set<TaxRate>();
     public DbSet<PaymentTerm> PaymentTerms => Set<PaymentTerm>();
     public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
-    public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
+    public DbSet<FileObject> Files => Set<FileObject>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

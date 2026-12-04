@@ -25,5 +25,8 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
     {
         b.HasOne(x => x.Parent).WithMany().HasForeignKey(x => x.ParentId);
         b.HasIndex(x => new { x.TenantId, x.ParentId, x.Name }).IsUnique().HasFilter("is_deleted = false");
+        b.Property(x => x.SiteDescription).HasMaxLength(1200);
+        b.Property(x => x.SiteDescriptionAr).HasMaxLength(1200);
+        b.HasOne<Domain.Settings.FileObject>().WithMany().HasForeignKey(x => x.ImageFileId);
     }
 }

@@ -48,3 +48,6 @@ logs/
 
 # Demo recordings (videos, screenshots) — local only
 _demos/
+
+# Brand source files (logos supplied per customer), loaded into tenants through the API
+_brand/

@@ -20,12 +20,13 @@ public partial interface IAppDbContext
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<CompanyProfile> CompanyProfiles { get; }
     DbSet<ShowcaseSite> ShowcaseSites { get; }
+    DbSet<ShowcaseService> ShowcaseServices { get; }
     DbSet<ContactRequest> ContactRequests { get; }
     DbSet<TenantDomain> TenantDomains { get; }
     DbSet<TaxRate> TaxRates { get; }
     DbSet<PaymentTerm> PaymentTerms { get; }
     DbSet<DocumentSequence> DocumentSequences { get; }
-    DbSet<StoredFile> StoredFiles { get; }
+    DbSet<FileObject> Files { get; }
     DbSet<AuditLog> AuditLogs { get; }
 
     Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry Remove(object entity);

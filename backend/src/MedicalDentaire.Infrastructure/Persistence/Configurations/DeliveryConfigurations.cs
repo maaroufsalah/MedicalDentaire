@@ -58,8 +58,8 @@ internal sealed class ShipmentConfiguration : IEntityTypeConfiguration<Shipment>
         b.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId);
         b.HasOne<User>().WithMany().HasForeignKey(x => x.DriverId);
         b.HasOne<Carrier>().WithMany().HasForeignKey(x => x.CarrierId);
-        b.HasOne<StoredFile>().WithMany().HasForeignKey(x => x.SignatureFileId);
-        b.HasOne<StoredFile>().WithMany().HasForeignKey(x => x.PhotoFileId);
+        b.HasOne<FileObject>().WithMany().HasForeignKey(x => x.SignatureFileId);
+        b.HasOne<FileObject>().WithMany().HasForeignKey(x => x.PhotoFileId);
         b.HasOne<CodRemittance>().WithMany().HasForeignKey(x => x.CodRemittanceId);
         b.HasMany(x => x.DeliveryNotes).WithOne().HasForeignKey(x => x.ShipmentId).OnDelete(DeleteBehavior.ClientCascade);
         b.HasMany(x => x.History).WithOne().HasForeignKey(x => x.ShipmentId).OnDelete(DeleteBehavior.ClientCascade);

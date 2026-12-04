@@ -47,7 +47,11 @@ public static class DependencyInjection
 
         services.AddSingleton<JwtTokenService>();
         services.AddScoped<AuthService>();
+        // Storage:Provider picks the byte store; only « Local » exists today (an S3-compatible store plugs in here).
+        var provider = configuration["Storage:Provider"] ?? "Local";
+        if (!provider.Equals("Local", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException($"Unknown Storage:Provider '{provider}'.");
         services.AddSingleton<IFileStorage, LocalFileStorage>();
+        services.AddHostedService<Storage.StorageMaintenanceWorker>();
         services.AddSingleton<Application.Catalog.ILabelRenderer, Pdf.LabelRenderer>();
         services.AddSingleton<Application.Documents.IDocumentRenderer, Pdf.DocumentRenderer>();
         services.AddSingleton<Application.Catalog.IProductSpreadsheet, Excel.ProductSpreadsheet>();

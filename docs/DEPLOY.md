@@ -12,7 +12,7 @@ host PostgreSQL 17 cluster.
 | `/opt/medicaldentaire/app` | git clone of the public repository, branch `develop` |
 | `/opt/medicaldentaire/.env.prod` | settings and secrets (mode 600, never in git) — template: `.env.prod.example` |
 | `/opt/medicaldentaire/recette-accounts.txt` | initial passwords of the test accounts (mode 600) |
-| `/opt/medicaldentaire/storage` | uploaded files (logos), owned by uid 1654 (`app` user of the API image) |
+| `/opt/medicaldentaire/storage` | all files, owned by uid 1654 (`app` user of the API image), never served by Nginx: `tenants/{tenantId}/branding/` (logos and icons), `vitrine/` (public site images), `products/{productId}/images/`, `documents/{type}/{yyyy}/{numéro}.pdf` (archived validated documents, immutable), `attachments/{entity}/{id}/` (receipt photos, delivery proofs, signatures), `imports/{yyyy-mm}/` (imported workbooks), `exports/` (temporary, purged after 7 days). Files from before 2026-12-04 (`2026/12/…`) are moved into this tree by the API's storage worker on start |
 | `/opt/medicaldentaire/storage/keys` | ASP.NET Core Data Protection key ring (`DataProtection__KeysPath=/data/storage/keys` in the container): encrypts the SMTP password stored in the database. Created by the API on first use |
 | `/opt/medicaldentaire/state` | `current` / `previous` image tags (git short SHA) |
 | `/opt/medicaldentaire/backups` | database dumps taken before each deployment (last 10 kept) |
@@ -133,8 +133,10 @@ Docker logs rotate (10 MB × 5 files per container).
   every database of the cluster, `medicaldentaire_recette` included, into `/opt/backups/daily` (14 days).
 - **Before each deployment**: `deploy.sh` writes `/opt/medicaldentaire/backups/predeploy_*.dump` (last 10).
 - **Manual**: `sudo -u postgres pg_dump -Fc -d medicaldentaire_recette > /tmp/md_$(date +%F).dump`.
-- **Uploaded files**: the same host script archives `/opt/medicaldentaire/storage` daily
-  (`pghote_medicaldentaire-storage_<stamp>.tar.zst`, same retention).
+- **Files**: the same host script archives the whole `/opt/medicaldentaire/storage` folder daily
+  (`pghote_medicaldentaire-storage_<stamp>.tar.zst`, same retention) — tenant tree, archived PDFs and Data Protection
+  keys included (checked 2026-12-04: archive of the day present). Restore: `sudo tar -C /opt/medicaldentaire -I zstd -xf <archive>`
+  then `sudo chown -R 1654:1654 /opt/medicaldentaire/storage`.
 
 ## 7. Compose files
 

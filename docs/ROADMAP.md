@@ -73,6 +73,9 @@ Ordered by priority. Each lot brings the code back in line with ARCHITECTURE §0
 | SAAS-12 | Stock rotation policy | FEFO or FIFO per product (default from sector template) in reservation, delivery proposal and POS | SAAS-01 | S |
 | SAAS-13 | Collections and seasons | Collection / season reference data on products, filters and reports | SAAS-09 | M |
 | SAAS-14 | Isolation and audit guards | Automated check on unfiltered tenant lookups, public files scoped to the host's tenant, decision on auditing exports / downloads | — | S |
+| STORAGE-01 ✅ | File storage | `IFileStorage` (local, S3-ready), `file_objects` (category, owner, SHA-256, public / private, soft delete), tenant tree `tenants/{id}/…`, magic-byte checks (no SVG), EXIF removal, signed links, immutable archive of validated PDFs, exports purge, migration of existing files | — | L |
+| BRAND-01 ✅ | Visual identity per use | 8 logo slots with fallbacks (main, vertical, dark, symbol, monochrome, favicon, app icons 180 / 512) used by site, sign-in, ERP shell, PDFs, tickets, browser tab, manifest | STORAGE-01 | M |
+| SITE-02 ✅ | Public site from the catalogue | Categories « Visible sur le site », featured products (optional prices), managed services list, legal identifiers hidden by default | BRAND-01 | M |
 
 ## Phase 3 — SaaS
 Tenant sign-up, plans, limits, subscription billing, super-admin.

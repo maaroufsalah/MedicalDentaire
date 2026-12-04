@@ -19,7 +19,8 @@ public sealed record VariantDto(
 public sealed record ProductDto(
     Guid? Id, string Name, string? NameAr, string? Description, Guid CategoryId, string? CategoryName, Guid? BrandId, string? BrandName,
     Guid UnitId, string? UnitName, Guid TaxRateId, decimal TaxRate, string? Manufacturer, string? ManufacturerRef, DeviceClass? DeviceClass,
-    string? RegistrationNumber, bool TrackLots, bool TrackExpiry, bool TrackSerials, bool IsActive, IReadOnlyList<VariantDto> Variants);
+    string? RegistrationNumber, bool TrackLots, bool TrackExpiry, bool TrackSerials, bool IsActive, IReadOnlyList<VariantDto> Variants,
+    bool IsFeaturedOnSite = false, Guid? ImageFileId = null);
 
 public sealed record ProductRow(
     Guid Id, string Name, string? NameAr, string? Sku, int VariantCount, string? CategoryName, string? BrandName, decimal? SalePrice,
@@ -289,7 +290,8 @@ internal sealed class ProductHandlers(IAppDbContext db, IBarcodeAllocator barcod
         p.Variants.OrderBy(v => v.Sku).Select(v => new VariantDto(
             v.Id, v.Sku, v.Name, v.Attributes is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(v.Attributes),
             v.PurchasePrice, v.SalePrice, v.AverageCost, v.MinStock, v.MaxStock, v.IsActive,
-            v.Barcodes.OrderByDescending(b => b.IsPrimary).Select(b => new BarcodeDto(b.Id, b.Code, b.Symbology, b.Source, b.IsPrimary)).ToList())).ToList());
+            v.Barcodes.OrderByDescending(b => b.IsPrimary).Select(b => new BarcodeDto(b.Id, b.Code, b.Symbology, b.Source, b.IsPrimary)).ToList())).ToList(),
+        p.IsFeaturedOnSite, p.ImageFileId);
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

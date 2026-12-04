@@ -499,9 +499,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("deleted_by");
 
+                    b.Property<Guid?>("ImageFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("image_file_id");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
+
+                    b.Property<bool>("IsVisibleOnSite")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_visible_on_site");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -518,6 +526,20 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("parent_id");
 
+                    b.Property<string>("SiteDescription")
+                        .HasMaxLength(1200)
+                        .HasColumnType("character varying(1200)")
+                        .HasColumnName("site_description");
+
+                    b.Property<string>("SiteDescriptionAr")
+                        .HasMaxLength(1200)
+                        .HasColumnType("character varying(1200)")
+                        .HasColumnName("site_description_ar");
+
+                    b.Property<int>("SiteOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("site_order");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -532,6 +554,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_categories");
+
+                    b.HasIndex("ImageFileId")
+                        .HasDatabaseName("ix_categories_image_file_id");
 
                     b.HasIndex("ParentId")
                         .HasDatabaseName("ix_categories_parent_id");
@@ -729,6 +754,10 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
+
+                    b.Property<bool>("IsFeaturedOnSite")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_featured_on_site");
 
                     b.Property<string>("Manufacturer")
                         .HasMaxLength(500)
@@ -5741,10 +5770,6 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("email");
 
-                    b.Property<Guid?>("FaviconFileId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("favicon_file_id");
-
                     b.Property<string>("Ice")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -5766,10 +5791,6 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("legal_name");
-
-                    b.Property<Guid?>("LogoFileId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("logo_file_id");
 
                     b.Property<string>("Patente")
                         .HasMaxLength(500)
@@ -5981,6 +6002,117 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.ToTable("document_sequences", (string)null);
                 });
 
+            modelBuilder.Entity("MedicalDentaire.Domain.Settings.FileObject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by");
+
+                    b.Property<Guid?>("EntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("EntityType")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("entity_type");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_public");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("original_name");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("Variant")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("variant");
+
+                    b.HasKey("Id")
+                        .HasName("pk_file_objects");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_file_objects_storage_key");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_file_objects_tenant_id");
+
+                    b.HasIndex("TenantId", "Category", "EntityType", "EntityId")
+                        .HasDatabaseName("ix_file_objects_tenant_id_category_entity_type_entity_id");
+
+                    b.HasIndex("TenantId", "EntityType", "EntityId", "Variant")
+                        .IsUnique()
+                        .HasDatabaseName("ux_file_objects_document_archive")
+                        .HasFilter("category = 'Document' AND is_deleted = false");
+
+                    b.ToTable("file_objects", (string)null);
+                });
+
             modelBuilder.Entity("MedicalDentaire.Domain.Settings.PaymentTerm", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6042,6 +6174,78 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.ToTable("payment_terms", (string)null);
                 });
 
+            modelBuilder.Entity("MedicalDentaire.Domain.Settings.ShowcaseService", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1200)
+                        .HasColumnType("character varying(1200)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DescriptionAr")
+                        .HasMaxLength(1200)
+                        .HasColumnType("character varying(1200)")
+                        .HasColumnName("description_ar");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("icon");
+
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_visible");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("TitleAr")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("title_ar");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_showcase_services");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_showcase_services_tenant_id");
+
+                    b.HasIndex("TenantId", "SortOrder")
+                        .HasDatabaseName("ix_showcase_services_tenant_id_sort_order");
+
+                    b.ToTable("showcase_services", (string)null);
+                });
+
             modelBuilder.Entity("MedicalDentaire.Domain.Settings.ShowcaseSite", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6065,6 +6269,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsPublished")
                         .HasColumnType("boolean")
                         .HasColumnName("is_published");
+
+                    b.Property<bool>("ShowLegalMentions")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_legal_mentions");
+
+                    b.Property<bool>("ShowPrices")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_prices");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -6092,67 +6304,6 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_showcase_sites_tenant_id");
 
                     b.ToTable("showcase_sites", (string)null);
-                });
-
-            modelBuilder.Entity("MedicalDentaire.Domain.Settings.StoredFile", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("ContentType")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("content_type");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.Property<string>("FileName")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("file_name");
-
-                    b.Property<bool>("IsPublic")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_public");
-
-                    b.Property<string>("Key")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("key");
-
-                    b.Property<long>("Size")
-                        .HasColumnType("bigint")
-                        .HasColumnName("size");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("updated_by");
-
-                    b.HasKey("Id")
-                        .HasName("pk_stored_files");
-
-                    b.HasIndex("TenantId")
-                        .HasDatabaseName("ix_stored_files_tenant_id");
-
-                    b.ToTable("stored_files", (string)null);
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Settings.TaxRate", b =>
@@ -7497,6 +7648,12 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MedicalDentaire.Domain.Catalog.Category", b =>
                 {
+                    b.HasOne("MedicalDentaire.Domain.Settings.FileObject", null)
+                        .WithMany()
+                        .HasForeignKey("ImageFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_categories_files_image_file_id");
+
                     b.HasOne("MedicalDentaire.Domain.Catalog.Category", "Parent")
                         .WithMany()
                         .HasForeignKey("ParentId")
@@ -7655,17 +7812,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_shipments_asp_net_users_driver_id");
 
-                    b.HasOne("MedicalDentaire.Domain.Settings.StoredFile", null)
+                    b.HasOne("MedicalDentaire.Domain.Settings.FileObject", null)
                         .WithMany()
                         .HasForeignKey("PhotoFileId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_shipments_stored_files_photo_file_id");
+                        .HasConstraintName("fk_shipments_file_objects_photo_file_id");
 
-                    b.HasOne("MedicalDentaire.Domain.Settings.StoredFile", null)
+                    b.HasOne("MedicalDentaire.Domain.Settings.FileObject", null)
                         .WithMany()
                         .HasForeignKey("SignatureFileId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_shipments_stored_files_signature_file_id");
+                        .HasConstraintName("fk_shipments_file_objects_signature_file_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Deliveries.ShipmentDeliveryNote", b =>
@@ -7941,11 +8098,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_goods_receipt_lines_lots_lot_id");
 
-                    b.HasOne("MedicalDentaire.Domain.Settings.StoredFile", null)
+                    b.HasOne("MedicalDentaire.Domain.Settings.FileObject", null)
                         .WithMany()
                         .HasForeignKey("PhotoFileId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_goods_receipt_lines_stored_files_photo_file_id");
+                        .HasConstraintName("fk_goods_receipt_lines_file_objects_photo_file_id");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.PurchaseOrderLine", null)
                         .WithMany()

@@ -34,6 +34,9 @@ public sealed class Product : ReferenceEntity
     public bool IsActive { get; set; } = true;
     public Guid? ImageFileId { get; set; }
 
+    /// <summary>Highlighted in « Nos produits » on the public site (photo, name; the price only if the site shows prices).</summary>
+    public bool IsFeaturedOnSite { get; set; }
+
     public List<ProductVariant> Variants { get; } = [];
 }
 

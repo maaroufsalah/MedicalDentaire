@@ -34,6 +34,16 @@ internal sealed class DocumentRenderer : IDocumentRenderer
             page.MarginVertical(12, Unit.Millimetre);
             page.DefaultTextStyle(t => t.FontFamily(PdfSetup.Font).FontSize(8.5f).FontColor(Ink));
             if (language == DocumentLanguage.Ar) page.ContentFromRightToLeft();
+            if (UsableLogo(document.Watermark) is { } mark)
+            {
+                // A white veil over the symbol: QuestPDF draws images opaque, the veil fades it to a light watermark.
+                page.Background().AlignCenter().AlignMiddle().Width(90, Unit.Millimetre).Height(90, Unit.Millimetre).Layers(layers =>
+                {
+                    layers.PrimaryLayer().Image(mark).FitArea();
+                    layers.Layer().Background("#F0FFFFFF");
+                });
+            }
+
             page.Header().Element(view.Header);
             page.Content().PaddingVertical(8).Element(view.Body);
             page.Footer().Element(view.Footer);

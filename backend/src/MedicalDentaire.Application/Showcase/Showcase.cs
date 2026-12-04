@@ -11,35 +11,50 @@ namespace MedicalDentaire.Application.Showcase;
 
 // ---------- Public view (anonymous, the endpoint has entered the tenant resolved from the host) ----------
 
-/// <summary>Identity shown on every public page and on the sign-in page.</summary>
-public sealed record PublicBranding(string Name, Guid? LogoId, Guid? FaviconId, string? Color);
+/// <summary>
+/// Identity shown on every public page and on the sign-in page. <see cref="Logos"/> gives the file of each use with
+/// fallbacks applied; <see cref="LogoId"/> and <see cref="FaviconId"/> repeat the main logo and the tab icon.
+/// </summary>
+public sealed record PublicBranding(string Name, Guid? LogoId, Guid? FaviconId, string? Color, Settings.ResolvedBrandLogos Logos);
 
-/// <summary>Legal mentions of the footer, from the company settings.</summary>
+/// <summary>
+/// Footer identity. ICE, RC and IF are confidential by default: null unless « Afficher les mentions légales sur le
+/// site » is on (documents always print them, from the same settings).
+/// </summary>
 public sealed record PublicCompany(
     string LegalName, string? Ice, string? Rc, string? IdentifiantFiscal, string? Address, string? City, string? Phone, string? Email, string? Website);
 
-/// <summary>Content is null when the tenant has switched its public site off (the root then shows the sign-in page).</summary>
-public sealed record PublicSiteDto(bool Published, string Sector, PublicBranding Branding, PublicCompany Company, ShowcaseContent? Content);
+/// <summary>
+/// Content is null when the tenant has switched its public site off (the root then shows the sign-in page).
+/// <see cref="Catalog"/> and <see cref="Services"/> come from the catalogue and the services list, not from the page texts.
+/// </summary>
+public sealed record PublicSiteDto(bool Published, string Sector, PublicBranding Branding, PublicCompany Company, ShowcaseContent? Content,
+    PublicCatalog? Catalog = null, IReadOnlyList<PublicService>? Services = null);
 
 public sealed record GetPublicSite : IQuery<PublicSiteDto>;
 
 public static class TenantBranding
 {
     /// <summary>Name shown everywhere (ERP header, sign-in, public site): trade name, else legal name, else the tenant's name.</summary>
-    public static PublicBranding Of(CompanyProfile? c, string? tenantName) =>
-        new(new[] { c?.TradeName, c?.LegalName, tenantName }.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim() ?? "",
-            c?.LogoFileId, c?.FaviconFileId, c?.BrandColor);
+    public static PublicBranding Of(CompanyProfile? c, string? tenantName, Settings.BrandSlots slots)
+    {
+        var logos = slots.Resolve();
+        return new(new[] { c?.TradeName, c?.LegalName, tenantName }.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim() ?? "",
+            logos.Primary, logos.Favicon, c?.BrandColor, logos);
+    }
 }
 
 // ---------- Administration (Paramètres → Site vitrine) ----------
 
 public sealed record ShowcaseSettingsDto(
     bool IsPublished, string Sector, bool FromTemplate, ShowcaseContent Content, PublicBranding Branding, PublicCompany Company,
-    IReadOnlyList<string> Sectors, IReadOnlyList<string> Icons);
+    IReadOnlyList<string> Sectors, IReadOnlyList<string> Icons, bool ShowPrices = false, bool ShowLegalMentions = false,
+    IReadOnlyList<ShowcaseServiceDto>? Services = null, bool ServicesFromTemplate = false);
 
 public sealed record GetShowcaseSettings : IQuery<ShowcaseSettingsDto>;
 
-public sealed record SaveShowcase(bool IsPublished, ShowcaseContent Content) : ICommand<ShowcaseSettingsDto>;
+/// <summary>Null display options keep their current value (older clients do not send them).</summary>
+public sealed record SaveShowcase(bool IsPublished, ShowcaseContent Content, bool? ShowPrices = null, bool? ShowLegalMentions = null) : ICommand<ShowcaseSettingsDto>;
 
 /// <summary>Replaces the content by the template of the tenant's sector (texts typed so far are lost; audited).</summary>
 public sealed record ResetShowcaseToTemplate : ICommand<ShowcaseSettingsDto>;
@@ -143,28 +158,6 @@ internal sealed class SaveShowcaseValidator : AbstractValidator<SaveShowcase>
     }
 }
 
-internal sealed class UploadShowcaseImageValidator : AbstractValidator<UploadShowcaseImage>
-{
-    public const int MaxBytes = 4 * 1024 * 1024;
-
-    public UploadShowcaseImageValidator()
-    {
-        RuleFor(x => x.Content).NotEmpty().Must(c => c.Length <= MaxBytes).WithErrorCode("IMAGE_TOO_LARGE").WithMessage("Images are limited to 4 MB.");
-        // The declared type is client-supplied: check the bytes.
-        RuleFor(x => x).Must(x => ImageSniffer.Sniff(x.Content) is { } actual && actual == x.ContentType.ToLowerInvariant())
-            .WithName("ContentType").WithErrorCode("IMAGE_INVALID_TYPE").WithMessage("Images must be JPEG, PNG or WebP.");
-    }
-}
-
-public static class ImageSniffer
-{
-    public static string? Sniff(byte[] c) =>
-        c.Length >= 8 && c[0] == 0x89 && c[1] == 0x50 && c[2] == 0x4E && c[3] == 0x47 ? "image/png"
-        : c.Length >= 3 && c[0] == 0xFF && c[1] == 0xD8 && c[2] == 0xFF ? "image/jpeg"
-        : c.Length >= 12 && c[0] == 0x52 && c[1] == 0x49 && c[2] == 0x46 && c[3] == 0x46 && c[8] == 0x57 && c[9] == 0x45 && c[10] == 0x42 && c[11] == 0x50 ? "image/webp"
-        : null;
-}
-
 internal static class ShowcaseValidation
 {
     /// <summary>Both languages within <paramref name="max"/> characters (a rule, not a validator class: the assembly scan would try to build one).</summary>
@@ -179,18 +172,21 @@ internal static class ShowcaseValidation
             .WithErrorCode("URL_FORMAT").WithMessage("Enter a full web address starting with https://.");
 }
 
-internal sealed class ShowcaseHandlers(IAppDbContext db, IFileStorage storage, IAuditTrail audit, ITenantContext tenant)
+internal sealed class ShowcaseHandlers(IAppDbContext db, Files.IFileService files, Settings.IBrandingReader brandingReader, IAuditTrail audit, ITenantContext tenant)
     : IQueryHandler<GetPublicSite, PublicSiteDto>, IQueryHandler<GetShowcaseSettings, ShowcaseSettingsDto>,
         ICommandHandler<SaveShowcase, ShowcaseSettingsDto>, ICommandHandler<ResetShowcaseToTemplate, ShowcaseSettingsDto>,
         ICommandHandler<UploadShowcaseImage, UploadedImage>
 {
     public async Task<PublicSiteDto> Handle(GetPublicSite query, CancellationToken ct)
     {
-        var (company, branding, legal) = await IdentityAsync(ct);
         var site = await db.ShowcaseSites.AsNoTracking().FirstOrDefaultAsync(ct);
+        var (company, branding, legal) = await IdentityAsync(site?.ShowLegalMentions ?? false, ct);
         var published = site?.IsPublished ?? true;
-        var content = published ? await ContentAsync(site, company, ct) : null;
-        return new PublicSiteDto(published, company?.Sector ?? Sectors.Generic, branding, legal, content);
+        if (!published) return new PublicSiteDto(false, company?.Sector ?? Sectors.Generic, branding, legal, null);
+        var content = await ContentAsync(site, company, ct);
+        var catalog = await ShowcaseCatalogQueries.CatalogAsync(db, site?.ShowPrices ?? false, ct);
+        var services = ShowcaseCatalogQueries.Visible((await ShowcaseCatalogQueries.ServicesAsync(db, company?.Sector, ct)).Items);
+        return new PublicSiteDto(true, company?.Sector ?? Sectors.Generic, branding, legal, content, catalog, services);
     }
 
     public async Task<ShowcaseSettingsDto> Handle(GetShowcaseSettings query, CancellationToken ct) =>
@@ -205,6 +201,12 @@ internal sealed class ShowcaseHandlers(IAppDbContext db, IFileStorage storage, I
         var site = await db.ShowcaseSites.FirstOrDefaultAsync(ct) ?? db.ShowcaseSites.Add(new ShowcaseSite()).Entity;
         site.IsPublished = command.IsPublished;
         site.Content = ShowcaseJson.Serialize(content);
+        if (command.ShowPrices is { } prices) site.ShowPrices = prices;
+        if (command.ShowLegalMentions is { } legal && legal != site.ShowLegalMentions)
+        {
+            site.ShowLegalMentions = legal;
+            audit.Record(legal ? "ShowcaseLegalMentionsShown" : "ShowcaseLegalMentionsHidden", nameof(ShowcaseSite), site.Id);
+        }
         await db.SaveChangesAsync(ct);
         return await SettingsAsync(site, ct);
     }
@@ -221,32 +223,33 @@ internal sealed class ShowcaseHandlers(IAppDbContext db, IFileStorage storage, I
 
     public async Task<UploadedImage> Handle(UploadShowcaseImage command, CancellationToken ct)
     {
-        var extension = command.ContentType switch { "image/png" => ".png", "image/webp" => ".webp", _ => ".jpg" };
-        using var stream = new MemoryStream(command.Content, writable: false);
-        var fileName = Path.GetFileNameWithoutExtension(command.FileName) is { Length: > 0 } n ? n[..Math.Min(n.Length, 80)] + extension : "image" + extension;
-        var key = await storage.SaveAsync(stream, fileName, ct);
-        var file = db.StoredFiles.Add(new StoredFile { Key = key, FileName = fileName, ContentType = command.ContentType, Size = command.Content.Length, IsPublic = true }).Entity;
+        var file = await files.StoreAsync(new Files.FileUpload(FileCategory.Showcase, command.Content, command.FileName, nameof(ShowcaseSite)), ct);
         await db.SaveChangesAsync(ct);
         return new UploadedImage(file.Id);
     }
 
     private async Task<ShowcaseSettingsDto> SettingsAsync(ShowcaseSite? site, CancellationToken ct)
     {
-        var (company, branding, legal) = await IdentityAsync(ct);
+        // The administrator sees every identifier, whatever the public option says.
+        var (company, branding, legal) = await IdentityAsync(true, ct);
         var content = await ContentAsync(site, company, ct);
-        return new ShowcaseSettingsDto(site?.IsPublished ?? true, company?.Sector ?? Sectors.Generic, site is null, content, branding, legal, Sectors.All, ShowcaseRules.Icons);
+        var (services, fromTemplate) = await ShowcaseCatalogQueries.ServicesAsync(db, company?.Sector, ct);
+        return new ShowcaseSettingsDto(site?.IsPublished ?? true, company?.Sector ?? Sectors.Generic, site is null, content, branding, legal, Sectors.All, ShowcaseRules.Icons,
+            site?.ShowPrices ?? false, site?.ShowLegalMentions ?? false, services, fromTemplate);
     }
 
-    private async Task<(CompanyProfile? Company, PublicBranding Branding, PublicCompany Legal)> IdentityAsync(CancellationToken ct)
+    private async Task<(CompanyProfile? Company, PublicBranding Branding, PublicCompany Legal)> IdentityAsync(bool withLegalIds, CancellationToken ct)
     {
         var company = await db.CompanyProfiles.AsNoTracking().FirstOrDefaultAsync(ct);
         // Tenants are not tenant-filtered: pick the current one explicitly.
         var tenantName = await db.Tenants.AsNoTracking().Where(t => t.Id == tenant.TenantId).Select(t => t.Name).FirstOrDefaultAsync(ct);
-        return (company, TenantBranding.Of(company, tenantName), LegalOf(company, tenantName));
+        var slots = await brandingReader.SlotsAsync(ct);
+        return (company, TenantBranding.Of(company, tenantName, slots), LegalOf(company, tenantName, withLegalIds));
     }
 
-    private static PublicCompany LegalOf(CompanyProfile? c, string? tenantName) =>
-        new(FirstNonEmpty(c?.LegalName, tenantName) ?? "", c?.Ice, c?.Rc, c?.IdentifiantFiscal, c?.Address, c?.City, c?.Phone, c?.Email, c?.Website);
+    private static PublicCompany LegalOf(CompanyProfile? c, string? tenantName, bool withLegalIds) =>
+        new(FirstNonEmpty(c?.LegalName, tenantName) ?? "", withLegalIds ? c?.Ice : null, withLegalIds ? c?.Rc : null, withLegalIds ? c?.IdentifiantFiscal : null,
+            c?.Address, c?.City, c?.Phone, c?.Email, c?.Website);
 
     private static string? FirstNonEmpty(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();
 
@@ -315,7 +318,7 @@ internal sealed class ShowcaseHandlers(IAppDbContext db, IFileStorage storage, I
             .Concat(c.Categories.Select(i => i.ImageId)).Concat(c.ServiceItems.Select(i => i.ImageId)).Concat(c.BrandItems.Select(b => b.LogoId))
             .Where(id => id is not null).Select(id => id!.Value).Distinct().ToList();
         if (ids.Count == 0) return;
-        var known = await db.StoredFiles.AsNoTracking().CountAsync(f => ids.Contains(f.Id) && f.IsPublic, ct);
+        var known = await db.Files.AsNoTracking().CountAsync(f => ids.Contains(f.Id) && f.IsPublic, ct);
         if (known != ids.Count) throw new Domain.DomainException("SHOWCASE_IMAGE_UNKNOWN", "An image of the page was not uploaded through the public site screen.");
     }
 }

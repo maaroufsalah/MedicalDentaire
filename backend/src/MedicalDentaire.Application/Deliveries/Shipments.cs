@@ -448,7 +448,7 @@ internal sealed class ShipmentHandlers(IAppDbContext db, INumberSequence numbers
 
         foreach (var fileId in new[] { c.SignatureFileId, c.PhotoFileId }.Where(f => f != null))
         {
-            if (!await db.StoredFiles.AnyAsync(f => f.Id == fileId, ct)) throw new NotFoundException("File", fileId!.Value);
+            if (!await db.Files.AnyAsync(f => f.Id == fileId, ct)) throw new NotFoundException("File", fileId!.Value);
         }
 
         x.MoveTo(ShipmentStatus.Delivered, user.UserId, DateTime.UtcNow, c.Note);

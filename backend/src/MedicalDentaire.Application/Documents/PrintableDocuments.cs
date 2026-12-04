@@ -1,4 +1,6 @@
 using MedicalDentaire.Application.Abstractions;
+using MedicalDentaire.Application.Files;
+using MedicalDentaire.Application.Settings;
 using MedicalDentaire.Application.Messaging;
 using MedicalDentaire.Application.Partners;
 using MedicalDentaire.Domain;
@@ -42,7 +44,11 @@ public sealed record PrintTotals(decimal TotalHt, decimal TotalTax, decimal Tota
 
 /// <remarks>An account statement has no lines: its movements travel in <paramref name="Statement"/> and replace the lines table.</remarks>
 public sealed record PrintableDocument(PrintableType Type, string Number, DateOnly Date, bool IsDraft, CompanyBlock Company, byte[]? Logo, PartnerBlock Partner,
-    IReadOnlyList<DocumentField> Fields, IReadOnlyList<PrintLine> Lines, PrintTotals? Totals, string? PaymentTerms, string? Notes, PartnerStatement? Statement = null);
+    IReadOnlyList<DocumentField> Fields, IReadOnlyList<PrintLine> Lines, PrintTotals? Totals, string? PaymentTerms, string? Notes, PartnerStatement? Statement = null)
+{
+    /// <summary>Symbol of the tenant printed very faintly behind the page (only when a symbol was uploaded).</summary>
+    public byte[]? Watermark { get; init; }
+}
 
 public sealed record TicketLine(string Designation, decimal Quantity, decimal UnitPriceTtc, decimal DiscountPercent, decimal TotalTtc, IReadOnlyList<string> Serials);
 
@@ -88,7 +94,8 @@ public sealed record GetRouteSheetPdf(DateOnly Date, Guid? DriverId, DocumentLan
 /// <summary>Customer or supplier account statement over a period, printed on the A4 template.</summary>
 public sealed record GetStatementPdf(PartnerKind Kind, Guid Id, DateOnly? From, DateOnly? To, DocumentLanguage Language) : IQuery<DocumentFile>;
 
-internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage storage, IDocumentRenderer renderer, IPartnerStatements statements, ICurrentUser user)
+internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileService files, IBrandingReader branding, IDocumentArchive archive, IDocumentRenderer renderer,
+    IPartnerStatements statements, ICurrentUser user)
     : IQueryHandler<GetDocumentPdf, DocumentFile>, IQueryHandler<GetStatementPdf, DocumentFile>, IQueryHandler<GetRouteSheetPdf, DocumentFile>
 {
     public async Task<DocumentFile> Handle(GetRouteSheetPdf q, CancellationToken ct)
@@ -112,7 +119,7 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
         var stops = rows.Select(r => new RouteStop(++order, r.Number, r.Customer,
             string.Join(", ", new[] { r.AddressLine1, r.AddressLine2, string.Join(" ", new[] { r.PostalCode, r.City }.Where(x => !string.IsNullOrWhiteSpace(x))) }.Where(x => !string.IsNullOrWhiteSpace(x))),
             r.ContactName, r.Phone, r.Parcels, r.CodAmount, notes.GetValueOrDefault(r.Id) ?? "", r.TimeSlot)).ToList();
-        var (company, logo) = await Company(ct);
+        var (company, logo) = await Company(ct, LogoUse.Primary);
         var sheet = new RouteSheet(company, logo, q.Date, driver, stops);
         return new DocumentFile(renderer.RenderRouteSheet(sheet, q.Language), $"feuille-de-route-{q.Date:yyyy-MM-dd}.pdf");
     }
@@ -136,12 +143,21 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
 
     private sealed record Party(PartnerBlock Block, string? PaymentTerm);
 
+    /// <summary>
+    /// A validated document is rendered once, archived with its SHA-256, then always served from the archive, byte for
+    /// byte, whatever changes later (logo, address, prices). Drafts are rendered on every request. The ticket printed
+    /// right after a sale shows the cash handed over and the change: that live print is not the archived copy.
+    /// </summary>
     public async Task<DocumentFile> Handle(GetDocumentPdf q, CancellationToken ct)
     {
+        var archivable = DocumentArchive.IsArchived(q.Type) && !(q.Type == PrintableType.PosTicket && q.Tendered is not null);
+        if (archivable && await archive.FindAsync(q.Type, q.Id, q.Language, ct) is { } archived) return archived;
+
         if (q.Type == PrintableType.PosTicket)
         {
             var ticket = await Ticket(q.Id, q.Tendered, ct);
-            return new DocumentFile(renderer.RenderTicket(ticket, q.Language), $"{SafeName(ticket.Number)}-ticket.pdf");
+            var ticketFile = new DocumentFile(renderer.RenderTicket(ticket, q.Language), $"{SafeName(ticket.Number)}-ticket.pdf");
+            return archivable ? await archive.StoreAsync(q.Type, q.Id, q.Language, DateOnly.FromDateTime(ticket.At), ticket.Number, ticketFile, ct) : ticketFile;
         }
 
         var document = q.Type switch
@@ -157,8 +173,14 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
             PrintableType.ShipmentSlip => await ShipmentSlip(q.Id, ct),
             _ => throw new NotFoundException("Document type", q.Type),
         };
-        return new DocumentFile(renderer.Render(document, q.Language), $"{SafeName(document.Number)}.pdf");
+        document = document with { Watermark = await WatermarkAsync(ct) };
+        var file = new DocumentFile(renderer.Render(document, q.Language), $"{SafeName(document.Number)}.pdf");
+        return archivable && !document.IsDraft ? await archive.StoreAsync(q.Type, q.Id, q.Language, document.Date, document.Number, file, ct) : file;
     }
+
+    /// <summary>Only an uploaded symbol: the first-letter fallback would make a poor watermark.</summary>
+    private async Task<byte[]?> WatermarkAsync(CancellationToken ct) =>
+        (await branding.SlotsAsync(ct)).Symbol is { } symbol ? await RasterAsync(symbol, ct) : null;
 
     private static string SafeName(string number) => string.Concat(number.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_'));
 
@@ -268,7 +290,7 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
         var dutyOnTop = duties.Where(p => p.StampDutyChargedToCustomer).Sum(p => p.StampDuty);
         var dutyRate = duty > 0 ? (await Accounting.AccountingSettingsLoader.LoadAsync(db, ct)).StampDutyRate : 0;
 
-        var (company, logo) = await Company(ct);
+        var (company, logo) = await Company(ct, LogoUse.Ticket);
         var pos = await Payments.PosSettingsLoader.LoadAsync(db, ct);
         var named = x.Customer is not null && x.Customer.Code != Payments.PosRules.WalkInCode;
         return new PosTicket(company, logo, x.Number, LocalTime(x.CreatedAt), cashier, register,
@@ -508,24 +530,28 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
         return new Party(new PartnerBlock(c.Name, c.Code, address, city, c.Phone, c.Email, c.Ice, c.IdentifiantFiscal, c.Rc), c.Term);
     }
 
-    private async Task<(CompanyBlock Company, byte[]? Logo)> Company(CancellationToken ct)
+    private enum LogoUse { Document, Ticket, Primary }
+
+    /// <summary>
+    /// Company block and the logo fitting the print: A4 documents take the vertical / square logo (falls back to the
+    /// main one), tickets the monochrome logo (thermal printers print the main one in grey when there is none).
+    /// </summary>
+    private async Task<(CompanyBlock Company, byte[]? Logo)> Company(CancellationToken ct, LogoUse use = LogoUse.Document)
     {
         var p = await db.CompanyProfiles.AsNoTracking().FirstOrDefaultAsync(ct);
-        if (p is null) return (new CompanyBlock("", null, null, null, null, null, null, null, null, null, null, null, null, null, "MAD"), null);
+        var logos = (await branding.SlotsAsync(ct)).Resolve();
+        var logoId = use switch { LogoUse.Ticket => logos.Monochrome, LogoUse.Primary => logos.Primary, _ => logos.Vertical };
+        var logo = logoId is { } id ? await RasterAsync(id, ct) : null;
+        if (p is null) return (new CompanyBlock("", null, null, null, null, null, null, null, null, null, null, null, null, null, "MAD"), logo);
         var company = new CompanyBlock(p.LegalName, p.TradeName, p.Address, p.City, p.Phone, p.Email, p.Website, p.Ice, p.IdentifiantFiscal, p.Rc, p.Patente, p.Cnss, p.BankName, p.Rib, p.Currency, p.ShareCapital);
-        return (company, p.LogoFileId is { } logoId ? await Logo(logoId, ct) : null);
+        return (company, logo);
     }
 
-    /// <summary>Raster logo only (PNG/JPEG; WebP from older uploads); a missing or unreadable file just prints no logo.</summary>
-    private async Task<byte[]?> Logo(Guid fileId, CancellationToken ct)
+    /// <summary>Raster images only (PNG/JPEG/WebP); a missing or unreadable file just prints no logo.</summary>
+    private async Task<byte[]?> RasterAsync(Guid fileId, CancellationToken ct)
     {
-        var file = await db.StoredFiles.AsNoTracking().Where(f => f.Id == fileId).Select(f => new { f.Key, f.ContentType }).FirstOrDefaultAsync(ct);
-        if (file is null || file.ContentType is not ("image/png" or "image/jpeg" or "image/webp")) return null;
-        await using var stream = await storage.OpenAsync(file.Key, ct);
-        if (stream is null) return null;
-        using var buffer = new MemoryStream();
-        await stream.CopyToAsync(buffer, ct);
-        return buffer.ToArray();
+        var type = await db.Files.AsNoTracking().Where(f => f.Id == fileId).Select(f => f.ContentType).FirstOrDefaultAsync(ct);
+        return type is "image/png" or "image/jpeg" or "image/webp" ? await files.ReadAsync(fileId, ct) : null;
     }
 
     private static string Date(DateOnly d) => d.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);

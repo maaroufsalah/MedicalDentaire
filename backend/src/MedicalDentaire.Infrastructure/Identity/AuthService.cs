@@ -12,7 +12,7 @@ namespace MedicalDentaire.Infrastructure.Identity;
 /// <param name="CompanyName">Name the tenant shows (trade name, else legal name, else tenant name): ERP header.</param>
 /// <param name="LogoFileId">Tenant logo (public file), null when none.</param>
 public sealed record SessionUser(Guid Id, Guid TenantId, string Email, string FullName, string Locale, string Theme, string TenantName, IReadOnlyCollection<string> Permissions,
-    string CompanyName = "", Guid? LogoFileId = null);
+    string CompanyName = "", Guid? LogoFileId = null, Application.Settings.ResolvedBrandLogos? Logos = null);
 
 public sealed record LoginResult(IssuedTokens Tokens, SessionUser User);
 
@@ -21,7 +21,8 @@ public sealed class AuthService(
     AppDbContext db,
     UserManager<User> userManager,
     JwtTokenService tokens,
-    ITenantContext tenantContext)
+    ITenantContext tenantContext,
+    Application.Settings.IBrandingReader brandingReader)
 {
     public const string AdministratorRole = "Administrator";
     private const int MaxSessionsPerUser = 10;
@@ -133,8 +134,9 @@ public sealed class AuthService(
         var tenantName = await db.Tenants.Where(t => t.Id == user.TenantId).Select(t => t.Name).FirstAsync(cancellationToken);
         var company = await db.CompanyProfiles.IgnoreQueryFilters([AppDbContext.TenantFilter]).AsNoTracking()
             .Where(p => p.TenantId == user.TenantId).FirstOrDefaultAsync(cancellationToken);
-        var branding = Application.Showcase.TenantBranding.Of(company, tenantName);
+        var slots = await brandingReader.SlotsAsync(user.TenantId, cancellationToken);
+        var branding = Application.Showcase.TenantBranding.Of(company, tenantName, slots);
         return new SessionUser(user.Id, user.TenantId, user.Email!, user.FullName, user.PreferredLocale, user.PreferredTheme, tenantName, permissions,
-            branding.Name, branding.LogoId);
+            branding.Name, branding.LogoId, branding.Logos);
     }
 }

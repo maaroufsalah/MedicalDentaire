@@ -46,7 +46,7 @@ public sealed class AuditCollector(IHttpContextAccessor httpContextAccessor) : I
     private static readonly HashSet<string> Skipped = new(StringComparer.Ordinal)
     {
         nameof(AuditLog), nameof(StockMovement), nameof(StockLevel), nameof(StockReservation), nameof(OutboxMessage), nameof(RefreshToken),
-        "DocumentSequence", "StoredFile", "OutboundEmail", "OutboundEmailAttachment", "OutboundEmailDocument", "GoodsReceiptLineSerial",
+        "DocumentSequence", "FileObject", "OutboundEmail", "OutboundEmailAttachment", "OutboundEmailDocument", "GoodsReceiptLineSerial",
         "ShipmentEvent", "Tenant", "TenantDomain", "ContactRequest",
     };
 

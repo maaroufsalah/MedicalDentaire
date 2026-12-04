@@ -24,7 +24,7 @@ public sealed class ShowcaseTests(ApiFactory factory)
         site["sector"]!.GetValue<string>().Should().Be("medical-dental");
         // Name from the company settings (trade name), never the product's.
         site["branding"]!["name"]!.GetValue<string>().Should().Be("Medical Dentaire");
-        site["company"]!["ice"]!.GetValue<string>().Should().Be("001234567000089");
+        site["company"]!["ice"].Should().BeNull("legal identifiers are hidden on the public site unless the tenant shows them");
         var content = site["content"]!;
         content["sections"]!.AsArray().Select(s => s!["key"]!.GetValue<string>())
             .Should().Equal("hero", "products", "services", "why", "brands", "about", "contact");
@@ -119,7 +119,7 @@ public sealed class ShowcaseTests(ApiFactory factory)
         (await warehouse.GetAsync("/api/contact-requests", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
-    private static readonly byte[] Png =
+    internal static readonly byte[] Png =
     [
         0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
         0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x60, 0x00, 0x02, 0x00,

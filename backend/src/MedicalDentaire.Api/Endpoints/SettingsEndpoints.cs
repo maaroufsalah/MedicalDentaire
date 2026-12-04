@@ -23,23 +23,29 @@ internal static class SettingsEndpoints
 
         settings.MapGet("/company", (IDispatcher d, CancellationToken ct) => d.Query(new GetCompanyProfile(), ct)).RequirePermission(Permissions.Settings.View);
         settings.MapPut("/company", (CompanyProfileDto body, IDispatcher d, CancellationToken ct) => d.Send(new UpdateCompanyProfile(body), ct)).RequirePermission(Permissions.Settings.Manage);
-        settings.MapPost("/company/logo", async (IFormFile file, IDispatcher d, CancellationToken ct) =>
+        // Identity slots: one logo per use (Paramètres → Société → Identité visuelle).
+        settings.MapGet("/branding", (IDispatcher d, CancellationToken ct) => d.Query(new GetBranding(), ct)).RequirePermission(Permissions.Settings.View);
+        settings.MapPost("/branding/{slot}", async (string slot, IFormFile file, IDispatcher d, CancellationToken ct) =>
+            BrandSlotNames.Parse(slot) is { } s
+                ? Results.Ok(await d.Send(new SetBrandLogo(s, await FileEndpoints.ReadAsync(file, 1024 * 1024, ct), file.FileName), ct))
+                : Results.NotFound()).DisableAntiforgery().RequirePermission(Permissions.Settings.Manage);
+        settings.MapDelete("/branding/{slot}", async (string slot, IDispatcher d, CancellationToken ct) =>
+            BrandSlotNames.Parse(slot) is { } s ? Results.Ok(await d.Send(new RemoveBrandLogo(s), ct)) : Results.NotFound()).RequirePermission(Permissions.Settings.Manage);
+
+        // Older routes: the logo is the main slot, the favicon its own slot. They answer the company profile as before.
+        foreach (var (path, slot) in new[] { ("logo", BrandSlot.Primary), ("favicon", BrandSlot.Favicon) })
         {
-            // Read one byte past the limit at most: enough for the validator to reject an oversized file without buffering it whole.
-            await using var input = file.OpenReadStream();
-            var buffer = new byte[Math.Min(file.Length, 500 * 1024 + 1)];
-            await input.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, ct);
-            return await d.Send(new SetCompanyLogo(buffer, file.ContentType ?? "", file.FileName), ct);
-        }).DisableAntiforgery().RequirePermission(Permissions.Settings.Manage);
-        settings.MapDelete("/company/logo", (IDispatcher d, CancellationToken ct) => d.Send(new RemoveCompanyLogo(), ct)).RequirePermission(Permissions.Settings.Manage);
-        settings.MapPost("/company/favicon", async (IFormFile file, IDispatcher d, CancellationToken ct) =>
-        {
-            await using var input = file.OpenReadStream();
-            var buffer = new byte[Math.Min(file.Length, 500 * 1024 + 1)];
-            await input.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, ct);
-            return await d.Send(new SetCompanyLogo(buffer, file.ContentType ?? "", file.FileName, BrandAsset.Favicon), ct);
-        }).DisableAntiforgery().RequirePermission(Permissions.Settings.Manage);
-        settings.MapDelete("/company/favicon", (IDispatcher d, CancellationToken ct) => d.Send(new RemoveCompanyLogo(BrandAsset.Favicon), ct)).RequirePermission(Permissions.Settings.Manage);
+            settings.MapPost($"/company/{path}", async (IFormFile file, IDispatcher d, CancellationToken ct) =>
+            {
+                await d.Send(new SetBrandLogo(slot, await FileEndpoints.ReadAsync(file, 1024 * 1024, ct), file.FileName), ct);
+                return await d.Query(new GetCompanyProfile(), ct);
+            }).DisableAntiforgery().RequirePermission(Permissions.Settings.Manage);
+            settings.MapDelete($"/company/{path}", async (IDispatcher d, CancellationToken ct) =>
+            {
+                await d.Send(new RemoveBrandLogo(slot), ct);
+                return await d.Query(new GetCompanyProfile(), ct);
+            }).RequirePermission(Permissions.Settings.Manage);
+        }
 
         settings.MapGet("/tax-rates", (IDispatcher d, CancellationToken ct) => d.Query(new ListTaxRates(), ct)).RequirePermission(Permissions.Catalog.View);
         settings.MapPost("/tax-rates", (TaxRateRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveTaxRate(null, b.Code, b.Name, b.Rate, b.IsDefault, b.IsActive), ct)).RequirePermission(Permissions.Settings.Manage);

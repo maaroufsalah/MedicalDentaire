@@ -19,9 +19,6 @@ public sealed class CompanyProfile : TenantEntity
     public string? Website { get; set; }
     public string? BankName { get; set; }
     public string? Rib { get; set; }
-    /// <summary>Logo printed at the top of documents: a stored PNG/JPEG file (≤ 500 KB), set through its own upload endpoint.</summary>
-    public Guid? LogoFileId { get; set; }
-
     /// <summary>Share capital ("capital social"), a mandatory mention on commercial documents when known.</summary>
     public decimal? ShareCapital { get; set; }
     public string Currency { get; set; } = "MAD";
@@ -34,9 +31,6 @@ public sealed class CompanyProfile : TenantEntity
 
     /// <summary>Main colour of the tenant's identity, « #RRGGBB » (public site, sign-in page). Null: the product default.</summary>
     public string? BrandColor { get; set; }
-
-    /// <summary>Browser tab icon (PNG, square), public like the logo.</summary>
-    public Guid? FaviconFileId { get; set; }
 }
 
 public sealed class TaxRate : ReferenceEntity
@@ -140,13 +134,35 @@ public sealed class DocumentSequence : TenantEntity
     };
 }
 
-public sealed class StoredFile : TenantEntity
+/// <summary>What a stored file is for: picks its folder, its allowed formats, its size limit and who may read it.</summary>
+public enum FileCategory { Branding, Showcase, ProductImage, Document, Attachment, Import, Export }
+
+/// <summary>
+/// One file kept by the platform (logo, product photo, archived PDF, delivery proof, imported workbook…). The bytes
+/// live in the file storage under <see cref="StorageKey"/>, a path built by the platform and never from the name sent
+/// by the user; this row carries who may read it and the SHA-256 proving it was not altered.
+/// </summary>
+public sealed class FileObject : TenantEntity, ISoftDeletable
 {
-    public string Key { get; set; } = "";
-    public string FileName { get; set; } = "";
+    public FileCategory Category { get; set; }
+
+    /// <summary>Owner of the file when known (« Product », « Invoice », « GoodsReceiptLine »…), with <see cref="EntityId"/>.</summary>
+    public string? EntityType { get; set; }
+    public Guid? EntityId { get; set; }
+
+    /// <summary>Sub-kind inside the owner: the logo slot (« primary », « dark »…) or the language of an archived PDF.</summary>
+    public string? Variant { get; set; }
+
+    public string StorageKey { get; set; } = "";
+    public string OriginalName { get; set; } = "";
     public string ContentType { get; set; } = "";
     public long Size { get; set; }
+    public string Sha256 { get; set; } = "";
 
-    /// <summary>Served without sign-in (logo, favicon, public site images). Everything else needs a session.</summary>
+    /// <summary>Served without sign-in (branding, public site images). Everything else needs a session of the tenant.</summary>
     public bool IsPublic { get; set; }
+
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAt { get; set; }
+    public Guid? DeletedBy { get; set; }
 }

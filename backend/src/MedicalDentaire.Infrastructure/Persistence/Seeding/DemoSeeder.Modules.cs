@@ -27,8 +27,19 @@ public sealed partial class DemoSeeder
         };
         db.Units.AddRange(units.Values);
 
-        var dental = new Category { Name = "Dentaire", NameAr = "طب الأسنان" };
-        var medical = new Category { Name = "Médical", NameAr = "طبي" };
+        // The two top categories are shown on the public site (« Nos produits »), with a public description.
+        var dental = new Category
+        {
+            Name = "Dentaire", NameAr = "طب الأسنان", IsVisibleOnSite = true, SiteOrder = 10,
+            SiteDescription = "Anesthésie, composites, instruments : tout le consommable du cabinet dentaire.",
+            SiteDescriptionAr = "التخدير، المواد المركبة، الأدوات: كل مستلزمات عيادة الأسنان.",
+        };
+        var medical = new Category
+        {
+            Name = "Médical", NameAr = "طبي", IsVisibleOnSite = true, SiteOrder = 20,
+            SiteDescription = "Hygiène, stérilisation, diagnostic et consommables pour cliniques et cabinets.",
+            SiteDescriptionAr = "النظافة، التعقيم، التشخيص والمستهلكات للمصحات والعيادات.",
+        };
         var cats = new Dictionary<string, Category>
         {
             ["Anesthésie"] = new() { Name = "Anesthésie", NameAr = "التخدير", Parent = dental },
@@ -75,6 +86,8 @@ public sealed partial class DemoSeeder
                 Name = it.Name, Category = cats[it.Cat], Brand = brands[it.Brand], Unit = units[it.Unit], TaxRateId = (it.Vat == 7 ? vat7 : vat20).Id,
                 TrackLots = it.Lots, TrackExpiry = it.Exp, TrackSerials = it.Serials, DeviceClass = it.Class, Manufacturer = it.Brand,
                 ManufacturerRef = it.Variants[0].Sku,
+                // A few best-sellers highlighted on the public site.
+                IsFeaturedOnSite = it.Variants[0].Sku is "SEP-ART4-50" or "3M-Z250-A2" or "HUF-DAV-SUP",
             };
             foreach (var (sku, label) in it.Variants)
             {

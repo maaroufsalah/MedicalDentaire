@@ -10,6 +10,10 @@ public static class DependencyInjection
     {
         var assembly = typeof(DependencyInjection).Assembly;
         services.AddScoped<IDispatcher, Dispatcher>();
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton(services, TimeProvider.System);
+        services.AddScoped<Files.IFileService, Files.FileService>();
+        services.AddScoped<Settings.IBrandingReader, Settings.BrandingReader>();
+        services.AddScoped<Documents.IDocumentArchive, Documents.DocumentArchive>();
         services.AddScoped<Catalog.IBarcodeAllocator, Catalog.BarcodeAllocator>();
         services.AddScoped<Catalog.IPriceResolver, Catalog.PriceResolver>();
         services.AddScoped<Partners.ICustomerPricing, Partners.CustomerPricing>();

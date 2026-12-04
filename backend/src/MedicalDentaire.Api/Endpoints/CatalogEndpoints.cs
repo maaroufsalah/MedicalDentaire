@@ -13,6 +13,8 @@ internal static class CatalogEndpoints
     public sealed record PriceListItemRequest(Guid VariantId, decimal PriceHt, decimal MinQuantity);
     public sealed record LabelsRequest(IReadOnlyList<LabelRequestItem> Items, LabelFormat Format, bool ShowPrice);
 
+    public sealed record ProductSiteRequest(bool IsFeaturedOnSite);
+
     public static void MapCatalog(this IEndpointRouteBuilder api)
     {
         var products = api.MapGroup("/catalog/products").WithTags("Catalog");
@@ -26,11 +28,24 @@ internal static class CatalogEndpoints
         products.MapGet("/export", async (IDispatcher d, CancellationToken ct) =>
             Results.File(await d.Query(new ExportProducts(), ct), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"produits-{DateTime.UtcNow:yyyyMMdd}.xlsx"))
             .RequirePermission(Permissions.Catalog.View);
-        products.MapPost("/import", async (IFormFile file, IDispatcher d, CancellationToken ct) =>
+        products.MapPost("/import", async (IFormFile file, IDispatcher d, Application.Files.IFileService files, Infrastructure.Persistence.AppDbContext db, CancellationToken ct) =>
         {
-            await using var stream = file.OpenReadStream();
+            // The workbook is checked (real XLSX, no macros) and kept under imports/{yyyy-mm}/ for the audit trail, then read.
+            var bytes = await FileEndpoints.ReadAsync(file, Application.Files.FileRules.For(Domain.Settings.FileCategory.Import).MaxBytes, ct);
+            await files.StoreAsync(new Application.Files.FileUpload(Domain.Settings.FileCategory.Import, bytes, file.FileName, "ProductImport"), ct);
+            await db.SaveChangesAsync(ct);
+            using var stream = new MemoryStream(bytes, writable: false);
             return Results.Ok(await d.Send(new ImportProducts(stream), ct));
         }).RequirePermission(Permissions.Catalog.Import).DisableAntiforgery();
+
+        // Public site: featured flag and product photo (the photo is also shown at the till).
+        products.MapPut("/{id:guid}/site", (Guid id, ProductSiteRequest b, IDispatcher d, CancellationToken ct) =>
+            d.Send(new Application.Showcase.SetProductSite(id, b.IsFeaturedOnSite), ct)).RequirePermission(Permissions.Catalog.Manage);
+        products.MapPost("/{id:guid}/image", async (Guid id, IFormFile file, IDispatcher d, CancellationToken ct) =>
+            await d.Send(new Application.Showcase.SetProductImage(id, await FileEndpoints.ReadAsync(file, 4 * 1024 * 1024, ct), file.FileName), ct))
+            .RequirePermission(Permissions.Catalog.Manage).DisableAntiforgery();
+        products.MapDelete("/{id:guid}/image", (Guid id, IDispatcher d, CancellationToken ct) =>
+            d.Send(new Application.Showcase.SetProductImage(id, null, null), ct)).RequirePermission(Permissions.Catalog.Manage);
 
         api.MapGet("/catalog/variants", ([AsParameters] PageRequest page, bool? activeOnly, IDispatcher d, CancellationToken ct) =>
             d.Query(new ListVariants(page, activeOnly ?? true), ct)).WithTags("Catalog").RequirePermission(Permissions.Catalog.View);

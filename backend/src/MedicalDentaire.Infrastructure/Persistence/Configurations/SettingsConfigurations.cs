@@ -112,3 +112,37 @@ internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         b.HasIndex(x => new { x.TenantId, x.UserId, x.At });
     }
 }
+
+internal sealed class FileObjectConfiguration : IEntityTypeConfiguration<FileObject>
+{
+    public void Configure(EntityTypeBuilder<FileObject> b)
+    {
+        b.ToTable("file_objects");
+        b.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.EntityType).HasMaxLength(60);
+        b.Property(x => x.Variant).HasMaxLength(30);
+        b.Property(x => x.StorageKey).HasMaxLength(400);
+        b.Property(x => x.OriginalName).HasMaxLength(200);
+        b.Property(x => x.ContentType).HasMaxLength(100);
+        b.Property(x => x.Sha256).HasMaxLength(64);
+        b.HasIndex(x => x.StorageKey).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.Category, x.EntityType, x.EntityId });
+
+        // One archived copy per document and language: a second concurrent archive fails here and serves the first.
+        b.HasIndex(x => new { x.TenantId, x.EntityType, x.EntityId, x.Variant }).IsUnique()
+            .HasFilter("category = 'Document' AND is_deleted = false").HasDatabaseName("ux_file_objects_document_archive");
+    }
+}
+
+internal sealed class ShowcaseServiceConfiguration : IEntityTypeConfiguration<ShowcaseService>
+{
+    public void Configure(EntityTypeBuilder<ShowcaseService> b)
+    {
+        b.Property(x => x.Title).HasMaxLength(160);
+        b.Property(x => x.TitleAr).HasMaxLength(160);
+        b.Property(x => x.Description).HasMaxLength(1200);
+        b.Property(x => x.DescriptionAr).HasMaxLength(1200);
+        b.Property(x => x.Icon).HasMaxLength(40);
+        b.HasIndex(x => new { x.TenantId, x.SortOrder });
+    }
+}

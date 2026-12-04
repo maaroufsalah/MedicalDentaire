@@ -64,7 +64,7 @@ internal sealed class GoodsReceiptLineConfiguration : IEntityTypeConfiguration<G
         b.HasOne<ProductVariant>().WithMany().HasForeignKey(x => x.VariantId);
         b.HasOne<Lot>().WithMany().HasForeignKey(x => x.LotId);
         b.HasOne<Location>().WithMany().HasForeignKey(x => x.LocationId);
-        b.HasOne<StoredFile>().WithMany().HasForeignKey(x => x.PhotoFileId);
+        b.HasOne<FileObject>().WithMany().HasForeignKey(x => x.PhotoFileId);
         b.Property(x => x.LotNumber).HasMaxLength(64);
     }
 }

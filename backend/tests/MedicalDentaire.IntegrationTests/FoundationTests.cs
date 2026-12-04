@@ -27,11 +27,13 @@ public sealed class FoundationTests(ApiFactory factory)
     [
         "POST /api/auth/login", "POST /api/auth/refresh", "POST /api/auth/logout",
         "GET /api/public/site", "GET /api/public/files/{id:guid}", "POST /api/public/contact",
+        // The signed token is the authorisation: tenant + file, 5 minutes (D125).
+        "GET /api/files/signed/{token}",
     ];
 
     /// <summary>Endpoints acting on the caller's own session or on tenant-wide utilities: any signed-in user.</summary>
     private static readonly HashSet<string> AuthenticatedOnlyEndpoints =
-        ["GET /api/auth/me", "PUT /api/auth/me/preferences", "GET /api/search", "POST /api/files", "GET /api/files/{id:guid}"];
+        ["GET /api/auth/me", "PUT /api/auth/me/preferences", "GET /api/search", "POST /api/files", "GET /api/files/{id:guid}", "GET /api/files/{id:guid}/link"];
 
     /// <summary>
     /// Writes mapped with a view permission on purpose: the handler requires the finer right (D49: collect or

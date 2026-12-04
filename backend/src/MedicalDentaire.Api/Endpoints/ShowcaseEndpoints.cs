@@ -21,6 +21,8 @@ internal static class ShowcaseEndpoints
     public sealed record ContactForm(string? Host, string? Name, string? Organization, string? Phone, string? Email, string? Message, string? Locale, string? Website);
 
     public sealed record ContactRequestUpdate(ContactRequestStatus Status, string? Notes);
+    public sealed record ServiceRequest(string Title, string? TitleAr, string? Description, string? DescriptionAr, string? Icon, int SortOrder, bool IsVisible);
+    public sealed record CategorySiteRequest(bool IsVisibleOnSite, string? SiteDescription, string? SiteDescriptionAr, int SiteOrder);
 
     public static void MapShowcase(this IEndpointRouteBuilder api)
     {
@@ -35,14 +37,11 @@ internal static class ShowcaseEndpoints
             return Results.Ok(await d.Query(new GetPublicSite(), ct));
         }).AllowAnonymous().RequireRateLimiting(Setup.PublicReadRateLimit);
 
-        // Only files flagged public (logo, favicon, site images); ids are random Guid v7, the content never changes for an id.
-        pub.MapGet("/files/{id:guid}", async (Guid id, AppDbContext db, IFileStorage storage, HttpContext http, CancellationToken ct) =>
+        // Only files flagged public (branding, site and product images); ids are random Guid v7, the content never changes for an id.
+        pub.MapGet("/files/{id:guid}", async (Guid id, AppDbContext db, Application.Files.IFileService files, HttpContext http, CancellationToken ct) =>
         {
-            var file = await db.StoredFiles.IgnoreQueryFilters([AppDbContext.TenantFilter]).AsNoTracking().FirstOrDefaultAsync(f => f.Id == id && f.IsPublic, ct);
-            var stream = file is null ? null : await storage.OpenAsync(file.Key, ct);
-            if (stream is null) return Results.NotFound();
-            http.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-            return Results.File(stream, file!.ContentType);
+            var file = await db.Files.IgnoreQueryFilters([AppDbContext.TenantFilter]).AsNoTracking().FirstOrDefaultAsync(f => f.Id == id && f.IsPublic, ct);
+            return file is null ? Results.NotFound() : await FileEndpoints.ServeAsync(file, files, http, isPublic: true, ct);
         }).AllowAnonymous().RequireRateLimiting(Setup.PublicReadRateLimit);
 
         pub.MapPost("/contact", async (ContactForm form, HttpContext http, PublicTenantResolver resolver, ITenantContext tenant, IDispatcher d, CancellationToken ct) =>
@@ -61,13 +60,27 @@ internal static class ShowcaseEndpoints
         settings.MapPut("/", (SaveShowcase body, IDispatcher d, CancellationToken ct) => d.Send(body, ct)).RequirePermission(Permissions.Showcase.Manage);
         settings.MapPost("/reset", (IDispatcher d, CancellationToken ct) => d.Send(new ResetShowcaseToTemplate(), ct)).RequirePermission(Permissions.Showcase.Manage);
         settings.MapPost("/images", async (IFormFile file, IDispatcher d, CancellationToken ct) =>
-        {
-            // One byte past the limit at most: enough for the validator to refuse an oversized file without buffering it whole.
-            await using var input = file.OpenReadStream();
-            var buffer = new byte[Math.Min(file.Length, UploadShowcaseImageValidatorLimit + 1)];
-            await input.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, ct);
-            return await d.Send(new UploadShowcaseImage(buffer, file.ContentType ?? "", file.FileName), ct);
-        }).DisableAntiforgery().RequirePermission(Permissions.Showcase.Manage);
+            await d.Send(new UploadShowcaseImage(await FileEndpoints.ReadAsync(file, UploadLimit, ct), file.ContentType ?? "", file.FileName), ct))
+            .DisableAntiforgery().RequirePermission(Permissions.Showcase.Manage);
+
+        // « Nos services »: managed list, served to the public page by /public/site.
+        settings.MapGet("/services", (IDispatcher d, CancellationToken ct) => d.Query(new ListShowcaseServices(), ct)).RequirePermission(Permissions.Showcase.Manage);
+        settings.MapPost("/services", (ServiceRequest b, IDispatcher d, CancellationToken ct) =>
+            d.Send(new SaveShowcaseService(null, b.Title, b.TitleAr, b.Description, b.DescriptionAr, b.Icon, b.SortOrder, b.IsVisible), ct)).RequirePermission(Permissions.Showcase.Manage);
+        settings.MapPut("/services/{id:guid}", (Guid id, ServiceRequest b, IDispatcher d, CancellationToken ct) =>
+            d.Send(new SaveShowcaseService(id, b.Title, b.TitleAr, b.Description, b.DescriptionAr, b.Icon, b.SortOrder, b.IsVisible), ct)).RequirePermission(Permissions.Showcase.Manage);
+        settings.MapPost("/services/adopt", (IDispatcher d, CancellationToken ct) => d.Send(new AdoptTemplateServices(), ct)).RequirePermission(Permissions.Showcase.Manage);
+        settings.MapDelete("/services/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new DeleteShowcaseService(id), ct)).RequirePermission(Permissions.Showcase.Manage);
+
+        // « Nos produits »: catalogue categories shown on the site (flag, public description, image).
+        settings.MapGet("/categories", (IDispatcher d, CancellationToken ct) => d.Query(new ListCategorySite(), ct)).RequirePermission(Permissions.Showcase.Manage);
+        settings.MapPut("/categories/{id:guid}", (Guid id, CategorySiteRequest b, IDispatcher d, CancellationToken ct) =>
+            d.Send(new UpdateCategorySite(id, b.IsVisibleOnSite, b.SiteDescription, b.SiteDescriptionAr, b.SiteOrder), ct)).RequirePermission(Permissions.Showcase.Manage);
+        settings.MapPost("/categories/{id:guid}/image", async (Guid id, IFormFile file, IDispatcher d, CancellationToken ct) =>
+            await d.Send(new SetCategoryImage(id, await FileEndpoints.ReadAsync(file, UploadLimit, ct), file.FileName), ct))
+            .DisableAntiforgery().RequirePermission(Permissions.Showcase.Manage);
+        settings.MapDelete("/categories/{id:guid}/image", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new SetCategoryImage(id, null, null), ct))
+            .RequirePermission(Permissions.Showcase.Manage);
 
         var requests = api.MapGroup("/contact-requests").WithTags("Contact requests");
         requests.MapGet("/", ([AsParameters] PageRequest page, ContactRequestStatus? status, IDispatcher d, CancellationToken ct) =>
@@ -76,5 +89,5 @@ internal static class ShowcaseEndpoints
             d.Send(new UpdateContactRequest(id, body.Status, body.Notes), ct)).RequirePermission(Permissions.ContactRequests.Manage);
     }
 
-    private const int UploadShowcaseImageValidatorLimit = 4 * 1024 * 1024;
+    private const int UploadLimit = 4 * 1024 * 1024;
 }
