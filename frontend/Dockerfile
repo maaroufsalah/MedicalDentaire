@@ -21,6 +21,9 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
+# Next.js writes its image / fetch cache under .next/cache at runtime: the non-root user must own it,
+# otherwise every write fails with EACCES and the cache only lives in memory.
+RUN mkdir -p .next/cache && chown -R node:node .next/cache
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
