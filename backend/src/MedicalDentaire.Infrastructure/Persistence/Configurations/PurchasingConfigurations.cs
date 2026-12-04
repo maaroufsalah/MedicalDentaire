@@ -128,7 +128,7 @@ internal sealed class SupplierCreditNoteConfiguration : IEntityTypeConfiguration
         b.HasOne<SupplierReturn>().WithMany().HasForeignKey(x => x.SupplierReturnId);
 
         // A supplier return is credited once.
-        b.HasIndex(x => x.SupplierReturnId).IsUnique().HasFilter("supplier_return_id IS NOT NULL AND status <> 'Cancelled'");
+        b.HasIndex(x => new { x.TenantId, x.SupplierReturnId }).IsUnique().HasFilter("supplier_return_id IS NOT NULL AND status <> 'Cancelled'");
         b.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.SupplierCreditNoteId).OnDelete(DeleteBehavior.ClientCascade);
     }
 }

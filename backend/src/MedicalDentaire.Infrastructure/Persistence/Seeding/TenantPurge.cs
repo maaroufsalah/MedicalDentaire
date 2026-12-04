@@ -20,7 +20,8 @@ public static class TenantPurge
         public string Sql => Schema is null ? Quote(Name) : $"{Quote(Schema)}.{Quote(Name)}";
     }
 
-    private sealed record Link(Table Dependent, Table Principal, IReadOnlyList<string> Columns, IReadOnlyList<string> PrincipalColumns, bool Nullable);
+    /// <summary><paramref name="ClearColumns"/>: the key's own columns, without the shared tenant_id of a composite tenant key (D142).</summary>
+    private sealed record Link(Table Dependent, Table Principal, IReadOnlyList<string> Columns, IReadOnlyList<string> PrincipalColumns, IReadOnlyList<string> ClearColumns, bool Nullable);
 
     public static async Task<IReadOnlyDictionary<string, int>> PurgeAsync(AppDbContext db, Guid tenantId, string slug, CancellationToken ct)
     {
@@ -65,7 +66,7 @@ public static class TenantPurge
         // still pointed at by another row of the same batch.
         foreach (var l in nullFirst)
         {
-            await ExecuteAsync(db, $"UPDATE {l.Dependent.Sql} SET {string.Join(", ", l.Columns.Select(c => $"{Quote(c)} = NULL"))} WHERE {scope[l.Dependent]}", tenantId, ct);
+            await ExecuteAsync(db, $"UPDATE {l.Dependent.Sql} SET {string.Join(", ", l.ClearColumns.Select(c => $"{Quote(c)} = NULL"))} WHERE {scope[l.Dependent]}", tenantId, ct);
         }
 
         var deleted = new Dictionary<string, int>();
@@ -109,7 +110,10 @@ public static class TenantPurge
 
                 // Table splitting / owned types sharing the row: the "key" points at the row itself.
                 if (dependent == principal && columns.SequenceEqual(principalColumns)) continue;
-                links.Add(new Link(dependent, principal, columns, principalColumns, fk.Properties.All(p => p.IsNullable)));
+                // Composite tenant keys (tenant_id, x_id): only x_id is cleared to break a cycle; tenant_id stays.
+                var own = fk.Properties.Where(p => p.GetColumnName(store) != dependent.TenantColumn).ToList();
+                links.Add(new Link(dependent, principal, columns, principalColumns, own.Select(p => p.GetColumnName(store)!).ToList(),
+                    own.Count > 0 && own.All(p => p.IsNullable)));
             }
         }
 
