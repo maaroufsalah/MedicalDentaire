@@ -4,6 +4,7 @@ using MedicalDentaire.Application.Common;
 using MedicalDentaire.Application.Messaging;
 using MedicalDentaire.Domain;
 using MedicalDentaire.Domain.Catalog;
+using MedicalDentaire.Domain.Sales;
 using Microsoft.EntityFrameworkCore;
 
 namespace MedicalDentaire.Application.Catalog;
@@ -57,14 +58,10 @@ internal sealed class PriceResolver(IAppDbContext db) : IPriceResolver
     public async Task<decimal> ResolveAsync(Guid variantId, Guid? priceListId, decimal quantity, CancellationToken ct)
     {
         var listId = priceListId ?? await db.PriceLists.Where(p => p.IsDefault).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct);
-        if (listId is not null)
-        {
-            var price = await db.PriceListItems.Where(i => i.PriceListId == listId && i.VariantId == variantId && i.MinQuantity <= Math.Max(quantity, 1))
-                .OrderByDescending(i => i.MinQuantity).Select(i => (decimal?)i.PriceHt).FirstOrDefaultAsync(ct);
-            if (price is not null) return price.Value;
-        }
-
-        return await db.Variants.Where(v => v.Id == variantId).Select(v => v.SalePrice).FirstAsync(ct);
+        var breaks = listId is null ? []
+            : await db.PriceListItems.Where(i => i.PriceListId == listId && i.VariantId == variantId).Select(i => new PriceBreak(i.MinQuantity, i.PriceHt)).ToListAsync(ct);
+        var basePrice = await db.Variants.Where(v => v.Id == variantId).Select(v => v.SalePrice).FirstAsync(ct);
+        return Domain.Sales.PriceResolver.Resolve(breaks, quantity, basePrice);
     }
 
     public async Task<IReadOnlyDictionary<(Guid VariantId, decimal Quantity), decimal>> ResolveManyAsync(
@@ -76,13 +73,13 @@ internal sealed class PriceResolver(IAppDbContext db) : IPriceResolver
             .Select(v => new
             {
                 v.Id, v.SalePrice,
-                Tiers = db.PriceListItems.Where(i => i.PriceListId == listId && i.VariantId == v.Id).Select(i => new { i.MinQuantity, i.PriceHt }).ToList(),
+                Tiers = db.PriceListItems.Where(i => i.PriceListId == listId && i.VariantId == v.Id).Select(i => new PriceBreak(i.MinQuantity, i.PriceHt)).ToList(),
             }).ToDictionaryAsync(v => v.Id, ct);
         var result = new Dictionary<(Guid, decimal), decimal>();
         foreach (var item in items.Distinct())
         {
             var v = variants.GetValueOrDefault(item.VariantId) ?? throw new NotFoundException("Variant", item.VariantId);
-            result[item] = v.Tiers.Where(t => t.MinQuantity <= Math.Max(item.Quantity, 1)).MaxBy(t => t.MinQuantity)?.PriceHt ?? v.SalePrice;
+            result[item] = Domain.Sales.PriceResolver.Resolve(v.Tiers, item.Quantity, v.SalePrice);
         }
 
         return result;
