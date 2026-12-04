@@ -192,13 +192,10 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         };
 
         var allocations = c.Allocations is { Count: > 0 } ? c.Allocations.ToList()
-            : c.AutoAllocate && (c.CustomerId != null) == (c.Direction == PaymentDirection.In) ? (await OpenDocumentsAsync(c.CustomerId, c.SupplierId, ct)).Aggregate((Left: c.Amount, List: new List<AllocationInput>()), (acc, doc) =>
-            {
-                if (acc.Left <= 0) return acc;
-                var take = Math.Min(acc.Left, doc.Balance);
-                acc.List.Add(c.CustomerId != null ? new AllocationInput(doc.Id, null, take) : new AllocationInput(null, doc.Id, take));
-                return (acc.Left - take, acc.List);
-            }).List : [];
+            : c.AutoAllocate && (c.CustomerId != null) == (c.Direction == PaymentDirection.In)
+                ? Allocation.Distribute(c.Amount, await OpenDocumentsAsync(c.CustomerId, c.SupplierId, ct), d => d.Balance)
+                    .Select(x => c.CustomerId != null ? new AllocationInput(x.Document.Id, null, x.Amount) : new AllocationInput(null, x.Document.Id, x.Amount)).ToList()
+                : [];
 
         await ApplyAsync(payment, allocations, ct);
 
@@ -232,6 +229,13 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
             payment.CashSessionId = session.Id;
             if (c.Method == PaymentMethod.Cash)
             {
+                if (c.Direction == PaymentDirection.Out)
+                {
+                    // Cash only leaves the drawer if it is there (CORE-01): load the session's movements, saved or not.
+                    await db.CashMovements.Where(m => m.CashSessionId == session.Id).LoadAsync(ct);
+                    if (!CashBalance.CanPayOut(session, c.Amount)) throw new DomainException("CASH_INSUFFICIENT", "Not enough cash in the drawer.");
+                }
+
                 db.CashMovements.Add(new CashMovement
                 {
                     CashSessionId = session.Id, PaymentId = payment.Id, At = DateTime.UtcNow, UserId = user.UserId,
@@ -267,7 +271,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
             {
                 var credit = await db.CreditNotes.FirstOrDefaultAsync(x => x.Id == creditNoteId && x.CustomerId == payment.CustomerId, ct) ?? throw new NotFoundException("CreditNote", creditNoteId);
                 if (credit.Status != CreditNoteStatus.Issued) throw new DomainException("CREDIT_NOTE_NOT_ISSUED", "Only an issued credit note can be refunded.");
-                if (a.Amount > credit.Available)
+                if (Allocation.Exceeds(a.Amount, credit.Available))
                 {
                     throw new DomainException("REFUND_EXCEEDS_CREDIT", $"{credit.Number}: amount exceeds the available credit.", new Dictionary<string, object?> { ["number"] = credit.Number, ["available"] = credit.Available });
                 }
@@ -280,7 +284,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
                 var invoice = db.Invoices.Local.FirstOrDefault(i => i.Id == invoiceId && i.CustomerId == payment.CustomerId)
                     ?? await db.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId && i.CustomerId == payment.CustomerId, ct) ?? throw new NotFoundException("Invoice", invoiceId);
                 if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only issued invoices can be paid.");
-                if (a.Amount > invoice.Balance) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.", new Dictionary<string, object?> { ["number"] = invoice.Number, ["balance"] = invoice.Balance });
+                if (Allocation.Exceeds(a.Amount, invoice.Balance)) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.", new Dictionary<string, object?> { ["number"] = invoice.Number, ["balance"] = invoice.Balance });
                 invoice.PaidAmount += a.Amount;
                 invoice.RefreshPaymentStatus();
             }
@@ -288,7 +292,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
             {
                 var invoice = await db.SupplierInvoices.FirstOrDefaultAsync(i => i.Id == supplierInvoiceId && i.SupplierId == payment.SupplierId, ct) ?? throw new NotFoundException("SupplierInvoice", supplierInvoiceId);
                 if (invoice.Status is SupplierInvoiceStatus.Draft or SupplierInvoiceStatus.Cancelled) throw new DomainException("INVOICE_NOT_ISSUED", "Only validated invoices can be paid.");
-                if (a.Amount > invoice.Balance) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.", new Dictionary<string, object?> { ["number"] = invoice.Number, ["balance"] = invoice.Balance });
+                if (Allocation.Exceeds(a.Amount, invoice.Balance)) throw new DomainException("ALLOCATION_TOO_LARGE", $"{invoice.Number}: amount exceeds the balance.", new Dictionary<string, object?> { ["number"] = invoice.Number, ["balance"] = invoice.Balance });
                 invoice.ApplyPayment(a.Amount);
             }
             else
@@ -305,7 +309,7 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
         var p = await db.Payments.Include(x => x.Allocations).FirstOrDefaultAsync(x => x.Id == c.Id, ct) ?? throw new NotFoundException("Payment", c.Id);
         EnsureCanHandle(p);
         if (p.Status == PaymentStatus.Cancelled) throw new DomainException("ALREADY_CANCELLED", "This payment is cancelled.");
-        if (c.Allocations.Sum(a => a.Amount) > p.Unallocated) throw new DomainException("ALLOCATION_EXCEEDS_REMAINDER", "Allocations exceed the unallocated amount of the payment.");
+        if (Allocation.Exceeds(c.Allocations.Sum(a => a.Amount), p.Unallocated)) throw new DomainException("ALLOCATION_EXCEEDS_REMAINDER", "Allocations exceed the unallocated amount of the payment.");
         var targets = c.Allocations.Select(a => a.InvoiceId ?? a.SupplierInvoiceId ?? a.CreditNoteId).ToList();
         if (targets.Distinct().Count() != targets.Count) throw new DomainException("ALLOCATION_DUPLICATE", "An invoice appears twice.");
         await ApplyAsync(p, c.Allocations, ct);
@@ -322,20 +326,14 @@ internal sealed class PaymentHandlers(IAppDbContext db, INumberSequence numbers,
             .OrderBy(x => x.DocumentDate).ThenBy(x => x.Number)
             .Select(x => new { x.Id, Available = x.TotalTtc - x.AllocatedAmount - x.RefundedAmount }).ToListAsync(ct);
         var available = credits.Sum(x => x.Available);
-        if (c.Amount > available)
+        if (Allocation.Exceeds(c.Amount, available))
         {
             throw new DomainException("REFUND_EXCEEDS_CREDIT", "The amount exceeds the customer's available credit.", new Dictionary<string, object?> { ["available"] = available });
         }
 
         // Oldest credit first; a single credit note takes the whole amount.
-        var left = c.Amount;
-        var allocations = new List<AllocationInput>();
-        foreach (var credit in credits.TakeWhile(_ => left > 0))
-        {
-            var take = Math.Min(left, credit.Available);
-            allocations.Add(new AllocationInput(null, null, take, credit.Id));
-            left -= take;
-        }
+        var allocations = Allocation.Distribute(c.Amount, credits, x => x.Available)
+            .Select(x => new AllocationInput(null, null, x.Amount, x.Document.Id)).ToList();
 
         // Cash leaves the drawer: the user's open session is required and records the cash out.
         Guid? session = null;

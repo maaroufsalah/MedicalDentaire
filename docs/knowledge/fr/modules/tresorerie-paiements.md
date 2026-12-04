@@ -4,7 +4,7 @@ titre: Paiements et sessions de caisse — encaissements, règlements fournisseu
 rôles: [administrateur, caissier, commercial, acheteur, comptable]
 mots-clés: [droit de timbre, timbre, période clôturée, clôture comptable, paiement, encaissement, règlement fournisseur, décaissement, espèces, chèque, virement, carte, contre-remboursement, numéro de chèque, échéance, imputation, facture ouverte, reste dû, avance, non imputé, annulation, chèque impayé, caisse, session de caisse, fond de caisse, dépense, apport, retrait, remboursement, clôture, espèces attendues, espèces comptées, écart, remboursement client, rembourser, crédit client, crédit disponible, avoir client, avoir fournisseur, avoirs imputés, relevé fournisseur, relevé client, solde, annulation de remboursement, remise des fonds, livreur, transporteur, frais transporteur, commission, écart de remise]
 langue: fr
-mis_à_jour: 2026-12-03
+mis_à_jour: 2026-12-04
 ---
 
 # Paiements et sessions de caisse
@@ -172,6 +172,7 @@ Solde fournisseur = total des restes dus de ses factures validées − avances v
 - Une remise des fonds validée met les espèces dans la session choisie sur la remise ; avec **Aucune (trésorerie)**, la règle ci-dessus s'applique (votre session ouverte, sinon trésorerie seule).
 - Un règlement fournisseur en espèces crée un mouvement **Dépense** dans votre session ouverte.
 - Un remboursement client en espèces crée un mouvement **Remboursement** dans votre session ouverte (obligatoire).
+- Comme une dépense ou un retrait, un règlement fournisseur ou un remboursement en espèces ne peut pas dépasser les espèces attendues de votre session : *exemple* fond de caisse 100,00, règlement fournisseur de 150,00 en espèces → refusé (« Pas assez d'espèces dans la caisse. ») ; 100,00 passe et les espèces attendues tombent à 0,00.
 - Les ventes en espèces du comptoir créent un mouvement **Vente** (montant dû seulement, la monnaie rendue n'est pas comptée).
 - Chèque, virement et carte ne changent pas les espèces attendues. Payés au comptoir, ils sont tout de même rattachés à la session : le bloc **Ventes et encaissements par mode** de la session montre tous les modes.
 
@@ -256,7 +257,7 @@ Sans **Voir les tiers**, le formulaire affiche : « Encaissez depuis la facture 
 | La session de caisse est fermée : ouvrez la caisse. | Mouvement ou vente sur une session clôturée. | Ouvrez une nouvelle session. |
 | Les montants imputés dépassent le reste non imputé du paiement. | **Imputer** plus que le non imputé. | Réduisez les montants. |
 | Une session est déjà ouverte sur cette caisse. | Deux ouvertures de la même caisse (deux postes en même temps). | Utilisez la session existante (**Voir la session**) ou créez une deuxième caisse. |
-| Pas assez d'espèces dans la caisse. | Dépense ou retrait supérieur aux espèces attendues. | Vérifiez le montant ; faites d'abord un Apport si de l'argent a été ajouté. |
+| Pas assez d'espèces dans la caisse. | Dépense, retrait, règlement fournisseur ou remboursement client en espèces supérieur aux espèces attendues de votre session ouverte. | Vérifiez le montant ; faites d'abord un Apport si de l'argent a été ajouté, ou réglez par chèque ou virement. |
 | Le montant ne peut pas être négatif. | Fond de caisse négatif. | Saisissez 0 ou le montant réel. |
 | Ouvrez votre session de caisse pour rembourser en espèces. | Remboursement en espèces sans session ouverte à votre nom. | Ouvrez la caisse, ou remboursez par chèque ou virement. |
 | Le montant dépasse le crédit disponible (… MAD). | Remboursement supérieur au crédit disponible. | Réduisez le montant. |

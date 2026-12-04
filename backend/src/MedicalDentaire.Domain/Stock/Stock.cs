@@ -108,6 +108,34 @@ public sealed class StockLevel : Entity, ITenantOwned
     public decimal Reserved { get; set; }
     public DateTime UpdatedAt { get; set; }
     public decimal Available => OnHand - Reserved;
+
+    /// <summary>An exit may only take free stock: what is reserved for an order is not available to anyone else.</summary>
+    public bool CanIssue(decimal quantity) => quantity <= Available;
+
+    public void Receive(decimal quantity)
+    {
+        if (quantity < 0) throw new DomainException("NEGATIVE_QUANTITY", "Stock lines carry positive quantities; the direction comes from the locations.");
+        OnHand += quantity;
+    }
+
+    public void Issue(decimal quantity)
+    {
+        if (quantity < 0) throw new DomainException("NEGATIVE_QUANTITY", "Stock lines carry positive quantities; the direction comes from the locations.");
+        if (!CanIssue(quantity)) throw new DomainException("INSUFFICIENT_STOCK", $"Not enough stock: available {Available:0.###}, requested {quantity:0.###}.");
+        OnHand -= quantity;
+    }
+
+    /// <summary>Reserves up to <paramref name="wanted"/> of the free stock; returns what was reserved (0 when nothing is free).</summary>
+    public decimal Reserve(decimal wanted)
+    {
+        var take = Math.Min(Available, wanted);
+        if (take <= 0) return 0;
+        Reserved += take;
+        return take;
+    }
+
+    /// <summary>Gives back reserved units (consumed by an exit or released); never below zero.</summary>
+    public void Release(decimal quantity) => Reserved -= Math.Max(0, Math.Min(quantity, Reserved));
 }
 
 public enum ReservationStatus { Active, Consumed, Released }

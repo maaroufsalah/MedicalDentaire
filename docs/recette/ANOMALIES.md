@@ -66,3 +66,13 @@ Contrôle AR (RTL) + sombre des nouveaux écrans (caisse plein écran, tickets, 
 | TOUR-07 | Caisse (plein écran) | Écran « Caisse fermée » sans titre de page (h1) : lecteurs d'écran sans repère, et le module 11 du scénario ne trouvait pas « Vente comptoir » (12 en cascade) | Mineure | Corrigé : titre « Vente comptoir » pour lecteurs d'écran |
 
 Passe finale (2026-12-04, version 2ecb437 avec POS magasin et journal d'activité, tenant guide remis à zéro) : **13 modules sur 13 verts**.
+
+## Campagne de tests du noyau (TEST-01)
+
+Tests unitaires et de propriétés (CsCheck) sur les règles de calcul du noyau, plus tests d'intégration ciblés.
+Gravité : **critique** (données fausses ou perte d'argent sans contournement) · **majeure** (résultat faux, contournement possible) · **mineure** (écart de centimes, confort).
+
+| ID | Gravité | Description | Cause | Correction |
+|---|---|---|---|---|
+| CORE-01 | majeure | Avec une session de caisse ouverte, un décaissement en espèces (paiement fournisseur, remboursement client) de 150,00 passait alors que le tiroir ne contenait que 100,00 : le solde théorique de la caisse devenait négatif (test `CashTests.A_cash_payment_out_cannot_take_more_than_the_drawer_holds`) | Seuls la sortie de caisse manuelle et le remboursement d'un retour au comptoir vérifiaient le contenu du tiroir ; l'enregistrement d'un paiement sortant en espèces ajoutait le mouvement sans contrôle | `cf4e856` : contrôle `CashBalance.CanPayOut` sur tout paiement sortant en espèces rattaché à une session (`CASH_INSUFFICIENT`) |
+| CORE-02 | mineure | Une ligne de facture rendue en plusieurs avoirs peut être créditée de quelques centimes de plus que facturé : 3 × 0,05 HT, TVA 10 % → facture TTC 0,17 ; trois avoirs de 1 → 3 × 0,06 = 0,18. L'excédent reste en crédit client remboursable (tests `CoreInvariantTests.Partial_credit_notes_never_credit_more_than_the_invoice_line_amount` et `Three_separate_returns_of_one_invoice_line_credit_exactly_the_invoiced_amount`, marqués `Skip`) | Chaque ligne d'avoir est arrondie au centime pour elle-même (HT puis TVA) ; rien ne plafonne le cumul des avoirs au montant de la ligne de facture | Non corrigé : décision métier attendue (le dernier retour d'une ligne crédite le reste exact de la ligne, ou écart de centimes accepté). La quantité créditée, elle, ne dépasse jamais la quantité facturée |

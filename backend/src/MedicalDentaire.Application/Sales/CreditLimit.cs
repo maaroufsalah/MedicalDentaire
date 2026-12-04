@@ -62,8 +62,8 @@ internal sealed class CustomerCredit(IAppDbContext db, ICurrentUser user, IAudit
             .Where(c => c.CustomerId == customerId && c.Status == CreditNoteStatus.Issued)
             .SumAsync(c => (decimal?)(c.TotalTtc - c.AllocatedAmount - c.RefundedAmount), ct) ?? 0;
 
-        var outstanding = Math.Max(0, invoices + uninvoiced - advances - credit);
-        return new CustomerCreditStatus(customerId, limit, invoices, uninvoiced, advances, credit, outstanding, limit > 0 ? limit - outstanding : null);
+        var outstanding = CreditLimitRule.Outstanding(invoices, uninvoiced, advances, credit);
+        return new CustomerCreditStatus(customerId, limit, invoices, uninvoiced, advances, credit, outstanding, CreditLimitRule.Remaining(limit, outstanding));
     }
 
     public async Task<string?> EnsureWithinLimitAsync(Guid customerId, decimal amount, string? overrideReason, string documentType, Guid documentId, string number, CancellationToken ct)
@@ -71,7 +71,7 @@ internal sealed class CustomerCredit(IAppDbContext db, ICurrentUser user, IAudit
         var status = await StatusAsync(customerId, ct);
 
         // A limit of 0 means "no limit set" (customer form, knowledge base).
-        if (status.CreditLimit <= 0 || status.Outstanding + amount <= status.CreditLimit) return null;
+        if (!CreditLimitRule.IsExceeded(status.CreditLimit, status.Outstanding, amount)) return null;
         var reason = overrideReason?.Trim();
         if (string.IsNullOrEmpty(reason))
         {

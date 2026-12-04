@@ -270,7 +270,7 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileService files
             .ToDictionary(l => l.Id, l => l.Serials);
         var lines = rows.Select(r => new TicketLine(r.Designation, r.Quantity, r.Quantity == 0 ? 0 : Math.Round((r.TotalHt + r.TotalTax) / r.Quantity, 2), r.DiscountPercent,
             r.TotalHt + r.TotalTax, r.DeliveryLineId is { } dl && serials.TryGetValue(dl, out var s) ? s : [])).ToList();
-        var taxes = rows.GroupBy(r => r.TaxRate).OrderBy(g => g.Key).Select(g => new TaxBreakdown(g.Key, g.Sum(r => r.TotalHt), g.Sum(r => r.TotalTax))).ToList();
+        var taxes = DocumentTotals.VatByRate(rows, r => r.TaxRate, r => r.TotalHt, r => r.TotalTax).Select(v => new TaxBreakdown(v.Rate, v.BaseHt, v.Tax)).ToList();
 
         var payments = await (from a in db.PaymentAllocations.AsNoTracking()
                               where a.InvoiceId == invoiceId
@@ -485,7 +485,7 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileService files
         }).ToList();
 
         // VAT per rate from the stored (rounded) lines: their sums are exactly the stored header totals.
-        var taxes = rows.GroupBy(r => r.TaxRate).OrderBy(g => g.Key).Select(g => new TaxBreakdown(g.Key, g.Sum(r => r.TotalHt), g.Sum(r => r.TotalTax))).ToList();
+        var taxes = DocumentTotals.VatByRate(rows, r => r.TaxRate, r => r.TotalHt, r => r.TotalTax).Select(v => new TaxBreakdown(v.Rate, v.BaseHt, v.Tax)).ToList();
         var totals = new PrintTotals(h.TotalHt, h.TotalTax, h.TotalTtc, taxes);
 
         var (company, logo) = await Company(ct);

@@ -3,6 +3,7 @@ using MedicalDentaire.Application.Common;
 using MedicalDentaire.Application.Messaging;
 using MedicalDentaire.Domain.Common;
 using MedicalDentaire.Domain.Purchasing;
+using MedicalDentaire.Domain.Stock;
 using Microsoft.EntityFrameworkCore;
 
 namespace MedicalDentaire.Application.Purchasing;
@@ -27,49 +28,38 @@ internal sealed class PurchaseCostAdjuster(IAppDbContext db, IAuditTrail audit) 
     public async Task<PurchasePriceVariance?> AdjustAsync(GoodsReceiptLine? receiptLine, Guid variantId, decimal quantity, decimal unitDifference,
         Guid? supplierInvoiceId, Guid? supplierCreditNoteId, DateOnly date, CancellationToken ct, bool revalueStock = true)
     {
-        unitDifference = Math.Round(unitDifference, 4, MidpointRounding.AwayFromZero);
+        unitDifference = WeightedAverageCost.RoundCost(unitDifference);
         if (unitDifference == 0 || quantity <= 0) return null;
 
         var variant = await db.Variants.FirstAsync(v => v.Id == variantId, ct);
         var onHand = await db.StockLevels.Where(l => l.VariantId == variantId).SumAsync(l => (decimal?)l.OnHand, ct) ?? 0;
 
         // Units of this receipt still in stock: what the receipt brought (net of returns), capped by what is on hand for its
-        // lot (lot-tracked items) or for the whole variant. The CUMP mixes receipts, so units sold are assumed to be the oldest
-        // ones first: the latest receipt is the one most likely still on the shelf. Without a receipt line nothing is revalued.
+        // lot (lot-tracked items) or for the whole variant. Without a receipt line nothing is revalued.
         var inStock = 0m;
         if (revalueStock && receiptLine is not null && onHand > 0)
         {
-            var fromReceipt = Math.Max(0, receiptLine.AcceptedQuantity - receiptLine.ReturnedQuantity);
             var shelf = receiptLine.LotId is { } lotId
                 ? await db.StockLevels.Where(l => l.VariantId == variantId && l.LotId == lotId).SumAsync(l => (decimal?)l.OnHand, ct) ?? 0
                 : onHand;
-            inStock = Math.Max(0, Math.Min(quantity, Math.Min(fromReceipt, Math.Min(shelf, onHand))));
+            inStock = WeightedAverageCost.UnitsStillInStock(quantity, receiptLine.AcceptedQuantity - receiptLine.ReturnedQuantity, shelf, onHand);
         }
 
-        var before = variant.AverageCost;
-        var after = before;
-        var stockAdjustment = 0m;
-        if (inStock > 0)
-        {
-            // New CUMP = (on hand × CUMP + units in stock × unit difference) / on hand; never below zero.
-            after = Math.Max(0, Math.Round(((onHand * before) + (inStock * unitDifference)) / onHand, 4, MidpointRounding.AwayFromZero));
-            stockAdjustment = Money.Round((after - before) * onHand);
-        }
-
+        var cost = WeightedAverageCost.Revalue(onHand, variant.AverageCost, quantity, inStock, unitDifference);
         var variance = new PurchasePriceVariance
         {
             VariantId = variantId, GoodsReceiptId = receiptLine?.GoodsReceiptId, GoodsReceiptLineId = receiptLine?.Id,
             SupplierInvoiceId = supplierInvoiceId, SupplierCreditNoteId = supplierCreditNoteId, VarianceDate = date,
-            Quantity = quantity, StockQuantity = inStock, UnitDifference = unitDifference, StockAdjustment = stockAdjustment,
+            Quantity = quantity, StockQuantity = inStock, UnitDifference = unitDifference, StockAdjustment = cost.StockAdjustment,
 
             // Whatever did not go into the stock value (sold or consumed units, rounding of the CUMP) is the variance: no silent loss.
-            Amount = Money.Round(quantity * unitDifference) - stockAdjustment,
-            AverageCostBefore = before, AverageCostAfter = after,
+            Amount = cost.Variance,
+            AverageCostBefore = cost.Before, AverageCostAfter = cost.After,
         };
-        variant.AverageCost = after;
+        variant.AverageCost = cost.After;
         db.PurchasePriceVariances.Add(variance);
         audit.Record("PurchaseCostAdjusted", nameof(PurchasePriceVariance), variance.Id,
-            new { variantId, quantity, inStock, unitDifference, before, after, variance.StockAdjustment, variance.Amount, supplierInvoiceId, supplierCreditNoteId });
+            new { variantId, quantity, inStock, unitDifference, before = cost.Before, after = cost.After, variance.StockAdjustment, variance.Amount, supplierInvoiceId, supplierCreditNoteId });
         return variance;
     }
 }

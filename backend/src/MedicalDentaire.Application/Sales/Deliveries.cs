@@ -130,13 +130,9 @@ internal sealed class DeliveryHandlers(IAppDbContext db, INumberSequence numbers
                                        && (lot == null || (lot.Status == LotStatus.Active && (lot.ExpiryDate == null || lot.ExpiryDate >= today)))
                                  orderby lot == null ? DateOnly.MaxValue : lot.ExpiryDate ?? DateOnly.MaxValue, lot == null ? DateTime.MaxValue : lot.CreatedAt
                                  select new { l.LocationId, l.LotId, Free = l.OnHand - l.Reserved + reservedForMe }).ToListAsync(ct);
-            foreach (var source in sources)
+            foreach (var (source, take) in FefoPicker.Pick(sources, remaining, s => s.Free))
             {
-                if (remaining <= 0) break;
-                var take = Math.Min(source.Free, remaining);
-                if (take <= 0) continue;
                 delivery.Lines.Add(new DeliveryNoteLine { SalesOrderLineId = line.Id, VariantId = line.VariantId, Quantity = take, LocationId = source.LocationId, LotId = source.LotId });
-                remaining -= take;
             }
         }
 

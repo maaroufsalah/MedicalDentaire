@@ -150,7 +150,7 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IA
         var totals = await db.Payments.AsNoTracking().Where(p => p.CashSessionId == s.Id && p.Status == PaymentStatus.Validated)
             .GroupBy(p => p.Method).Select(g => new { g.Key, Sum = g.Sum(p => p.Direction == PaymentDirection.In ? p.Amount : -p.Amount) }).ToListAsync(ct);
         return new CashSessionDto(s.Id, s.Number, s.CashRegisterId, s.CashRegister!.Name, s.CashRegister.WarehouseId, users.GetValueOrDefault(s.OpenedBy) ?? "", s.OpenedAt, s.OpeningFloat,
-            s.ClosedAt, s.Status == CashSessionStatus.Open ? s.OpeningFloat + s.Movements.Sum(m => m.Amount) : s.ExpectedAmount, s.CountedAmount, s.Difference, s.Status,
+            s.ClosedAt, s.Status == CashSessionStatus.Open ? CashBalance.Expected(s) : s.ExpectedAmount, s.CountedAmount, s.Difference, s.Status,
             totals.ToDictionary(t => t.Key.ToString(), t => t.Sum),
             s.Movements.OrderByDescending(m => m.At).Select(m => new CashMovementDto(m.Id, m.Type, m.Amount, m.Reason, m.At, m.UserId is { } uid ? users.GetValueOrDefault(uid) : null)).ToList());
     }
@@ -184,7 +184,7 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IA
     {
         var s = await OpenSessionAsync(c.SessionId, ct);
         var amount = c.Type == CashMovementType.CashIn ? c.Amount : -c.Amount;
-        if (amount < 0 && s.OpeningFloat + s.Movements.Sum(m => m.Amount) + amount < 0) throw new DomainException("CASH_INSUFFICIENT", "Not enough cash in the drawer.");
+        if (amount < 0 && !CashBalance.CanPayOut(s, -amount)) throw new DomainException("CASH_INSUFFICIENT", "Not enough cash in the drawer.");
         db.CashMovements.Add(new CashMovement { CashSessionId = s.Id, Type = c.Type, Amount = amount, Reason = c.Reason.Trim(), At = DateTime.UtcNow, UserId = user.UserId });
         audit.Record("CashMovement", nameof(CashSession), s.Id, new { c.Type, c.Amount, c.Reason });
         await db.SaveChangesAsync(ct);
@@ -194,9 +194,9 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IA
     public async Task<CashSessionDto> Handle(CloseCashSession c, CancellationToken ct)
     {
         var s = await OpenSessionAsync(c.SessionId, ct);
-        s.ExpectedAmount = s.OpeningFloat + s.Movements.Sum(m => m.Amount);
+        s.ExpectedAmount = CashBalance.Expected(s);
         s.CountedAmount = c.CountedAmount;
-        s.Difference = c.CountedAmount - s.ExpectedAmount;
+        s.Difference = CashBalance.Difference(c.CountedAmount, s.ExpectedAmount);
         s.ClosedAt = DateTime.UtcNow;
         s.ClosedBy = user.UserId;
         s.Notes = c.Notes;
