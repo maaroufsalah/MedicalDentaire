@@ -23,7 +23,7 @@ import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api-client';
 import { useApiErrorHandler } from '@/lib/errors';
 import { revalidateShowcase } from '@/lib/showcase-actions';
-import { useCan } from '@/lib/session';
+import { useCan, useSession } from '@/lib/session';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const IMAGE_MAX_BYTES = 4 * 1024 * 1024;
@@ -34,6 +34,7 @@ export default function ShowcaseSettingsPage() {
   const tc = useTranslations('common');
   const ts = useTranslations('settings.sectors');
   const can = useCan();
+  const session = useSession();
   const locale = useLocale();
   const confirm = useConfirm();
   const onError = useApiErrorHandler();
@@ -49,6 +50,7 @@ export default function ShowcaseSettingsPage() {
   const content = draft ?? data?.content ?? null;
   const published = publishedDraft ?? data?.isPublished ?? true;
 
+  if (!session.data) return null;
   if (!allowed) return <StateMessage title={tc('forbidden')} />;
   if (error) return <StateMessage title={tc('loadError')} />;
   if (isLoading || !data || !content) return <p className="text-muted-foreground p-6 text-sm">{tc('loading')}</p>;
