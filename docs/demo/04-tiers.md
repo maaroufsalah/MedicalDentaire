@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # 04 · Tiers (fournisseur et clients)
 
 Durée estimée : 10 min

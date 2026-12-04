@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # Parcours écran — modules 05 à 07 (libellés FR exacts)
 
 Chemins de menu, boutons et champs tels qu'affichés en français, suivis par les scripts `frontend/e2e/demo/05…07`.

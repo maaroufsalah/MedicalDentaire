@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # Guide de démonstration et de recette — vue d'ensemble
 
 > Ce guide se suit à la main dans l'entreprise de démonstration « Démo Guide », en accès interne (tunnel SSH, voir `docs/DEPLOY.md` « Internal access ») : elle n'est pas accessible depuis https://altima.ma.

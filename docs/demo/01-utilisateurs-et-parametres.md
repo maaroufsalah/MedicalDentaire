@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # 01 · Utilisateurs et paramètres
 
 Durée estimée : 20 min

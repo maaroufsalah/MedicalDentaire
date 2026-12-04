@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # 10 · Paiements
 
 Durée estimée : 10 min

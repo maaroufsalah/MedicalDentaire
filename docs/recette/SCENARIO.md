@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # Scénario fil rouge — référence chiffrée de la recette
 
 Référence unique des données et des résultats attendus. Les scripts Playwright (`frontend/e2e/demo/`), le guide

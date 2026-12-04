@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # 12 · Analyse du chiffre d'affaires et contrôles de fin
 
 Durée estimée : 15 min

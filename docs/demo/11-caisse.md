@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # 11 · Caisse (vente comptoir)
 
 Durée estimée : 15 min

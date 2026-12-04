@@ -2,6 +2,14 @@
 
 This file is the single source for resuming work. Read it first, then `ARCHITECTURE.md` §8 (decisions) and `DATA_MODEL.md`.
 
+## Lot STORAGE + IDENTITY + SITE + UI fixes + test plan (2026-12-04)
+
+- **STORAGE-01** (D121–D127): `IFileStorage` (local, S3-ready via `Storage:Provider`), table `file_objects` (ex-`stored_files`, ids kept), tree `/opt/medicaldentaire/storage/tenants/{tenantId}/{branding | vitrine | products/{productId}/images | documents/{type}/{yyyy}/{numéro}.pdf | attachments/{entity}/{id} | imports/{yyyy-mm} | exports}`. Magic-byte checks (PNG/JPG/WEBP/PDF/XLSX/ICO, no SVG), size per category, EXIF stripped, SHA-256. Private files: `/api/files/{id}` (tenant + session) or 5-min signed link `/api/files/{id}/link`; public: `/api/public/files/{id}` (immutable cache). Validated documents archived once and served byte for byte (hash checked); storage worker (5 min) archives recent validations, moves pre-existing files into the tree, purges exports > 7 days. Product imports keep the workbook. Daily host backup covers the whole storage folder (checked: `pghote_medicaldentaire-storage_20261204_031501.tar.zst`).
+- **BRAND-01** (D128–D129): Paramètres → Société → **Identité visuelle**, 8 slots with fallbacks (`GET/POST/DELETE /api/settings/branding/{primary|vertical|dark|symbol|monochrome|favicon|app-icon-180|app-icon-512}`); used by ERP shell (open / collapsed / phone), sign-in (vertical), public header (dark mode swap) and dark footer, A4 PDFs (vertical + symbol watermark), tickets (monochrome), favicon, apple-touch-icon, `/manifest.webmanifest`.
+- **SITE-02** (D130–D131): `/api/public/site` now returns `catalog` (categories « Visible sur le site » + up to 12 featured products, prices only if « Afficher les prix sur le site ») and `services` (`/api/settings/showcase/services`, `…/adopt`, `…/categories`, product `/api/catalog/products/{id}/site|image`). ICE/RC/IF hidden on the site unless « Afficher les mentions légales sur le site ».
+- **UI** (D132): eye toggle on every password field (`PasswordInput`), global cursor rules in the base layer, public footer without legal ids.
+- **Test plan**: `docs/recette/PLAN_DE_TEST_A_Z.md` + `.pdf` (Parts A / B / C); `docs/demo/*` and older recette scripts point to it.
+
 ## Domain altima.ma (2026-12-04)
 
 `altima.ma` is the default domain of the application on the VPS (vhost `deploy/nginx/medicaldentaire-altima.conf`, certificate `altima.ma` covering `www.altima.ma`, which redirects 301 to `https://altima.ma`). The former recette sub-domain, its vhost and its certificate are removed; **delete its DNS record in Cloudflare**. Tenant `demo` renamed « Altima Solutions » and owns the domain `altima.ma` (company and public-site name « Altima Solutions », neutral placeholder logo until the real one). New rule: on a tenant's domain only that tenant's accounts sign in, so « Démo Guide » is internal only (SSH tunnel, §5).

@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # 05 · Achats (commande fournisseur)
 
 Durée estimée : 10 min

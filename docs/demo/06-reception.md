@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # 06 · Réception, coût moyen (CUMP), facture et avoir fournisseur
 
 Durée estimée : 35 min

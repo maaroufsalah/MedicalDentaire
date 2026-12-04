@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # 09 · Livraisons
 
 Durée estimée : 25 min

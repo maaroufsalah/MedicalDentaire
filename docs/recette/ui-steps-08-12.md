@@ -1,3 +1,5 @@
+> Remplacé par docs/recette/PLAN_DE_TEST_A_Z.md
+
 # Parcours écran par écran — modules 08 à 12
 
 Chemins de menu, boutons et champs exacts de l'interface FR (`frontend/messages/fr.json`), dans l'ordre des scripts
