@@ -93,13 +93,13 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
                     await ConsumeReservationAsync(orderLine, line.Quantity - consumed.GetValueOrDefault(line), ct);
                 }
                 var level = await LockLevelAsync(variant.Id, from, lot?.Id, ct);
-                if (level is null || level.Available < line.Quantity)
+                if (level is null || !level.CanIssue(line.Quantity))
                 {
                     throw new DomainException("INSUFFICIENT_STOCK",
                         $"Not enough stock for {variant.Sku}{(lot is null ? "" : " lot " + lot.LotNumber)}: available {level?.Available ?? 0:0.###}, requested {line.Quantity:0.###}.");
                 }
 
-                level.OnHand -= line.Quantity;
+                level.Issue(line.Quantity);
                 level.UpdatedAt = DateTime.UtcNow;
             }
 
@@ -109,7 +109,7 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
                 {
                     TenantId = TenantId, VariantId = variant.Id, LocationId = to, LotId = lot?.Id,
                 }).Entity;
-                level.OnHand += line.Quantity;
+                level.Receive(line.Quantity);
                 level.UpdatedAt = DateTime.UtcNow;
             }
 
@@ -221,9 +221,7 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
         var localIds = local.Select(l => l.Id).ToList();
         var onHand = (await db.StockLevels.Where(l => l.VariantId == variant.Id && !localIds.Contains(l.Id)).SumAsync(l => (decimal?)l.OnHand, ct) ?? 0)
             + local.Sum(l => l.OnHand);
-        variant.AverageCost = onHand <= 0
-            ? unitCost
-            : Math.Round(((onHand * variant.AverageCost) + (quantity * unitCost)) / (onHand + quantity), 4, MidpointRounding.AwayFromZero);
+        variant.AverageCost = WeightedAverageCost.AfterReceipt(onHand, variant.AverageCost, quantity, unitCost);
     }
 
     /// <summary>Row lock on the level (FOR UPDATE) so two concurrent exits can never both take the last unit.</summary>
@@ -256,9 +254,8 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
         {
             if (remaining <= 0) break;
             var level = await db.StockLevels.FromSqlInterpolated($"SELECT * FROM stock_levels WHERE id = {id} FOR UPDATE").AsTracking().FirstAsync(ct);
-            var take = Math.Min(level.Available, remaining);
+            var take = level.Reserve(remaining);
             if (take <= 0) continue;
-            level.Reserved += take;
             remaining -= take;
             db.StockReservations.Add(new StockReservation
             {
@@ -278,7 +275,7 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
             if (remaining <= 0) break;
             var level = await db.StockLevels.FromSqlInterpolated($"SELECT * FROM stock_levels WHERE id = {r.StockLevelId} FOR UPDATE").AsTracking().FirstAsync(ct);
             var release = Math.Min(r.Quantity, remaining);
-            level.Reserved -= release;
+            level.Release(release);
             r.Quantity -= release;
             remaining -= release;
             if (r.Quantity == 0) r.Status = ReservationStatus.Released;
@@ -332,7 +329,7 @@ internal sealed class StockEngine(IAppDbContext db, ITenantContext tenant, ICurr
             if (remaining <= 0) break;
             var level = await db.StockLevels.FromSqlInterpolated($"SELECT * FROM stock_levels WHERE id = {r.StockLevelId} FOR UPDATE").AsTracking().FirstAsync(ct);
             var take = Math.Min(r.Quantity, remaining);
-            level.Reserved -= take;
+            level.Release(take);
             r.Quantity -= take;
             remaining -= take;
             if (r.Quantity == 0) r.Status = ReservationStatus.Consumed;
