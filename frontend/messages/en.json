@@ -2882,7 +2882,8 @@
       "CompanyFaviconRemoved": "{actor} removed the site icon",
       "ShowcaseTemplateApplied": "{actor} applied the public website template",
       "AccountMappingsUpdated": "{actor} changed the account mapping",
-      "RoleDeleted": "{actor} deleted {entity} {label}"
+      "RoleDeleted": "{actor} deleted {entity} {label}",
+      "AppearanceUpdated": "{actor} changed the company colour palette"
     },
     "fields": {
       "Name": "Name",

@@ -2882,7 +2882,8 @@
       "CompanyFaviconRemoved": "{actor} a retiré l'icône du site",
       "ShowcaseTemplateApplied": "{actor} a appliqué le modèle du site vitrine",
       "AccountMappingsUpdated": "{actor} a modifié le paramétrage des comptes",
-      "RoleDeleted": "{actor} a supprimé {entity} {label}"
+      "RoleDeleted": "{actor} a supprimé {entity} {label}",
+      "AppearanceUpdated": "{actor} a changé la palette de couleurs de la société"
     },
     "fields": {
       "Name": "Nom",

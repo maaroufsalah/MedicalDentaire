@@ -2882,7 +2882,8 @@
       "CompanyFaviconRemoved": "أزال {actor} أيقونة الموقع",
       "ShowcaseTemplateApplied": "طبّق {actor} نموذج الموقع التعريفي",
       "AccountMappingsUpdated": "عدّل {actor} إعداد الحسابات",
-      "RoleDeleted": "حذف {actor} {entity} {label}"
+      "RoleDeleted": "حذف {actor} {entity} {label}",
+      "AppearanceUpdated": "غيّر {actor} لوحة ألوان الشركة"
     },
     "fields": {
       "Name": "الاسم",
