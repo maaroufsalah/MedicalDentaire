@@ -104,7 +104,7 @@ export const navigation: NavSection[] = [
       { key: 'emailSettings', href: '/settings/email', icon: Mail, permission: 'Settings.View' },
       { key: 'posSettings', href: '/settings/pos', icon: Store, permission: 'Settings.View' },
       { key: 'users', href: '/settings/users', icon: ShieldCheck, permission: 'Users.View' },
-      { key: 'audit', href: '/settings/audit', icon: History, permission: 'Audit.View' },
+      { key: 'audit', href: '/settings/activity', icon: History, permission: 'Audit.View' },
     ],
   },
 ];

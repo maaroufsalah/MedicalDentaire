@@ -90,7 +90,7 @@ Les quantités refusées n'entrent pas en stock et restent dues sur la commande.
 2. Choisissez le **Fournisseur**, l'**Entrepôt** et saisissez le **N° BL fournisseur**.
 3. Cliquez sur **Créer**, puis scannez et validez comme en 3.2.
 
-Toutes les lignes apparaissent en écart **Excédent** (rien n'était commandé). Cette action est réservée à un droit spécifique et tracée dans le journal d'audit.
+Toutes les lignes apparaissent en écart **Excédent** (rien n'était commandé). Cette action est réservée à un droit spécifique et tracée dans le journal d'activité.
 
 ### 3.6 Annuler une réception
 

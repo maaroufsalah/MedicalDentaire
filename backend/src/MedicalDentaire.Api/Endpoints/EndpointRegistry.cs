@@ -7,6 +7,7 @@ internal static class EndpointRegistry
     {
         api.MapAuth();
         api.MapSettings();
+        api.MapAudit();
         api.MapCatalog();
         api.MapPartners();
         api.MapStock();

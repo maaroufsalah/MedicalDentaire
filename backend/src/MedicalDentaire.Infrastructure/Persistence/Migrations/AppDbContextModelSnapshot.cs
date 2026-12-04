@@ -264,6 +264,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("entity_id");
 
+                    b.Property<string>("EntityLabel")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("entity_label");
+
                     b.Property<string>("EntityType")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -274,6 +279,33 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("ip");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("module");
+
+                    b.Property<string>("ParentId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("parent_id");
+
+                    b.Property<string>("ParentLabel")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("parent_label");
+
+                    b.Property<string>("ParentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("parent_type");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -288,6 +320,16 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<string>("UserName")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("user_name");
+
+                    b.Property<string>("UserRole")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("user_role");
+
                     b.HasKey("Id")
                         .HasName("pk_audit_logs");
 
@@ -299,6 +341,12 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "EntityType", "EntityId")
                         .HasDatabaseName("ix_audit_logs_tenant_id_entity_type_entity_id");
+
+                    b.HasIndex("TenantId", "ParentType", "ParentId")
+                        .HasDatabaseName("ix_audit_logs_tenant_id_parent_type_parent_id");
+
+                    b.HasIndex("TenantId", "UserId", "At")
+                        .HasDatabaseName("ix_audit_logs_tenant_id_user_id_at");
 
                     b.ToTable("audit_logs", (string)null);
                 });

@@ -87,7 +87,7 @@ mis_à_jour: 2026-12-03
 
 ### 3.10 Rouvrir une période (administrateur uniquement)
 1. Même onglet, **Rouvrir** → **Rouvrir à partir du** (date) et **Motif** (obligatoire) → **Rouvrir**.
-2. La date de clôture recule à la veille de la date choisie ; l'opération est tracée (historique et journal d'audit).
+2. La date de clôture recule à la veille de la date choisie ; l'opération est tracée (historique et journal d'activité).
 
 ## 4. Règles métier et calculs
 

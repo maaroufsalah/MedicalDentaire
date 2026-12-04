@@ -110,7 +110,7 @@ Attention à la portée :
 - La Clinique Atlas rapporte ses 80 flacons (CUMP 22,50 MAD) : avoir avec retour en stock, mouvement **Retour client** de 80 × 22,50 = 1 800,00 MAD. Clients livrés affiche désormais −80 pour la clinique ; stock restant 120 flacons, tous bloqués.
 - Les 120 flacons sont renvoyés au fournisseur par un retour fournisseur depuis la réception d'origine.
 
-Le blocage, comme le déblocage, est enregistré dans le journal d'audit.
+Le blocage, comme le déblocage, est enregistré dans le journal d'activité.
 
 ## 7. Pourquoi la validation d'un inventaire répond-elle « Stock insuffisant. » ?
 

@@ -102,7 +102,13 @@ internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
     {
         b.Property(x => x.Changes).HasColumnType("jsonb");
         b.Property(x => x.EntityId).HasMaxLength(64);
+        b.Property(x => x.ParentId).HasMaxLength(64);
+        b.Property(x => x.ParentType).HasMaxLength(100);
+        b.Property(x => x.Kind).HasMaxLength(20);
+        b.Property(x => x.Module).HasMaxLength(40);
         b.HasIndex(x => new { x.TenantId, x.At });
         b.HasIndex(x => new { x.TenantId, x.EntityType, x.EntityId });
+        b.HasIndex(x => new { x.TenantId, x.ParentType, x.ParentId });
+        b.HasIndex(x => new { x.TenantId, x.UserId, x.At });
     }
 }

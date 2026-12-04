@@ -77,7 +77,7 @@ Si le client précise qu'il paie d'abord la facture la plus récente, saisissez 
    - le paiement passe en **Annulé** (il reste visible, avec le motif dans les notes) ;
    - FA-2026-00018 retrouve **4 200,00 MAD** de reste dû et redevient **Émise** ; si l'échéance est passée, elle apparaît avec le filtre « En retard uniquement » ;
    - le solde de Pharmacie Al Amal remonte de 4 200,00 MAD ;
-   - l'annulation est inscrite au **Journal d'audit**.
+   - l'annulation est inscrite au **Journal d'activité**.
 4. Quand le client régularise (ex. virement de 4 200,00 MAD), enregistrez un nouvel encaissement.
 
 Un chèque ne passe pas par le tiroir-caisse : son annulation ne change pas les espèces attendues. En revanche, un paiement en **espèces** dont la session est déjà clôturée ne peut plus être annulé (« Ce paiement en espèces appartient à une session de caisse clôturée… ») : enregistrez un **Retrait** avec motif dans la session en cours.

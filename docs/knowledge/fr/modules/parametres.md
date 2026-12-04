@@ -1,10 +1,10 @@
 ---
 module: parametres
-titre: Paramètres — société, TVA, conditions de paiement, numérotation, utilisateurs et rôles, langue et thème, journal d'audit, recherche globale
+titre: Paramètres — société, TVA, conditions de paiement, numérotation, utilisateurs et rôles, langue et thème, journal d'activité, recherche globale
 rôles: [administrateur, comptable]
-mots-clés: [comptabilité et conformité, droit de timbre, délai par défaut, 60 jours, loi 69-21, balance âgée, tranches, régime de TVA, débits, encaissements, comptes comptables, CGNC, clôture de période, rouvrir une période, paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'audit, recherche globale, Ctrl+K, avoir fournisseur, AVF, responsable stock, valider un ajustement, préparer des avoirs, émettre et imputer des avoirs, déroger au plafond de crédit, e-mail, SMTP, serveur d'envoi, activer l'envoi d'e-mails, e-mail de test, modèles d'e-mail, niveaux de relance, envoyer des documents par e-mail, relancer les clients]
+mots-clés: [comptabilité et conformité, droit de timbre, délai par défaut, 60 jours, loi 69-21, balance âgée, tranches, régime de TVA, débits, encaissements, comptes comptables, CGNC, clôture de période, rouvrir une période, paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'activité, recherche globale, Ctrl+K, avoir fournisseur, AVF, responsable stock, valider un ajustement, préparer des avoirs, émettre et imputer des avoirs, déroger au plafond de crédit, e-mail, SMTP, serveur d'envoi, activer l'envoi d'e-mails, e-mail de test, modèles d'e-mail, niveaux de relance, envoyer des documents par e-mail, relancer les clients]
 langue: fr
-mis_à_jour: 2026-12-03
+mis_à_jour: 2026-12-04
 ---
 
 # Paramètres
@@ -15,7 +15,7 @@ Le menu **Paramètres** regroupe ce qui se règle une fois pour toute l'entrepri
 - **Société** : l'identité légale et les coordonnées imprimées sur les documents ;
 - **TVA et conditions** : les taux de TVA, les conditions de paiement et la numérotation des documents ;
 - **Utilisateurs et rôles** : qui se connecte et ce que chacun a le droit de faire ;
-- **Journal d'audit** : qui a fait quoi, quand ;
+- **Journal d'activité** : qui a fait quoi, quand ;
 - **Comptabilité et conformité** : droit de timbre, délais de paiement (loi 69-21), régime de TVA, comptes comptables et clôture de période (détail dans [comptabilite.md](comptabilite.md)) ;
 - **E-mail** : le serveur d'envoi des e-mails (désactivé par défaut), les modèles de messages FR/AR et les niveaux de relance (détail dans [emails-relances.md](emails-relances.md)).
 
@@ -32,7 +32,7 @@ On y rattache aussi les réglages personnels disponibles partout (langue, thème
 - **Séquence (numérotation)** : un compteur par type de document et par année, au format `PRÉFIXE-ANNÉE-NUMÉRO` (ex. `FA-2026-00007`). Le compteur ne recule jamais.
 - **Utilisateur** : une personne qui se connecte avec son e-mail. Il a une langue préférée et un ou plusieurs rôles.
 - **Rôle** : un ensemble de **permissions** (ex. « Encaisser », « Valider une réception »). Le rôle **Administrator** a toutes les permissions et ne peut pas être modifié.
-- **Journal d'audit** : la liste horodatée des actions sensibles (validations, paiements, annulations, ouverture et clôture de caisse, changements de numérotation…).
+- **Journal d'activité** : la liste horodatée de toutes les actions (créations, modifications avec valeur avant → après, suppressions, validations, paiements, annulations, ouverture et clôture de caisse, changements de numérotation, de rôles et de permissions), en phrases lisibles. Il ne se modifie ni ne se supprime.
 
 ## 3. Procédures pas à pas
 
@@ -93,10 +93,11 @@ Pour modifier : icône crayon (l'e-mail ne se modifie pas ; décochez **Actif** 
 3. Saisissez le **Nom**, puis cochez les permissions, regroupées par module (Paramètres, Utilisateurs, Audit, Catalogue, Tiers, Stock, Achats, Ventes, Paiements, Caisse, Tableau de bord, Livraisons, Comptabilité, E-mail).
 4. Enregistrez. Les utilisateurs concernés reçoivent leurs nouveaux droits ; le menu n'affiche que les écrans autorisés.
 
-### 3.7 Consulter le journal d'audit
-1. Menu **Paramètres › Journal d'audit**.
-2. Filtrez par période (**Du** / **Au**).
-3. Colonnes : **Date**, **Utilisateur**, **Action**, **Élément**, **Détails** (valeurs enregistrées, ex. montant, motif, écart).
+### 3.7 Consulter le journal d'activité
+1. Menu **Paramètres › Journal d'activité**.
+2. Filtrez par utilisateur, module, type d'action, document ou numéro et période (**Du** / **Au**).
+3. Chaque action se lit comme une phrase (« Karim (Magasinier) a validé la réception BR-2026-00008 : … ») ; **Détails** déplie les valeurs avant → après et les lignes.
+4. Détail complet, exemples et export Excel : [Journal d'activité](journal-activite.md).
 
 ### 3.8 Changer la langue et le thème
 - **Langue** : bouton de langue dans la barre du haut (Français, العربية, English). En arabe, l'écran passe de droite à gauche.
@@ -164,7 +165,7 @@ Préfixes fournis : `FA` (facture), `FF` (facture fournisseur), `ENC` (encaissem
 | Voir les utilisateurs | Voir **Utilisateurs et rôles** |
 | Gérer les utilisateurs | Créer, modifier, désactiver un utilisateur, réinitialiser son mot de passe |
 | Gérer les rôles | Créer, modifier, supprimer un rôle |
-| Voir le journal d'audit | Accéder au **Journal d'audit** |
+| Voir le journal d'activité | Accéder au **Journal d'activité** |
 | Rouvrir une période clôturée | **Rouvrir** une période dans **Comptabilité et conformité** (motif obligatoire, administrateur uniquement) |
 
 Rôles de démonstration : seul l'**Administrateur** a ces permissions. Les rôles Magasinier, Responsable stock, Commercial, Acheteur et Caissier n'ont pas accès au menu Paramètres ; le Comptable peut le consulter sans le modifier.
@@ -223,7 +224,7 @@ Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock 
 **Paramètres › Utilisateurs et rôles**, onglet **Rôles**, modifiez son rôle et cochez « Valider un inventaire » dans le module Stock. Vous pouvez aussi lui attribuer en plus le rôle **Responsable stock**, qui valide inventaires et ajustements.
 
 **Qui peut forcer une commande au-delà du plafond de crédit ?**
-Seuls les utilisateurs ayant « Déroger au plafond de crédit » (l'Administrateur dans la démonstration). Réservez ce droit à la direction : chaque dérogation est inscrite au journal d'audit avec son motif.
+Seuls les utilisateurs ayant « Déroger au plafond de crédit » (l'Administrateur dans la démonstration). Réservez ce droit à la direction : chaque dérogation est inscrite au journal d'activité avec son motif.
 
 **Comment activer l'envoi des factures par e-mail ?**
 **Paramètres → E-mail** : renseignez le serveur SMTP fourni par votre hébergeur (ex. port 587, **STARTTLS**), l'**Adresse de l'expéditeur**, **Enregistrer**, faites **Envoyer un e-mail de test**, puis cochez **Activer l'envoi d'e-mails** et **Enregistrer**. Donnez ensuite le droit « Envoyer des documents par e-mail » aux rôles concernés.
@@ -235,10 +236,10 @@ Le menu n'affiche que les écrans autorisés par ses rôles. Ajoutez la permissi
 Non. Le compteur ne recule jamais, pour garantir une numérotation légale continue. Vous pouvez changer le préfixe et le nombre de chiffres.
 
 **Un employé quitte l'entreprise.**
-Décochez **Actif** sur son compte : il ne peut plus se connecter, et ses actions restent dans le journal d'audit.
+Décochez **Actif** sur son compte : il ne peut plus se connecter, et ses actions restent dans le journal d'activité.
 
 **Comment savoir qui a annulé un paiement ?**
-**Paramètres › Journal d'audit** : l'action d'annulation indique l'utilisateur, la date et le motif dans **Détails**.
+**Paramètres › Journal d'activité** : l'action d'annulation indique l'utilisateur, la date et le motif dans **Détails**.
 
 **Quels sont les rôles de démonstration ?**
 Administrateur, Magasinier, Responsable stock, Commercial, Acheteur, Caissier, Comptable et Livreur (noms affichés dans la langue de l'interface). Vous pouvez créer vos propres rôles.

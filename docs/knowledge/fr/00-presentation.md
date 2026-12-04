@@ -32,7 +32,7 @@ Le menu latéral est organisé en sections :
 | **Ventes** | Devis, Commandes client, Bons de livraison, Factures, Avoirs, Relances |
 | **Livraisons** | Expéditions, Tournées, Ma tournée (livreur), Remises des fonds, Transporteurs |
 | **Caisse et paiements** | Vente comptoir, Sessions de caisse, Paiements |
-| **Paramètres** | Société, TVA et conditions, Comptabilité et conformité, E-mail, Utilisateurs et rôles, Journal d'audit |
+| **Paramètres** | Société, TVA et conditions, Comptabilité et conformité, E-mail, Utilisateurs et rôles, Journal d'activité |
 
 ## Comment les modules s'enchaînent
 Le circuit principal suit le trajet de la marchandise et de l'argent :
@@ -78,6 +78,6 @@ Les documents (commandes, bons de livraison, factures, avoirs…) portent un num
 
 ## Sécurité et contrôle
 - Chaque utilisateur se connecte avec son e-mail et son mot de passe.
-- Les actions sensibles sont enregistrées dans le **Journal d'audit** (qui a fait quoi, quand).
+- Les actions sensibles sont enregistrées dans le **Journal d'activité** (qui a fait quoi, quand).
 - Une facture émise ne se modifie plus : on la corrige par un avoir.
 - Les opérations sensibles sont validées par une deuxième personne : le responsable stock valide les ajustements et inventaires, le comptable émet les avoirs préparés par les commerciaux, seul un utilisateur habilité peut déroger au plafond de crédit.

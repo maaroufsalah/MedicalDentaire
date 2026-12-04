@@ -26,7 +26,7 @@ Le rôle de démonstration **Comptable** (nom technique Accounting) est fourni a
 | E-mail | Envoyer des documents par e-mail |
 | Paiements | Voir les paiements, Encaisser, Décaisser |
 | Caisse | Voir la caisse |
-| Audit | Voir le journal d'audit |
+| Audit | Voir le journal d'activité |
 | Paramètres | Voir les paramètres |
 | Comptabilité | Voir et exporter les états comptables, Clôturer une période |
 | Livraisons | Voir les livraisons, Gérer les remises des fonds |
@@ -54,7 +54,7 @@ Ajouter **Modifier les paramètres** seulement si le comptable doit gérer lui-m
 - **Remises des fonds** (contre-remboursement) : Livraisons → Remises des fonds. Le panneau **Fonds à remettre** regroupe par livreur ou transporteur l'argent encaissé à la livraison ; **Créer la remise**, saisir **Remis** par expédition (et le **Motif de l'écart** si besoin), **Enregistrer**, puis **Valider la remise** (droit « Encaisser » nécessaire). Chaque expédition donne un encaissement client imputé sur ses factures ; une remise validée ne s'annule plus.
 - **Contrôle des caisses** : Caisse et paiements → Sessions de caisse → **Voir la session** : **Espèces attendues**, **Espèces comptées**, **Écart**, mouvements.
 - **Annulation d'un paiement erroné** : ouvrir le paiement → **Annuler le paiement**, avec **Motif de l'annulation**.
-- **Audit** : Paramètres → Journal d'audit pour vérifier qui a fait quoi.
+- **Audit** : Paramètres → Journal d'activité pour vérifier qui a fait quoi.
 - **Chaque mois** : Comptabilité → TVA (**Exporter la TVA collectée**, **Exporter le relevé des déductions**) ; Comptabilité → Droit de timbre (**Exporter en Excel**) ; Comptabilité → Journaux comptables (**Exporter en CSV** vers le logiciel comptable) ; puis **Clôturer** le mois (Paramètres → Comptabilité et conformité, onglet **Clôture de période**).
 - **Chaque trimestre** : Comptabilité → Retards de paiement, trimestre écoulé → **Exporter en Excel**.
 - **Relances et retards** : Comptabilité → Balance âgée (onglets **Clients** et **Fournisseurs**).

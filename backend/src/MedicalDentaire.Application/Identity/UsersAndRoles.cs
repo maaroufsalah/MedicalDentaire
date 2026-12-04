@@ -200,29 +200,3 @@ internal sealed class RoleHandlers(IAppDbContext db, IAuditTrail audit)
         return Unit.Value;
     }
 }
-
-// ---------- Audit log ----------
-
-public sealed record AuditLogDto(Guid Id, DateTime At, string? UserName, string Action, string EntityType, string? EntityId, string? Changes, string? Ip);
-
-public sealed record ListAuditLogs(PageRequest Page, string? EntityType, Guid? UserId, DateOnly? From, DateOnly? To) : IQuery<PagedResult<AuditLogDto>>;
-
-internal sealed class AuditHandlers(IAppDbContext db) : IQueryHandler<ListAuditLogs, PagedResult<AuditLogDto>>
-{
-    public Task<PagedResult<AuditLogDto>> Handle(ListAuditLogs q, CancellationToken ct)
-    {
-        var fromUtc = q.From?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var toUtc = q.To?.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var like = q.Page.Like;
-        return (from a in db.AuditLogs.AsNoTracking()
-                join u in db.Users.AsNoTracking() on a.UserId equals u.Id into users
-                from u in users.DefaultIfEmpty()
-                where (q.EntityType == null || a.EntityType == q.EntityType)
-                      && (q.UserId == null || a.UserId == q.UserId)
-                      && (fromUtc == null || a.At >= fromUtc) && (toUtc == null || a.At < toUtc)
-                      && (like == null || EF.Functions.ILike(a.Action, like) || EF.Functions.ILike(a.EntityType, like) || (a.EntityId != null && EF.Functions.ILike(a.EntityId, like)))
-                orderby a.At descending
-                select new AuditLogDto(a.Id, a.At, u != null ? u.FullName : null, a.Action, a.EntityType, a.EntityId, a.Changes, a.Ip))
-            .ToPageAsync(q.Page, ct);
-    }
-}

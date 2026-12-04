@@ -155,7 +155,7 @@ public sealed partial class AppDbContext(
         await GuardClosedPeriodAsync(cancellationToken);
         WriteOutbox();
         StampEntities();
-        auditCollector.Collect(this, currentUser, tenantContext);
+        await auditCollector.CollectAsync(this, currentUser, tenantContext, cancellationToken);
         return await base.SaveChangesAsync(cancellationToken);
     }
 

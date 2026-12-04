@@ -153,7 +153,7 @@ Vous confirmez une nouvelle commande de **8 000,00 MAD TTC** : 13 500,00 + 8 000
 **Comment débloquer ?**
 - **Encaisser un règlement** : si le cabinet paie 2 000,00 MAD sur ses factures, l'encours tombe à 11 500,00 MAD ; 11 500,00 + 8 000,00 = 19 500,00 MAD ≤ 20 000,00 → la commande se confirme.
 - **Réduire la commande** à 6 500,00 MAD TTC au plus.
-- **Dérogation** : un utilisateur ayant « Déroger au plafond de crédit » (l'administrateur) saisit le **Motif de la dérogation** et clique **Valider avec dérogation**. La commande affiche « Dérogation au plafond de crédit : … » et la dérogation est inscrite au journal d'audit. Les autres utilisateurs lisent : « Demandez à un utilisateur habilité (droit « Déroger au plafond de crédit ») de valider cette opération, ou encaissez un règlement du client. »
+- **Dérogation** : un utilisateur ayant « Déroger au plafond de crédit » (l'administrateur) saisit le **Motif de la dérogation** et clique **Valider avec dérogation**. La commande affiche « Dérogation au plafond de crédit : … » et la dérogation est inscrite au journal d'activité. Les autres utilisateurs lisent : « Demandez à un utilisateur habilité (droit « Déroger au plafond de crédit ») de valider cette opération, ou encaissez un règlement du client. »
 
 **Bon à savoir.**
 - Le contrôle a lieu à la **confirmation de la commande** (montant = Total TTC), à la **validation du bon de livraison** (bloqué seulement si le client dépasse déjà son plafond) et à l'**émission de la facture** (seulement pour la part non couverte par une commande, par exemple une facture manuelle). Une commande confirmée avec dérogation n'est plus contrôlée à la livraison ni à la facturation.

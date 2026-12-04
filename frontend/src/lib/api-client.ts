@@ -113,6 +113,16 @@ export const api = {
     }
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   },
+  /** Posts a body and saves the file the server returns (exports built from rows rendered on screen). */
+  async downloadPost(path: string, body: unknown, fileName: string) {
+    const blob = await request<Blob>('POST', path, body);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  },
 };
 
 export type Paged<T> = { items: T[]; total: number; page: number; pageSize: number; totalPages: number };

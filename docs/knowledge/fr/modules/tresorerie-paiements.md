@@ -72,7 +72,7 @@ Raccourci : depuis une facture client émise (**Ventes › Factures**), le bouto
 2. Cliquez **Imputer** : les factures ouvertes du tiers s'affichent, la plus ancienne échéance en premier, avec l'avance déjà répartie.
 3. Ajustez les montants si besoin (le total ne peut pas dépasser le non imputé), puis **Imputer**.
 
-Effets : les imputations s'ajoutent au paiement, les factures passent en **Partiellement payée** ou **Payée**, le non imputé diminue. L'action est inscrite au journal d'audit.
+Effets : les imputations s'ajoutent au paiement, les factures passent en **Partiellement payée** ou **Payée**, le non imputé diminue. L'action est inscrite au journal d'activité.
 
 ### 3.5 Annuler un paiement
 1. Ouvrez le paiement depuis la liste.
@@ -80,7 +80,7 @@ Effets : les imputations s'ajoutent au paiement, les factures passent en **Parti
 3. Saisissez le **Motif de l'annulation** (obligatoire), par exemple « Chèque impayé ».
 4. Cliquez **Confirmer l'annulation**.
 
-Effets : le paiement passe en **Annulé**, chaque facture imputée retrouve son reste dû, le motif est ajouté aux notes et l'action est inscrite au journal d'audit. Si le paiement était en espèces dans une session encore ouverte, un mouvement **Remboursement** retire le montant des espèces attendues. Annuler un encaissement client demande le droit **Encaisser** ; annuler un règlement fournisseur demande le droit **Décaisser**.
+Effets : le paiement passe en **Annulé**, chaque facture imputée retrouve son reste dû, le motif est ajouté aux notes et l'action est inscrite au journal d'activité. Si le paiement était en espèces dans une session encore ouverte, un mouvement **Remboursement** retire le montant des espèces attendues. Annuler un encaissement client demande le droit **Encaisser** ; annuler un règlement fournisseur demande le droit **Décaisser**.
 
 ### 3.6 Rembourser un client
 
@@ -90,7 +90,7 @@ Effets : le paiement passe en **Annulé**, chaque facture imputée retrouve son 
 
 En **Espèces**, votre session de caisse doit être ouverte : « Le remboursement en espèces sort de votre session de caisse ouverte. » Un mouvement **Remboursement** diminue alors les espèces attendues.
 
-Le remboursement apparaît dans **Caisse et paiements › Paiements** comme un paiement client sortant. Il est inscrit au journal d'audit. Pour l'annuler : ouvrez-le, **Annuler le paiement** avec un motif ; le crédit revient sur l'avoir et le relevé du client affiche « Annulation de remboursement ».
+Le remboursement apparaît dans **Caisse et paiements › Paiements** comme un paiement client sortant. Il est inscrit au journal d'activité. Pour l'annuler : ouvrez-le, **Annuler le paiement** avec un motif ; le crédit revient sur l'avoir et le relevé du client affiche « Annulation de remboursement ».
 
 ### 3.7 Créer une caisse
 1. Menu **Caisse et paiements › Sessions de caisse**.
@@ -270,7 +270,7 @@ Sans **Voir les tiers**, le formulaire affiche : « Encaissez depuis la facture 
 - [Tiers](tiers.md) : le solde client ou fournisseur tient compte des avances et du crédit disponible ; relevés ; bouton **Rembourser** sur la fiche client.
 - [Vente comptoir](caisse-comptoir.md) : chaque vente au comptoir crée des paiements rattachés à la session ouverte.
 - [Livraisons](livraisons.md) : **Valider la remise** crée les encaissements des livraisons (espèces, chèque ou **Contre-remboursement**), avec avance si les bons ne sont pas facturés ; les frais et commissions des transporteurs sont tracés sur la remise (traitement comptable **À valider par le comptable**).
-- [Paramètres](parametres.md) : droits des rôles, numérotation (ENC, DEC, CS), journal d'audit (paiements, annulations, ouvertures et clôtures de caisse, mouvements).
+- [Paramètres](parametres.md) : droits des rôles, numérotation (ENC, DEC, CS), journal d'activité (paiements, annulations, ouvertures et clôtures de caisse, mouvements).
 - [Tableau de bord](tableau-de-bord.md) : chiffres d'encaissement.
 - [Comptabilité et conformité](comptabilite.md) : droit de timbre, journaux de caisse et de banque, clôture de période.
 - Rôles : [caissier](../roles/caissier.md), [comptable](../roles/comptable.md), [commercial](../roles/commercial.md), [acheteur](../roles/acheteur.md), [administrateur](../roles/administrateur.md).
