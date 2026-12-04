@@ -43,12 +43,16 @@ services:
     build: { context: ./frontend }
     image: medicaldentaire-web:${IMAGE_TAG:-latest}
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:${WEB_PORT:-4133}:3000"
+    # Host network like the API: the server-rendered public homepage calls the API, which listens on the host loopback.
+    network_mode: host
+    environment:
+      HOSTNAME: 127.0.0.1
+      PORT: ${WEB_PORT:-4133}
+      API_URL: http://127.0.0.1:${API_PORT:-4131}
     mem_limit: 384m
     logging: *logging
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/fr/login').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:${WEB_PORT:-4133}/fr/login').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
