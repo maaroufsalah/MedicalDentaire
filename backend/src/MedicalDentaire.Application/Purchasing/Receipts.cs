@@ -128,17 +128,7 @@ internal sealed class ReceiptHandlers(IAppDbContext db, INumberSequence numbers,
             r.SupplierDeliveryRef, r.Notes, r.ValidatedAt, r.Lines.Sum(l => l.ExpectedQuantity), lines.Sum(l => l.ReceivedQuantity), lines);
     }
 
-    /// <summary>
-    /// What the order line still expects, shared by every receipt line (one per lot) of that order line.
-    /// The expectation is stored once per order line, so the group total is the sum of the stored values.
-    /// </summary>
-    private static decimal ExpectedOnOrderLine(IEnumerable<GoodsReceiptLine> lines, Guid orderLineId) =>
-        lines.Where(l => l.PurchaseOrderLineId == orderLineId).Sum(l => l.ExpectedQuantity);
-
-    /// <summary>Shown on a line: what remains on its order line once the other lots of that order line are counted.</summary>
-    private static decimal ExpectedFor(IReadOnlyCollection<GoodsReceiptLine> lines, GoodsReceiptLine line) =>
-        line.PurchaseOrderLineId is not { } pol ? line.ExpectedQuantity
-            : Math.Max(0, ExpectedOnOrderLine(lines, pol) - lines.Where(l => l.PurchaseOrderLineId == pol && l.Id != line.Id).Sum(l => l.ReceivedQuantity));
+    private static decimal ExpectedFor(IReadOnlyCollection<GoodsReceiptLine> lines, GoodsReceiptLine line) => ReceiptRules.ExpectedFor(lines, line);
 
     public async Task<ReceiptDto> Handle(CreateReceipt c, CancellationToken ct)
     {
@@ -295,17 +285,8 @@ internal sealed class ReceiptHandlers(IAppDbContext db, INumberSequence numbers,
 
         var supplier = await db.Suppliers.AsNoTracking().Where(s => s.Id == r.SupplierId).Select(s => s.Name).FirstAsync(ct);
 
-        // Discrepancies are judged per order line (all its lots together). An under-delivery is not a discrepancy:
-        // the remainder stays due on the order. Missing / damaged / non-compliant are only what the user declared;
-        // excess alone is derived, when the order line receives more than it still expected (or the product was not ordered).
-        foreach (var l in r.Lines)
-        {
-            if (l.DiscrepancyType is DiscrepancyType.Missing or DiscrepancyType.Damaged or DiscrepancyType.NonCompliant) continue;
-            var over = l.PurchaseOrderLineId is { } pol
-                ? r.Lines.Where(x => x.PurchaseOrderLineId == pol).Sum(x => x.ReceivedQuantity) > ExpectedOnOrderLine(r.Lines, pol)
-                : l.ReceivedQuantity > l.ExpectedQuantity;
-            l.DiscrepancyType = over && l.ReceivedQuantity > 0 ? DiscrepancyType.Excess : DiscrepancyType.None;
-        }
+        // Discrepancies are judged per order line (all its lots together); an under-delivery stays due on the order.
+        ReceiptRules.ClassifyDiscrepancies(r.Lines);
 
         var accepted = lines.Where(l => l.AcceptedQuantity > 0).ToList();
         var movements = await stock.PostAsync(new StockPosting(MovementType.Receipt, nameof(GoodsReceipt), r.Id, r.Number,
