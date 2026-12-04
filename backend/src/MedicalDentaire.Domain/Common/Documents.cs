@@ -44,8 +44,6 @@ public abstract class PricedDocument : TenantEntity
     {
         var list = lines.ToList();
         foreach (var line in list) line.Recompute();
-        TotalHt = list.Sum(l => l.TotalHt);
-        TotalTax = list.Sum(l => l.TotalTax);
-        TotalTtc = list.Sum(l => l.TotalTtc);
+        (TotalHt, TotalTax, TotalTtc) = DocumentTotals.Sum(list.Select(l => new LineAmounts(l.TotalHt, l.TotalTax, l.TotalTtc)));
     }
 }
