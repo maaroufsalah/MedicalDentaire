@@ -2,9 +2,13 @@
 
 This file is the single source for resuming work. Read it first, then `ARCHITECTURE.md` §8 (decisions) and `DATA_MODEL.md`.
 
+## Domain altima.ma (2026-12-04)
+
+`altima.ma` is the default domain of the application on the VPS (vhost `deploy/nginx/medicaldentaire-altima.conf`, certificate `altima.ma` covering `www.altima.ma`, which redirects 301 to `https://altima.ma`). The former recette sub-domain, its vhost and its certificate are removed; **delete its DNS record in Cloudflare**. Tenant `demo` renamed « Altima Solutions » and owns the domain `altima.ma` (company and public-site name « Altima Solutions », neutral placeholder logo until the real one). New rule: on a tenant's domain only that tenant's accounts sign in, so « Démo Guide » is internal only (SSH tunnel, §5).
+
 ## Lot B — URL without language, functional tour, store POS, activity journal (2026-12-04)
 
-Online: **https://medical.nocido.com** on `2ecb437` (healthy; migrations `AuditJournal` + `PosStore` applied on the recette and `_dev`). Backend 172/172; frontend typecheck, lint (0 error), messages, build OK; acceptance scenario `pnpm demo:check` 01 → 13 against the recette (see `docs/recette/ANOMALIES.md` « Tour fonctionnel du 2026-12-04 »).
+Online on the recette (now **https://altima.ma**) on `2ecb437` (healthy; migrations `AuditJournal` + `PosStore` applied on the recette and `_dev`). Backend 172/172; frontend typecheck, lint (0 error), messages, build OK; acceptance scenario `pnpm demo:check` 01 → 13 against the recette (see `docs/recette/ANOMALIES.md` « Tour fonctionnel du 2026-12-04 »).
 
 | Ticket | Commits | What |
 |---|---|---|
@@ -20,7 +24,7 @@ Not verified: selling screen of the POS in AR/dark on a real touch screen (close
 
 Commits: `c0af9c3` (feature) · `19a3aba` (editor no longer flashes « no access » while the session loads) · `512ac99` (knowledge `site-vitrine.md`, admin and sales guides, decisions D89–D97) · `145fc9b` (`docs/SAAS_AUDIT.md` + lots SAAS-01…14 in `ROADMAP.md`) · `6d6b8d4` (prod web container on the host network: the server-rendered homepage must reach the API on the host loopback, it fell back to the sign-in page otherwise).
 
-**Online: https://medical.nocido.com** (`/fr`, `/ar`) on `6d6b8d4`, healthy; migration `PublicSite` applied on the recette by the deploy.
+**Online on the recette** (today https://altima.ma) on `6d6b8d4`, healthy; migration `PublicSite` applied on the recette by the deploy.
 
 - **URL**: `/` → the tenant's public homepage (`/fr`, `/ar`; English shows French). « Se connecter » top right, « Accéder à mon espace » with a session. ERP dashboard moved to `/dashboard`.
 - **Sections** (on/off and order): header, Accueil, Nos produits, Nos services, Pourquoi nous (chiffres clés), Marques partenaires, Qui sommes-nous, Contact (form + details + map), footer (legal mentions, social links).
@@ -38,9 +42,9 @@ Commits: `c0af9c3` (feature) · `19a3aba` (editor no longer flashes « no access
 | Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived`, `SupplierCreditNotesAndCreditLimit` (DEC-01, data migration of credit notes + permission grants), `Deliveries` (LIV-01), `ComplianceAccounting` (COMPTA-MA-01: accounting settings, account mappings, period closures, payment stamp duty, backfill of missing due dates = date + 60 d), `MailAndDunning` (MAIL-01: mail settings, templates, outbound e-mail queue + attachments + document links) — all applied on `medicaldentaire_dev`, `AccountingCatalogView` (REC-05: Catalog.View for the Accounting role) — applied on `_dev` and the recette, `PublicSite` (SITE-01: showcase site, contact requests, tenant domains, sector / brand colour / favicon, public files) |
 | Backend tests | 172/172 green (2026-12-04, after lot B) |
 | Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1802 keys). E2E journeys against the recette: green except the new REC-15 test (TST-02, regex typo in the test). Acceptance scenario `pnpm demo:check`: 11/12 (12 fails on stale expected data TST-01) |
-| Servers | Local API and web stopped. **Recette online: https://medical.nocido.com** on `6d6b8d4` (healthy, public homepage at `/`) |
+| Servers | Local API and web stopped. **Recette online** (today https://altima.ma) on `6d6b8d4` (healthy, public homepage at `/`) |
 | Database | Still through the SSH tunnel: VPS port 5432 is closed (I1, D54) |
-| Demo data | Tenant « Démo Guide » (`@md-guide.test`) reset to the guide's starting state on 2026-12-03 21:04; reset again before each manual run: `ssh nocido /opt/medicaldentaire/app/deploy/reset-demo.sh`. Tenant « Medical Dentaire Démo » (E2E) unchanged |
+| Demo data | Tenant « Démo Guide » (`@md-guide.test`) reset to the guide's starting state on 2026-12-03 21:04; reset again before each manual run: `ssh nocido /opt/medicaldentaire/app/deploy/reset-demo.sh`. Tenant « Altima Solutions » (formerly « Medical Dentaire Démo », E2E, domain altima.ma) unchanged |
 
 Acceptance-test session (2026-12-03 night): reference scenario `docs/recette/SCENARIO.md`, anomalies `docs/recette/ANOMALIES.md` (REC-01…15, TST-01/02), user guide `docs/demo/00…12` (FR, OK/KO column), automated scenario `frontend/e2e/demo` (`pnpm demo:check`; videos opt-in with `pnpm demo:record`), resettable guide tenant (`dbtool reset-demo`, `deploy/reset-demo.sh`, D86). Fixes: courier stamp duty (D71), reception lots per order line and shortfalls per order line (D87), one supplier invoice for several receipts, Accounting role sees the catalogue, FEFO delivery proposal and per-lot reservation release (D88), dashboard top products net of credit notes, screens refreshed after validations/payments, typed values kept while a record loads.
 
@@ -236,8 +240,9 @@ WooCommerce integration (designed in ARCHITECTURE §5), shipping & carriers, adv
 
 | Item | Value |
 |---|---|
-| URL | https://medical.nocido.com (`/` web, `/api` API, `/health` API + PostgreSQL) |
-| Test accounts | `admin@gmail.com` (Administrateur, simple test password — recette only, env `APP_ENVIRONMENT=Recette`), `achats@demo.ma` (Acheteur), `magasin@demo.ma` (Magasinier), `ventes@demo.ma` (Commercial), `caisse@demo.ma` (Caissier), `compta@demo.ma` (Comptable), `stock@demo.ma` (Responsable stock), `livreur@demo.ma` (Livreur) — tenant « Medical Dentaire Démo », fictitious data |
+| URL | https://altima.ma (`/` web, `/api` API, `/health` API + PostgreSQL) — tenant « Altima Solutions »; `www.altima.ma` → 301 |
+| Internal access | « Démo Guide » is **not** reachable from altima.ma (accounts of another tenant are refused on a tenant's domain). Kept only for automated tests and the guided demo: SSH tunnel `ssh -N -L 14133:127.0.0.1:4133 nocido`, then http://localhost:14133 (see `docs/DEPLOY.md` « Internal access ») |
+| Test accounts | `admin@gmail.com` (Administrateur, simple test password — recette only, env `APP_ENVIRONMENT=Recette`), `achats@demo.ma` (Acheteur), `magasin@demo.ma` (Magasinier), `ventes@demo.ma` (Commercial), `caisse@demo.ma` (Caissier), `compta@demo.ma` (Comptable), `stock@demo.ma` (Responsable stock), `livreur@demo.ma` (Livreur) — tenant « Altima Solutions » (slug `demo`), fictitious data |
 | Passwords | on the VPS only: `/opt/medicaldentaire/recette-accounts.txt` (mode 600) — `ssh nocido 'cat /opt/medicaldentaire/recette-accounts.txt'` |
 | Database | `medicaldentaire_recette` (role of the same name, no superuser) on the host PostgreSQL, separate from `_dev`; daily dump by the host backup script + dump before each deployment |
 | Containers | `medicaldentaire-api-1` (127.0.0.1:4131, host network), `medicaldentaire-web-1` (127.0.0.1:4133) |
@@ -256,7 +261,7 @@ ssh nocido /opt/medicaldentaire/app/deploy/deploy.sh rollback
 ```
 (previous images; database untouched — see `docs/DEPLOY.md` §4)
 
-E2E against the recette: put the passwords in `E2E_PASSWORD_ADMIN`, `E2E_PASSWORD_CAISSE`… and `$env:E2E_ADMIN_EMAIL='admin@gmail.com'`, then `$env:E2E_BASE_URL='https://medical.nocido.com'; pnpm --dir frontend test:e2e`. Full guide: `docs/DEPLOY.md`.
+E2E against the recette: put the passwords in `E2E_PASSWORD_ADMIN`, `E2E_PASSWORD_CAISSE`… and `$env:E2E_ADMIN_EMAIL='admin@gmail.com'`, then `$env:E2E_BASE_URL='https://altima.ma'; pnpm --dir frontend test:e2e` (Altima Solutions accounts); demo scenario « Démo Guide »: tunnel above, then `pnpm --dir frontend demo:check`. Full guide: `docs/DEPLOY.md`.
 
 ### Local development
 

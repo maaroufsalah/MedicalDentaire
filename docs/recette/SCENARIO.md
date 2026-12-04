@@ -7,7 +7,7 @@ Référence unique des données et des résultats attendus. Les scripts Playwrig
 
 | Élément | Valeur |
 |---|---|
-| URL | https://medical.nocido.com |
+| URL | http://localhost:14133 (accès interne par tunnel SSH au tenant « Démo Guide », voir `docs/DEPLOY.md`) — public : https://altima.ma (Altima Solutions) |
 | Entreprise de démonstration | tenant **« Démo Guide »** (slug `guide`), séparé du tenant de démo des tests E2E |
 | Remise à zéro | `ssh nocido /opt/medicaldentaire/app/deploy/reset-demo.sh` (recrée l'état de départ ci-dessous) |
 | Comptes | domaine `@md-guide.test` (jamais délivré) ; mot de passe unique : ligne « guide » de `/opt/medicaldentaire/recette-accounts.txt` |

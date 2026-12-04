@@ -11,7 +11,7 @@ mis_à_jour: 2026-12-04
 
 ## 1. À quoi il sert
 
-Le **site vitrine** est la page d'accueil publique de votre entreprise : c'est ce que voit un visiteur qui tape l'adresse de votre espace (par exemple `medical.nocido.com`). Il présente l'entreprise, ses produits, ses services, ses chiffres clés, ses marques partenaires et ses coordonnées, et propose un **formulaire de contact**.
+Le **site vitrine** est la page d'accueil publique de votre entreprise : c'est ce que voit un visiteur qui tape l'adresse de votre espace (par exemple `altima.ma`). Il présente l'entreprise, ses produits, ses services, ses chiffres clés, ses marques partenaires et ses coordonnées, et propose un **formulaire de contact**.
 
 En haut à droite, le bouton **Se connecter** ouvre la page de connexion de l'ERP. Si vous êtes déjà connecté, il devient **Accéder à mon espace** et ouvre directement le tableau de bord.
 

@@ -12,6 +12,7 @@ using MedicalDentaire.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MedicalDentaire.IntegrationTests;
@@ -136,6 +137,35 @@ public sealed class FoundationTests(ApiFactory factory)
         (await admin.PostAsJsonAsync("/api/catalog/units", new { name = "Boîte de 50", code = "BX50" }, Ct)).EnsureSuccessStatusCode();
         var logs = await admin.GetFromJsonAsync<Page>("/api/audit-logs?entityType=UnitOfMeasure", Ct);
         logs!.Total.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task On_a_tenant_domain_only_that_tenants_accounts_sign_in()
+    {
+        // The demo tenant owns a public domain; another tenant (an internal test tenant) has none.
+        var host = "shop-" + Guid.NewGuid().ToString("N")[..6] + ".test";
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var demo = await db.Users.IgnoreQueryFilters([AppDbContext.TenantFilter]).Where(u => u.Email == "admin@demo.ma").Select(u => u.TenantId).FirstAsync(Ct);
+            db.TenantDomains.Add(new TenantDomain { TenantId = demo, Host = host });
+            await db.SaveChangesAsync(Ct);
+        }
+        var otherEmail = $"other-{Guid.NewGuid():N}@example.test";
+        await CreateOtherTenantUserAsync(otherEmail);
+
+        async Task<HttpStatusCode> SignIn(string email, string? forwardedHost)
+        {
+            var client = factory.CreateClient();
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login") { Content = JsonContent.Create(new { email, password = DemoSeeder.DemoPassword }) };
+            if (forwardedHost is not null) request.Headers.Add("X-Forwarded-Host", forwardedHost);
+            return (await client.SendAsync(request, Ct)).StatusCode;
+        }
+
+        (await SignIn(otherEmail, host)).Should().NotBe(HttpStatusCode.OK, "an internal tenant must not sign in on another tenant's domain");
+        (await SignIn(otherEmail, "www." + host)).Should().NotBe(HttpStatusCode.OK);
+        (await SignIn("admin@demo.ma", host)).Should().Be(HttpStatusCode.OK);
+        (await SignIn(otherEmail, "localhost:14133")).Should().Be(HttpStatusCode.OK, "internal access (no tenant domain) stays open");
     }
 
     private async Task CreateOtherTenantUserAsync(string email)

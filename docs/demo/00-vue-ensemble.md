@@ -1,6 +1,6 @@
 # Guide de démonstration et de recette — vue d'ensemble
 
-> Ce guide se suit à la main sur https://medical.nocido.com, dans l'entreprise de démonstration « Démo Guide ».
+> Ce guide se suit à la main dans l'entreprise de démonstration « Démo Guide », en accès interne (tunnel SSH, voir `docs/DEPLOY.md` « Internal access ») : elle n'est pas accessible depuis https://altima.ma.
 > Le même parcours est rejoué automatiquement (sans écran) pour vérifier que tout reste juste.
 
 ## 1. Ce que montre la démo
@@ -44,7 +44,7 @@ ssh nocido /opt/medicaldentaire/app/deploy/reset-demo.sh
 - **Amine peut-il rejouer la démo ?** Oui. Il vous demande une remise à zéro, vous la lancez, puis il refait le
   guide depuis le module 01 avec les mêmes comptes. Les modules se suivent : on ne peut pas commencer au milieu.
 
-**Adresse du logiciel** : https://medical.nocido.com
+**Adresse du logiciel** : http://localhost:14133 (tunnel SSH vers le serveur) — l'adresse publique https://altima.ma est réservée à Altima Solutions
 
 **Validité des dates** : les dates de péremption (DLC) sont fixes. Le guide est valable jusqu'à fin février 2027.
 Après, le lot GNT-2702 (DLC 28/02/2027) serait périmé et ne pourrait plus être vendu : il faudra décaler les DLC.

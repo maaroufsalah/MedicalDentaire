@@ -16,7 +16,8 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   reporter: [['list']],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'https://medical.nocido.com',
+    // « Démo Guide » is internal only (refused on altima.ma): SSH tunnel to the web container, see docs/DEPLOY.md.
+    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:14133',
     headless: true,
     locale: 'fr-FR',
     viewport: size,

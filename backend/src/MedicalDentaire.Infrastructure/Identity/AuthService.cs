@@ -26,7 +26,7 @@ public sealed class AuthService(
     public const string AdministratorRole = "Administrator";
     private const int MaxSessionsPerUser = 10;
 
-    public async Task<LoginResult> LoginAsync(string email, string password, string? ip, string? userAgent, CancellationToken cancellationToken)
+    public async Task<LoginResult> LoginAsync(string email, string password, string? ip, string? userAgent, CancellationToken cancellationToken, Guid? hostTenantId = null)
     {
         var normalized = userManager.NormalizeEmail(email);
         // Before login the tenant is unknown: email is globally unique, so look it up across tenants.
@@ -36,6 +36,9 @@ public sealed class AuthService(
         // Same error for unknown email, wrong password and disabled account: no account enumeration.
         var invalid = new DomainException("INVALID_CREDENTIALS", "Invalid email or password.");
         if (user is null || !user.IsActive) throw invalid;
+        // On a tenant's own domain only that tenant's accounts sign in (an internal test tenant stays internal).
+        // Same error as a wrong password, and no lockout count: the password was not even checked.
+        if (hostTenantId is { } hostTenant && hostTenant != user.TenantId) throw invalid;
 
         using var _ = tenantContext.Enter(user.TenantId);
         if (await userManager.IsLockedOutAsync(user))

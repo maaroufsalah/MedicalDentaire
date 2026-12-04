@@ -1,4 +1,4 @@
-# Deployment — recette (https://medical.nocido.com)
+# Deployment — https://altima.ma (default domain of the application on this VPS)
 
 The recette stack runs on the shared VPS next to other projects, with the same method as them: Docker Compose
 under `/opt/<project>`, containers published on `127.0.0.1` only, one Nginx vhost per project in
@@ -16,7 +16,7 @@ host PostgreSQL 17 cluster.
 | `/opt/medicaldentaire/storage/keys` | ASP.NET Core Data Protection key ring (`DataProtection__KeysPath=/data/storage/keys` in the container): encrypts the SMTP password stored in the database. Created by the API on first use |
 | `/opt/medicaldentaire/state` | `current` / `previous` image tags (git short SHA) |
 | `/opt/medicaldentaire/backups` | database dumps taken before each deployment (last 10 kept) |
-| `/etc/nginx/sites-available/medicaldentaire-recette.conf` | copy of `deploy/nginx/medicaldentaire-recette.conf` |
+| `/etc/nginx/sites-available/medicaldentaire-altima.conf` | copy of `deploy/nginx/medicaldentaire-altima.conf` (altima.ma; www.altima.ma → 301) |
 
 | Service | Listens on | Notes |
 |---|---|---|
@@ -55,14 +55,35 @@ to run unless every `SEED_PASSWORD_*` is set, so the shared dev password is neve
 Nginx and certificate:
 
 ```bash
-sudo cp /opt/medicaldentaire/app/deploy/nginx/medicaldentaire-recette.conf /etc/nginx/sites-available/
-# First time only, before the certificate exists: serve just the port-80 block (ACME challenge), then
-sudo certbot certonly --webroot -w /var/www/certbot -d medical.nocido.com
-sudo ln -s /etc/nginx/sites-available/medicaldentaire-recette.conf /etc/nginx/sites-enabled/
+# 1) First time only, before the certificate exists: install the port-80 server block of the file alone
+#    (ACME challenge + redirect), link it, test, reload, then get the certificate for both names:
+sudo ln -s /etc/nginx/sites-available/medicaldentaire-altima.conf /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot certonly --webroot -w /var/www/certbot -d altima.ma -d www.altima.ma --cert-name altima.ma
+# 2) Then the whole file (www.altima.ma → 301 https://altima.ma, altima.ma → web + API):
+sudo cp /opt/medicaldentaire/app/deploy/nginx/medicaldentaire-altima.conf /etc/nginx/sites-available/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
 Renewal is automatic (certbot timer, webroot authenticator, like the other certificates of the VPS).
+
+History: until 2026-12-04 the stack was served on a temporary sub-domain (vhost `medicaldentaire-recette.conf`); that
+vhost and its certificate were removed when `altima.ma` became the default domain. The application finds the tenant
+from the host: `altima.ma` is a tenant domain of « Altima Solutions » (table `tenant_domains`), and on a tenant's
+domain only that tenant's accounts can sign in.
+
+### Internal access (tenant « Démo Guide », automated tests)
+
+« Démo Guide » has no public domain: its accounts are refused on `altima.ma`. Reach the web container through an SSH
+tunnel instead (the browser talks to `http://localhost:14133`, which no tenant owns):
+
+```bash
+ssh -o ServerAliveInterval=30 -N -L 14133:127.0.0.1:4133 nocido
+# then, from frontend/: $env:GUIDE_PASSWORD='…'; pnpm demo:check   (default base URL http://localhost:14133)
+```
+
+Sign-ins through the tunnel reach the API from the web container (127.0.0.1), listed in `E2E_EXEMPT_IPS` on the
+recette so the scenario is not throttled.
 
 ## 3. Update
 

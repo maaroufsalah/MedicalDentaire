@@ -24,7 +24,7 @@ public sealed class Tenant : Entity
 }
 
 /// <summary>
-/// Host name that serves a tenant's public pages (homepage, sign-in branding): « medical.nocido.com », later the
+/// Host name that serves a tenant's public pages (homepage, sign-in branding): « altima.ma », later other
 /// customers' own domains. Not tenant-filtered: it is how an anonymous request finds its tenant.
 /// </summary>
 public sealed class TenantDomain : Entity

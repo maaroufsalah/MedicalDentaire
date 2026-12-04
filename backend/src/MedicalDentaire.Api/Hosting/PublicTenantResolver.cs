@@ -35,7 +35,22 @@ internal sealed class PublicTenantResolver(AppDbContext db, IMemoryCache cache, 
         });
     }
 
-    /// <summary>« Medical.Nocido.com:443 » → « medical.nocido.com »; a leading « www. » is ignored.</summary>
+    /// <summary>
+    /// Tenant owning this host name through a <see cref="TenantDomain"/> row only (no fallback): on such a host only
+    /// that tenant's accounts may sign in. Null for hosts that are no tenant's domain (internal access, development).
+    /// </summary>
+    public async Task<Guid?> DomainTenantAsync(string? host, CancellationToken ct)
+    {
+        var normalized = Normalize(host);
+        if (normalized.Length == 0) return null;
+        return await cache.GetOrCreateAsync("domain-tenant:" + normalized, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
+            return await db.TenantDomains.AsNoTracking().Where(d => d.Host == normalized).Select(d => (Guid?)d.TenantId).FirstOrDefaultAsync(ct);
+        });
+    }
+
+    /// <summary>« Altima.ma:443 » → « altima.ma »; a leading « www. » is ignored.</summary>
     public static string Normalize(string? host)
     {
         var h = (host ?? "").Trim().ToLowerInvariant();

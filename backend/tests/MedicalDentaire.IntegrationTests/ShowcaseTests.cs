@@ -12,7 +12,7 @@ public sealed class ShowcaseTests(ApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private const string Host = "medical.nocido.com";
+    private const string Host = "altima.ma";
 
     [Fact]
     public async Task Public_site_is_anonymous_and_comes_from_the_tenant_settings()
