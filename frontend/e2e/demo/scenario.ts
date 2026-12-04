@@ -176,7 +176,7 @@ export const COUNTER = {
 /** §12 figures of the month. */
 export const ANALYSIS = {
   revenueHt: 8340, cost: 6130, margin: 2210, marginRate: '26,5',
-  top: [{ product: PRODUCTS.gants, revenue: 3900 }, { product: PRODUCTS.articaine, revenue: 2780 }, { product: PRODUCTS.thermometre, revenue: 1770 }],
+  top: [{ product: PRODUCTS.gants, revenue: 3790 }, { product: PRODUCTS.articaine, revenue: 2780 }, { product: PRODUCTS.thermometre, revenue: 1770 }],
   stock: [
     { product: PRODUCTS.gants, qty: 24, cump: 42, value: 1008 },
     { product: PRODUCTS.articaine, qty: 8, cump: 180, value: 1440 },

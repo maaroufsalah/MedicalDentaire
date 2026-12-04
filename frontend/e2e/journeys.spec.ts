@@ -318,7 +318,7 @@ test.describe('forms (fr)', () => {
     });
     const loaded = page.waitForResponse((r) => r.url().endsWith('/api/settings/company') && r.request().method() === 'GET');
     await page.goto('/settings/company');
-    const legalName = page.getByRole('main').getByLabel(new RegExp(`^\s*${m('settings.company.legalName')}\s*\*?\s*$`));
+    const legalName = page.getByRole('main').getByLabel(new RegExp(`^\\s*${m('settings.company.legalName')}\\s*\\*?\\s*$`));
     await legalName.fill('Saisie en cours SARL');
     await loaded;
     await expect(legalName).toHaveValue('Saisie en cours SARL');

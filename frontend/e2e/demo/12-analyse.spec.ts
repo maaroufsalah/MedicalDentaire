@@ -35,7 +35,7 @@ test('12 · Analyse : tableau de bord, stock final, journaux, TVA, droit de timb
     await expect(margin).toContainText(ANALYSIS.marginRate);
     await expect(margin).toContainText(amount(ANALYSIS.cost));
     await expect(kpi(page, m('dashboard.kpi.stockValue'))).toContainText(amount(ANALYSIS.stockValue));
-    // The top list adds invoice lines: gloves 3 900,00 before the credit note (3 790,00 net is not shown on any screen).
+    // The top list is net of credit notes (REC-12): gloves 3 790,00.
     for (const top of ANALYSIS.top) await expect(row(page, top.product.name)).toContainText(amount(top.revenue));
     await shot(page, MODULE, 'tableau-de-bord');
   });
