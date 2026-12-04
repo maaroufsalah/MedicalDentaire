@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { ApiError } from '@/lib/api-client';
 import { Link } from '@/i18n/navigation';
 import { BrandMark } from '@/components/site/brand-mark';
@@ -78,7 +79,7 @@ export function LoginForm({ branding, hasSite }: { branding: PublicBranding | nu
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           {branding?.name && (
-            <div className="mx-auto mb-3 flex justify-center"><BrandMark branding={branding} className="[&_img]:h-12" /></div>
+            <div className="mx-auto mb-3 flex justify-center"><BrandMark branding={branding} variant="vertical" /></div>
           )}
           <CardTitle className="text-lg">{t('title')}</CardTitle>
           <CardDescription>{t('subtitle')}</CardDescription>
@@ -96,7 +97,7 @@ export function LoginForm({ branding, hasSite }: { branding: PublicBranding | nu
               <FormField control={form.control} name="password" render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('password')}</FormLabel>
-                  <FormControl><Input type="password" autoComplete="current-password" dir="ltr" {...field} /></FormControl>
+                  <FormControl><PasswordInput autoComplete="current-password" dir="ltr" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />

@@ -47,7 +47,9 @@
     "notFound": "Document not found.",
     "previous": "Previous page",
     "next": "Next page",
-    "remove": "Remove"
+    "remove": "Remove",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "shell": {
     "menu": "Menu",
@@ -561,7 +563,10 @@
     "CREDIT_NEEDS_CUSTOMER": "Keeping a credit needs an identified customer (not the walk-in customer).",
     "POS_TICKET_NOT_FOUND": "No till ticket or invoice matches this code.",
     "POS_PAYMENT_METHOD": "Payment method not allowed at the till, or listed twice.",
-    "POS_QUICK_AMOUNTS": "Quick amounts: 8 at most, each between 0.01 and 1,000,000."
+    "POS_QUICK_AMOUNTS": "Quick amounts: 8 at most, each between 0.01 and 1,000,000.",
+    "FILE_TYPE_NOT_ALLOWED": "File type not accepted.",
+    "FILE_TOO_LARGE": "File too large.",
+    "SHOWCASE_TOO_MANY_FEATURED": "Too many products featured on the site."
   },
   "catalog": {
     "nameAr": "Arabic name",
@@ -576,7 +581,8 @@
       "units": "New unit",
       "brands": "New brand",
       "categories": "New category"
-    }
+    },
+    "siteHint": "Whether categories appear on the public homepage is set in <link>Settings → Public website</link>."
   },
   "settings": {
     "company": {
@@ -600,24 +606,13 @@
       "rib": "RIB",
       "internalBarcodePrefix": "Internal barcode prefix (20-29)",
       "currency": "Currency",
-      "logoFileId": "Logo",
       "shareCapital": "Share capital (MAD)",
       "shareCapitalHint": "Printed in the legal footer of documents.",
-      "logoHint": "PNG or JPEG, 500 KB max. Printed at the top of documents and tickets.",
-      "noLogo": "No logo",
-      "uploadLogo": "Upload a logo",
-      "replaceLogo": "Replace",
-      "removeLogo": "Remove",
-      "logoType": "The logo must be a PNG or JPEG image.",
-      "logoSize": "The logo must be 500 KB or less.",
-      "logoSaved": "Logo saved",
       "branding": "Visual identity and sector",
       "brandingHint": "Used by the header, the sign-in page, the public website, documents and e-mails.",
       "sector": "Business sector",
       "brandColor": "Main colour",
-      "brandColorHint": "Pick a fairly dark colour: button text is white. Empty: default colour.",
-      "faviconFileId": "Tab icon (favicon)",
-      "faviconHint": "Square PNG (at least 64 × 64 px), 500 KB maximum. Shown in the browser tab."
+      "brandColorHint": "Pick a fairly dark colour: button text is white. Empty: default colour."
     },
     "taxes": {
       "title": "VAT, terms and numbering",
@@ -795,6 +790,102 @@
         "award": "Award",
         "map": "Location",
         "card": "Payment"
+      },
+      "display": {
+        "showPrices": "Show prices on the site",
+        "showPricesHint": "Prices incl. VAT of the featured products, shown as « From … MAD incl. VAT ».",
+        "showLegal": "Show legal mentions on the site",
+        "showLegalHint": "ICE, RC and IF stay confidential while this option is off; PDF documents always print them."
+      },
+      "servicesManager": {
+        "title": "Our services",
+        "hint": "Each service is saved on its own with its Save button and appears on the site at once when visible.",
+        "fromTemplate": "List suggested by your sector's template; your first change saves it.",
+        "empty": "No service yet: the « Our services » section stays hidden.",
+        "add": "Add a service",
+        "titleField": "Title",
+        "description": "Description",
+        "order": "Order",
+        "visible": "Visible on the site",
+        "saved": "Service saved",
+        "deleted": "Service deleted",
+        "confirmDelete": "Delete this service?",
+        "confirmDeleteText": "It disappears from the public website."
+      },
+      "categoriesManager": {
+        "title": "Displayed categories",
+        "hint": "Catalogue categories marked « Visible on the site » appear in the « Our products » section, in ascending order.",
+        "empty": "No category in the catalogue.",
+        "visible": "Visible on the site",
+        "description": "Description on the site",
+        "order": "Order",
+        "saved": "Category saved",
+        "manageCatalog": "Manage catalogue categories",
+        "featuredLink": "Choose featured products",
+        "featuredHint": "Open a product and tick « Featured on the site » (12 products at most)."
+      }
+    },
+    "branding": {
+      "title": "Visual identity",
+      "hint": "One logo per use. Every slot is optional: when empty, the fallback shown is used. PNG, JPG or WEBP (ICO for the favicon); SVG is not accepted.",
+      "recommended": "Recommended size:",
+      "fallback": "When empty:",
+      "fallbackBadge": "Fallback",
+      "upload": "Add",
+      "replace": "Replace",
+      "remove": "Remove",
+      "saved": "Logo saved",
+      "removed": "Logo removed",
+      "tooLarge": "File too large: {maxKb} KB maximum.",
+      "slots": {
+        "primary": {
+          "label": "Main logo (horizontal)",
+          "usage": "Public site header, ERP top bar, e-mails.",
+          "size": "480 × 120 px (transparent PNG)",
+          "fallback": "company name as text."
+        },
+        "vertical": {
+          "label": "Vertical / square logo",
+          "usage": "Sign-in page, PDF header.",
+          "size": "400 × 400 px",
+          "fallback": "main logo."
+        },
+        "dark": {
+          "label": "Logo for dark background",
+          "usage": "Dark mode (site and ERP), dark footer.",
+          "size": "480 × 120 px (light on transparent)",
+          "fallback": "main logo."
+        },
+        "symbol": {
+          "label": "Symbol / mini logo",
+          "usage": "Collapsed sidebar, phone header, PDF watermark.",
+          "size": "256 × 256 px",
+          "fallback": "first letter of the name."
+        },
+        "monochrome": {
+          "label": "Monochrome logo",
+          "usage": "Thermal tickets 80 / 58 mm, black and white printing.",
+          "size": "576 × 200 px (black on white)",
+          "fallback": "main logo in greyscale."
+        },
+        "favicon": {
+          "label": "Favicon",
+          "usage": "Browser tab.",
+          "size": "32 × 32 px (.ico or PNG)",
+          "fallback": "symbol."
+        },
+        "app-icon-180": {
+          "label": "App icon 180 px",
+          "usage": "iPhone / iPad home-screen shortcut.",
+          "size": "180 × 180 px",
+          "fallback": "512 px icon, else symbol."
+        },
+        "app-icon-512": {
+          "label": "App icon 512 px",
+          "usage": "Android shortcut, installed app (PWA).",
+          "size": "512 × 512 px",
+          "fallback": "180 px icon, else symbol."
+        }
       }
     }
   },
@@ -886,6 +977,17 @@
       "count": "{count, plural, =0 {No variant} one {# variant} other {# variants}} to create",
       "cancel": "Cancel",
       "generate": "Generate"
+    },
+    "site": {
+      "title": "Public website",
+      "featured": "Featured on the site",
+      "featuredHint": "Shown in the « Our products » section of the public homepage (12 products at most).",
+      "featuredOn": "Product featured on the site",
+      "featuredOff": "Product removed from the site",
+      "photo": "Product photo",
+      "photoHint": "JPEG, PNG or WebP, 4 MB maximum. Also used at the POS.",
+      "photoSaved": "Photo saved",
+      "photoRemoved": "Photo removed"
     }
   },
   "priceLists": {
@@ -1793,7 +1895,10 @@
     "ALREADY_SHIPPED": "{number} is already in shipment {shipment}.",
     "DRAFT_INVOICE_EXISTS": "Delete the draft invoice {number} first.",
     "MAIL_TEST_FAILED": "The test e-mail could not be sent: {error}",
-    "MAIL_RECIPIENTS": "Invalid e-mail address: {address}"
+    "MAIL_RECIPIENTS": "Invalid e-mail address: {address}",
+    "FILE_TYPE_NOT_ALLOWED": "File type not accepted. Accepted formats: {allowed}.",
+    "FILE_TOO_LARGE": "File too large: {maxKb} KB maximum.",
+    "SHOWCASE_TOO_MANY_FEATURED": "At most {max} products can be featured on the site. Remove one before adding another."
   },
   "creditLimit": {
     "outstanding": "Outstanding",
@@ -2503,8 +2608,11 @@
       "sentTitle": "Message sent",
       "sentText": "Thank you, we will get back to you shortly.",
       "error": "Sending failed. Try again or call us.",
-      "limited": "Too many messages from this connection. Try again in a few minutes."
-    }
+      "limited": "Too many messages from this connection. Try again in a few minutes.",
+      "company": "Company / organisation"
+    },
+    "featured": "Featured products",
+    "fromPrice": "From {price} MAD incl. VAT"
   },
   "contactRequests": {
     "title": "Contact requests",

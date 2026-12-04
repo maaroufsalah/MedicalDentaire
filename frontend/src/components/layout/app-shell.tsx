@@ -6,8 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import { initials } from '@/components/site/brand-mark';
-import { publicFileUrl } from '@/components/site/types';
+import { BrandMark } from '@/components/site/brand-mark';
 import { readLocaleCookie, setLocaleCookie } from '@/lib/locale-cookie';
 import { readThemeCookie, setThemeCookie } from '@/lib/theme';
 import { useSession } from '@/lib/session';
@@ -117,6 +116,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t('menu')}>
             <Menu className="size-5" />
           </Button>
+          <div className="shrink-0 lg:hidden">
+            <Brand compact />
+          </div>
           <GlobalSearch />
           <div className="ms-auto flex shrink-0 items-center gap-1">
             <LocaleSwitcher />
@@ -130,22 +132,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Tenant identity from its settings (logo, else monogram and name): never a hard-coded product or customer name. */
+/**
+ * Tenant identity from its settings, never a hard-coded product or customer name: the main logo (dark-background logo
+ * in dark mode) when there is room, the symbol (else the first letter) in the collapsed sidebar and the phone header.
+ */
 function Brand({ compact = false }: { compact?: boolean }) {
   const t = useTranslations('app');
   const { data: user } = useSession();
   const name = user?.companyName || user?.tenantName || t('name');
+  const branding = { name, logoId: user?.logoFileId ?? null, logos: user?.logos ?? null };
   return (
     <div className="flex items-center gap-2 overflow-hidden">
-      {user?.logoFileId && !compact ? (
-        // eslint-disable-next-line @next/next/no-img-element -- public tenant logo served by the API with long-lived cache headers
-        <img src={publicFileUrl(user.logoFileId)} alt={name} className="h-8 w-auto max-w-[150px] object-contain" />
-      ) : (
-        <>
-          <div className="bg-brand text-primary-foreground grid size-8 shrink-0 place-items-center rounded-lg text-xs font-bold">{initials(name)}</div>
-          {!compact && <div className="truncate text-sm leading-tight font-semibold">{name}</div>}
-        </>
-      )}
+      <BrandMark branding={branding} variant={compact ? 'symbol' : 'horizontal'} className={compact ? undefined : 'max-w-[150px]'} />
     </div>
   );
 }

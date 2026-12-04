@@ -2,7 +2,7 @@
 module: parametres
 titre: Paramètres — société, TVA, conditions de paiement, numérotation, utilisateurs et rôles, langue et thème, journal d'activité, recherche globale
 rôles: [administrateur, comptable]
-mots-clés: [comptabilité et conformité, droit de timbre, délai par défaut, 60 jours, loi 69-21, balance âgée, tranches, régime de TVA, débits, encaissements, comptes comptables, CGNC, clôture de période, rouvrir une période, paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'activité, recherche globale, Ctrl+K, avoir fournisseur, AVF, responsable stock, valider un ajustement, préparer des avoirs, émettre et imputer des avoirs, déroger au plafond de crédit, e-mail, SMTP, serveur d'envoi, activer l'envoi d'e-mails, e-mail de test, modèles d'e-mail, niveaux de relance, envoyer des documents par e-mail, relancer les clients]
+mots-clés: [identité visuelle, logo principal, logo vertical, logo fond sombre, symbole, logo monochrome, favicon, icône d'application, afficher le mot de passe, comptabilité et conformité, droit de timbre, délai par défaut, 60 jours, loi 69-21, balance âgée, tranches, régime de TVA, débits, encaissements, comptes comptables, CGNC, clôture de période, rouvrir une période, paramètres, société, raison sociale, ICE, IF, identifiant fiscal, RC, registre de commerce, patente, CNSS, RIB, banque, mentions légales, préfixe code-barres interne, TVA, taux par défaut, conditions de paiement, échéance, fin de mois, numérotation, séquence, préfixe, utilisateur, rôle, permission, mot de passe, langue, thème, sombre, clair, journal d'activité, recherche globale, Ctrl+K, avoir fournisseur, AVF, responsable stock, valider un ajustement, préparer des avoirs, émettre et imputer des avoirs, déroger au plafond de crédit, e-mail, SMTP, serveur d'envoi, activer l'envoi d'e-mails, e-mail de test, modèles d'e-mail, niveaux de relance, envoyer des documents par e-mail, relancer les clients]
 langue: fr
 mis_à_jour: 2026-12-04
 ---
@@ -41,7 +41,19 @@ On y rattache aussi les réglages personnels disponibles partout (langue, thème
 2. Bloc **Identité légale** : **Raison sociale** (obligatoire), **Nom commercial**, **ICE**, **Identifiant fiscal (IF)**, **Registre de commerce (RC)**, **Patente**, **CNSS**, **Capital social (MAD)** (facultatif, imprimé « Capital : 100 000,00 MAD » dans le pied de page des documents).
 3. Bloc **Coordonnées et banque** : **Adresse**, **Ville**, **Téléphone**, **E-mail**, **Site web**, **Banque**, **RIB**, **Préfixe des codes-barres internes (20 à 29)**.
 4. Cliquez **Enregistrer**.
-5. Bloc **Logo** : **Ajouter un logo** (PNG ou JPEG, 500 Ko maximum), **Remplacer** ou **Retirer**. Le logo est enregistré tout de suite (sans **Enregistrer**) et s'imprime en haut des documents et des tickets.
+5. Bloc **Identité visuelle** : un emplacement par usage, chacun avec un aperçu, la taille recommandée et ce qui s'affiche s'il reste vide (badge **Repli**). Boutons **Ajouter**, **Remplacer**, **Supprimer** ; chaque logo est enregistré tout de suite (sans **Enregistrer**).
+
+| Emplacement | Où il s'affiche | Si vide |
+|---|---|---|
+| **Logo principal (horizontal)** | En-tête du site vitrine, barre du haut de l'application, e-mails | Nom de la société en texte |
+| **Logo vertical / carré** | Page de connexion, en-tête des documents PDF | Logo principal |
+| **Logo pour fond sombre** | Mode sombre (site et application), pied de page du site | Logo principal |
+| **Symbole / mini-logo** | Menu latéral replié, en-tête sur téléphone, filigrane léger des PDF | Première lettre du nom |
+| **Logo monochrome** | Tickets de caisse 80 / 58 mm, impression noir et blanc | Logo principal (imprimé en gris par l'imprimante thermique) |
+| **Favicon** | Onglet du navigateur | Symbole |
+| **Icône d'application 180 px** et **512 px** | Raccourci sur l'écran d'accueil du téléphone | L'autre icône, sinon le symbole |
+
+Formats acceptés : PNG, JPG ou WEBP (ICO seulement pour le favicon), 1 Mo maximum (256 Ko pour le favicon et l'icône 180 px). Le SVG est refusé pour des raisons de sécurité.
 
 Sans le droit « Modifier les paramètres », la page est en lecture seule.
 
@@ -82,7 +94,7 @@ L'envoi est **désactivé** à l'installation : aucun e-mail ne part tant que la
 ### 3.5 Créer un utilisateur
 1. Menu **Paramètres › Utilisateurs et rôles**, onglet **Utilisateurs**.
 2. Cliquez **Ajouter** (fenêtre **Nouvel utilisateur**).
-3. Saisissez **E-mail**, **Nom**, **Mot de passe** (8 caractères minimum, une majuscule, un chiffre), **Langue**, et cochez un ou plusieurs **Rôles**.
+3. Saisissez **E-mail**, **Nom**, **Mot de passe** (8 caractères minimum, une majuscule, un chiffre ; l'icône en forme d'œil au bout du champ affiche ou masque ce que vous tapez), **Langue**, et cochez un ou plusieurs **Rôles**.
 4. Enregistrez. Communiquez le mot de passe à la personne de vive voix.
 
 Pour modifier : icône crayon (l'e-mail ne se modifie pas ; décochez **Actif** pour bloquer l'accès sans supprimer l'historique). Pour un mot de passe oublié : icône clé **Réinitialiser le mot de passe**.
@@ -194,6 +206,8 @@ Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock 
 | Message | Cause | Solution |
 |---|---|---|
 | Vérifiez les champs en rouge. | ICE qui n'a pas 15 chiffres, préfixe hors 20 à 29, e-mail invalide, raison sociale vide, préfixe de séquence avec minuscules. | Corrigez le champ signalé. |
+| Ce format de fichier n'est pas accepté ici. | Fichier SVG, document Word, fichier renommé (l'application vérifie le vrai contenu, pas l'extension) ou ICO ailleurs que pour le favicon. | Exportez le logo en PNG (fond transparent) ou JPG. |
+| Fichier trop lourd. | Image au-delà de la limite de l'emplacement. | Réduisez l'image (ex. 480 × 120 px pour le logo principal). |
 | Cet e-mail est déjà utilisé. | Un autre utilisateur a cet e-mail. | Utilisez un autre e-mail ou réactivez l'ancien compte. |
 | Mot de passe trop faible (8 caractères minimum, dont une majuscule et un chiffre). | Mot de passe non conforme. | Ex. `Atlas2026` (exemple fictif). |
 | Trop de tentatives échouées. Réessayez dans 15 minutes. | 5 mots de passe erronés de suite sur le même compte, ou 5 échecs depuis le même poste (adresse IP), tous comptes confondus. | Patientez 15 minutes. Un administrateur peut aussi réinitialiser le mot de passe de l'utilisateur ; le blocage par poste se lève seul. |
@@ -219,6 +233,12 @@ Rôle de démonstration **Responsable stock** (utilisateur « Responsable stock 
 - Rôles : [administrateur](../roles/administrateur.md), [comptable](../roles/comptable.md), [livreur](../roles/livreur.md).
 
 ## 9. FAQ
+
+**J'ai changé de logo : les anciennes factures vont-elles changer ?**
+Non. Un document validé (facture, avoir, BL, devis, commande, réception, ticket) est figé en PDF au moment de sa validation et toujours réimprimé à l'identique. Seuls les brouillons et les nouveaux documents prennent le nouveau logo.
+
+**Pourquoi l'ICE n'apparaît-il pas sur notre site vitrine ?**
+Par défaut, l'ICE, le RC et l'IF restent confidentiels sur le site public. Pour les afficher : **Paramètres › Site vitrine**, cochez **Afficher les mentions légales sur le site**. Les documents PDF, eux, les impriment toujours à partir de **Paramètres › Société** (un champ vide n'imprime rien).
 
 **Comment donner au magasinier le droit de valider un inventaire ?**
 **Paramètres › Utilisateurs et rôles**, onglet **Rôles**, modifiez son rôle et cochez « Valider un inventaire » dans le module Stock. Vous pouvez aussi lui attribuer en plus le rôle **Responsable stock**, qui valide inventaires et ajustements.

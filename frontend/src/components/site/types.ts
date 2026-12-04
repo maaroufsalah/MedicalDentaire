@@ -29,18 +29,47 @@ export type ShowcaseContent = {
   seo: { title: Localized; description: Localized; imageId?: string | null };
 };
 
-export type PublicBranding = { name: string; logoId?: string | null; faviconId?: string | null; color?: string | null };
+/**
+ * File of each logo use with fallbacks already applied by the API: vertical, dark and monochrome fall back to the
+ * main logo; favicon and app icons to the symbol. A null primary means « tenant name as text », a null symbol « first letter ».
+ */
+export type BrandLogos = {
+  primary?: string | null; vertical?: string | null; dark?: string | null; symbol?: string | null; monochrome?: string | null;
+  monochromeIsFallback?: boolean; favicon?: string | null; appIcon180?: string | null; appIcon512?: string | null;
+};
+export type BrandSlot = 'primary' | 'vertical' | 'dark' | 'symbol' | 'monochrome' | 'favicon' | 'app-icon-180' | 'app-icon-512';
+export type PublicBranding = { name: string; logoId?: string | null; faviconId?: string | null; color?: string | null; logos?: BrandLogos | null };
 export type PublicCompany = {
   legalName: string; ice?: string | null; rc?: string | null; identifiantFiscal?: string | null; address?: string | null; city?: string | null;
   phone?: string | null; email?: string | null; website?: string | null;
 };
 
-export type PublicSite = { published: boolean; sector: string; branding: PublicBranding; company: PublicCompany; content: ShowcaseContent | null };
+/** « Nos produits » from the real catalogue: categories marked « Visible sur le site » and featured products. */
+export type PublicCategory = { id: string; name: string; nameAr?: string | null; description?: string | null; descriptionAr?: string | null; imageId?: string | null };
+export type PublicProduct = { id: string; name: string; nameAr?: string | null; imageId?: string | null; categoryName?: string | null; priceHt?: number | null; priceTtc?: number | null };
+export type PublicCatalog = { categories: PublicCategory[]; featured: PublicProduct[]; showPrices: boolean };
+export type PublicService = { id: string; title: string; titleAr?: string | null; description?: string | null; descriptionAr?: string | null; icon?: string | null };
+export type ShowcaseService = {
+  id: string | null; title: string; titleAr?: string | null; description?: string | null; descriptionAr?: string | null; icon?: string | null; sortOrder: number; isVisible: boolean;
+};
+export type CategorySite = {
+  id: string; name: string; nameAr?: string | null; isVisibleOnSite: boolean; siteDescription?: string | null; siteDescriptionAr?: string | null; imageFileId?: string | null; siteOrder: number;
+};
+
+export type PublicSite = {
+  published: boolean; sector: string; branding: PublicBranding; company: PublicCompany; content: ShowcaseContent | null;
+  catalog?: PublicCatalog | null; services?: PublicService[] | null;
+};
 
 export type ShowcaseSettings = {
   isPublished: boolean; sector: string; fromTemplate: boolean; content: ShowcaseContent; branding: PublicBranding; company: PublicCompany;
-  sectors: string[]; icons: string[];
+  sectors: string[]; icons: string[]; showPrices: boolean; showLegalMentions: boolean; services: ShowcaseService[]; servicesFromTemplate: boolean;
 };
+
+/** Value in the user's language: Arabic for Arabic pages (falls back to French), French otherwise. */
+export function pickPair(fr: string | null | undefined, ar: string | null | undefined, locale: string): string {
+  return (locale === 'ar' ? ar || fr : fr || ar) ?? '';
+}
 
 export const SECTORS = ['medical-dental', 'parapharmacy', 'cosmetics', 'food', 'clothing', 'footwear', 'sport', 'services', 'generic'] as const;
 

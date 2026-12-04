@@ -7,6 +7,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Providers } from '@/components/providers/providers';
 import { localeDirection, routing } from '@/i18n/routing';
 import { publicFileUrl } from '@/components/site/types';
+import { logosOf } from '@/components/site/brand-mark';
 import { getPublicSite } from '@/lib/site-server';
 import { THEME_COOKIE, toTheme } from '@/lib/theme';
 import '../globals.css';
@@ -22,12 +23,19 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'app' });
-  // The tenant's identity (name, favicon) from its settings; a neutral label only if the API cannot be reached.
+  // The tenant's identity (name, favicon, phone/PWA icons) from its settings; a neutral label only if the API cannot be reached.
   const branding = (await getPublicSite())?.branding;
   const name = branding?.name || t('name');
+  const logos = branding ? logosOf(branding) : null;
   return {
     title: { default: name, template: `%s · ${name}` },
-    icons: branding?.faviconId ? { icon: publicFileUrl(branding.faviconId) } : undefined,
+    icons: logos?.favicon || logos?.appIcon180
+      ? {
+          icon: logos.favicon ? publicFileUrl(logos.favicon) : undefined,
+          apple: logos.appIcon180 ? [{ url: publicFileUrl(logos.appIcon180), sizes: '180x180' }] : undefined,
+        }
+      : undefined,
+    manifest: '/manifest.webmanifest',
   };
 }
 

@@ -15,6 +15,8 @@ export type SessionUser = {
   /** Name the tenant shows (trade name, else legal name): ERP header. */
   companyName: string;
   logoFileId: string | null;
+  /** Logo of each use, fallbacks applied by the API (main, dark background, symbol…). */
+  logos?: import('@/components/site/types').BrandLogos | null;
 };
 
 /** A 5xx or a network failure: the API is (re)starting or unreachable, worth retrying. */

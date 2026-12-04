@@ -47,7 +47,9 @@
     "notFound": "Document introuvable.",
     "previous": "Page précédente",
     "next": "Page suivante",
-    "remove": "Retirer"
+    "remove": "Retirer",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe"
   },
   "shell": {
     "menu": "Menu",
@@ -561,7 +563,10 @@
     "CREDIT_NEEDS_CUSTOMER": "Un avoir conservé exige un client identifié (pas le client comptoir).",
     "POS_TICKET_NOT_FOUND": "Aucun ticket ni facture de caisse ne correspond à ce code.",
     "POS_PAYMENT_METHOD": "Mode de paiement non autorisé à la caisse, ou en double.",
-    "POS_QUICK_AMOUNTS": "Montants rapides : 8 au maximum, chacun entre 0,01 et 1 000 000."
+    "POS_QUICK_AMOUNTS": "Montants rapides : 8 au maximum, chacun entre 0,01 et 1 000 000.",
+    "FILE_TYPE_NOT_ALLOWED": "Type de fichier non accepté.",
+    "FILE_TOO_LARGE": "Fichier trop volumineux.",
+    "SHOWCASE_TOO_MANY_FEATURED": "Trop de produits mis en avant sur le site."
   },
   "catalog": {
     "nameAr": "Nom en arabe",
@@ -576,7 +581,8 @@
       "units": "Nouvelle unité",
       "brands": "Nouvelle marque",
       "categories": "Nouvelle catégorie"
-    }
+    },
+    "siteHint": "La visibilité des catégories sur la page d'accueil publique se règle dans <link>Paramètres → Site vitrine</link>."
   },
   "settings": {
     "company": {
@@ -600,24 +606,13 @@
       "rib": "RIB",
       "internalBarcodePrefix": "Préfixe des codes-barres internes (20 à 29)",
       "currency": "Devise",
-      "logoFileId": "Logo",
       "shareCapital": "Capital social (MAD)",
       "shareCapitalHint": "Imprimé dans le pied de page légal des documents.",
-      "logoHint": "PNG ou JPEG, 500 Ko maximum. Imprimé en haut des documents et des tickets.",
-      "noLogo": "Aucun logo",
-      "uploadLogo": "Ajouter un logo",
-      "replaceLogo": "Remplacer",
-      "removeLogo": "Retirer",
-      "logoType": "Le logo doit être une image PNG ou JPEG.",
-      "logoSize": "Le logo ne doit pas dépasser 500 Ko.",
-      "logoSaved": "Logo enregistré",
       "branding": "Identité visuelle et secteur",
       "brandingHint": "Utilisés par l'en-tête, la page de connexion, le site vitrine, les documents et les e-mails.",
       "sector": "Secteur d'activité",
       "brandColor": "Couleur principale",
-      "brandColorHint": "Choisissez une couleur assez foncée : le texte des boutons est blanc. Vide : couleur par défaut.",
-      "faviconFileId": "Icône d'onglet (favicon)",
-      "faviconHint": "PNG carré (au moins 64 × 64 px), 500 Ko maximum. Affichée dans l'onglet du navigateur."
+      "brandColorHint": "Choisissez une couleur assez foncée : le texte des boutons est blanc. Vide : couleur par défaut."
     },
     "taxes": {
       "title": "TVA, conditions et numérotation",
@@ -795,6 +790,102 @@
         "award": "Distinction",
         "map": "Implantation",
         "card": "Paiement"
+      },
+      "display": {
+        "showPrices": "Afficher les prix sur le site",
+        "showPricesHint": "Prix TTC des produits mis en avant, sous la forme « À partir de … DH TTC ».",
+        "showLegal": "Afficher les mentions légales sur le site",
+        "showLegalHint": "ICE, RC et IF restent confidentiels tant que cette option est désactivée ; les documents PDF les impriment toujours."
+      },
+      "servicesManager": {
+        "title": "Nos services",
+        "hint": "Chaque service s'enregistre à part avec son bouton Enregistrer et apparaît aussitôt sur le site s'il est visible.",
+        "fromTemplate": "Liste proposée par le modèle de votre secteur ; votre première modification l'enregistre.",
+        "empty": "Aucun service pour l'instant : la section « Nos services » reste masquée.",
+        "add": "Ajouter un service",
+        "titleField": "Titre",
+        "description": "Description",
+        "order": "Ordre",
+        "visible": "Visible sur le site",
+        "saved": "Service enregistré",
+        "deleted": "Service supprimé",
+        "confirmDelete": "Supprimer ce service ?",
+        "confirmDeleteText": "Il disparaît du site vitrine."
+      },
+      "categoriesManager": {
+        "title": "Catégories affichées",
+        "hint": "Les catégories du catalogue marquées « Visible sur le site » apparaissent dans la section « Nos produits », par ordre croissant.",
+        "empty": "Aucune catégorie dans le catalogue.",
+        "visible": "Visible sur le site",
+        "description": "Description sur le site",
+        "order": "Ordre",
+        "saved": "Catégorie enregistrée",
+        "manageCatalog": "Gérer les catégories du catalogue",
+        "featuredLink": "Choisir les produits mis en avant",
+        "featuredHint": "Ouvrez une fiche produit et cochez « Mis en avant sur le site » (12 produits au maximum)."
+      }
+    },
+    "branding": {
+      "title": "Identité visuelle",
+      "hint": "Un logo par usage. Chaque emplacement est facultatif : s'il est vide, l'application utilise le logo de repli indiqué. Formats PNG, JPG ou WEBP (ICO pour le favicon) ; SVG non accepté.",
+      "recommended": "Taille recommandée :",
+      "fallback": "Si vide :",
+      "fallbackBadge": "Repli",
+      "upload": "Ajouter",
+      "replace": "Remplacer",
+      "remove": "Supprimer",
+      "saved": "Logo enregistré",
+      "removed": "Logo supprimé",
+      "tooLarge": "Fichier trop lourd : {maxKb} Ko maximum.",
+      "slots": {
+        "primary": {
+          "label": "Logo principal (horizontal)",
+          "usage": "En-tête de la vitrine, barre du haut de l'ERP, e-mails.",
+          "size": "480 × 120 px (PNG transparent)",
+          "fallback": "nom de la société en texte."
+        },
+        "vertical": {
+          "label": "Logo vertical / carré",
+          "usage": "Page de connexion, en-tête des PDF.",
+          "size": "400 × 400 px",
+          "fallback": "logo principal."
+        },
+        "dark": {
+          "label": "Logo pour fond sombre",
+          "usage": "Mode sombre (vitrine et ERP), pied de page sombre.",
+          "size": "480 × 120 px (clair sur transparent)",
+          "fallback": "logo principal."
+        },
+        "symbol": {
+          "label": "Symbole / mini-logo",
+          "usage": "Barre latérale repliée, en-tête mobile, filigrane des PDF.",
+          "size": "256 × 256 px",
+          "fallback": "première lettre du nom."
+        },
+        "monochrome": {
+          "label": "Logo monochrome",
+          "usage": "Tickets thermiques 80 / 58 mm, impression noir et blanc.",
+          "size": "576 × 200 px (noir sur blanc)",
+          "fallback": "logo principal en niveaux de gris."
+        },
+        "favicon": {
+          "label": "Favicon",
+          "usage": "Onglet du navigateur.",
+          "size": "32 × 32 px (.ico ou PNG)",
+          "fallback": "symbole."
+        },
+        "app-icon-180": {
+          "label": "Icône d'application 180 px",
+          "usage": "Raccourci sur iPhone / iPad (apple-touch-icon).",
+          "size": "180 × 180 px",
+          "fallback": "icône 512 px, sinon symbole."
+        },
+        "app-icon-512": {
+          "label": "Icône d'application 512 px",
+          "usage": "Raccourci Android, application installée (PWA).",
+          "size": "512 × 512 px",
+          "fallback": "icône 180 px, sinon symbole."
+        }
       }
     }
   },
@@ -886,6 +977,17 @@
       "count": "{count, plural, =0 {Aucune variante} one {# variante} other {# variantes}} à créer",
       "cancel": "Annuler",
       "generate": "Générer"
+    },
+    "site": {
+      "title": "Site vitrine",
+      "featured": "Mis en avant sur le site",
+      "featuredHint": "Affiché dans la section « Nos produits » de la page d'accueil publique (12 produits au maximum).",
+      "featuredOn": "Produit mis en avant sur le site",
+      "featuredOff": "Produit retiré du site",
+      "photo": "Photo du produit",
+      "photoHint": "JPEG, PNG ou WebP, 4 Mo maximum. Utilisée aussi à la caisse.",
+      "photoSaved": "Photo enregistrée",
+      "photoRemoved": "Photo retirée"
     }
   },
   "priceLists": {
@@ -1793,7 +1895,10 @@
     "ALREADY_SHIPPED": "{number} est déjà dans l'expédition {shipment}.",
     "DRAFT_INVOICE_EXISTS": "Supprimez d'abord la facture brouillon {number}.",
     "MAIL_TEST_FAILED": "L'e-mail de test n'a pas pu être envoyé : {error}",
-    "MAIL_RECIPIENTS": "Adresse e-mail invalide : {address}"
+    "MAIL_RECIPIENTS": "Adresse e-mail invalide : {address}",
+    "FILE_TYPE_NOT_ALLOWED": "Type de fichier non accepté. Formats acceptés : {allowed}.",
+    "FILE_TOO_LARGE": "Fichier trop volumineux : {maxKb} Ko maximum.",
+    "SHOWCASE_TOO_MANY_FEATURED": "{max} produits au maximum peuvent être mis en avant sur le site. Retirez-en un avant d'en ajouter un autre."
   },
   "creditLimit": {
     "outstanding": "Encours",
@@ -2503,8 +2608,11 @@
       "sentTitle": "Message envoyé",
       "sentText": "Merci, nous vous répondons dans les meilleurs délais.",
       "error": "L'envoi a échoué. Réessayez ou appelez-nous.",
-      "limited": "Trop de messages envoyés depuis cette connexion. Réessayez dans quelques minutes."
-    }
+      "limited": "Trop de messages envoyés depuis cette connexion. Réessayez dans quelques minutes.",
+      "company": "Société / établissement"
+    },
+    "featured": "Produits à la une",
+    "fromPrice": "À partir de {price} DH TTC"
   },
   "contactRequests": {
     "title": "Demandes de contact",
