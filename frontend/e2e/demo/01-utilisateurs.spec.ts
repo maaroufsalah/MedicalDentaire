@@ -40,7 +40,8 @@ test('01 · Administrateur : société, TVA, droit de timbre, rôles et utilisat
 
     // The logo has its own upload endpoint: pick the file through the visible button, as a user does.
     const chooser = page.waitForEvent('filechooser');
-    await screen.getByRole('button', { name: exact(m('settings.company.uploadLogo')) }).click();
+    // The company card comes first; the « Identité visuelle » block has the same button for the same logo.
+    await screen.getByRole('button', { name: exact(m('settings.company.uploadLogo')) }).first().click();
     const logoSaved = page.waitForResponse((r) => r.url().endsWith('/api/settings/company/logo') && r.request().method() === 'POST');
     await (await chooser).setFiles(asset('logo-md.png'));
     expect((await logoSaved).ok(), 'logo upload').toBeTruthy();

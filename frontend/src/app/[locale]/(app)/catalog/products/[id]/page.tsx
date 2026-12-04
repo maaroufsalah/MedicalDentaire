@@ -144,7 +144,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
               <CardTitle className="text-base">{t('variants')}</CardTitle>
               {!readOnly && (
                 <div className="flex flex-wrap gap-2">
-                  <VariantGridDialog baseSku={form.getValues('variants.0.sku')} onGenerate={(grid) => {
+                  <VariantGridDialog baseSku={() => form.getValues('variants.0.sku')} onGenerate={(grid) => {
                     // Keep the prices of the first variant; skip combinations that already exist.
                     const current = form.getValues('variants');
                     const template = current[0] ?? emptyVariant();

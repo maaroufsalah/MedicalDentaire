@@ -59,7 +59,7 @@ const skuPart = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replac
  * Builds every combination of up to two attributes (e.g. size × colour) at once. SKUs derive from the base SKU so the
  * user only types the values; combinations that already exist (same attributes) are skipped by the caller.
  */
-export function VariantGridDialog({ baseSku, onGenerate }: { baseSku: string; onGenerate: (variants: GridVariant[]) => void }) {
+export function VariantGridDialog({ baseSku, onGenerate }: { baseSku: () => string; onGenerate: (variants: GridVariant[]) => void }) {
   const t = useTranslations('products.grid');
   const [open, setOpen] = useState(false);
   const [first, setFirst] = useState({ name: '', values: '' });
@@ -68,9 +68,9 @@ export function VariantGridDialog({ baseSku, onGenerate }: { baseSku: string; on
   const a = split(first.values);
   const b = second.name.trim() ? split(second.values) : [];
   const count = a.length * Math.max(b.length, 1);
-  const base = skuPart(baseSku) || 'ART';
-
   const generate = () => {
+    // Read when generating: the SKU may have been typed after this dialog was first rendered.
+    const base = skuPart(baseSku()) || 'ART';
     const out: GridVariant[] = [];
     for (const x of a) {
       for (const y of b.length ? b : [null]) {
