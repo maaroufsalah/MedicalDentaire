@@ -4,7 +4,7 @@ titre: Ventes — devis, commandes client, bons de livraison, factures et avoirs
 rôles: [commercial, magasinier, comptable, administrateur, caissier]
 mots-clés: [vente, devis, commande client, bon de livraison, BL, livraison partielle, préparation, scan, FEFO, réservation, lot, numéro de série, facture, facture manuelle, numéro légal, échéance, en retard, avoir, retour client, remise en stock, liste de prix, palier de quantité, prix manuel, remise, TVA, HT, TTC, reste dû, encaisser, encours, plafond de crédit, disponible, dérogation, déroger au plafond de crédit, valider avec dérogation, crédit client, crédit disponible, imputer un avoir, rembourser, remboursement, préparer des avoirs, émettre et imputer des avoirs, expédier, expédition, livraison au client, frais de livraison, retournée, contre-remboursement, envoyer par e-mail, e-mail, relance, relances, niveau de relance, facture échue]
 langue: fr
-mis_à_jour: 2026-12-03
+mis_à_jour: 2026-12-04
 ---
 
 # Ventes
@@ -288,6 +288,7 @@ Si seulement 10 seringues avaient été libres, 10 seraient réservées et 5 res
 
 - On ne peut pas créditer plus que **facturé − déjà crédité** sur chaque ligne.
 - L'avoir reprend le prix, la remise et la TVA de la ligne de facture.
+- Le total des avoirs d'une ligne de facture ne dépasse jamais le montant facturé, même d'un centime : chaque avoir est arrondi au centime, et l'avoir qui reprend les dernières unités d'une ligne crédite exactement ce qui reste de cette ligne (HT et TVA). Exemple : 3 unités à 0,05 MAD HT, TVA 10 % → ligne de 0,17 MAD TTC ; trois retours d'une unité créditent 0,06 + 0,06 + **0,05** = 0,17 MAD (et non 3 × 0,06 = 0,18).
 - À l'émission, l'avoir réduit le **Reste dû** de la facture, au maximum jusqu'à zéro (**Imputé sur factures**). La partie qui dépasse (facture déjà payée) reste au client comme **Crédit disponible**.
 - **Crédit disponible** = Total TTC − Imputé sur factures − Remboursé. Il se réutilise sur d'autres factures (**Imputer**, les plus anciennes d'abord) ou se rembourse (**Rembourser**, au plus le crédit disponible).
 - Un remboursement annulé rend le crédit à l'avoir ; le relevé du client affiche alors « Annulation de remboursement ».
