@@ -31,7 +31,7 @@ public sealed class CashTests(ApiFactory factory)
     internal sealed record Allocation(Guid? InvoiceId, decimal Amount);
 
     [Fact]
-    public async Task Pos_sale_issues_an_invoice_takes_cash_and_closes_the_drawer()
+    public async Task Pos_sale_issues_a_ticket_takes_cash_and_closes_the_drawer()
     {
         var client = await factory.LoginAsync("caisse@demo.ma");
         var register = (await client.GetFromJsonAsync<List<Register>>("/api/cash/registers", Ct))!.Single(r => r.Code == "CAISSE-1");
@@ -48,7 +48,7 @@ public sealed class CashTests(ApiFactory factory)
         }, Ct);
         sale.IsSuccessStatusCode.Should().BeTrue(await sale.Content.ReadAsStringAsync(Ct));
         var receipt = await sale.Content.ReadFromJsonAsync<Receipt>(Ct);
-        receipt!.InvoiceNumber.Should().StartWith("FA-");
+        receipt!.InvoiceNumber.Should().StartWith("TK-", "a counter sale issues a ticket unless an invoice is asked for");
         receipt.Paid.Should().Be(receipt.TotalTtc);
         receipt.Change.Should().Be(200m - receipt.TotalTtc);
 

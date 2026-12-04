@@ -223,25 +223,29 @@ test.describe('business journeys (fr)', () => {
       cashSession.id = ((await response.json()) as { id: string }).id;
     }
 
-    for (const code of POS_CODES) await scan(page, m('pos.scanHint'), code);
+    for (const code of POS_CODES) await scan(page, m('pos.searchHint'), code);
     if (serial) {
-      await scan(page, m('pos.scanHint'), gs1({ ean: serialItem.barcode!, serial }));
+      await scan(page, m('pos.searchHint'), gs1({ ean: serialItem.barcode!, serial }));
       await expect(page.getByRole('list', { name: m('pos.serials') }).getByText(serial)).toBeVisible();
     }
 
-    await page.getByRole('textbox', { name: exact(m('pos.given')) }).fill('20000');
+    // The button also shows its keyboard shortcut ("Payer F9").
+    await page.getByRole('button', { name: new RegExp(`^\\s*${m('pos.actions.pay')}`) }).click();
+    const pay = page.getByRole('dialog', { name: m('pos.pay.title') });
+    await pay.getByRole('textbox', { name: exact(m('pos.pay.amount')) }).fill('20000');
+    await pay.getByRole('button', { name: exact(m('payments.methods.Cash')) }).click();
     const sold = page.waitForResponse((r) => r.url().endsWith('/api/cash/pos') && r.request().method() === 'POST');
-    // The button also shows its keyboard shortcut ("Encaisser F9").
-    await page.getByRole('button', { name: new RegExp(`^\\s*${m('pos.checkout')}`) }).click();
+    await pay.getByRole('button', { name: new RegExp(`^\\s*${m('pos.pay.validate')}`) }).click();
     const response = await sold;
     expect(response.ok(), await response.text()).toBeTruthy();
-    const receipt = (await response.json()) as { invoiceNumber: string; totalTtc: number; change: number };
-    expect(receipt.change).toBeCloseTo(20000 - receipt.totalTtc, 2);
+    const receipt = (await response.json()) as { invoiceNumber: string; totalTtc: number; stampDuty: number; change: number };
+    // The stamp duty is added to the change computation only when the customer bears it (tenant setting).
+    expect([20000 - receipt.totalTtc, 20000 - receipt.totalTtc - receipt.stampDuty].some((c) => Math.abs(c - receipt.change) < 0.005)).toBeTruthy();
 
-    const dialog = page.getByRole('dialog', { name: m('pos.done') });
+    const dialog = page.getByRole('dialog', { name: m('pos.pay.done') });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText(receipt.invoiceNumber)).toBeVisible();
-    await expect(dialog.getByText(m('pos.change'))).toBeVisible();
+    await expect(dialog.getByText(m('pos.pay.change'))).toBeVisible();
   });
 
   test('two payments in a row: the second dialog shows the balances left by the first, without reloading', async ({ page }) => {

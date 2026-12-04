@@ -118,6 +118,9 @@ public static class Permissions
         public const string Operate = "Cash.Operate";
         public const string ManageRegisters = "Cash.ManageRegisters";
         public const string Pos = "Cash.Pos";
+
+        /// <summary>Returns at the counter: credit note, restock, refund in cash / by card or customer credit (audited).</summary>
+        public const string PosReturn = "Cash.PosReturn";
     }
 
     public static class Deliveries

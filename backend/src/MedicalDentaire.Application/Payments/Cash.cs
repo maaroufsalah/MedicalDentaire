@@ -39,13 +39,17 @@ public sealed record CloseCashSession(Guid SessionId, decimal CountedAmount, str
 /// <summary>A counter line; serial-tracked products carry one scanned serial per unit.</summary>
 public sealed record PosLine(Guid VariantId, decimal Quantity, decimal? UnitPriceHt, decimal DiscountPercent, IReadOnlyList<string>? Serials = null);
 public sealed record PosPayment(PaymentMethod Method, decimal Amount, string? Reference);
-public sealed record PosReceipt(Guid InvoiceId, string InvoiceNumber, Guid SalesOrderId, decimal TotalTtc, decimal Paid, decimal Change, decimal StampDuty = 0);
+/// <summary><paramref name="InvoiceId"/> and <paramref name="InvoiceNumber"/> name the sales document issued: a ticket or an invoice (<paramref name="Kind"/>).</summary>
+public sealed record PosReceipt(Guid InvoiceId, string InvoiceNumber, Guid SalesOrderId, decimal TotalTtc, decimal Paid, decimal Change, decimal StampDuty = 0,
+    InvoiceKind Kind = InvoiceKind.Ticket);
 
 /// <summary>
-/// Counter sale in one step: order (channel POS) → delivery with FEFO lots → invoice issued → payments.
-/// Everything runs in one transaction: either the whole sale is recorded or nothing is.
+/// Counter sale in one step: order (channel POS) → delivery with FEFO lots → ticket or invoice issued → payments.
+/// Everything runs in one transaction: either the whole sale is recorded or nothing is. A ticket (the default) has its
+/// own number sequence; an invoice needs a customer with an ICE and takes the legal invoice number.
 /// </summary>
-public sealed record PosSale(Guid SessionId, Guid? CustomerId, IReadOnlyList<PosLine> Lines, IReadOnlyList<PosPayment> Payments) : ICommand<PosReceipt>;
+public sealed record PosSale(Guid SessionId, Guid? CustomerId, IReadOnlyList<PosLine> Lines, IReadOnlyList<PosPayment> Payments, InvoiceKind Document = InvoiceKind.Ticket)
+    : ICommand<PosReceipt>;
 
 internal sealed class PosSaleValidator : AbstractValidator<PosSale>
 {
@@ -211,6 +215,14 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IA
     {
         var session = await db.CashSessions.Include(s => s.CashRegister).FirstOrDefaultAsync(s => s.Id == c.SessionId, ct) ?? throw new NotFoundException("CashSession", c.SessionId);
         if (session.Status != CashSessionStatus.Open) throw new DomainException("CASH_SESSION_CLOSED", "Open the cash register first.");
+        var posSettings = await PosSettingsLoader.LoadAsync(db, ct);
+        var disabled = c.Payments.FirstOrDefault(p => !posSettings.PaymentMethods.Contains(p.Method.ToString()));
+        if (disabled is not null)
+        {
+            throw new DomainException("PAYMENT_METHOD_DISABLED", $"{disabled.Method} is not accepted at this POS.", new Dictionary<string, object?> { ["method"] = disabled.Method.ToString() });
+        }
+
+        if (c.Document == InvoiceKind.Invoice) await PosRules.EnsureInvoiceableAsync(db, c.CustomerId, ct);
         var (customerId, customerName) = c.CustomerId is { } id
             ? (id, await db.Customers.Where(x => x.Id == id).Select(x => x.Name).FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Customer", id))
             : await WalkInCustomerAsync(ct);
@@ -233,6 +245,7 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IA
         AssignSerials(delivery, serials);
         await deliveries.ValidateAsync(delivery, order, customerName, MovementType.PosSale, consumeReservations: false, ct);
         var invoice = await invoicing.DraftFromDeliveriesAsync([delivery], order.Lines.ToDictionary(l => l.Id), ct);
+        invoice.Kind = c.Document;
         await invoicing.IssueAsync(invoice, delivery.Lines, [order], ct);
 
         // Cash given above the total is change handed back: only the amount due is recorded. When the stamp duty is
@@ -258,9 +271,13 @@ internal sealed class CashHandlers(IAppDbContext db, INumberSequence numbers, IA
         }
 
         var given = c.Payments.Sum(p => p.Amount);
-        audit.Record("PosSale", nameof(PosSale), invoice.Id, new { invoice.Number, invoice.TotalTtc, Session = session.Number, StampDuty = dutyOnTop });
+        audit.Record("PosSale", nameof(PosSale), invoice.Id, new
+        {
+            invoice.Number, Kind = invoice.Kind.ToString(), invoice.TotalTtc, Session = session.Number, StampDuty = dutyOnTop,
+            Payments = c.Payments.Select(p => new { Method = p.Method.ToString(), p.Amount }).ToList(),
+        });
         await db.SaveChangesAsync(ct);
-        return new PosReceipt(invoice.Id, invoice.Number, order.Id, invoice.TotalTtc, paid, Math.Max(0, given - paid - dutyOnTop), dutyOnTop);
+        return new PosReceipt(invoice.Id, invoice.Number, order.Id, invoice.TotalTtc, paid, Math.Max(0, given - paid - dutyOnTop), dutyOnTop, invoice.Kind);
     }
 
     private sealed record CheckedSerial(string Serial, Guid LocationId, Guid? LotId);

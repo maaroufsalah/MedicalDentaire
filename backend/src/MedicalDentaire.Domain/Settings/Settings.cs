@@ -84,6 +84,7 @@ public enum DocumentType
     SupplierCreditNote,
     Shipment,
     CodRemittance,
+    PosTicket,
 }
 
 /// <summary>
@@ -134,6 +135,7 @@ public sealed class DocumentSequence : TenantEntity
         DocumentType.SupplierCreditNote => "AVF",
         DocumentType.Shipment => "EXP",
         DocumentType.CodRemittance => "RDF",
+        DocumentType.PosTicket => "TK",
         _ => "DOC",
     };
 }

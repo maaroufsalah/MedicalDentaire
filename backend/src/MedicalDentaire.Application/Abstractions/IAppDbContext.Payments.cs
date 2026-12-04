@@ -10,4 +10,5 @@ public partial interface IAppDbContext
     DbSet<CashRegister> CashRegisters { get; }
     DbSet<CashSession> CashSessions { get; }
     DbSet<CashMovement> CashMovements { get; }
+    DbSet<PosSettings> PosSettings { get; }
 }

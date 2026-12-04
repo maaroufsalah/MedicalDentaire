@@ -39,6 +39,8 @@ public static class ValidationCodes
     public const string AgingBuckets = "AGING_BUCKETS";
     public const string AccountFormat = "ACCOUNT_FORMAT";
     public const string PeriodRange = "PERIOD_RANGE";
+    public const string PosPaymentMethod = "POS_PAYMENT_METHOD";
+    public const string PosQuickAmounts = "POS_QUICK_AMOUNTS";
     public const string DunningLevels = "DUNNING_LEVELS";
     public const string EmailList = "EMAIL_LIST";
 }

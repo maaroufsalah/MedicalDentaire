@@ -97,3 +97,26 @@ public sealed class CashMovement : TenantEntity
     public DateTime At { get; set; }
     public Guid? UserId { get; set; }
 }
+
+public enum TicketWidth { Mm80, Mm58 }
+
+/// <summary>
+/// Per-tenant settings of the store POS (one row per tenant, defaults while none is saved). Nothing here is
+/// sector-specific: payment modes, quick cash amounts, categories on the grid and the receipt layout.
+/// </summary>
+public sealed class PosSettings : TenantEntity
+{
+    /// <summary>Payment modes offered at the till, in display order (names of <see cref="PaymentMethod"/>).</summary>
+    public List<string> PaymentMethods { get; set; } = [nameof(PaymentMethod.Cash), nameof(PaymentMethod.Card), nameof(PaymentMethod.Cheque), nameof(PaymentMethod.Transfer)];
+
+    /// <summary>Quick cash amounts on the payment screen, in the tenant currency.</summary>
+    public List<decimal> QuickAmounts { get; set; } = [100m, 200m, 500m];
+
+    /// <summary>Categories shown as tabs on the product grid; empty = every category.</summary>
+    public List<Guid> CategoryIds { get; set; } = [];
+
+    public bool AutoPrint { get; set; } = true;
+    public TicketWidth TicketWidth { get; set; } = TicketWidth.Mm80;
+    public string? TicketFooter { get; set; }
+    public uint Version { get; set; }
+}

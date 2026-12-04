@@ -19,7 +19,7 @@ public enum DocumentLanguage { Fr, Ar, ArFr }
 
 /// <summary>Header facts printed under the title; the renderer owns their translated labels.</summary>
 public enum DocumentFieldKey { ValidUntil, DueDate, DeliveryDate, OrderNumber, InvoiceNumber, CustomerReference, Reason, ExpectedDate, Warehouse, SupplierDeliveryReference, Period, SupplierReference, ReturnNumber,
-    DeliveryNotes, ScheduledSlot, Parcels, Weight, Carrier, Driver, Tracking, CashOnDelivery, Contact }
+    DeliveryNotes, ScheduledSlot, Parcels, Weight, Carrier, Driver, Tracking, CashOnDelivery, Contact, TicketNumber }
 
 public sealed record DocumentField(DocumentFieldKey Key, string Value);
 
@@ -48,10 +48,14 @@ public sealed record TicketLine(string Designation, decimal Quantity, decimal Un
 
 public sealed record TicketPayment(PaymentMethod Method, decimal Amount);
 
-/// <summary>Counter-sale receipt (80 mm). <paramref name="At"/> is local (Morocco) time; Received − Paid is the change handed back.</summary>
+/// <summary>
+/// Counter-sale receipt (80 or 58 mm, from the POS settings). <paramref name="At"/> is local (Morocco) time; Received − Paid is the change
+/// handed back. <paramref name="Kind"/> titles it ticket or invoice; a converted ticket prints its former ticket number as reference.
+/// </summary>
 public sealed record PosTicket(CompanyBlock Company, byte[]? Logo, string Number, DateTime At, string? Cashier, string? Register, string? Customer,
     IReadOnlyList<TicketLine> Lines, PrintTotals Totals, IReadOnlyList<TicketPayment> Payments, decimal Paid, decimal Received, decimal StampDuty = 0, decimal StampDutyRate = 0,
-    bool StampDutyChargedToCustomer = true);
+    bool StampDutyChargedToCustomer = true, InvoiceKind Kind = InvoiceKind.Ticket, string? CustomerIce = null, string? TicketReference = null, TicketWidth Width = TicketWidth.Mm80,
+    string? Footer = null);
 
 public sealed record DocumentFile(byte[] Content, string FileName);
 
@@ -228,9 +232,9 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
         var x = await db.Invoices.AsNoTracking().Where(d => d.Id == invoiceId && db.SalesOrders.Any(o => o.Id == d.SalesOrderId && o.Channel == SalesChannel.Pos))
             .Select(d => new
             {
-                d.Number, d.CreatedAt, d.CreatedBy, d.TotalHt, d.TotalTax, d.TotalTtc,
+                d.Number, d.CreatedAt, d.CreatedBy, d.TotalHt, d.TotalTax, d.TotalTtc, d.Kind, d.TicketNumber,
                 Received = db.SalesOrders.Where(o => o.Id == d.SalesOrderId).Select(o => o.AmountReceived).FirstOrDefault(),
-                Customer = db.Customers.Where(c => c.Id == d.CustomerId).Select(c => new { c.Code, c.Name }).FirstOrDefault(),
+                Customer = db.Customers.Where(c => c.Id == d.CustomerId).Select(c => new { c.Code, c.Name, c.Ice }).FirstOrDefault(),
             })
             .FirstOrDefaultAsync(ct) ?? throw new NotFoundException("PosTicket", invoiceId);
         var rows = await (from l in db.InvoiceLines.AsNoTracking()
@@ -265,11 +269,14 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
         var dutyRate = duty > 0 ? (await Accounting.AccountingSettingsLoader.LoadAsync(db, ct)).StampDutyRate : 0;
 
         var (company, logo) = await Company(ct);
+        var pos = await Payments.PosSettingsLoader.LoadAsync(db, ct);
+        var named = x.Customer is not null && x.Customer.Code != Payments.PosRules.WalkInCode;
         return new PosTicket(company, logo, x.Number, LocalTime(x.CreatedAt), cashier, register,
-            x.Customer is null || x.Customer.Code == "COMPTOIR" ? null : x.Customer.Name,
+            named ? x.Customer!.Name : null,
             lines, new PrintTotals(x.TotalHt, x.TotalTax, x.TotalTtc, taxes),
             payments.GroupBy(p => p.Method).Select(g => new TicketPayment(g.Key, g.Sum(p => p.Amount))).ToList(),
-            paid + dutyOnTop, (tendered ?? x.Received) is { } t && t > paid + dutyOnTop ? t : paid + dutyOnTop, duty, dutyRate, duties.All(p => p.StampDutyChargedToCustomer));
+            paid + dutyOnTop, (tendered ?? x.Received) is { } t && t > paid + dutyOnTop ? t : paid + dutyOnTop, duty, dutyRate, duties.All(p => p.StampDutyChargedToCustomer),
+            x.Kind, named ? x.Customer!.Ice : null, x.TicketNumber, pos.TicketWidth, pos.TicketFooter);
     }
 
     /// <summary>Tickets show the shop's wall-clock time (Morocco), not UTC.</summary>
@@ -307,7 +314,7 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
             .Select(d => new
             {
                 H = new Header(d.Number, d.DocumentDate, d.Status == InvoiceStatus.Draft, d.CustomerId, d.TotalHt, d.TotalTax, d.TotalTtc, d.Notes),
-                d.DueDate,
+                d.DueDate, d.TicketNumber,
                 Order = db.SalesOrders.Where(o => o.Id == d.SalesOrderId).Select(o => o.Number).FirstOrDefault(),
             })
             .FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Invoice", id);
@@ -319,6 +326,7 @@ internal sealed class GetDocumentPdfHandler(IAppDbContext db, IFileStorage stora
                                null, null, l.DeliveryNoteLineId)).ToListAsync(ct);
         var fields = new List<DocumentField>();
         if (x.Order is not null) fields.Add(new(DocumentFieldKey.OrderNumber, x.Order));
+        if (x.TicketNumber is not null) fields.Add(new(DocumentFieldKey.TicketNumber, x.TicketNumber));
         if (x.DueDate is { } due) fields.Add(new(DocumentFieldKey.DueDate, Date(due)));
         return await Build(PrintableType.Invoice, x.H, fields, lines, await LoadCustomer(x.H.PartnerId, ct), ct);
     }

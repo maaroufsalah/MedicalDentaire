@@ -130,7 +130,9 @@
     "dunning": "Reminders",
     "emailSettings": "E-mail",
     "showcase": "Public website",
-    "contactRequests": "Contact requests"
+    "contactRequests": "Contact requests",
+    "tickets": "Till tickets",
+    "posSettings": "Till"
   },
   "search": {
     "title": "Global search",
@@ -342,7 +344,8 @@
       "Showcase_Manage": "Edit the public website",
       "ContactRequests_View": "View contact requests",
       "ContactRequests_Manage": "Handle contact requests"
-    }
+    },
+    "Cash_PosReturn": "Process counter returns"
   },
   "documentTypes": {
     "PurchaseOrder": "Purchase order",
@@ -547,7 +550,17 @@
     "COLOR_FORMAT": "The colour must be #RRGGBB.",
     "IMAGE_TOO_LARGE": "The image must not exceed 4 MB.",
     "IMAGE_INVALID_TYPE": "The image must be JPEG, PNG or WebP.",
-    "CONTACT_REACH_REQUIRED": "Give a phone number or an e-mail."
+    "CONTACT_REACH_REQUIRED": "Give a phone number or an e-mail.",
+    "INVOICE_REQUIRES_ICE": "An invoice needs a customer with an ICE.",
+    "PAYMENT_METHOD_DISABLED": "This payment method is not enabled for the till.",
+    "NOT_A_POS_DOCUMENT": "This document was not sold at the counter.",
+    "NOT_A_TICKET": "This document is not a ticket.",
+    "TICKET_HAS_RETURNS": "This ticket already has a return: it can no longer become an invoice.",
+    "TICKET_PAYMENT_SHARED": "The payment of this ticket also settles other documents: it cannot be converted.",
+    "CREDIT_NEEDS_CUSTOMER": "Keeping a credit needs an identified customer (not the walk-in customer).",
+    "POS_TICKET_NOT_FOUND": "No till ticket or invoice matches this code.",
+    "POS_PAYMENT_METHOD": "Payment method not allowed at the till, or listed twice.",
+    "POS_QUICK_AMOUNTS": "Quick amounts: 8 at most, each between 0.01 and 1,000,000."
   },
   "catalog": {
     "nameAr": "Arabic name",
@@ -1564,29 +1577,16 @@
   },
   "pos": {
     "title": "Point of sale",
-    "session": "Session",
     "closed": "Register closed",
     "closedHint": "Open the register with its float to start selling.",
     "closedNoRight": "Ask a manager to open the register.",
-    "scanHint": "Scan an item…",
     "emptyCart": "Empty cart: scan the first item.",
     "perUnitTtc": "incl. VAT / unit",
     "less": "Decrease",
     "more": "Increase",
-    "customer": "Customer",
     "walkIn": "Walk-in customer (anonymous)",
     "toPay": "Total to pay",
-    "given": "Amount received",
-    "exact": "Exact amount",
-    "splitPayment": "+ Pay the rest another way",
-    "remaining": "Left to pay",
-    "overpaidNonCash": "Card, cheque or transfer cannot exceed the total.",
-    "change": "Change due",
-    "checkout": "Cash in",
-    "clear": "Clear cart",
-    "done": "Sale recorded",
     "printTicket": "Print ticket",
-    "newSale": "New sale",
     "serials": "Serial numbers",
     "addSerial": "Add a unit (scan its serial)",
     "removeSerial": "Remove serial {serial}",
@@ -1594,8 +1594,189 @@
     "serialHint": "Scan or type the serial number of this unit.",
     "serialPlaceholder": "Serial number…",
     "serialInCart": "Serial {serial} is already in the cart.",
-    "stampDuty": "Stamp duty",
-    "stampDutyBorne": "borne by the company"
+    "exit": "Leave the till",
+    "searchHint": "Search or scan an item…",
+    "clearSearch": "Clear search",
+    "actions": {
+      "customer": "Customer",
+      "discount": "Discount",
+      "hold": "Hold",
+      "recall": "Recall",
+      "return": "Return",
+      "pay": "Pay",
+      "history": "History",
+      "help": "Help",
+      "fullScreen": "Full screen"
+    },
+    "ticket": {
+      "title": "Current ticket",
+      "quantity": "Quantity",
+      "lineDiscount": "Discount",
+      "remove": "Remove line",
+      "totalHt": "Total excl. VAT",
+      "totalTax": "VAT",
+      "items": "Items: {count}"
+    },
+    "discount": {
+      "title": "Discount",
+      "hint": "Discount percentage, applied to the selected line or to the whole ticket.",
+      "line": "Selected line",
+      "ticket": "Whole ticket"
+    },
+    "held": {
+      "done": "Ticket put on hold",
+      "title": "Tickets on hold",
+      "empty": "No ticket on hold.",
+      "walkIn": "Walk-in customer",
+      "lines": "{count, plural, one {# line} other {# lines}}"
+    },
+    "history": {
+      "title": "Till tickets",
+      "hint": "Counter tickets and invoices: reprint, turn a ticket into an invoice, process a return.",
+      "goToPos": "Open the till",
+      "search": "Ticket or invoice no., customer…",
+      "from": "From",
+      "to": "To",
+      "kind": "Type",
+      "kinds": {
+        "Ticket": "Ticket",
+        "Invoice": "Invoice"
+      },
+      "empty": "No ticket for these criteria.",
+      "returned": "Return",
+      "walkIn": "Walk-in customer",
+      "pick": "Pick a ticket to see its details.",
+      "loadError": "Ticket not found.",
+      "converted": "Invoice {number} issued",
+      "fromTicket": "from ticket",
+      "lineReturned": "{qty} returned",
+      "totalHt": "Total excl. VAT",
+      "totalTax": "VAT",
+      "total": "Total incl. VAT",
+      "refunded": "Refunded ({method})",
+      "returns": "Returns (credit notes)",
+      "creditLeft": "{amount} left to use",
+      "reprint": "Reprint",
+      "toInvoice": "Turn into invoice",
+      "return": "Process a return",
+      "toInvoiceTitle": "Invoice customer (ICE required)"
+    },
+    "customer": {
+      "title": "Customer",
+      "iceHint": "An invoice needs a customer with an ICE.",
+      "hint": "Prices follow the customer's price list.",
+      "noRight": "You cannot access the customer list.",
+      "search": "Name, code or ICE…",
+      "walkIn": "Walk-in customer (anonymous)",
+      "ice": "ICE",
+      "noIce": "no ICE",
+      "none": "No customer found.",
+      "cancel": "Cancel"
+    },
+    "keypad": {
+      "clear": "Clear",
+      "back": "Backspace"
+    },
+    "pay": {
+      "title": "Payment",
+      "walkIn": "Walk-in customer",
+      "toPay": "To pay",
+      "total": "Total",
+      "stampDuty": "Stamp duty",
+      "stampDutyLine": "Stamp duty (cash): {amount}",
+      "stampDutyBorne": "borne by the company",
+      "document": "Document",
+      "ticket": "Ticket",
+      "invoice": "Invoice",
+      "invoiceNeedsIce": "Invoice: pick a customer with an ICE (F3).",
+      "payments": "Payments",
+      "noPayment": "Pick a method then enter the amount.",
+      "removePayment": "Remove this payment",
+      "overpaidNonCash": "Card, cheque or transfer cannot exceed the amount left to pay.",
+      "referenceRequired": "Reference required for this method.",
+      "remaining": "Left to pay",
+      "received": "Received",
+      "amount": "Amount",
+      "exact": "Exact amount",
+      "validate": "Confirm",
+      "done": "Sale recorded",
+      "ticketIssued": "Ticket no.",
+      "invoiceIssued": "Invoice no.",
+      "change": "Change due",
+      "print": "Print",
+      "newSale": "New sale",
+      "printFailed": "Printing could not start: reprint from the history."
+    },
+    "returns": {
+      "title": "Customer return",
+      "hint": "Find the ticket or invoice, pick the returned items and the refund method.",
+      "done": "Return recorded",
+      "creditNote": "Credit note",
+      "giveBackCash": "Give back in cash",
+      "giveBackCard": "Refund to the card",
+      "creditKept": "Credit kept by the customer: {amount}",
+      "appliedToBalance": "Of which {amount} applied to open invoices",
+      "printCreditNote": "Print the credit note",
+      "close": "Close",
+      "findLabel": "Ticket or invoice",
+      "findPlaceholder": "Scan or type the number…",
+      "find": "Search",
+      "other": "Another ticket",
+      "lot": "Lot",
+      "serial": "Serial",
+      "discount": "{percent} discount",
+      "sold": "Sold: {qty} · already returned: {returned}",
+      "less": "Decrease",
+      "more": "Increase",
+      "all": "All",
+      "reason": "Reason",
+      "reasonPlaceholder": "E.g. wrong size",
+      "restock": "Put back in stock",
+      "restockHint": "With the same lot and serial numbers.",
+      "refundMode": "Refund",
+      "modes": {
+        "Cash": "Cash",
+        "Card": "Card",
+        "CustomerCredit": "Customer credit"
+      },
+      "creditNeedsCustomer": "Walk-in customer: refund in cash or by card only.",
+      "amount": "Return amount",
+      "confirm": "Confirm the return"
+    },
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "hint": "Available on the till screen when no window is open.",
+      "F1": "Help (this window)",
+      "F2": "Search an item",
+      "F3": "Pick the customer",
+      "F4": "Discount",
+      "F5": "Put on hold",
+      "F6": "Recall a held ticket",
+      "F7": "Ticket history",
+      "F8": "Return",
+      "F9": "Pay / confirm payment",
+      "F10": "Quantity of the selected line",
+      "F11": "Full screen",
+      "F12": "Reprint the last ticket",
+      "Escape": "Close the open window",
+      "scanAlways": "The scanner is always active: no need to click in a field."
+    },
+    "grid": {
+      "all": "All",
+      "categories": "Categories",
+      "noMatch": "No item for “{q}”.",
+      "empty": "No item to show.",
+      "products": "Items",
+      "from": "from",
+      "soldOut": "Sold out",
+      "stock": "Stock: {qty}",
+      "variants": "{count} variants"
+    },
+    "variants": {
+      "soldOut": "Sold out",
+      "inStock": "Stock: {qty}",
+      "hint": "Pick the variant; greyed combinations are sold out."
+    }
   },
   "errorDetails": {
     "SKU_TAKEN": "SKU {sku} is already used.",
@@ -2349,6 +2530,33 @@
       "InProgress": "In progress",
       "Done": "Done",
       "Spam": "Spam"
+    }
+  },
+  "posSettings": {
+    "title": "Till",
+    "hint": "Point of sale settings: payment methods, quick amounts, categories shown and ticket printing.",
+    "payment": {
+      "title": "Payment",
+      "methods": "Payment methods offered",
+      "methodsRequired": "At least one payment method.",
+      "quickAmounts": "Quick amounts (cash)",
+      "quickAmountsHint": "Separated by “;” or spaces, {max} at most."
+    },
+    "printing": {
+      "title": "Ticket printing",
+      "autoPrint": "Print automatically",
+      "autoPrintHint": "The ticket goes to the printer as soon as the sale ends.",
+      "width": "Paper width",
+      "widths": {
+        "Mm80": "80 mm",
+        "Mm58": "58 mm"
+      },
+      "footer": "Message at the bottom of the ticket",
+      "footerHint": "E.g. opening hours, exchange terms. 300 characters max."
+    },
+    "categories": {
+      "title": "Categories shown",
+      "hint": "Tabs of the till grid. Nothing ticked: every category with active items."
     }
   }
 }

@@ -10,4 +10,5 @@ public sealed partial class AppDbContext
     public DbSet<CashRegister> CashRegisters => Set<CashRegister>();
     public DbSet<CashSession> CashSessions => Set<CashSession>();
     public DbSet<CashMovement> CashMovements => Set<CashMovement>();
+    public DbSet<PosSettings> PosSettings => Set<PosSettings>();
 }

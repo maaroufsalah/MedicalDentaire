@@ -162,7 +162,7 @@ public sealed partial class DemoSeeder(AppDbContext db, UserManager<User> users,
         ["Cashier"] =
         [
             Permissions.Dashboard.View, Permissions.Catalog.View, Permissions.Partners.View, Permissions.Stock.View, Permissions.Sales.View,
-            Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Cash.View, Permissions.Cash.Operate, Permissions.Cash.Pos,
+            Permissions.Payments.View, Permissions.Payments.Collect, Permissions.Cash.View, Permissions.Cash.Operate, Permissions.Cash.Pos, Permissions.Cash.PosReturn,
             Permissions.Deliveries.View, Permissions.Deliveries.Remit,
         ],
         // Matches the permissions recommended in the accountant guide of the knowledge base.
