@@ -1,8 +1,14 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import './palettes.css';
 
 /* Class-based dark mode (next-themes writes .dark on <html>). */
 @custom-variant dark (&:is(.dark *));
+/*
+ * Elements inside a dark sidebar: dark mode, or a palette whose sidebar is dark in light mode too (keep the list in
+ * step with palettes.css). Used for the logo on the sidebar (dark-background logo).
+ */
+@custom-variant sidebar-dark (&:is(.dark *, :is([data-palette='orange'], [data-palette='navy'], [data-palette='turquoise'], [data-palette='violet']):not(:has(.site-theme)) [data-sidebar] *));
 
 /*
  * Design tokens. Components only use these names (bg-primary, text-muted-foreground...),
@@ -58,6 +64,11 @@
   --sidebar: oklch(100% 0 0);
   --sidebar-foreground: var(--foreground);
   --sidebar-border: var(--border);
+  /* Sidebar text, hover and active item: same as the page by default; a palette may give the sidebar its own colour. */
+  --sidebar-muted-foreground: var(--muted-foreground);
+  --sidebar-accent: var(--muted);
+  --sidebar-active: var(--primary-subtle);
+  --sidebar-active-foreground: var(--accent-foreground);
 
   --chart-1: oklch(57.9% 0.113 168.8);
   --chart-2: oklch(55% 0.14 250);
@@ -153,6 +164,10 @@
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
