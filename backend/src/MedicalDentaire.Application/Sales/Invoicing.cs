@@ -5,6 +5,7 @@ using MedicalDentaire.Application.Messaging;
 using MedicalDentaire.Application.Purchasing;
 using MedicalDentaire.Application.Stock;
 using MedicalDentaire.Domain;
+using MedicalDentaire.Domain.Common;
 using MedicalDentaire.Domain.Sales;
 using MedicalDentaire.Domain.Settings;
 using MedicalDentaire.Domain.Stock;
@@ -345,9 +346,24 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
             });
         }
 
-        credit.Recalculate();
+        credit.Recalculate(await CreditBasesAsync(invoice, ct));
         db.CreditNotes.Add(credit);
         return credit;
+    }
+
+    /// <summary>Per invoice line: invoiced quantity and amounts, and what issued credit notes already credited (D141).</summary>
+    private async Task<IReadOnlyDictionary<Guid, CreditBase>> CreditBasesAsync(Invoice invoice, CancellationToken ct)
+    {
+        var credited = await db.CreditNotes.Where(c => c.InvoiceId == invoice.Id && c.Status == CreditNoteStatus.Issued)
+            .SelectMany(c => c.Lines).GroupBy(l => l.InvoiceLineId)
+            .Select(g => new { g.Key, Ht = g.Sum(l => l.TotalHt), Tax = g.Sum(l => l.TotalTax) })
+            .ToDictionaryAsync(x => x.Key, ct);
+        return invoice.Lines.ToDictionary(l => l.Id, l =>
+        {
+            var done = credited.GetValueOrDefault(l.Id);
+            var (ht, tax) = done is null ? (0m, 0m) : (done.Ht, done.Tax);
+            return new CreditBase(l.Quantity, new LineAmounts(l.TotalHt, l.TotalTax, l.TotalTtc), l.CreditedQuantity, new LineAmounts(ht, tax, ht + tax));
+        });
     }
 
     public async Task<SalesDocumentDto> Handle(IssueCreditNote c, CancellationToken ct)
@@ -366,6 +382,9 @@ internal sealed class InvoicingHandlers(IAppDbContext db, INumberSequence number
     internal async Task IssueCreditNoteAsync(CreditNote credit, Invoice invoice, CancellationToken ct)
     {
         Domain.Common.Transitions.EnsureIn(credit.Status, CreditNoteStatus.Draft);
+
+        // Amounts again at issue: another credit note of the same lines may have been issued since this draft was made.
+        credit.Recalculate(await CreditBasesAsync(invoice, ct));
         foreach (var line in credit.Lines)
         {
             var il = invoice.Lines.First(l => l.Id == line.InvoiceLineId);
