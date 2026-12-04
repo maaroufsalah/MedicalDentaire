@@ -126,3 +126,26 @@ PDFs are always rendered light (print). In dark mode the preview sits on a `--mu
 ## 8. Theme switching
 
 `next-themes` with `attribute="class"`, `defaultTheme="system"`, choices light / dark / system stored locally and in the user profile (server) so they follow the user across devices. `disableTransitionOnChange` to avoid colour flashes.
+
+## 9. Colour palettes (Apparence)
+
+Eight palettes, each designed in light **and** dark, on top of the tokens above. They live in `frontend/src/app/palettes.css`; ids are shared with the API (`Palettes.Ids`).
+
+| Id | Label (FR) | Light primary | Sidebar in light mode | Notes |
+|---|---|---|---|---|
+| `medical` | Vert médical | `oklch(51.6% 0.101 169.2)` | white | **Default**, restates the base tokens byte for byte |
+| `blue` | Bleu | `oklch(50% 0.15 256)` | white | chart-2 becomes the medical green |
+| `orange` | Orange | `oklch(55% 0.18 38)` (brand `oklch(65% 0.19 38)`) | charcoal, active item = primary | warm neutrals |
+| `navy` | Bleu nuit | `oklch(38% 0.08 257)` | deep navy, active item = brand | |
+| `turquoise` | Turquoise | `oklch(50% 0.09 195)` (brand `oklch(62% 0.11 192)`) | deep teal | |
+| `violet` | Violet | `oklch(49% 0.2 290)` | aubergine, active item = primary | |
+| `slate` | Ardoise | `oklch(42% 0.045 257)` | white | blue-grey neutrals |
+| `graphite` | Graphite | `oklch(29% 0 0)` | white | achromatic |
+
+Rules:
+- A palette overrides **only colour tokens**: neutrals (re-tinted to the palette hue), `brand`, `primary*`, `accent*`, `ring`, `overlay`, the `sidebar*` tokens and `chart-1..6`. Semantic colours (success, warning, destructive, info) never change, so statuses mean the same thing everywhere.
+- Sidebar tokens: `--sidebar`, `--sidebar-foreground`, `--sidebar-border`, `--sidebar-muted-foreground` (section labels), `--sidebar-accent` (hover), `--sidebar-active` / `--sidebar-active-foreground` (current item). Defaults point to the page tokens, so the default look is unchanged. The `sidebar-dark:` variant shows the dark-background logo on a dark sidebar.
+- Selectors: `[data-palette='x']:not(:has(.site-theme))` for light, `.dark[data-palette='x']…, .dark [data-palette='x']` for dark. Every block restates the whole set (var() references included) so a nested `data-palette` element (panel swatches) renders that palette locally; each dark block restates every light token because the light selector is more specific than `.dark`.
+- `<html data-palette>` is rendered by the server from the `md_palette` cookie: no flash. The public site and sign-in page (`.site-theme`) keep the tenant brand colour.
+- **Contrast**: `pnpm check:contrast` (`frontend/scripts/check-contrast.mjs`) converts OKLCH → sRGB and checks 31 pairs per palette and mode (text 4.5:1, focus ring / brand / chart marks 3:1, Tailwind alpha modifiers composited), plus the structure rules above. The base amber `chart-3` (2.75:1 on white) is an accepted exception of the default palette only; other palettes use `oklch(65% 0.15 70)`.
+- Adding a palette: add both blocks in `palettes.css`, the id in `lib/palettes.ts`, `Palettes.Ids` (API) and `appearance.names` (messages); list it in the `sidebar-dark` variant if its sidebar is dark; run `pnpm check:contrast`.

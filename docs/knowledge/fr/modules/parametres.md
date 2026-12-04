@@ -55,6 +55,8 @@ On y rattache aussi les réglages personnels disponibles partout (langue, thème
 
 Formats acceptés : PNG, JPG ou WEBP (ICO seulement pour le favicon), 1 Mo maximum (256 Ko pour le favicon et l'icône 180 px). Le SVG est refusé pour des raisons de sécurité.
 
+6. Carte **Palette de couleurs de l'ERP** : cliquez la palette de la société (**Vert médical** par défaut), cochez ou non **Laisser chaque utilisateur choisir sa palette**, puis **Enregistrer la palette**. Le site public garde la **Couleur principale**. Voir [Apparence](apparence.md).
+
 Sans le droit « Modifier les paramètres », la page est en lecture seule.
 
 ### 3.1 bis Régler la comptabilité et la conformité
