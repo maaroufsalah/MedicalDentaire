@@ -93,9 +93,14 @@ internal static class Setup
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            o.AddPolicy(AuthRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
-                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = configuration.GetValue("RateLimit:AuthPerMinute", 20), Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(AuthRateLimit, ctx =>
+            {
+                var ip = ctx.Connection.RemoteIpAddress?.ToString();
+                // Acceptance-test runner only (never in Production): see LoginThrottle.IsExempt.
+                if (ctx.RequestServices.GetRequiredService<LoginThrottle>().IsExempt(ip)) return RateLimitPartition.GetNoLimiter("exempt");
+                return RateLimitPartition.GetFixedWindowLimiter(ip ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = configuration.GetValue("RateLimit:AuthPerMinute", 20), Window = TimeSpan.FromMinutes(1) });
+            });
             o.AddPolicy(PublicReadRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = configuration.GetValue("RateLimit:PublicReadPerMinute", 600), Window = TimeSpan.FromMinutes(1) }));

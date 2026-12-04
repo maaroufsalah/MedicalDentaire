@@ -24,6 +24,8 @@ services:
       App__PublicUrl: ${PUBLIC_URL}
       ConnectionStrings__Default: *db-connection
       Jwt__Secret: ${JWT_SECRET}
+      # Recette only: IP of the automated acceptance-test runner, never throttled at sign-in. Ignored in Production.
+      Auth__ThrottleExemptIps: ${E2E_EXEMPT_IPS:-}
       Storage__Root: /data/storage
       # Data Protection key ring (encrypts the SMTP password stored in the database): must survive redeployments.
       DataProtection__KeysPath: /data/storage/keys

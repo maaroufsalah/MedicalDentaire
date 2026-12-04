@@ -8,15 +8,28 @@ namespace MedicalDentaire.Api.Hosting;
 /// Complements the per-account Identity lockout: together they stop both password spraying across accounts and
 /// guessing on one account. In memory: one API instance per environment, a restart clears the counters.
 /// </summary>
-public sealed class LoginThrottle(IConfiguration configuration, TimeProvider clock)
+public sealed class LoginThrottle(IConfiguration configuration, TimeProvider clock, IHostEnvironment environment)
 {
     private readonly ConcurrentDictionary<string, Entry> _entries = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Addresses never throttled (setting <c>Auth:ThrottleExemptIps</c>, comma-separated): the automated acceptance-test
+    /// runner signs in dozens of times a minute. Ignored in Production whatever the setting says, so a leaked or
+    /// copied variable can never weaken the live site.
+    /// </summary>
+    private readonly HashSet<string> _exempt = environment.IsProduction()
+        ? []
+        : (configuration["Auth:ThrottleExemptIps"] ?? "")
+            .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToHashSet(StringComparer.Ordinal);
+
+    public bool IsExempt(string? ip) => ip is not null && _exempt.Contains(ip);
     private int MaxFailures => configuration.GetValue("Auth:LoginFailuresPerIp", 5);
     private TimeSpan Window => TimeSpan.FromMinutes(configuration.GetValue("Auth:LoginBlockMinutes", 15));
 
     public void ThrowIfBlocked(string? ip)
     {
-        if (ip is null || !_entries.TryGetValue(ip, out var entry)) return;
+        if (ip is null || IsExempt(ip) || !_entries.TryGetValue(ip, out var entry)) return;
         lock (entry)
         {
             if (entry.BlockedUntil is { } until && until > clock.GetUtcNow())
@@ -29,7 +42,7 @@ public sealed class LoginThrottle(IConfiguration configuration, TimeProvider clo
     public void RecordFailure(string? ip)
     {
         // Requests without a client address (in-process test server) are not throttled.
-        if (ip is null) return;
+        if (ip is null || IsExempt(ip)) return;
         var now = clock.GetUtcNow();
         var entry = _entries.GetOrAdd(ip, _ => new Entry());
         lock (entry)
