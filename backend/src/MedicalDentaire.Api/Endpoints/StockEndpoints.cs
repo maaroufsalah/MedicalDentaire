@@ -12,6 +12,11 @@ internal static class StockEndpoints
     public sealed record OpenCountRequest(Guid WarehouseId, CountScope Scope, string? Notes);
     public sealed record RecordCountRequest(Guid VariantId, Guid LocationId, string? LotNumber, DateOnly? ExpiryDate, decimal Quantity, bool Replace);
     public sealed record LotStatusRequest(LotStatus Status);
+    public sealed record MovementQuery(Guid? VariantId, Guid? ProductId, MovementType? Type, Guid? LotId, string? Lot, Guid? WarehouseId, Guid? UserId, DateOnly? From, DateOnly? To)
+    {
+        public MovementFilter ToFilter() => new(VariantId, ProductId, Type, LotId, Lot, WarehouseId, UserId, From, To);
+    }
+
     public sealed record LocationLabelsRequest(IReadOnlyList<Guid>? LocationIds, Application.Catalog.LabelFormat Format);
 
     public static void MapStock(this IEndpointRouteBuilder api)
@@ -33,8 +38,12 @@ internal static class StockEndpoints
         g.MapGet("/levels", ([AsParameters] PageRequest page, Guid? warehouseId, Guid? categoryId, StockState? state, IDispatcher d, CancellationToken ct) =>
             d.Query(new ListStock(page, warehouseId, categoryId, state), ct)).RequirePermission(Permissions.Stock.View);
         g.MapGet("/levels/{variantId:guid}", (Guid variantId, Guid? warehouseId, IDispatcher d, CancellationToken ct) => d.Query(new GetVariantStock(variantId, warehouseId), ct)).RequirePermission(Permissions.Stock.View);
-        g.MapGet("/movements", ([AsParameters] PageRequest page, Guid? variantId, MovementType? type, Guid? lotId, DateOnly? from, DateOnly? to, IDispatcher d, CancellationToken ct) =>
-            d.Query(new ListMovements(page, variantId, type, lotId, from, to), ct)).RequirePermission(Permissions.Stock.View);
+        g.MapGet("/movements", ([AsParameters] PageRequest page, [AsParameters] MovementQuery f, IDispatcher d, CancellationToken ct) =>
+            d.Query(new ListMovements(page, f.ToFilter()), ct)).RequirePermission(Permissions.Stock.View);
+        g.MapGet("/movements/export", ([AsParameters] PageRequest page, [AsParameters] MovementQuery f, IDispatcher d, CancellationToken ct) =>
+            d.Query(new ExportMovements(page, f.ToFilter()), ct)).RequirePermission(Permissions.Stock.View);
+        g.MapGet("/movements/actors", (IDispatcher d, CancellationToken ct) => d.Query(new ListMovementActors(), ct)).RequirePermission(Permissions.Stock.View);
+        g.MapPost("/movements/xlsx", (AuditEndpoints.SheetRequest b, IDispatcher d, CancellationToken ct) => AuditEndpoints.Sheet(b, d, ct)).RequirePermission(Permissions.Stock.View);
         g.MapGet("/lots", ([AsParameters] PageRequest page, Guid? variantId, bool? inStock, IDispatcher d, CancellationToken ct) => d.Query(new ListLots(page, variantId, inStock ?? false), ct)).RequirePermission(Permissions.Stock.View);
         g.MapGet("/serials", (Guid variantId, Guid? locationId, Guid? lotId, IDispatcher d, CancellationToken ct) => d.Query(new ListSerialsInStock(variantId, locationId, lotId), ct)).RequirePermission(Permissions.Stock.View);
         g.MapPut("/lots/{id:guid}/status", (Guid id, LotStatusRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SetLotStatus(id, b.Status), ct)).RequirePermission(Permissions.Stock.Recall);

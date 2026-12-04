@@ -2,7 +2,7 @@
 module: role-administrateur
 titre: Guide de l'administrateur
 rôles: [administrateur]
-mots-clés: [comptabilité et conformité, rouvrir une période, clôture de période, droit de timbre, comptes comptables, administrateur, paramètres, société, utilisateurs, rôles, permissions, TVA, numérotation, audit, mise en route, déroger au plafond de crédit, plafond de crédit, valider avec dérogation, responsable stock, valider un ajustement, e-mail, SMTP, activer l'envoi d'e-mails, livraisons, transporteurs, livreur, frais de livraison, paramètres de livraison, e-mail de test, modèles d'e-mail, niveaux de relance]
+mots-clés: [comptabilité et conformité, rouvrir une période, clôture de période, droit de timbre, comptes comptables, administrateur, paramètres, société, utilisateurs, rôles, permissions, TVA, numérotation, audit, journal d'activité, historique, mise en route, déroger au plafond de crédit, plafond de crédit, valider avec dérogation, responsable stock, valider un ajustement, e-mail, SMTP, activer l'envoi d'e-mails, livraisons, transporteurs, livreur, frais de livraison, paramètres de livraison, e-mail de test, modèles d'e-mail, niveaux de relance]
 langue: fr
 mis_à_jour: 2026-12-04
 ---
@@ -10,13 +10,13 @@ mis_à_jour: 2026-12-04
 # Guide de l'administrateur
 
 ## Mon rôle
-L'administrateur met le logiciel en route et le garde en ordre : informations de la société, TVA, utilisateurs, rôles et contrôle du journal d'audit. Dans le logiciel, le rôle s'appelle **Administrator**.
+L'administrateur met le logiciel en route et le garde en ordre : informations de la société, TVA, utilisateurs, rôles et contrôle du journal d'activité. Dans le logiciel, le rôle s'appelle **Administrator**.
 
 ## Ce que je peux faire
 - Le rôle **Administrator** a **toutes les permissions**, y compris celles ajoutées plus tard. Tous les menus sont visibles.
 - Ce rôle est protégé : il ne peut être ni modifié ni supprimé (message « Le rôle administrateur ne peut pas être modifié. »).
 - Je suis le seul, par défaut, à pouvoir : modifier les paramètres, gérer les utilisateurs et les rôles, gérer les entrepôts, gérer les prix, importer des produits, faire une réception sans commande, gérer les caisses, **déroger au plafond de crédit** d'un client (« Déroger au plafond de crédit ») et **rouvrir une période comptable clôturée** (« Rouvrir une période clôturée »).
-- Je partage avec d'autres rôles : la validation des inventaires et des ajustements (avec le **Responsable stock**), l'émission et l'imputation des avoirs clients (avec le **Comptable**), le journal d'audit et la valorisation du stock (avec le Comptable).
+- Je partage avec d'autres rôles : la validation des inventaires et des ajustements (avec le **Responsable stock**), l'émission et l'imputation des avoirs clients (avec le **Comptable**), le journal d'activité et la valorisation du stock (avec le Comptable).
 
 ## Ma première journée
 1. **Se connecter** : saisir l'**Adresse e-mail** et le **Mot de passe**, puis **Se connecter**.
@@ -35,7 +35,8 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 12. **Préparer le site vitrine** : Paramètres → Société → carte **Identité visuelle et secteur** (**Secteur d'activité**, **Couleur principale**, **Icône d'onglet (favicon)**, logo) → **Enregistrer** ; puis Paramètres → **Site vitrine** : relire chaque onglet (textes **Français** et **Arabe**), remplacer les chiffres clés indicatifs par les vôtres, ajouter de vraies photos, contrôler avec **Aperçu**, puis **Enregistrer**. Voir [Site vitrine](../modules/site-vitrine.md).
 
 ## Mes tâches quotidiennes
-- Contrôler le **Journal d'audit** (Paramètres → Journal d'audit) avec les filtres **Du** / **Au** : réceptions sans commande, annulations, modifications de prix, dérogations au plafond de crédit.
+- Contrôler le **Journal d'activité** (Paramètres → Journal d'activité). Chaque ligne est une phrase : « Karim (Magasinier) a validé la réception BR-2026-00008 : 75 Boîte de Gants nitrile M, lot L123 », « Sara (Commercial) a modifié « Prix de vente » de Gants nitrile M : 60,00 MAD → 55,00 MAD ». Filtrer par **Tous les utilisateurs**, **Tous les modules**, **Tous les types d'action** (Création, Modification, Suppression, Validation / statut, Autre action), **Document ou numéro**, **Du** / **Au** ; cliquer la phrase pour ouvrir le document ; **Exporter Excel** pour garder une trace. À regarder en priorité : réceptions sans commande, annulations, modifications de prix, dérogations au plafond de crédit, changements de rôles et de permissions.
+- Pour l'histoire d'un seul document ou d'une seule fiche : ouvrir la fiche puis **Afficher l'historique** en bas de page (onglet **Historique** pour un client). Voir [Journal d'activité](../modules/journal-activite.md).
 - En l'absence du responsable stock : valider les **inventaires** (Stock → Inventaires → ouvrir l'inventaire → **Valider**) et les **ajustements** en attente (Stock → Ajustements → ouvrir l'ajustement → **Valider**).
 - En l'absence du comptable : émettre les **avoirs** préparés par les commerciaux (Ventes → Avoirs → ouvrir l'avoir → **Émettre l'avoir**).
 - **Dérogation au plafond de crédit** : quand la fenêtre « Plafond de crédit dépassé » s'affiche (commande, bon de livraison ou facture), vérifier **Encours**, **Montant de l'opération**, **Encours après opération** et **Plafond**, saisir le **Motif de la dérogation** puis **Valider avec dérogation**. Exemple : Cabinet Dr Benali, plafond 20 000,00 MAD, encours 13 500,00 MAD, commande de 8 000,00 MAD → 21 500,00 MAD ; motif « Règlement promis le 15 ». La commande affiche « Dérogation au plafond de crédit : … ».
@@ -52,6 +53,7 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 - **Réouverture de période** : chaque réouverture change des chiffres déjà déclarés ; ne rouvrir qu'à la demande du comptable.
 - **Mot de passe SMTP** : il n'est jamais réaffiché ; « Le mot de passe SMTP enregistré ne peut plus être déchiffré » après une réinstallation du serveur → le retaper dans Paramètres → E-mail.
 - **Garder au moins deux administrateurs** pour ne jamais être bloqué.
+- **Corriger une erreur dans le journal d'activité** : impossible, le journal ne se modifie ni ne se supprime (même pour un administrateur). On corrige le document lui-même ; la correction apparaît à son tour dans le journal.
 - **« Choisissez l'article « Frais de livraison » dans les paramètres de livraison »** : à la facturation des frais d'une expédition, l'article n'est pas choisi → Livraisons → Transporteurs → **Paramètres de livraison**.
 - **Un livreur voit des menus en trop** : ne lui donner que le rôle **Livreur** (droit « Livrer (ma tournée) »).
 - **Déroger au plafond de crédit** : ne pas donner ce droit largement ; chaque dérogation est tracée avec son motif. Une commande confirmée avec dérogation n'est plus contrôlée à la livraison ni à la facturation.
@@ -59,6 +61,7 @@ L'administrateur met le logiciel en route et le garde en ordre : informations de
 
 ## Pour aller plus loin
 - [Paramètres](../modules/parametres.md)
+- [Journal d'activité](../modules/journal-activite.md)
 - [Site vitrine](../modules/site-vitrine.md)
 - [Comptabilité et conformité](../modules/comptabilite.md)
 - [Stock](../modules/stock.md)

@@ -90,7 +90,7 @@ Un seul terme par notion, partout (écrans, documents PDF, e-mails, exports et c
 
 **CUMP** — Coût unitaire moyen pondéré. Valeur d'achat moyenne d'un article, recalculée à chaque réception, et corrigée quand une facture fournisseur ou une remise change le prix des unités encore en stock. Exemple : 10 unités à 100 MAD + 20 reçues à 115 MAD → CUMP = 110 MAD.
 
-**Dérogation** — Autorisation exceptionnelle de dépasser le plafond de crédit d'un client, donnée avec un motif obligatoire par un utilisateur ayant « Déroger au plafond de crédit » (bouton **Valider avec dérogation**). Elle est inscrite au journal d'audit.
+**Dérogation** — Autorisation exceptionnelle de dépasser le plafond de crédit d'un client, donnée avec un motif obligatoire par un utilisateur ayant « Déroger au plafond de crédit » (bouton **Valider avec dérogation**). Elle est inscrite au journal d'activité.
 
 **Devis** — Proposition de prix envoyée à un client. Il peut être **Envoyé**, **Accepté**, **Refusé**, puis **Transformé en commande**. Numéro préfixé DV.
 
@@ -144,7 +144,7 @@ Un seul terme par notion, partout (écrans, documents PDF, e-mails, exports et c
 
 **Inventaire** — Comptage physique du stock au scan. **Inventaire total** : tout ce qui n'est pas compté est mis à zéro. **Inventaire tournant** : seuls les articles comptés sont corrigés.
 
-**Journal d'audit** — Historique de qui a fait quoi et quand sur les actions sensibles. Menu : Paramètres → Journal d'audit.
+**Journal d'activité** — Historique de qui a fait quoi et quand sur les actions sensibles. Menu : Paramètres → Journal d'activité.
 
 **Loi 69-21** — Loi marocaine sur les délais de paiement entre entreprises : délai de 60 jours par défaut, échéance obligatoire sur les factures et déclaration trimestrielle des retards de paiement, avec amende. Voir Comptabilité → Retards de paiement (à valider par le comptable).
 

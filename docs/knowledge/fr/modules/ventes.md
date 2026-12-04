@@ -186,7 +186,7 @@ En espèces, il faut avoir sa session de caisse ouverte : « Le remboursement en
 Quand la confirmation d'une commande, la validation d'un bon de livraison ou l'émission d'une facture ferait dépasser le plafond du client, la fenêtre « Plafond de crédit dépassé » s'affiche avec **Encours**, **Montant de l'opération**, **Encours après opération** et **Plafond**.
 
 - Sans le droit « Déroger au plafond de crédit », le message indique : « Demandez à un utilisateur habilité (droit « Déroger au plafond de crédit ») de valider cette opération, ou encaissez un règlement du client. »
-- Avec le droit « Déroger au plafond de crédit » : saisissez le **Motif de la dérogation** (obligatoire) puis cliquez sur **Valider avec dérogation**. La dérogation est enregistrée dans le journal d'audit et la commande affiche « Dérogation au plafond de crédit : … » suivi du motif.
+- Avec le droit « Déroger au plafond de crédit » : saisissez le **Motif de la dérogation** (obligatoire) puis cliquez sur **Valider avec dérogation**. La dérogation est enregistrée dans le journal d'activité et la commande affiche « Dérogation au plafond de crédit : … » suivi du motif.
 
 L'encours, le plafond, le disponible et le crédit client (« Encours / Plafond / Disponible / Crédit client ») s'affichent sur la fiche client (**Tiers** → **Clients** → client → carte « Conditions commerciales »), sur les commandes, les factures et les bons de livraison en brouillon.
 

@@ -2,9 +2,9 @@
 module: stock
 titre: Stock — entrepôts, niveaux, mouvements, inventaires, alertes et rappel de lot
 rôles: [administrateur, magasinier, acheteur, commercial, caissier]
-mots-clés: [stock, entrepôt, emplacement, quarantaine, physique, réservé, disponible, mouvement, ajustement, transfert, inventaire, comptage, scan, écart, alerte, rupture, stock bas, péremption, DLC, lot, numéro de série, rappel de lot, blocage, réservation, FEFO, CUMP, coût moyen, valorisation, valider un ajustement, en attente de validation, responsable stock, écart de prix d'achat, revalorisation]
+mots-clés: [stock, entrepôt, emplacement, quarantaine, physique, réservé, disponible, mouvement, ajustement, transfert, inventaire, comptage, scan, écart, alerte, rupture, stock bas, péremption, DLC, lot, numéro de série, rappel de lot, blocage, réservation, FEFO, CUMP, coût moyen, valorisation, valider un ajustement, en attente de validation, responsable stock, écart de prix d'achat, revalorisation, journal des mouvements, exporter Excel, historique]
 langue: fr
-mis_à_jour: 2026-12-03
+mis_à_jour: 2026-12-04
 ---
 
 # Stock
@@ -54,8 +54,11 @@ Un emplacement qui contient encore du stock ne peut pas être supprimé : videz-
 
 ### 3.3 Consulter le journal des mouvements
 1. Menu **Stock › Mouvements** (page « Journal des mouvements »).
-2. Filtrez par type (**Tous les types**, Réception, Livraison, Vente comptoir, Transfert, Ajustement +, Ajustement −, Inventaire +, Inventaire −, Retour fournisseur, Retour client) et par période (date de début, date de fin).
-3. Chaque ligne indique la date, le type, le produit (avec lot et n° de série), le trajet **De → vers**, la quantité (+ en vert pour une entrée, − pour une sortie), le **Document**, le **Tiers / motif** et l'**Utilisateur**.
+2. Filtrez par produit (**Tous les produits**), par **Lot** (numéro), par entrepôt (**Tous les entrepôts** : un transfert apparaît pour l'entrepôt de départ et pour celui d'arrivée), par utilisateur (**Tous les utilisateurs**), par type (**Tous les types**, Réception, Livraison, Vente comptoir, Transfert, Ajustement +, Ajustement −, Inventaire +, Inventaire −, Retour fournisseur, Retour client) et par période (date de début, date de fin). La recherche trouve un numéro de document, un tiers, un lot ou un produit.
+3. Chaque ligne se lit comme une phrase : « Karim (Magasinier) — Réception BR-2026-00008 : +75 Boîte de Gants nitrile M, lot L123, Entrepôt principal / A-01-02 ». Elle donne qui (nom et rôle), le type, le document d'origine, la quantité (+ pour une entrée, − pour une sortie, sans signe pour un transfert « départ → arrivée »), le produit, le lot ou le n° de série et l'emplacement, puis le tiers ou le motif en dessous. La date et la quantité ont leur colonne.
+4. Cliquez la phrase pour ouvrir le document d'origine (réception, bon de livraison, ajustement, transfert, inventaire, retour, avoir, expédition).
+5. **Exporter Excel** enregistre le journal filtré tel qu'il s'affiche (date, utilisateur, rôle, type, document, produit, référence, lot, péremption, n° de série, quantité, unité, emplacement, tiers ou motif, phrase complète), jusqu'à 5 000 lignes, les plus récentes d'abord.
+6. Les mouvements créés à l'installation des données de démonstration n'ont pas d'utilisateur : ils s'affichent « Système ».
 
 ### 3.4 Faire un ajustement de stock
 Pour une casse, un produit périmé détruit, un stock initial, une erreur constatée hors inventaire.
@@ -219,7 +222,7 @@ Le menu n'affiche que les écrans autorisés. Un administrateur peut accorder un
 - [Ventes](ventes.md) : la confirmation de commande réserve (FEFO), le bon de livraison sort le stock, l'avoir avec « Retour en stock » le fait revenir.
 - [Caisse et comptoir](caisse-comptoir.md) : chaque vente comptoir sort le stock immédiatement.
 - [Tableau de bord](tableau-de-bord.md) : valeur du stock, ruptures, péremptions, marge calculée au CUMP.
-- [Paramètres](parametres.md) : droits des rôles, journal d'audit (validations d'ajustement, de transfert, d'inventaire, blocages de lot).
+- [Paramètres](parametres.md) : droits des rôles, journal d'activité (validations d'ajustement, de transfert, d'inventaire, blocages de lot).
 - Rôles : [responsable stock](../roles/responsable-stock.md), [magasinier](../roles/magasinier.md), [administrateur](../roles/administrateur.md), [acheteur](../roles/acheteur.md).
 - FAQ détaillée : [Stock et coûts](../faq/stock-et-couts.md).
 

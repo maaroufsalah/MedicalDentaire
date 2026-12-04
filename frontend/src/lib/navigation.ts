@@ -102,7 +102,7 @@ export const navigation: NavSection[] = [
       { key: 'accountingSettings', href: '/settings/accounting', icon: BookOpenCheck, permission: 'Settings.View' },
       { key: 'emailSettings', href: '/settings/email', icon: Mail, permission: 'Settings.View' },
       { key: 'users', href: '/settings/users', icon: ShieldCheck, permission: 'Users.View' },
-      { key: 'audit', href: '/settings/audit', icon: History, permission: 'Audit.View' },
+      { key: 'audit', href: '/settings/activity', icon: History, permission: 'Audit.View' },
     ],
   },
 ];

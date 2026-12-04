@@ -76,8 +76,5 @@ internal static class SettingsEndpoints
         roles.MapPost("/", (RoleRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveRole(null, b.Name, b.Description, b.Permissions), ct)).RequirePermission(Permissions.Users.ManageRoles);
         roles.MapPut("/{id:guid}", (Guid id, RoleRequest b, IDispatcher d, CancellationToken ct) => d.Send(new SaveRole(id, b.Name, b.Description, b.Permissions), ct)).RequirePermission(Permissions.Users.ManageRoles);
         roles.MapDelete("/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.Send(new DeleteRole(id), ct)).RequirePermission(Permissions.Users.ManageRoles);
-
-        api.MapGet("/audit-logs", ([AsParameters] PageRequest page, string? entityType, Guid? userId, DateOnly? from, DateOnly? to, IDispatcher d, CancellationToken ct) =>
-            d.Query(new ListAuditLogs(page, entityType, userId, from, to), ct)).WithTags("Audit").RequirePermission(Permissions.Audit.View);
     }
 }

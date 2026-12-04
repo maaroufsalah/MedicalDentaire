@@ -15,7 +15,12 @@ public sealed record StockDetail(Guid LevelId, Guid WarehouseId, string Warehous
     DateOnly? ExpiryDate, decimal OnHand, decimal Reserved);
 
 public sealed record MovementRow(Guid Id, DateTime OccurredAt, MovementType Type, string Sku, string Name, string? LotNumber, string? Serial,
-    string? From, string? To, decimal Quantity, decimal UnitCost, string SourceDocumentType, Guid SourceDocumentId, string? SourceNumber, string? PartnerName, string? Reason, string? UserName);
+    string? From, string? To, decimal Quantity, decimal UnitCost, string SourceDocumentType, Guid SourceDocumentId, string? SourceNumber, string? PartnerName, string? Reason, string? UserName,
+    Guid? UserId = null, string? UserRole = null, Guid ProductId = default, string? Unit = null, string? FromLabel = null, string? ToLabel = null, DateOnly? ExpiryDate = null);
+
+/// <summary>Filters of the stock journal (product, lot, warehouse, user, movement type, period).</summary>
+public sealed record MovementFilter(Guid? VariantId = null, Guid? ProductId = null, MovementType? Type = null, Guid? LotId = null, string? Lot = null,
+    Guid? WarehouseId = null, Guid? UserId = null, DateOnly? From = null, DateOnly? To = null);
 
 public sealed record LotRow(Guid Id, Guid VariantId, string Sku, string Name, string LotNumber, DateOnly? ExpiryDate, LotStatus Status, decimal OnHand);
 
@@ -27,7 +32,13 @@ public sealed record ListStock(PageRequest Page, Guid? WarehouseId, Guid? Catego
 
 public sealed record GetVariantStock(Guid VariantId, Guid? WarehouseId) : IQuery<IReadOnlyList<StockDetail>>;
 
-public sealed record ListMovements(PageRequest Page, Guid? VariantId, MovementType? Type, Guid? LotId, DateOnly? From, DateOnly? To) : IQuery<PagedResult<MovementRow>>;
+public sealed record ListMovements(PageRequest Page, MovementFilter Filter) : IQuery<PagedResult<MovementRow>>;
+
+/// <summary>People who posted stock movements (user filter of the journal), without requiring the Users permission.</summary>
+public sealed record ListMovementActors : IQuery<IReadOnlyList<Option>>;
+
+/// <summary>Same filters as the journal, without paging (capped), for the Excel export.</summary>
+public sealed record ExportMovements(PageRequest Page, MovementFilter Filter) : IQuery<IReadOnlyList<MovementRow>>;
 
 public sealed record ListLots(PageRequest Page, Guid? VariantId, bool InStockOnly) : IQuery<PagedResult<LotRow>>;
 
@@ -43,7 +54,8 @@ public sealed record ListSerialsInStock(Guid VariantId, Guid? LocationId, Guid? 
 internal sealed class StockQueryHandlers(IAppDbContext db)
     : IQueryHandler<ListStock, PagedResult<StockRow>>, IQueryHandler<GetVariantStock, IReadOnlyList<StockDetail>>, IQueryHandler<ListMovements, PagedResult<MovementRow>>,
         IQueryHandler<ListLots, PagedResult<LotRow>>, IQueryHandler<GetStockAlerts, StockAlerts>, IQueryHandler<GetStockValuation, StockValuation>,
-        IQueryHandler<ListSerialsInStock, IReadOnlyList<string>>
+        IQueryHandler<ListSerialsInStock, IReadOnlyList<string>>, IQueryHandler<ExportMovements, IReadOnlyList<MovementRow>>,
+        IQueryHandler<ListMovementActors, IReadOnlyList<Option>>
 {
     public async Task<IReadOnlyList<string>> Handle(ListSerialsInStock q, CancellationToken ct)
     {
@@ -133,35 +145,76 @@ internal sealed class StockQueryHandlers(IAppDbContext db)
                select new StockDetail(l.Id, w.Id, w.Name, loc.Id, loc.Code, l.LotId, lot != null ? lot.LotNumber : null, lot != null ? lot.ExpiryDate : null, l.OnHand, l.Reserved))
             .ToListAsync(ct);
 
-    public Task<PagedResult<MovementRow>> Handle(ListMovements q, CancellationToken ct)
+    public Task<PagedResult<MovementRow>> Handle(ListMovements q, CancellationToken ct) => Movements(q.Filter, q.Page).ToPageAsync(q.Page, ct);
+
+    public async Task<IReadOnlyList<Option>> Handle(ListMovementActors q, CancellationToken ct) =>
+        await db.Users.AsNoTracking()
+            .Where(u => db.StockMovements.Any(m => m.UserId == u.Id))
+            .OrderBy(u => u.FullName)
+            .Select(u => new Option(u.Id, u.FullName, null))
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<MovementRow>> Handle(ExportMovements q, CancellationToken ct) =>
+        await Movements(q.Filter, q.Page).Take(Audit.AuditRules.ExportLimit).ToListAsync(ct);
+
+    /// <summary>
+    /// The stock journal, joined to names. Products, locations and users deleted (soft) since still show: a movement is
+    /// history, it never disappears from the journal because its product was archived.
+    /// </summary>
+    private IQueryable<MovementRow> Movements(MovementFilter q, PageRequest page)
     {
         var m = db.StockMovements.AsNoTracking();
+        var variants = db.Variants.IgnoreQueryFilters([QueryFilters.SoftDelete]);
+        var locations = db.Locations.IgnoreQueryFilters([QueryFilters.SoftDelete]);
         if (q.VariantId is { } variantId) m = m.Where(x => x.VariantId == variantId);
+        if (q.ProductId is { } productId) m = m.Where(x => variants.Any(v => v.Id == x.VariantId && v.ProductId == productId));
         if (q.Type is { } type) m = m.Where(x => x.Type == type);
         if (q.LotId is { } lotId) m = m.Where(x => x.LotId == lotId);
+        if (q.UserId is { } userId) m = m.Where(x => x.UserId == userId);
+        if (q.WarehouseId is { } warehouseId)
+        {
+            m = m.Where(x => locations
+                .Any(l => l.WarehouseId == warehouseId && (l.Id == x.FromLocationId || l.Id == x.ToLocationId)));
+        }
+
         if (q.From is { } from) m = m.Where(x => x.OccurredAt >= from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
         if (q.To is { } to) m = m.Where(x => x.OccurredAt < to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
-        if (q.Page.Like is { } like) m = m.Where(x => (x.SourceDocumentNumber != null && EF.Functions.ILike(x.SourceDocumentNumber, like))
-            || db.Variants.Any(vv => vv.Id == x.VariantId && (EF.Functions.ILike(vv.Sku, like) || EF.Functions.ILike(vv.Product!.Name, like))));
+        if (!string.IsNullOrWhiteSpace(q.Lot))
+        {
+            var lotLike = new PageRequest(Q: q.Lot).Like!;
+            m = m.Where(x => db.Lots.Any(l => l.Id == x.LotId && EF.Functions.ILike(l.LotNumber, lotLike)));
+        }
 
-        return (from x in m
-                join v in db.Variants on x.VariantId equals v.Id
-                join lot in db.Lots on x.LotId equals lot.Id into lots
-                from lot in lots.DefaultIfEmpty()
-                join s in db.SerialNumbers on x.SerialNumberId equals s.Id into serials
-                from s in serials.DefaultIfEmpty()
-                join f in db.Locations on x.FromLocationId equals f.Id into froms
-                from f in froms.DefaultIfEmpty()
-                join t in db.Locations on x.ToLocationId equals t.Id into tos
-                from t in tos.DefaultIfEmpty()
-                join u in db.Users on x.UserId equals u.Id into users
-                from u in users.DefaultIfEmpty()
-                orderby x.OccurredAt descending, x.Id descending
-                select new MovementRow(x.Id, x.OccurredAt, x.Type, v.Sku, v.Name == null ? v.Product!.Name : v.Product!.Name + " — " + v.Name,
-                    lot != null ? lot.LotNumber : null, s != null ? s.Serial : null,
-                    f != null ? f.Warehouse!.Code + "/" + f.Code : null, t != null ? t.Warehouse!.Code + "/" + t.Code : null,
-                    x.Quantity, x.UnitCost, x.SourceDocumentType, x.SourceDocumentId, x.SourceDocumentNumber, x.PartnerName, x.Reason, u != null ? u.FullName : null))
-            .ToPageAsync(q.Page, ct);
+        if (page.Like is { } like)
+        {
+            m = m.Where(x => (x.SourceDocumentNumber != null && EF.Functions.ILike(x.SourceDocumentNumber, like))
+                             || (x.PartnerName != null && EF.Functions.ILike(x.PartnerName, like))
+                             || db.Lots.Any(l => l.Id == x.LotId && EF.Functions.ILike(l.LotNumber, like))
+                             || variants.Any(vv => vv.Id == x.VariantId && (EF.Functions.ILike(vv.Sku, like) || EF.Functions.ILike(vv.Product!.Name, like))));
+        }
+
+        return from x in m
+               join v in variants on x.VariantId equals v.Id
+               join lot in db.Lots on x.LotId equals lot.Id into lots
+               from lot in lots.DefaultIfEmpty()
+               join s in db.SerialNumbers on x.SerialNumberId equals s.Id into serials
+               from s in serials.DefaultIfEmpty()
+               join f in locations on x.FromLocationId equals f.Id into froms
+               from f in froms.DefaultIfEmpty()
+               join t in locations on x.ToLocationId equals t.Id into tos
+               from t in tos.DefaultIfEmpty()
+               join u in db.Users on x.UserId equals u.Id into users
+               from u in users.DefaultIfEmpty()
+               orderby x.OccurredAt descending, x.Id descending
+               select new MovementRow(x.Id, x.OccurredAt, x.Type, v.Sku, v.Name == null ? v.Product!.Name : v.Product!.Name + " — " + v.Name,
+                   lot != null ? lot.LotNumber : null, s != null ? s.Serial : null,
+                   f != null ? f.Warehouse!.Code + "/" + f.Code : null, t != null ? t.Warehouse!.Code + "/" + t.Code : null,
+                   x.Quantity, x.UnitCost, x.SourceDocumentType, x.SourceDocumentId, x.SourceDocumentNumber, x.PartnerName, x.Reason, u != null ? u.FullName : null,
+                   x.UserId,
+                   u != null ? (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.Id where ur.UserId == u.Id orderby r.Name select r.Name).FirstOrDefault() : null,
+                   v.ProductId, v.Product!.Unit!.Name,
+                   f != null ? f.Warehouse!.Name + " / " + f.Code : null, t != null ? t.Warehouse!.Name + " / " + t.Code : null,
+                   lot != null ? lot.ExpiryDate : null);
     }
 
     public Task<PagedResult<LotRow>> Handle(ListLots q, CancellationToken ct)

@@ -40,6 +40,8 @@ public sealed class FoundationTests(ApiFactory factory)
     [
         "POST /api/payments/{id:guid}/cancel", "POST /api/payments/{id:guid}/allocate",
         "POST /api/stock/warehouses/{id:guid}/location-labels",
+        // Journal exports: POST only to carry the rows rendered on screen; nothing is written.
+        "POST /api/audit-logs/xlsx", "POST /api/stock/movements/xlsx",
     ];
 
     private IReadOnlyList<(string Route, RouteEndpoint Endpoint)> ApiEndpoints() =>

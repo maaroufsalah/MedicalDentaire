@@ -123,7 +123,7 @@ L'e-mail part en arrière-plan. Si le serveur ne répond pas, l'application rée
 | Relancer les clients (factures échues) | Menu **Ventes → Relances**, onglet **Relances** du client ; l'envoi demande aussi « Envoyer des documents par e-mail » | Commercial, Comptable, Administrateur |
 | Voir les paramètres / Modifier les paramètres | Voir / modifier **Paramètres → E-mail** et envoyer l'e-mail de test | Administrateur (le Comptable voit sans modifier) |
 
-Chaque envoi (document ou relance) et chaque modification des paramètres e-mail sont inscrits au **Journal d'audit**.
+Chaque envoi (document ou relance) et chaque modification des paramètres e-mail sont inscrits au **Journal d'activité**.
 
 ## 7. Erreurs fréquentes
 
