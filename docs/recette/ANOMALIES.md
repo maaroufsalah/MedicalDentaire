@@ -64,3 +64,5 @@ Contrôle AR (RTL) + sombre des nouveaux écrans (caisse plein écran, tickets, 
 | TOUR-05 | Référentiels (AR) | Libellés de données saisis en français affichés tels quels en arabe : unité « Boîte », condition de paiement « 30 jours » (pas de nom arabe sur ces référentiels) | Mineure | Listée (champ « Nom en arabe » sur unités / conditions à prévoir) |
 | TOUR-06 | Démo | Les données de démonstration sont validées sans utilisateur connecté : leurs entrées de journal et mouvements affichent « Système » | Mineure | Listée |
 | TOUR-07 | Caisse (plein écran) | Écran « Caisse fermée » sans titre de page (h1) : lecteurs d'écran sans repère, et le module 11 du scénario ne trouvait pas « Vente comptoir » (12 en cascade) | Mineure | Corrigé : titre « Vente comptoir » pour lecteurs d'écran |
+
+Passe finale (2026-12-04, version 2ecb437 avec POS magasin et journal d'activité, tenant guide remis à zéro) : **13 modules sur 13 verts**.

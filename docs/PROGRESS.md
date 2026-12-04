@@ -2,6 +2,20 @@
 
 This file is the single source for resuming work. Read it first, then `ARCHITECTURE.md` §8 (decisions) and `DATA_MODEL.md`.
 
+## Lot B — URL without language, functional tour, store POS, activity journal (2026-12-04)
+
+Online: **https://medical.nocido.com** on `2ecb437` (healthy; migrations `AuditJournal` + `PosStore` applied on the recette and `_dev`). Backend 172/172; frontend typecheck, lint (0 error), messages, build OK; acceptance scenario `pnpm demo:check` 01 → 13 against the recette (see `docs/recette/ANOMALIES.md` « Tour fonctionnel du 2026-12-04 »).
+
+| Ticket | Commits | What |
+|---|---|---|
+| URL-01 | `312684a`, `37f95c4`, `44cc8b7` | Language out of the URL (`/dashboard`, `/sales/quotes`…): cookie `NEXT_LOCALE` > Accept-Language > FR, user preference written to the cookie at sign-in and by the switcher (also saved to the profile); `/fr|/ar|/en/...` → 301 + cookie (D98). Web container now runs with `HOSTNAME=localhost` (internal rewrite must match the server origin, else redirect loop); health probes on `/login`. E2E runner IP exempt from the sign-in throttle on the recette only (`E2E_EXEMPT_IPS` in `.env.prod`, ignored in Production, D99) |
+| TOUR-01 | `e6cd349`, `15fb547`, `fe6e631` | Functional tour: variant attributes were wiped on every product save and could not be entered → editable attributes + « Générer une grille » (size × colour). Module 13 (variants, complete receipt, levels, movements with user / date / document). TST-01/02 fixed. Anomalies TOUR-01…07 in ANOMALIES.md |
+| POS-02 | `6334ae9`, `3006fb1`, merge `8ac4fb0`, `2ecb437` | Full-screen store POS `/cash/pos` (grid by category, scan always on, ticket, F1–F12, variants grid with stock), payment screen (modes, keypad, quick amounts, split, stamp duty, change), TICKET (TK-…) or FACTURE (ICE required), ticket → invoice later, returns / credit notes with pro-rata and lot/serial restock, refund cash/card or customer credit, 80/58 mm ticket + auto print + reprint (`ReceiptPrinter` interface for ESC/POS later), Caisse › Tickets de caisse, Paramètres › Caisse. Permission `Cash.PosReturn` (D100–D109) |
+| AUDIT-02 | `9ea370d`, merge `290fca4` | Activity journal: every create/update/delete/status change with user + role at the time, IP, tenant, document, field old → new; DB trigger refuses update/delete. Human sentences FR/AR/EN with links. Paramètres › Journal d'activité (filters, search, Excel, `Audit.View`), « Historique » on 17 documents + product / customer / supplier, functional stock movements journal (filters, Excel). Tenant isolation tests (D110–D119) |
+| OPS | `chore(deploy)` | **VPS disk was full (100 %)**: deployments failed and the demo reset could not dump. Old MedicalDentaire images removed (only this project's), deploy now keeps current + previous images only. Disk 90 % — the rest is other projects' Docker images / build cache (not touched: `docker system prune` forbidden) |
+
+Not verified: selling screen of the POS in AR/dark on a real touch screen (closed-register screen checked), real thermal printer, held tickets live in the till's browser only (D107), stamp duty not refunded on a return (D103).
+
 ## Lot A — public homepage (SITE-01) ✅ (2026-12-04)
 
 Commits: `c0af9c3` (feature) · `19a3aba` (editor no longer flashes « no access » while the session loads) · `512ac99` (knowledge `site-vitrine.md`, admin and sales guides, decisions D89–D97) · `145fc9b` (`docs/SAAS_AUDIT.md` + lots SAAS-01…14 in `ROADMAP.md`) · `6d6b8d4` (prod web container on the host network: the server-rendered homepage must reach the API on the host loopback, it fell back to the sign-in page otherwise).
@@ -19,10 +33,10 @@ Commits: `c0af9c3` (feature) · `19a3aba` (editor no longer flashes « no access
 
 | Item | Value |
 |---|---|
-| Branch | `develop` (pushed). No parked branch (`wip/pos-serials` merged and deleted) |
+| Branch | `develop` (pushed). Lot B merged (POS-02, AUDIT-02 worktree branches merged into develop) |
 | Phase | **Phase 1 complete + business modules + full acceptance test (RECETTE-01)**: scenario 01→12 automated, 15 anomalies found, all blocking/major fixed and deployed. Next: TST-01/02 (two test-script fixes), MONEY-01, native AR review, accountant validation, then Phase 2 |
 | Migrations | … `CompanyLogoAndCapital`, `PosAmountReceived`, `SupplierCreditNotesAndCreditLimit` (DEC-01, data migration of credit notes + permission grants), `Deliveries` (LIV-01), `ComplianceAccounting` (COMPTA-MA-01: accounting settings, account mappings, period closures, payment stamp duty, backfill of missing due dates = date + 60 d), `MailAndDunning` (MAIL-01: mail settings, templates, outbound e-mail queue + attachments + document links) — all applied on `medicaldentaire_dev`, `AccountingCatalogView` (REC-05: Catalog.View for the Accounting role) — applied on `_dev` and the recette, `PublicSite` (SITE-01: showcase site, contact requests, tenant domains, sector / brand colour / favicon, public files) |
-| Backend tests | 155/155 green (2026-12-04, after lot A) |
+| Backend tests | 172/172 green (2026-12-04, after lot B) |
 | Frontend checks | typecheck, ESLint (0 errors, 3 old warnings), messages (1802 keys). E2E journeys against the recette: green except the new REC-15 test (TST-02, regex typo in the test). Acceptance scenario `pnpm demo:check`: 11/12 (12 fails on stale expected data TST-01) |
 | Servers | Local API and web stopped. **Recette online: https://medical.nocido.com** on `6d6b8d4` (healthy, public homepage at `/`) |
 | Database | Still through the SSH tunnel: VPS port 5432 is closed (I1, D54) |

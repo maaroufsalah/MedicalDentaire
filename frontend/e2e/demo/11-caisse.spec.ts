@@ -64,7 +64,7 @@ test('11 · Caisse : ouverture, vente comptoir au scan, paiement mixte, clôture
     await expect(pay).toContainText(m('pos.pay.stampDuty'));
     await expect(pay).toContainText(amount(COUNTER.stampDuty));
     await expect(pay).toContainText(amount(COUNTER.ttc + COUNTER.stampDuty));
-    await expect(pay.locator('div').filter({ hasText: new RegExp(`^${m('pos.pay.change')}`) }).last()).toContainText(amount(COUNTER.change));
+    await expect(pay.getByText(m('pos.pay.change'), { exact: true }).locator('xpath=..')).toContainText(amount(COUNTER.change));
     await shot(page, MODULE, 'paiement-mixte');
 
     const sold = page.waitForResponse((r) => r.url().endsWith('/api/cash/pos') && r.request().method() === 'POST');
