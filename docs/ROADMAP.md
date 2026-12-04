@@ -54,5 +54,25 @@ WooCommerce integration (connectors, outbox, product/price/stock push, webhooks 
 - Depends on: KNOWLEDGE-01 (FR), then AR/EN translations of the knowledge base.
 - Done when: evals ≥ 90 % in FR and AR on a fixed question set; a cashier never gets data outside their permissions.
 
+### SAAS lots (from docs/SAAS_AUDIT.md)
+Ordered by priority. Each lot brings the code back in line with ARCHITECTURE §0.
+
+| ID | Lot | Scope | Depends on | Size |
+|---|---|---|---|---|
+| SAAS-01 | Sector templates as seed data | One JSON template per sector (9) pre-configuring categories, units, default tracking, variant attributes, vocabulary and site content; applied at tenant set-up and on sector change (suggestions only) | — | M |
+| SAAS-02 | Sector-neutral texts and ERP branding | Neutral labels (contact form « Organisation », tagline), product « medical » card replaced by a generic regulatory / manufacturer section shown per sector, tenant brand colour in the ERP shell | SAAS-01 | S |
+| SAAS-03 | E-mail and document templates and languages | Contact-request notification moved into the editable template catalog (FR / AR / EN), EN for e-mails and PDFs, default texts as seed data, localised label tokens | — | M |
+| SAAS-04 | Configurable customer segments | Customer type enum replaced by a tenant reference list (seeded by sector template), price list per segment kept | SAAS-01 | M |
+| SAAS-05 | Tenant feature flags | Per-tenant feature set (deliveries, POS, lots, serials, expiry, Morocco compliance, public site, accounting) enforced by an endpoint filter and in navigation; mapped to `PlanCode` | — | L |
+| SAAS-06 | Country compliance pack | Morocco as a switchable pack: legal identifiers and validation, VAT rates, stamp duty, 69-21, CGNC, DGI fields, amount-in-words formula; tenant currency and time zone used everywhere (UI formatter, PDFs, tickets) | SAAS-05 | L |
+| SAAS-07 | Expiry horizons and tracking defaults | Alert horizons (J-90 / J-30 / J-0 today) and default tracking of new products as tenant settings, prefilled by the sector template | SAAS-01 | S |
+| SAAS-08 | Units and packagings | Packagings per variant (piece, box, carton, kg, litre) with conversion factors and their own barcodes; buy in one unit, stock in base unit, sell in another | — | L |
+| SAAS-09 | Variant attributes and grids | Attribute definitions, size / colour grids, matrix generation of variants, attribute editing and filtering in the UI | SAAS-01 | L |
+| SAAS-10 | Service products and kits | Product type (stocked / service / kit); services never reserved or shipped; kit components exploded at delivery and POS | SAAS-08 | M |
+| SAAS-11 | Barcodes: supplier references, scale codes, extended GS1 | Supplier ↔ variant references, symbology choice, prefix-2 variable-weight / price parsing (separate from internal EAN prefix), GS1 AIs 30 / 37 / 310x / 392x / 240 | SAAS-08 | M |
+| SAAS-12 | Stock rotation policy | FEFO or FIFO per product (default from sector template) in reservation, delivery proposal and POS | SAAS-01 | S |
+| SAAS-13 | Collections and seasons | Collection / season reference data on products, filters and reports | SAAS-09 | M |
+| SAAS-14 | Isolation and audit guards | Automated check on unfiltered tenant lookups, public files scoped to the host's tenant, decision on auditing exports / downloads | — | S |
+
 ## Phase 3 — SaaS
 Tenant sign-up, plans, limits, subscription billing, super-admin.
