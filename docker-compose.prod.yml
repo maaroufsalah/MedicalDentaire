@@ -48,13 +48,16 @@ services:
     # Host network like the API: the server-rendered public homepage calls the API, which listens on the host loopback.
     network_mode: host
     environment:
-      HOSTNAME: 127.0.0.1
+      # "localhost", not 127.0.0.1 (it resolves to 127.0.0.1 on the host): the language is not in the URL, so the proxy
+      # rewrites /login to the internal /fr/login on http://localhost:PORT, and the server keeps a rewrite internal only
+      # when that origin equals its own http://HOSTNAME:PORT — otherwise it is fetched again over HTTP → redirect loop.
+      HOSTNAME: localhost
       PORT: ${WEB_PORT:-4133}
       API_URL: http://127.0.0.1:${API_PORT:-4131}
     mem_limit: 384m
     logging: *logging
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:${WEB_PORT:-4133}/fr/login').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:${WEB_PORT:-4133}/login').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3

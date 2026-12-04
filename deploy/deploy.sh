@@ -44,7 +44,7 @@ wait_healthy() {
     web=$("${DOCKER[@]}" inspect -f '{{.State.Health.Status}}' medicaldentaire-web-1 2>/dev/null || echo missing)
     if [ "$api" = healthy ] && [ "$web" = healthy ] \
        && curl -fsS -o /dev/null "http://127.0.0.1:${API_PORT}/health" \
-       && curl -fsS -o /dev/null "http://127.0.0.1:${WEB_PORT}/fr/login"; then
+       && curl -fsS -o /dev/null "http://127.0.0.1:${WEB_PORT}/login"; then
       return 0
     fi
     sleep 5
