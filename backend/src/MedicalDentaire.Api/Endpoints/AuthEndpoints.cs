@@ -24,7 +24,7 @@ internal static class AuthEndpoints
             LoginResult result;
             try
             {
-                var hostTenant = await domains.DomainTenantAsync(PublicHost(http), ct);
+                var hostTenant = await domains.DomainTenantAsync(PublicTenantResolver.RequestHost(http), ct);
                 result = await auth.LoginAsync(request.Email ?? "", request.Password ?? "", ip, UserAgent(http), ct, hostTenant);
             }
             catch (Domain.DomainException e) when (e.Code is "INVALID_CREDENTIALS" or "ACCOUNT_LOCKED")
@@ -89,11 +89,5 @@ internal static class AuthEndpoints
     private static string? Ip(HttpContext http) => http.Connection.RemoteIpAddress?.ToString();
 
     /// <summary>Host the visitor typed: Nginx and the web server's /api rewrite both pass it as X-Forwarded-Host.</summary>
-    private static string PublicHost(HttpContext http)
-    {
-        var forwarded = http.Request.Headers["X-Forwarded-Host"].ToString();
-        return string.IsNullOrWhiteSpace(forwarded) ? http.Request.Host.Value ?? "" : forwarded.Split(',')[0].Trim();
-    }
-
     private static string? UserAgent(HttpContext http) => http.Request.Headers.UserAgent.ToString();
 }

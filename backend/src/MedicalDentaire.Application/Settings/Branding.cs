@@ -79,12 +79,16 @@ public interface IBrandingReader
     Task<BrandSlots> SlotsAsync(Guid tenantId, CancellationToken ct);
 }
 
-internal sealed class BrandingReader(IAppDbContext db) : IBrandingReader
+internal sealed class BrandingReader(IAppDbContext db, ITenantContext tenant) : IBrandingReader
 {
     public Task<BrandSlots> SlotsAsync(CancellationToken ct) => FromAsync(db.Files.AsNoTracking(), ct);
 
-    public Task<BrandSlots> SlotsAsync(Guid tenantId, CancellationToken ct) =>
-        FromAsync(db.Files.IgnoreQueryFilters().AsNoTracking().Where(f => f.TenantId == tenantId && !f.IsDeleted), ct);
+    public async Task<BrandSlots> SlotsAsync(Guid tenantId, CancellationToken ct)
+    {
+        // Row-level security only shows the tenant in scope: enter the requested one.
+        using var _ = tenant.Enter(tenantId);
+        return await FromAsync(db.Files.AsNoTracking(), ct);
+    }
 
     private static async Task<BrandSlots> FromAsync(IQueryable<FileObject> files, CancellationToken ct)
     {

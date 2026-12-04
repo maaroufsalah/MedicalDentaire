@@ -45,6 +45,8 @@ internal static class Setup
 
     public static IServiceCollection AddApiServices(this IServiceCollection services, IConfiguration configuration)
     {
+        // Row-level security: never run on a role that bypasses it (D143).
+        services.AddHostedService<DatabaseRoleGuard>();
         services.ConfigureHttpJsonOptions(o =>
         {
             o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());

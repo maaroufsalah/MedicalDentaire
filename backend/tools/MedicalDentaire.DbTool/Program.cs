@@ -13,6 +13,17 @@ using Microsoft.Extensions.Hosting;
 var command = args.FirstOrDefault() ?? "migrate";
 var builder = Host.CreateApplicationBuilder(args);
 builder.Configuration.AddUserSecrets("medicaldentaire-api");
+// The DbTool works as the migration role (owner of the tables, BYPASSRLS, every statement it runs traced in the
+// PostgreSQL log): ConnectionStrings:Migrations. The API never uses it; it connects as the application role, which
+// row-level security confines to one tenant (D143).
+var migrationConnection = builder.Configuration.GetConnectionString("Migrations");
+if (string.IsNullOrWhiteSpace(migrationConnection))
+{
+    Console.Error.WriteLine("ConnectionStrings:Migrations is not configured (migration role; env ConnectionStrings__Migrations).");
+    return 1;
+}
+
+builder.Configuration["ConnectionStrings:Default"] = MedicalDentaire.Infrastructure.DependencyInjection.WithApplicationName(migrationConnection, "medicaldentaire-dbtool");
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<DemoSeeder>();

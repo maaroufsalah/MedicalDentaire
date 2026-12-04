@@ -50,7 +50,8 @@ internal static class FileEndpoints
         }).WithTags("Files").RequireAuthorization().WithMetadata(new Authorization.PermissionMetadata("Authenticated"));
 
         // Anonymous on purpose: the token itself is the authorisation (tenant + file, signed, expires after 5 minutes).
-        api.MapGet("/files/signed/{token}", async (string token, AppDbContext db, IFileService files, IDataProtectionProvider protection, HttpContext http, CancellationToken ct) =>
+        api.MapGet("/files/signed/{token}", async (string token, AppDbContext db, ITenantContext tenant, IFileService files, IDataProtectionProvider protection, HttpContext http,
+            CancellationToken ct) =>
         {
             string payload;
             try
@@ -63,7 +64,9 @@ internal static class FileEndpoints
             }
 
             if (payload.Split(':') is not [var t, var f] || !Guid.TryParse(t, out var tenantId) || !Guid.TryParse(f, out var fileId)) return Results.NotFound();
-            var file = await db.Files.IgnoreQueryFilters([AppDbContext.TenantFilter]).AsNoTracking().FirstOrDefaultAsync(x => x.Id == fileId && x.TenantId == tenantId, ct);
+            // The signed tenant becomes the scope's tenant (row-level security shows nothing else).
+            using var scope = tenant.Enter(tenantId);
+            var file = await db.Files.AsNoTracking().FirstOrDefaultAsync(x => x.Id == fileId && x.TenantId == tenantId, ct);
             return file is null ? Results.NotFound() : await ServeAsync(file, files, http, isPublic: false, ct);
         }).WithTags("Files").AllowAnonymous().RequireRateLimiting(Hosting.Setup.PublicReadRateLimit);
     }

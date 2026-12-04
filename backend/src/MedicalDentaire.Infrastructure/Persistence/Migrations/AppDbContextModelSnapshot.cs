@@ -409,12 +409,12 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_barcodes_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_barcodes_variant_id");
-
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("ix_barcodes_tenant_id_code");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_barcodes_tenant_id_variant_id");
 
                     b.ToTable("barcodes", (string)null);
                 });
@@ -465,6 +465,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_brands");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_brands_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_brands_tenant_id");
@@ -555,14 +558,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_categories");
 
-                    b.HasIndex("ImageFileId")
-                        .HasDatabaseName("ix_categories_image_file_id");
-
-                    b.HasIndex("ParentId")
-                        .HasDatabaseName("ix_categories_parent_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_categories_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_categories_tenant_id");
+
+                    b.HasIndex("TenantId", "ImageFileId")
+                        .HasDatabaseName("ix_categories_tenant_id_image_file_id");
 
                     b.HasIndex("TenantId", "ParentId", "Name")
                         .IsUnique()
@@ -629,6 +632,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_price_lists");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_price_lists_tenant_id_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_price_lists_tenant_id");
 
@@ -687,14 +693,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_price_list_items");
 
-                    b.HasIndex("PriceListId")
-                        .HasDatabaseName("ix_price_list_items_price_list_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_price_list_items_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_price_list_items_variant_id");
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_price_list_items_tenant_id_variant_id");
 
                     b.HasIndex("TenantId", "PriceListId", "VariantId", "MinQuantity")
                         .IsUnique()
@@ -820,23 +823,26 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_products");
 
-                    b.HasIndex("BrandId")
-                        .HasDatabaseName("ix_products_brand_id");
-
-                    b.HasIndex("CategoryId")
-                        .HasDatabaseName("ix_products_category_id");
-
-                    b.HasIndex("TaxRateId")
-                        .HasDatabaseName("ix_products_tax_rate_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_products_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_products_tenant_id");
 
-                    b.HasIndex("UnitId")
-                        .HasDatabaseName("ix_products_unit_id");
+                    b.HasIndex("TenantId", "BrandId")
+                        .HasDatabaseName("ix_products_tenant_id_brand_id");
+
+                    b.HasIndex("TenantId", "CategoryId")
+                        .HasDatabaseName("ix_products_tenant_id_category_id");
 
                     b.HasIndex("TenantId", "Name")
                         .HasDatabaseName("ix_products_tenant_id_name");
+
+                    b.HasIndex("TenantId", "TaxRateId")
+                        .HasDatabaseName("ix_products_tenant_id_tax_rate_id");
+
+                    b.HasIndex("TenantId", "UnitId")
+                        .HasDatabaseName("ix_products_tenant_id_unit_id");
 
                     b.ToTable("products", (string)null);
                 });
@@ -931,11 +937,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_product_variants");
 
-                    b.HasIndex("ProductId")
-                        .HasDatabaseName("ix_product_variants_product_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_product_variants_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_product_variants_tenant_id");
+
+                    b.HasIndex("TenantId", "ProductId")
+                        .HasDatabaseName("ix_product_variants_tenant_id_product_id");
 
                     b.HasIndex("TenantId", "Sku")
                         .IsUnique()
@@ -997,6 +1006,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_units");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_units_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_units_tenant_id");
@@ -1147,6 +1159,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_carriers");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_carriers_tenant_id_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_carriers_tenant_id");
 
@@ -1265,17 +1280,20 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_cod_remittances");
 
-                    b.HasIndex("CarrierId")
-                        .HasDatabaseName("ix_cod_remittances_carrier_id");
-
-                    b.HasIndex("CashSessionId")
-                        .HasDatabaseName("ix_cod_remittances_cash_session_id");
-
-                    b.HasIndex("DriverId")
-                        .HasDatabaseName("ix_cod_remittances_driver_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_cod_remittances_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_cod_remittances_tenant_id");
+
+                    b.HasIndex("TenantId", "CarrierId")
+                        .HasDatabaseName("ix_cod_remittances_tenant_id_carrier_id");
+
+                    b.HasIndex("TenantId", "CashSessionId")
+                        .HasDatabaseName("ix_cod_remittances_tenant_id_cash_session_id");
+
+                    b.HasIndex("TenantId", "DriverId")
+                        .HasDatabaseName("ix_cod_remittances_tenant_id_driver_id");
 
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
@@ -1350,17 +1368,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_cod_remittance_lines");
 
-                    b.HasIndex("CodRemittanceId")
-                        .HasDatabaseName("ix_cod_remittance_lines_cod_remittance_id");
-
-                    b.HasIndex("PaymentId")
-                        .HasDatabaseName("ix_cod_remittance_lines_payment_id");
-
-                    b.HasIndex("ShipmentId")
-                        .HasDatabaseName("ix_cod_remittance_lines_shipment_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_cod_remittance_lines_tenant_id");
+
+                    b.HasIndex("TenantId", "CodRemittanceId")
+                        .HasDatabaseName("ix_cod_remittance_lines_tenant_id_cod_remittance_id");
+
+                    b.HasIndex("TenantId", "PaymentId")
+                        .HasDatabaseName("ix_cod_remittance_lines_tenant_id_payment_id");
+
+                    b.HasIndex("TenantId", "ShipmentId")
+                        .HasDatabaseName("ix_cod_remittance_lines_tenant_id_shipment_id");
 
                     b.ToTable("cod_remittance_lines", null, t =>
                         {
@@ -1401,12 +1419,12 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_delivery_settings");
 
-                    b.HasIndex("FeeVariantId")
-                        .HasDatabaseName("ix_delivery_settings_fee_variant_id");
-
                     b.HasIndex("TenantId")
                         .IsUnique()
                         .HasDatabaseName("ix_delivery_settings_tenant_id");
+
+                    b.HasIndex("TenantId", "FeeVariantId")
+                        .HasDatabaseName("ix_delivery_settings_tenant_id_fee_variant_id");
 
                     b.ToTable("delivery_settings", (string)null);
                 });
@@ -1596,30 +1614,30 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_shipments");
 
-                    b.HasIndex("CarrierId")
-                        .HasDatabaseName("ix_shipments_carrier_id");
-
-                    b.HasIndex("CodRemittanceId")
-                        .HasDatabaseName("ix_shipments_cod_remittance_id");
-
-                    b.HasIndex("CustomerId")
-                        .HasDatabaseName("ix_shipments_customer_id");
-
-                    b.HasIndex("DriverId")
-                        .HasDatabaseName("ix_shipments_driver_id");
-
-                    b.HasIndex("PhotoFileId")
-                        .HasDatabaseName("ix_shipments_photo_file_id");
-
-                    b.HasIndex("SignatureFileId")
-                        .HasDatabaseName("ix_shipments_signature_file_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_shipments_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_shipments_tenant_id");
 
+                    b.HasIndex("TenantId", "CarrierId")
+                        .HasDatabaseName("ix_shipments_tenant_id_carrier_id");
+
+                    b.HasIndex("TenantId", "CodRemittanceId")
+                        .HasDatabaseName("ix_shipments_tenant_id_cod_remittance_id");
+
+                    b.HasIndex("TenantId", "CustomerId")
+                        .HasDatabaseName("ix_shipments_tenant_id_customer_id");
+
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_shipments_tenant_id_number");
+
+                    b.HasIndex("TenantId", "PhotoFileId")
+                        .HasDatabaseName("ix_shipments_tenant_id_photo_file_id");
+
+                    b.HasIndex("TenantId", "SignatureFileId")
+                        .HasDatabaseName("ix_shipments_tenant_id_signature_file_id");
 
                     b.HasIndex("TenantId", "DriverId", "ScheduledDate")
                         .HasDatabaseName("ix_shipments_tenant_id_driver_id_scheduled_date");
@@ -1676,9 +1694,12 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_shipment_delivery_notes_tenant_id");
 
-                    b.HasIndex("ShipmentId", "DeliveryNoteId")
+                    b.HasIndex("TenantId", "DeliveryNoteId")
+                        .HasDatabaseName("ix_shipment_delivery_notes_tenant_id_delivery_note_id");
+
+                    b.HasIndex("TenantId", "ShipmentId", "DeliveryNoteId")
                         .IsUnique()
-                        .HasDatabaseName("ix_shipment_delivery_notes_shipment_id_delivery_note_id");
+                        .HasDatabaseName("ix_shipment_delivery_notes_tenant_id_shipment_id_delivery_note");
 
                     b.ToTable("shipment_delivery_notes", (string)null);
                 });
@@ -1740,6 +1761,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ShipmentId", "At")
                         .HasDatabaseName("ix_shipment_events_shipment_id_at");
+
+                    b.HasIndex("TenantId", "ShipmentId")
+                        .HasDatabaseName("ix_shipment_events_tenant_id_shipment_id");
 
                     b.ToTable("shipment_events", (string)null);
                 });
@@ -1829,6 +1853,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_roles");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_roles_tenant_id_id");
+
                     b.HasIndex("NormalizedName")
                         .HasDatabaseName("RoleNameIndex");
 
@@ -1862,6 +1889,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_role_permissions_tenant_id");
+
+                    b.HasIndex("TenantId", "RoleId")
+                        .HasDatabaseName("ix_role_permissions_tenant_id_role_id");
 
                     b.ToTable("role_permissions", (string)null);
                 });
@@ -1978,6 +2008,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_users");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_users_tenant_id_id");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -2233,6 +2266,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_outbound_emails");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_outbound_emails_tenant_id_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_outbound_emails_tenant_id");
 
@@ -2279,11 +2315,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_outbound_email_attachments");
 
-                    b.HasIndex("OutboundEmailId")
-                        .HasDatabaseName("ix_outbound_email_attachments_outbound_email_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_outbound_email_attachments_tenant_id");
+
+                    b.HasIndex("TenantId", "OutboundEmailId")
+                        .HasDatabaseName("ix_outbound_email_attachments_tenant_id_outbound_email_id");
 
                     b.ToTable("outbound_email_attachments", (string)null);
                 });
@@ -2315,11 +2351,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_outbound_email_documents");
 
-                    b.HasIndex("OutboundEmailId")
-                        .HasDatabaseName("ix_outbound_email_documents_outbound_email_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_outbound_email_documents_tenant_id");
+
+                    b.HasIndex("TenantId", "OutboundEmailId")
+                        .HasDatabaseName("ix_outbound_email_documents_tenant_id_outbound_email_id");
 
                     b.HasIndex("TenantId", "DocumentType", "DocumentId")
                         .HasDatabaseName("ix_outbound_email_documents_tenant_id_document_type_document_id");
@@ -2398,14 +2434,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_addresses");
 
-                    b.HasIndex("CustomerId")
-                        .HasDatabaseName("ix_addresses_customer_id");
-
-                    b.HasIndex("SupplierId")
-                        .HasDatabaseName("ix_addresses_supplier_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_addresses_tenant_id");
+
+                    b.HasIndex("TenantId", "CustomerId")
+                        .HasDatabaseName("ix_addresses_tenant_id_customer_id");
+
+                    b.HasIndex("TenantId", "SupplierId")
+                        .HasDatabaseName("ix_addresses_tenant_id_supplier_id");
 
                     b.ToTable("addresses", null, t =>
                         {
@@ -2471,14 +2507,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_contacts");
 
-                    b.HasIndex("CustomerId")
-                        .HasDatabaseName("ix_contacts_customer_id");
-
-                    b.HasIndex("SupplierId")
-                        .HasDatabaseName("ix_contacts_supplier_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_contacts_tenant_id");
+
+                    b.HasIndex("TenantId", "CustomerId")
+                        .HasDatabaseName("ix_contacts_tenant_id_customer_id");
+
+                    b.HasIndex("TenantId", "SupplierId")
+                        .HasDatabaseName("ix_contacts_tenant_id_supplier_id");
 
                     b.ToTable("contacts", null, t =>
                         {
@@ -2597,11 +2633,8 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_customers");
 
-                    b.HasIndex("PaymentTermId")
-                        .HasDatabaseName("ix_customers_payment_term_id");
-
-                    b.HasIndex("PriceListId")
-                        .HasDatabaseName("ix_customers_price_list_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_customers_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_customers_tenant_id");
@@ -2616,8 +2649,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "Name")
                         .HasDatabaseName("ix_customers_tenant_id_name");
 
+                    b.HasIndex("TenantId", "PaymentTermId")
+                        .HasDatabaseName("ix_customers_tenant_id_payment_term_id");
+
                     b.HasIndex("TenantId", "Phone")
                         .HasDatabaseName("ix_customers_tenant_id_phone");
+
+                    b.HasIndex("TenantId", "PriceListId")
+                        .HasDatabaseName("ix_customers_tenant_id_price_list_id");
 
                     b.ToTable("customers", (string)null);
                 });
@@ -2661,15 +2700,15 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_customer_type_price_lists");
 
-                    b.HasIndex("PriceListId")
-                        .HasDatabaseName("ix_customer_type_price_lists_price_list_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_customer_type_price_lists_tenant_id");
 
                     b.HasIndex("TenantId", "CustomerType")
                         .IsUnique()
                         .HasDatabaseName("ix_customer_type_price_lists_tenant_id_customer_type");
+
+                    b.HasIndex("TenantId", "PriceListId")
+                        .HasDatabaseName("ix_customer_type_price_lists_tenant_id_price_list_id");
 
                     b.ToTable("customer_type_price_lists", (string)null);
                 });
@@ -2770,8 +2809,8 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_suppliers");
 
-                    b.HasIndex("PaymentTermId")
-                        .HasDatabaseName("ix_suppliers_payment_term_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_suppliers_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_suppliers_tenant_id");
@@ -2782,6 +2821,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "Name")
                         .HasDatabaseName("ix_suppliers_tenant_id_name");
+
+                    b.HasIndex("TenantId", "PaymentTermId")
+                        .HasDatabaseName("ix_suppliers_tenant_id_payment_term_id");
 
                     b.ToTable("suppliers", (string)null);
                 });
@@ -2847,14 +2889,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_cash_movements");
 
-                    b.HasIndex("CashSessionId")
-                        .HasDatabaseName("ix_cash_movements_cash_session_id");
-
-                    b.HasIndex("PaymentId")
-                        .HasDatabaseName("ix_cash_movements_payment_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_cash_movements_tenant_id");
+
+                    b.HasIndex("TenantId", "CashSessionId")
+                        .HasDatabaseName("ix_cash_movements_tenant_id_cash_session_id");
+
+                    b.HasIndex("TenantId", "PaymentId")
+                        .HasDatabaseName("ix_cash_movements_tenant_id_payment_id");
 
                     b.ToTable("cash_movements", (string)null);
                 });
@@ -2920,16 +2962,19 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_cash_registers");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_cash_registers_tenant_id_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_cash_registers_tenant_id");
-
-                    b.HasIndex("WarehouseId")
-                        .HasDatabaseName("ix_cash_registers_warehouse_id");
 
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("ix_cash_registers_tenant_id_code")
                         .HasFilter("is_deleted = false");
+
+                    b.HasIndex("TenantId", "WarehouseId")
+                        .HasDatabaseName("ix_cash_registers_tenant_id_warehouse_id");
 
                     b.ToTable("cash_registers", (string)null);
                 });
@@ -3026,8 +3071,8 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_cash_sessions");
 
-                    b.HasIndex("CashRegisterId")
-                        .HasDatabaseName("ix_cash_sessions_cash_register_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_cash_sessions_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_cash_sessions_tenant_id");
@@ -3147,17 +3192,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_payments");
 
-                    b.HasIndex("CashSessionId")
-                        .HasDatabaseName("ix_payments_cash_session_id");
-
-                    b.HasIndex("CustomerId")
-                        .HasDatabaseName("ix_payments_customer_id");
-
-                    b.HasIndex("SupplierId")
-                        .HasDatabaseName("ix_payments_supplier_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_payments_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_payments_tenant_id");
+
+                    b.HasIndex("TenantId", "CashSessionId")
+                        .HasDatabaseName("ix_payments_tenant_id_cash_session_id");
+
+                    b.HasIndex("TenantId", "CustomerId")
+                        .HasDatabaseName("ix_payments_tenant_id_customer_id");
 
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
@@ -3165,6 +3210,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "PaymentDate")
                         .HasDatabaseName("ix_payments_tenant_id_payment_date");
+
+                    b.HasIndex("TenantId", "SupplierId")
+                        .HasDatabaseName("ix_payments_tenant_id_supplier_id");
 
                     b.ToTable("payments", null, t =>
                         {
@@ -3224,20 +3272,20 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_payment_allocations");
 
-                    b.HasIndex("CreditNoteId")
-                        .HasDatabaseName("ix_payment_allocations_credit_note_id");
-
-                    b.HasIndex("InvoiceId")
-                        .HasDatabaseName("ix_payment_allocations_invoice_id");
-
-                    b.HasIndex("PaymentId")
-                        .HasDatabaseName("ix_payment_allocations_payment_id");
-
-                    b.HasIndex("SupplierInvoiceId")
-                        .HasDatabaseName("ix_payment_allocations_supplier_invoice_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_payment_allocations_tenant_id");
+
+                    b.HasIndex("TenantId", "CreditNoteId")
+                        .HasDatabaseName("ix_payment_allocations_tenant_id_credit_note_id");
+
+                    b.HasIndex("TenantId", "InvoiceId")
+                        .HasDatabaseName("ix_payment_allocations_tenant_id_invoice_id");
+
+                    b.HasIndex("TenantId", "PaymentId")
+                        .HasDatabaseName("ix_payment_allocations_tenant_id_payment_id");
+
+                    b.HasIndex("TenantId", "SupplierInvoiceId")
+                        .HasDatabaseName("ix_payment_allocations_tenant_id_supplier_invoice_id");
 
                     b.ToTable("payment_allocations", null, t =>
                         {
@@ -3398,21 +3446,24 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_goods_receipts");
 
-                    b.HasIndex("PurchaseOrderId")
-                        .HasDatabaseName("ix_goods_receipts_purchase_order_id");
-
-                    b.HasIndex("SupplierId")
-                        .HasDatabaseName("ix_goods_receipts_supplier_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_goods_receipts_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_goods_receipts_tenant_id");
 
-                    b.HasIndex("WarehouseId")
-                        .HasDatabaseName("ix_goods_receipts_warehouse_id");
-
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_goods_receipts_tenant_id_number");
+
+                    b.HasIndex("TenantId", "PurchaseOrderId")
+                        .HasDatabaseName("ix_goods_receipts_tenant_id_purchase_order_id");
+
+                    b.HasIndex("TenantId", "SupplierId")
+                        .HasDatabaseName("ix_goods_receipts_tenant_id_supplier_id");
+
+                    b.HasIndex("TenantId", "WarehouseId")
+                        .HasDatabaseName("ix_goods_receipts_tenant_id_warehouse_id");
 
                     b.ToTable("goods_receipts", (string)null);
                 });
@@ -3525,26 +3576,29 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_goods_receipt_lines");
 
-                    b.HasIndex("GoodsReceiptId")
-                        .HasDatabaseName("ix_goods_receipt_lines_goods_receipt_id");
-
-                    b.HasIndex("LocationId")
-                        .HasDatabaseName("ix_goods_receipt_lines_location_id");
-
-                    b.HasIndex("LotId")
-                        .HasDatabaseName("ix_goods_receipt_lines_lot_id");
-
-                    b.HasIndex("PhotoFileId")
-                        .HasDatabaseName("ix_goods_receipt_lines_photo_file_id");
-
-                    b.HasIndex("PurchaseOrderLineId")
-                        .HasDatabaseName("ix_goods_receipt_lines_purchase_order_line_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_goods_receipt_lines_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_goods_receipt_lines_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_goods_receipt_lines_variant_id");
+                    b.HasIndex("TenantId", "GoodsReceiptId")
+                        .HasDatabaseName("ix_goods_receipt_lines_tenant_id_goods_receipt_id");
+
+                    b.HasIndex("TenantId", "LocationId")
+                        .HasDatabaseName("ix_goods_receipt_lines_tenant_id_location_id");
+
+                    b.HasIndex("TenantId", "LotId")
+                        .HasDatabaseName("ix_goods_receipt_lines_tenant_id_lot_id");
+
+                    b.HasIndex("TenantId", "PhotoFileId")
+                        .HasDatabaseName("ix_goods_receipt_lines_tenant_id_photo_file_id");
+
+                    b.HasIndex("TenantId", "PurchaseOrderLineId")
+                        .HasDatabaseName("ix_goods_receipt_lines_tenant_id_purchase_order_line_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_goods_receipt_lines_tenant_id_variant_id");
 
                     b.ToTable("goods_receipt_lines", (string)null);
                 });
@@ -3566,11 +3620,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("GoodsReceiptLineId", "SerialNumberId")
                         .HasName("pk_goods_receipt_line_serials");
 
-                    b.HasIndex("SerialNumberId")
-                        .HasDatabaseName("ix_goods_receipt_line_serials_serial_number_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_goods_receipt_line_serials_tenant_id");
+
+                    b.HasIndex("TenantId", "GoodsReceiptLineId")
+                        .HasDatabaseName("ix_goods_receipt_line_serials_tenant_id_goods_receipt_line_id");
+
+                    b.HasIndex("TenantId", "SerialNumberId")
+                        .HasDatabaseName("ix_goods_receipt_line_serials_tenant_id_serial_number_id");
 
                     b.ToTable("goods_receipt_line_serials", (string)null);
                 });
@@ -3658,14 +3715,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_purchase_orders");
 
-                    b.HasIndex("SupplierId")
-                        .HasDatabaseName("ix_purchase_orders_supplier_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_purchase_orders_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_purchase_orders_tenant_id");
-
-                    b.HasIndex("WarehouseId")
-                        .HasDatabaseName("ix_purchase_orders_warehouse_id");
 
                     b.HasIndex("TenantId", "DocumentDate")
                         .HasDatabaseName("ix_purchase_orders_tenant_id_document_date");
@@ -3673,6 +3727,12 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_purchase_orders_tenant_id_number");
+
+                    b.HasIndex("TenantId", "SupplierId")
+                        .HasDatabaseName("ix_purchase_orders_tenant_id_supplier_id");
+
+                    b.HasIndex("TenantId", "WarehouseId")
+                        .HasDatabaseName("ix_purchase_orders_tenant_id_warehouse_id");
 
                     b.ToTable("purchase_orders", (string)null);
                 });
@@ -3764,14 +3824,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_purchase_order_lines");
 
-                    b.HasIndex("PurchaseOrderId")
-                        .HasDatabaseName("ix_purchase_order_lines_purchase_order_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_purchase_order_lines_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_purchase_order_lines_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_purchase_order_lines_variant_id");
+                    b.HasIndex("TenantId", "PurchaseOrderId")
+                        .HasDatabaseName("ix_purchase_order_lines_tenant_id_purchase_order_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_purchase_order_lines_tenant_id_variant_id");
 
                     b.ToTable("purchase_order_lines", (string)null);
                 });
@@ -3864,26 +3927,26 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_purchase_price_variances");
 
-                    b.HasIndex("GoodsReceiptId")
-                        .HasDatabaseName("ix_purchase_price_variances_goods_receipt_id");
-
-                    b.HasIndex("GoodsReceiptLineId")
-                        .HasDatabaseName("ix_purchase_price_variances_goods_receipt_line_id");
-
-                    b.HasIndex("SupplierCreditNoteId")
-                        .HasDatabaseName("ix_purchase_price_variances_supplier_credit_note_id");
-
-                    b.HasIndex("SupplierInvoiceId")
-                        .HasDatabaseName("ix_purchase_price_variances_supplier_invoice_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_purchase_price_variances_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_purchase_price_variances_variant_id");
+                    b.HasIndex("TenantId", "GoodsReceiptId")
+                        .HasDatabaseName("ix_purchase_price_variances_tenant_id_goods_receipt_id");
+
+                    b.HasIndex("TenantId", "GoodsReceiptLineId")
+                        .HasDatabaseName("ix_purchase_price_variances_tenant_id_goods_receipt_line_id");
+
+                    b.HasIndex("TenantId", "SupplierCreditNoteId")
+                        .HasDatabaseName("ix_purchase_price_variances_tenant_id_supplier_credit_note_id");
+
+                    b.HasIndex("TenantId", "SupplierInvoiceId")
+                        .HasDatabaseName("ix_purchase_price_variances_tenant_id_supplier_invoice_id");
 
                     b.HasIndex("TenantId", "VarianceDate")
                         .HasDatabaseName("ix_purchase_price_variances_tenant_id_variance_date");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_purchase_price_variances_tenant_id_variant_id");
 
                     b.ToTable("purchase_price_variances", (string)null);
                 });
@@ -3934,14 +3997,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_supplier_credit_allocations");
 
-                    b.HasIndex("SupplierCreditNoteId")
-                        .HasDatabaseName("ix_supplier_credit_allocations_supplier_credit_note_id");
-
-                    b.HasIndex("SupplierInvoiceId")
-                        .HasDatabaseName("ix_supplier_credit_allocations_supplier_invoice_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_supplier_credit_allocations_tenant_id");
+
+                    b.HasIndex("TenantId", "SupplierCreditNoteId")
+                        .HasDatabaseName("ix_supplier_credit_allocations_tenant_id_supplier_credit_note_");
+
+                    b.HasIndex("TenantId", "SupplierInvoiceId")
+                        .HasDatabaseName("ix_supplier_credit_allocations_tenant_id_supplier_invoice_id");
 
                     b.ToTable("supplier_credit_allocations", null, t =>
                         {
@@ -4058,16 +4121,8 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_supplier_credit_notes");
 
-                    b.HasIndex("SupplierId")
-                        .HasDatabaseName("ix_supplier_credit_notes_supplier_id");
-
-                    b.HasIndex("SupplierInvoiceId")
-                        .HasDatabaseName("ix_supplier_credit_notes_supplier_invoice_id");
-
-                    b.HasIndex("SupplierReturnId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_supplier_credit_notes_supplier_return_id")
-                        .HasFilter("supplier_return_id IS NOT NULL AND status <> 'Cancelled'");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_supplier_credit_notes_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_supplier_credit_notes_tenant_id");
@@ -4078,6 +4133,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_supplier_credit_notes_tenant_id_number");
+
+                    b.HasIndex("TenantId", "SupplierId")
+                        .HasDatabaseName("ix_supplier_credit_notes_tenant_id_supplier_id");
+
+                    b.HasIndex("TenantId", "SupplierInvoiceId")
+                        .HasDatabaseName("ix_supplier_credit_notes_tenant_id_supplier_invoice_id");
+
+                    b.HasIndex("TenantId", "SupplierReturnId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_credit_notes_tenant_id_supplier_return_id")
+                        .HasFilter("supplier_return_id IS NOT NULL AND status <> 'Cancelled'");
 
                     b.ToTable("supplier_credit_notes", (string)null);
                 });
@@ -4168,17 +4234,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_supplier_credit_note_line");
 
-                    b.HasIndex("GoodsReceiptLineId")
-                        .HasDatabaseName("ix_supplier_credit_note_line_goods_receipt_line_id");
-
-                    b.HasIndex("SupplierCreditNoteId")
-                        .HasDatabaseName("ix_supplier_credit_note_line_supplier_credit_note_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_supplier_credit_note_line_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_supplier_credit_note_line_variant_id");
+                    b.HasIndex("TenantId", "GoodsReceiptLineId")
+                        .HasDatabaseName("ix_supplier_credit_note_line_tenant_id_goods_receipt_line_id");
+
+                    b.HasIndex("TenantId", "SupplierCreditNoteId")
+                        .HasDatabaseName("ix_supplier_credit_note_line_tenant_id_supplier_credit_note_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_supplier_credit_note_line_tenant_id_variant_id");
 
                     b.ToTable("supplier_credit_note_line", (string)null);
                 });
@@ -4277,8 +4343,8 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_supplier_invoices");
 
-                    b.HasIndex("SupplierId")
-                        .HasDatabaseName("ix_supplier_invoices_supplier_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_supplier_invoices_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_supplier_invoices_tenant_id");
@@ -4289,6 +4355,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_supplier_invoices_tenant_id_number");
+
+                    b.HasIndex("TenantId", "SupplierId")
+                        .HasDatabaseName("ix_supplier_invoices_tenant_id_supplier_id");
 
                     b.ToTable("supplier_invoices", (string)null);
                 });
@@ -4379,17 +4448,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_supplier_invoice_line");
 
-                    b.HasIndex("GoodsReceiptLineId")
-                        .HasDatabaseName("ix_supplier_invoice_line_goods_receipt_line_id");
-
-                    b.HasIndex("SupplierInvoiceId")
-                        .HasDatabaseName("ix_supplier_invoice_line_supplier_invoice_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_supplier_invoice_line_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_supplier_invoice_line_variant_id");
+                    b.HasIndex("TenantId", "GoodsReceiptLineId")
+                        .HasDatabaseName("ix_supplier_invoice_line_tenant_id_goods_receipt_line_id");
+
+                    b.HasIndex("TenantId", "SupplierInvoiceId")
+                        .HasDatabaseName("ix_supplier_invoice_line_tenant_id_supplier_invoice_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_supplier_invoice_line_tenant_id_variant_id");
 
                     b.ToTable("supplier_invoice_line", (string)null);
                 });
@@ -4459,18 +4528,21 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_supplier_returns");
 
-                    b.HasIndex("GoodsReceiptId")
-                        .HasDatabaseName("ix_supplier_returns_goods_receipt_id");
-
-                    b.HasIndex("SupplierId")
-                        .HasDatabaseName("ix_supplier_returns_supplier_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_supplier_returns_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_supplier_returns_tenant_id");
 
+                    b.HasIndex("TenantId", "GoodsReceiptId")
+                        .HasDatabaseName("ix_supplier_returns_tenant_id_goods_receipt_id");
+
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_supplier_returns_tenant_id_number");
+
+                    b.HasIndex("TenantId", "SupplierId")
+                        .HasDatabaseName("ix_supplier_returns_tenant_id_supplier_id");
 
                     b.ToTable("supplier_returns", (string)null);
                 });
@@ -4522,14 +4594,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_supplier_return_line");
 
-                    b.HasIndex("GoodsReceiptLineId")
-                        .HasDatabaseName("ix_supplier_return_line_goods_receipt_line_id");
-
-                    b.HasIndex("SupplierReturnId")
-                        .HasDatabaseName("ix_supplier_return_line_supplier_return_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_supplier_return_line_tenant_id");
+
+                    b.HasIndex("TenantId", "GoodsReceiptLineId")
+                        .HasDatabaseName("ix_supplier_return_line_tenant_id_goods_receipt_line_id");
+
+                    b.HasIndex("TenantId", "SupplierReturnId")
+                        .HasDatabaseName("ix_supplier_return_line_tenant_id_supplier_return_id");
 
                     b.ToTable("supplier_return_line", (string)null);
                 });
@@ -4641,24 +4713,27 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_credit_notes");
 
-                    b.HasIndex("CustomerId")
-                        .HasDatabaseName("ix_credit_notes_customer_id");
-
-                    b.HasIndex("InvoiceId")
-                        .HasDatabaseName("ix_credit_notes_invoice_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_credit_notes_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_credit_notes_tenant_id");
 
-                    b.HasIndex("WarehouseId")
-                        .HasDatabaseName("ix_credit_notes_warehouse_id");
+                    b.HasIndex("TenantId", "CustomerId")
+                        .HasDatabaseName("ix_credit_notes_tenant_id_customer_id");
 
                     b.HasIndex("TenantId", "DocumentDate")
                         .HasDatabaseName("ix_credit_notes_tenant_id_document_date");
 
+                    b.HasIndex("TenantId", "InvoiceId")
+                        .HasDatabaseName("ix_credit_notes_tenant_id_invoice_id");
+
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_credit_notes_tenant_id_number");
+
+                    b.HasIndex("TenantId", "WarehouseId")
+                        .HasDatabaseName("ix_credit_notes_tenant_id_warehouse_id");
 
                     b.ToTable("credit_notes", (string)null);
                 });
@@ -4709,14 +4784,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_credit_note_allocations");
 
-                    b.HasIndex("CreditNoteId")
-                        .HasDatabaseName("ix_credit_note_allocations_credit_note_id");
-
-                    b.HasIndex("InvoiceId")
-                        .HasDatabaseName("ix_credit_note_allocations_invoice_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_credit_note_allocations_tenant_id");
+
+                    b.HasIndex("TenantId", "CreditNoteId")
+                        .HasDatabaseName("ix_credit_note_allocations_tenant_id_credit_note_id");
+
+                    b.HasIndex("TenantId", "InvoiceId")
+                        .HasDatabaseName("ix_credit_note_allocations_tenant_id_invoice_id");
 
                     b.ToTable("credit_note_allocations", null, t =>
                         {
@@ -4819,20 +4894,20 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_credit_note_line");
 
-                    b.HasIndex("CreditNoteId")
-                        .HasDatabaseName("ix_credit_note_line_credit_note_id");
-
-                    b.HasIndex("InvoiceLineId")
-                        .HasDatabaseName("ix_credit_note_line_invoice_line_id");
-
-                    b.HasIndex("LotId")
-                        .HasDatabaseName("ix_credit_note_line_lot_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_credit_note_line_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_credit_note_line_variant_id");
+                    b.HasIndex("TenantId", "CreditNoteId")
+                        .HasDatabaseName("ix_credit_note_line_tenant_id_credit_note_id");
+
+                    b.HasIndex("TenantId", "InvoiceLineId")
+                        .HasDatabaseName("ix_credit_note_line_tenant_id_invoice_line_id");
+
+                    b.HasIndex("TenantId", "LotId")
+                        .HasDatabaseName("ix_credit_note_line_tenant_id_lot_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_credit_note_line_tenant_id_variant_id");
 
                     b.ToTable("credit_note_line", (string)null);
                 });
@@ -4909,21 +4984,24 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_delivery_notes");
 
-                    b.HasIndex("CustomerId")
-                        .HasDatabaseName("ix_delivery_notes_customer_id");
-
-                    b.HasIndex("SalesOrderId")
-                        .HasDatabaseName("ix_delivery_notes_sales_order_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_delivery_notes_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_delivery_notes_tenant_id");
 
-                    b.HasIndex("WarehouseId")
-                        .HasDatabaseName("ix_delivery_notes_warehouse_id");
+                    b.HasIndex("TenantId", "CustomerId")
+                        .HasDatabaseName("ix_delivery_notes_tenant_id_customer_id");
 
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_delivery_notes_tenant_id_number");
+
+                    b.HasIndex("TenantId", "SalesOrderId")
+                        .HasDatabaseName("ix_delivery_notes_tenant_id_sales_order_id");
+
+                    b.HasIndex("TenantId", "WarehouseId")
+                        .HasDatabaseName("ix_delivery_notes_tenant_id_warehouse_id");
 
                     b.ToTable("delivery_notes", (string)null);
                 });
@@ -4997,23 +5075,26 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_delivery_note_lines");
 
-                    b.HasIndex("DeliveryNoteId")
-                        .HasDatabaseName("ix_delivery_note_lines_delivery_note_id");
-
-                    b.HasIndex("LocationId")
-                        .HasDatabaseName("ix_delivery_note_lines_location_id");
-
-                    b.HasIndex("LotId")
-                        .HasDatabaseName("ix_delivery_note_lines_lot_id");
-
-                    b.HasIndex("SalesOrderLineId")
-                        .HasDatabaseName("ix_delivery_note_lines_sales_order_line_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_delivery_note_lines_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_delivery_note_lines_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_delivery_note_lines_variant_id");
+                    b.HasIndex("TenantId", "DeliveryNoteId")
+                        .HasDatabaseName("ix_delivery_note_lines_tenant_id_delivery_note_id");
+
+                    b.HasIndex("TenantId", "LocationId")
+                        .HasDatabaseName("ix_delivery_note_lines_tenant_id_location_id");
+
+                    b.HasIndex("TenantId", "LotId")
+                        .HasDatabaseName("ix_delivery_note_lines_tenant_id_lot_id");
+
+                    b.HasIndex("TenantId", "SalesOrderLineId")
+                        .HasDatabaseName("ix_delivery_note_lines_tenant_id_sales_order_line_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_delivery_note_lines_tenant_id_variant_id");
 
                     b.ToTable("delivery_note_lines", (string)null);
                 });
@@ -5144,18 +5225,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_invoices");
 
-                    b.HasIndex("CustomerId")
-                        .HasDatabaseName("ix_invoices_customer_id");
-
-                    b.HasIndex("SalesOrderId")
-                        .HasDatabaseName("ix_invoices_sales_order_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_invoices_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_invoices_tenant_id");
 
-                    b.HasIndex("Uuid")
-                        .IsUnique()
-                        .HasDatabaseName("ix_invoices_uuid");
+                    b.HasIndex("TenantId", "CustomerId")
+                        .HasDatabaseName("ix_invoices_tenant_id_customer_id");
 
                     b.HasIndex("TenantId", "DocumentDate")
                         .HasDatabaseName("ix_invoices_tenant_id_document_date");
@@ -5163,6 +5240,13 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_invoices_tenant_id_number");
+
+                    b.HasIndex("TenantId", "SalesOrderId")
+                        .HasDatabaseName("ix_invoices_tenant_id_sales_order_id");
+
+                    b.HasIndex("TenantId", "Uuid")
+                        .IsUnique()
+                        .HasDatabaseName("ix_invoices_tenant_id_uuid");
 
                     b.ToTable("invoices", (string)null);
                 });
@@ -5266,23 +5350,26 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_invoice_lines");
 
-                    b.HasIndex("DeliveryNoteLineId")
-                        .HasDatabaseName("ix_invoice_lines_delivery_note_line_id");
-
-                    b.HasIndex("InvoiceId")
-                        .HasDatabaseName("ix_invoice_lines_invoice_id");
-
-                    b.HasIndex("SalesOrderLineId")
-                        .HasDatabaseName("ix_invoice_lines_sales_order_line_id");
-
-                    b.HasIndex("ShipmentId")
-                        .HasDatabaseName("ix_invoice_lines_shipment_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_invoice_lines_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_invoice_lines_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_invoice_lines_variant_id");
+                    b.HasIndex("TenantId", "DeliveryNoteLineId")
+                        .HasDatabaseName("ix_invoice_lines_tenant_id_delivery_note_line_id");
+
+                    b.HasIndex("TenantId", "InvoiceId")
+                        .HasDatabaseName("ix_invoice_lines_tenant_id_invoice_id");
+
+                    b.HasIndex("TenantId", "SalesOrderLineId")
+                        .HasDatabaseName("ix_invoice_lines_tenant_id_sales_order_line_id");
+
+                    b.HasIndex("TenantId", "ShipmentId")
+                        .HasDatabaseName("ix_invoice_lines_tenant_id_shipment_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_invoice_lines_tenant_id_variant_id");
 
                     b.ToTable("invoice_lines", (string)null);
                 });
@@ -5366,11 +5453,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_quotes");
 
-                    b.HasIndex("CustomerId")
-                        .HasDatabaseName("ix_quotes_customer_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_quotes_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_quotes_tenant_id");
+
+                    b.HasIndex("TenantId", "CustomerId")
+                        .HasDatabaseName("ix_quotes_tenant_id_customer_id");
 
                     b.HasIndex("TenantId", "DocumentDate")
                         .HasDatabaseName("ix_quotes_tenant_id_document_date");
@@ -5464,14 +5554,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_quote_line");
 
-                    b.HasIndex("QuoteId")
-                        .HasDatabaseName("ix_quote_line_quote_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_quote_line_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_quote_line_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_quote_line_variant_id");
+                    b.HasIndex("TenantId", "QuoteId")
+                        .HasDatabaseName("ix_quote_line_tenant_id_quote_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_quote_line_tenant_id_variant_id");
 
                     b.ToTable("quote_line", (string)null);
                 });
@@ -5584,20 +5677,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_sales_orders");
 
-                    b.HasIndex("CustomerId")
-                        .HasDatabaseName("ix_sales_orders_customer_id");
-
-                    b.HasIndex("PriceListId")
-                        .HasDatabaseName("ix_sales_orders_price_list_id");
-
-                    b.HasIndex("QuoteId")
-                        .HasDatabaseName("ix_sales_orders_quote_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_sales_orders_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_sales_orders_tenant_id");
 
-                    b.HasIndex("WarehouseId")
-                        .HasDatabaseName("ix_sales_orders_warehouse_id");
+                    b.HasIndex("TenantId", "CustomerId")
+                        .HasDatabaseName("ix_sales_orders_tenant_id_customer_id");
 
                     b.HasIndex("TenantId", "DocumentDate")
                         .HasDatabaseName("ix_sales_orders_tenant_id_document_date");
@@ -5605,6 +5692,15 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_sales_orders_tenant_id_number");
+
+                    b.HasIndex("TenantId", "PriceListId")
+                        .HasDatabaseName("ix_sales_orders_tenant_id_price_list_id");
+
+                    b.HasIndex("TenantId", "QuoteId")
+                        .HasDatabaseName("ix_sales_orders_tenant_id_quote_id");
+
+                    b.HasIndex("TenantId", "WarehouseId")
+                        .HasDatabaseName("ix_sales_orders_tenant_id_warehouse_id");
 
                     b.ToTable("sales_orders", (string)null);
                 });
@@ -5710,17 +5806,20 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_sales_order_lines");
 
-                    b.HasIndex("QuoteLineId")
-                        .HasDatabaseName("ix_sales_order_lines_quote_line_id");
-
-                    b.HasIndex("SalesOrderId")
-                        .HasDatabaseName("ix_sales_order_lines_sales_order_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_sales_order_lines_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_sales_order_lines_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_sales_order_lines_variant_id");
+                    b.HasIndex("TenantId", "QuoteLineId")
+                        .HasDatabaseName("ix_sales_order_lines_tenant_id_quote_line_id");
+
+                    b.HasIndex("TenantId", "SalesOrderId")
+                        .HasDatabaseName("ix_sales_order_lines_tenant_id_sales_order_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_sales_order_lines_tenant_id_variant_id");
 
                     b.ToTable("sales_order_lines", (string)null);
                 });
@@ -6109,6 +6208,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_file_objects");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_file_objects_tenant_id_id");
+
                     b.HasIndex("StorageKey")
                         .IsUnique()
                         .HasDatabaseName("ix_file_objects_storage_key");
@@ -6181,6 +6283,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_payment_terms");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_payment_terms_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_payment_terms_tenant_id");
@@ -6386,6 +6491,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_tax_rates");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_tax_rates_tenant_id_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_tax_rates_tenant_id");
 
@@ -6467,15 +6575,18 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_inventory_counts");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_inventory_counts_tenant_id_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_inventory_counts_tenant_id");
-
-                    b.HasIndex("WarehouseId")
-                        .HasDatabaseName("ix_inventory_counts_warehouse_id");
 
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_inventory_counts_tenant_id_number");
+
+                    b.HasIndex("TenantId", "WarehouseId")
+                        .HasDatabaseName("ix_inventory_counts_tenant_id_warehouse_id");
 
                     b.ToTable("inventory_counts", (string)null);
                 });
@@ -6544,20 +6655,20 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_inventory_count_lines");
 
-                    b.HasIndex("CountId")
-                        .HasDatabaseName("ix_inventory_count_lines_count_id");
-
-                    b.HasIndex("LocationId")
-                        .HasDatabaseName("ix_inventory_count_lines_location_id");
-
-                    b.HasIndex("LotId")
-                        .HasDatabaseName("ix_inventory_count_lines_lot_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_inventory_count_lines_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_inventory_count_lines_variant_id");
+                    b.HasIndex("TenantId", "CountId")
+                        .HasDatabaseName("ix_inventory_count_lines_tenant_id_count_id");
+
+                    b.HasIndex("TenantId", "LocationId")
+                        .HasDatabaseName("ix_inventory_count_lines_tenant_id_location_id");
+
+                    b.HasIndex("TenantId", "LotId")
+                        .HasDatabaseName("ix_inventory_count_lines_tenant_id_lot_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_inventory_count_lines_tenant_id_variant_id");
 
                     b.ToTable("inventory_count_lines", (string)null);
                 });
@@ -6628,11 +6739,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_locations");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_locations_tenant_id_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_locations_tenant_id");
-
-                    b.HasIndex("WarehouseId")
-                        .HasDatabaseName("ix_locations_warehouse_id");
 
                     b.HasIndex("TenantId", "WarehouseId", "Code")
                         .IsUnique()
@@ -6691,11 +6802,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_lots");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_lots_tenant_id_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_lots_tenant_id");
-
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_lots_variant_id");
 
                     b.HasIndex("TenantId", "ExpiryDate")
                         .HasDatabaseName("ix_lots_tenant_id_expiry_date");
@@ -6763,17 +6874,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_serial_numbers");
 
-                    b.HasIndex("LocationId")
-                        .HasDatabaseName("ix_serial_numbers_location_id");
-
-                    b.HasIndex("LotId")
-                        .HasDatabaseName("ix_serial_numbers_lot_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_serial_numbers_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_serial_numbers_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_serial_numbers_variant_id");
+                    b.HasIndex("TenantId", "LocationId")
+                        .HasDatabaseName("ix_serial_numbers_tenant_id_location_id");
+
+                    b.HasIndex("TenantId", "LotId")
+                        .HasDatabaseName("ix_serial_numbers_tenant_id_lot_id");
 
                     b.HasIndex("TenantId", "Serial")
                         .HasDatabaseName("ix_serial_numbers_tenant_id_serial");
@@ -6854,15 +6965,18 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_stock_adjustments");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_stock_adjustments_tenant_id_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_stock_adjustments_tenant_id");
-
-                    b.HasIndex("WarehouseId")
-                        .HasDatabaseName("ix_stock_adjustments_warehouse_id");
 
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_stock_adjustments_tenant_id_number");
+
+                    b.HasIndex("TenantId", "WarehouseId")
+                        .HasDatabaseName("ix_stock_adjustments_tenant_id_warehouse_id");
 
                     b.ToTable("stock_adjustments", (string)null);
                 });
@@ -6927,17 +7041,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_stock_adjustment_line");
 
-                    b.HasIndex("AdjustmentId")
-                        .HasDatabaseName("ix_stock_adjustment_line_adjustment_id");
-
-                    b.HasIndex("LocationId")
-                        .HasDatabaseName("ix_stock_adjustment_line_location_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_stock_adjustment_line_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_stock_adjustment_line_variant_id");
+                    b.HasIndex("TenantId", "AdjustmentId")
+                        .HasDatabaseName("ix_stock_adjustment_line_tenant_id_adjustment_id");
+
+                    b.HasIndex("TenantId", "LocationId")
+                        .HasDatabaseName("ix_stock_adjustment_line_tenant_id_location_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_stock_adjustment_line_tenant_id_variant_id");
 
                     b.ToTable("stock_adjustment_line", (string)null);
                 });
@@ -6981,17 +7095,17 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_stock_levels");
 
-                    b.HasIndex("LocationId")
-                        .HasDatabaseName("ix_stock_levels_location_id");
-
-                    b.HasIndex("LotId")
-                        .HasDatabaseName("ix_stock_levels_lot_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_stock_levels_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_stock_levels_tenant_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_stock_levels_variant_id");
+                    b.HasIndex("TenantId", "LocationId")
+                        .HasDatabaseName("ix_stock_levels_tenant_id_location_id");
+
+                    b.HasIndex("TenantId", "LotId")
+                        .HasDatabaseName("ix_stock_levels_tenant_id_lot_id");
 
                     b.HasIndex("TenantId", "VariantId", "LocationId", "LotId")
                         .IsUnique()
@@ -7095,26 +7209,20 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_stock_movements");
 
-                    b.HasIndex("FromLocationId")
-                        .HasDatabaseName("ix_stock_movements_from_location_id");
-
-                    b.HasIndex("LotId")
-                        .HasDatabaseName("ix_stock_movements_lot_id");
-
-                    b.HasIndex("SerialNumberId")
-                        .HasDatabaseName("ix_stock_movements_serial_number_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_stock_movements_tenant_id");
 
-                    b.HasIndex("ToLocationId")
-                        .HasDatabaseName("ix_stock_movements_to_location_id");
-
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_stock_movements_variant_id");
+                    b.HasIndex("TenantId", "FromLocationId")
+                        .HasDatabaseName("ix_stock_movements_tenant_id_from_location_id");
 
                     b.HasIndex("TenantId", "LotId")
                         .HasDatabaseName("ix_stock_movements_tenant_id_lot_id");
+
+                    b.HasIndex("TenantId", "SerialNumberId")
+                        .HasDatabaseName("ix_stock_movements_tenant_id_serial_number_id");
+
+                    b.HasIndex("TenantId", "ToLocationId")
+                        .HasDatabaseName("ix_stock_movements_tenant_id_to_location_id");
 
                     b.HasIndex("TenantId", "SourceDocumentType", "SourceDocumentId")
                         .HasDatabaseName("ix_stock_movements_tenant_id_source_document_type_source_docum");
@@ -7186,14 +7294,14 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_stock_reservations");
 
-                    b.HasIndex("StockLevelId")
-                        .HasDatabaseName("ix_stock_reservations_stock_level_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_stock_reservations_tenant_id");
 
                     b.HasIndex("TenantId", "SalesOrderLineId")
                         .HasDatabaseName("ix_stock_reservations_tenant_id_sales_order_line_id");
+
+                    b.HasIndex("TenantId", "StockLevelId")
+                        .HasDatabaseName("ix_stock_reservations_tenant_id_stock_level_id");
 
                     b.HasIndex("TenantId", "VariantId", "Status")
                         .HasDatabaseName("ix_stock_reservations_tenant_id_variant_id_status");
@@ -7269,18 +7377,21 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_stock_transfers");
 
-                    b.HasIndex("FromWarehouseId")
-                        .HasDatabaseName("ix_stock_transfers_from_warehouse_id");
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_stock_transfers_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_stock_transfers_tenant_id");
 
-                    b.HasIndex("ToWarehouseId")
-                        .HasDatabaseName("ix_stock_transfers_to_warehouse_id");
+                    b.HasIndex("TenantId", "FromWarehouseId")
+                        .HasDatabaseName("ix_stock_transfers_tenant_id_from_warehouse_id");
 
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_stock_transfers_tenant_id_number");
+
+                    b.HasIndex("TenantId", "ToWarehouseId")
+                        .HasDatabaseName("ix_stock_transfers_tenant_id_to_warehouse_id");
 
                     b.ToTable("stock_transfers", (string)null);
                 });
@@ -7344,23 +7455,23 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_stock_transfer_line");
 
-                    b.HasIndex("FromLocationId")
-                        .HasDatabaseName("ix_stock_transfer_line_from_location_id");
-
-                    b.HasIndex("LotId")
-                        .HasDatabaseName("ix_stock_transfer_line_lot_id");
-
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_stock_transfer_line_tenant_id");
 
-                    b.HasIndex("ToLocationId")
-                        .HasDatabaseName("ix_stock_transfer_line_to_location_id");
+                    b.HasIndex("TenantId", "FromLocationId")
+                        .HasDatabaseName("ix_stock_transfer_line_tenant_id_from_location_id");
 
-                    b.HasIndex("TransferId")
-                        .HasDatabaseName("ix_stock_transfer_line_transfer_id");
+                    b.HasIndex("TenantId", "LotId")
+                        .HasDatabaseName("ix_stock_transfer_line_tenant_id_lot_id");
 
-                    b.HasIndex("VariantId")
-                        .HasDatabaseName("ix_stock_transfer_line_variant_id");
+                    b.HasIndex("TenantId", "ToLocationId")
+                        .HasDatabaseName("ix_stock_transfer_line_tenant_id_to_location_id");
+
+                    b.HasIndex("TenantId", "TransferId")
+                        .HasDatabaseName("ix_stock_transfer_line_tenant_id_transfer_id");
+
+                    b.HasIndex("TenantId", "VariantId")
+                        .HasDatabaseName("ix_stock_transfer_line_tenant_id_variant_id");
 
                     b.ToTable("stock_transfer_line", (string)null);
                 });
@@ -7426,6 +7537,9 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_warehouses");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_warehouses_tenant_id_id");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_warehouses_tenant_id");
@@ -7654,25 +7768,28 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany("Barcodes")
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_barcodes_product_variants_variant_id");
+                        .HasConstraintName("fk_barcodes_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Catalog.Category", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Settings.FileObject", null)
                         .WithMany()
-                        .HasForeignKey("ImageFileId")
+                        .HasForeignKey("TenantId", "ImageFileId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_categories_files_image_file_id");
+                        .HasConstraintName("fk_categories_file_objects_tenant_id_image_file_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.Category", "Parent")
                         .WithMany()
-                        .HasForeignKey("ParentId")
+                        .HasForeignKey("TenantId", "ParentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_categories_categories_parent_id");
+                        .HasConstraintName("fk_categories_categories_tenant_id_parent_id");
 
                     b.Navigation("Parent");
                 });
@@ -7681,17 +7798,19 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Catalog.PriceList", null)
                         .WithMany("Items")
-                        .HasForeignKey("PriceListId")
+                        .HasForeignKey("TenantId", "PriceListId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_price_list_items_price_lists_price_list_id");
+                        .HasConstraintName("fk_price_list_items_price_lists_tenant_id_price_list_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", "Variant")
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_price_list_items_variants_variant_id");
+                        .HasConstraintName("fk_price_list_items_product_variants_tenant_id_variant_id");
 
                     b.Navigation("Variant");
                 });
@@ -7700,30 +7819,34 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Catalog.Brand", "Brand")
                         .WithMany()
-                        .HasForeignKey("BrandId")
+                        .HasForeignKey("TenantId", "BrandId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_products_brands_brand_id");
+                        .HasConstraintName("fk_products_brands_tenant_id_brand_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.Category", "Category")
                         .WithMany()
-                        .HasForeignKey("CategoryId")
+                        .HasForeignKey("TenantId", "CategoryId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_products_categories_category_id");
+                        .HasConstraintName("fk_products_categories_tenant_id_category_id");
 
                     b.HasOne("MedicalDentaire.Domain.Settings.TaxRate", "TaxRate")
                         .WithMany()
-                        .HasForeignKey("TaxRateId")
+                        .HasForeignKey("TenantId", "TaxRateId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_products_tax_rates_tax_rate_id");
+                        .HasConstraintName("fk_products_tax_rates_tenant_id_tax_rate_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.UnitOfMeasure", "Unit")
                         .WithMany()
-                        .HasForeignKey("UnitId")
+                        .HasForeignKey("TenantId", "UnitId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_products_units_unit_id");
+                        .HasConstraintName("fk_products_units_tenant_id_unit_id");
 
                     b.Navigation("Brand");
 
@@ -7738,10 +7861,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Catalog.Product", "Product")
                         .WithMany("Variants")
-                        .HasForeignKey("ProductId")
+                        .HasForeignKey("TenantId", "ProductId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_product_variants_products_product_id");
+                        .HasConstraintName("fk_product_variants_products_tenant_id_product_id");
 
                     b.Navigation("Product");
                 });
@@ -7750,120 +7874,136 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Deliveries.Carrier", null)
                         .WithMany()
-                        .HasForeignKey("CarrierId")
+                        .HasForeignKey("TenantId", "CarrierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_cod_remittances_carriers_carrier_id");
+                        .HasConstraintName("fk_cod_remittances_carriers_tenant_id_carrier_id");
 
                     b.HasOne("MedicalDentaire.Domain.Payments.CashSession", null)
                         .WithMany()
-                        .HasForeignKey("CashSessionId")
+                        .HasForeignKey("TenantId", "CashSessionId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_cod_remittances_cash_sessions_cash_session_id");
+                        .HasConstraintName("fk_cod_remittances_cash_sessions_tenant_id_cash_session_id");
 
                     b.HasOne("MedicalDentaire.Domain.Identity.User", null)
                         .WithMany()
-                        .HasForeignKey("DriverId")
+                        .HasForeignKey("TenantId", "DriverId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_cod_remittances_asp_net_users_driver_id");
+                        .HasConstraintName("fk_cod_remittances_users_tenant_id_driver_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Deliveries.CodRemittanceLine", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Deliveries.CodRemittance", null)
                         .WithMany("Lines")
-                        .HasForeignKey("CodRemittanceId")
+                        .HasForeignKey("TenantId", "CodRemittanceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_cod_remittance_lines_cod_remittances_cod_remittance_id");
+                        .HasConstraintName("fk_cod_remittance_lines_cod_remittances_tenant_id_cod_remittan");
 
                     b.HasOne("MedicalDentaire.Domain.Payments.Payment", null)
                         .WithMany()
-                        .HasForeignKey("PaymentId")
+                        .HasForeignKey("TenantId", "PaymentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_cod_remittance_lines_payments_payment_id");
+                        .HasConstraintName("fk_cod_remittance_lines_payments_tenant_id_payment_id");
 
                     b.HasOne("MedicalDentaire.Domain.Deliveries.Shipment", null)
                         .WithMany()
-                        .HasForeignKey("ShipmentId")
+                        .HasForeignKey("TenantId", "ShipmentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_cod_remittance_lines_shipments_shipment_id");
+                        .HasConstraintName("fk_cod_remittance_lines_shipments_tenant_id_shipment_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Deliveries.DeliverySettings", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("FeeVariantId")
+                        .HasForeignKey("TenantId", "FeeVariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_delivery_settings_variants_fee_variant_id");
+                        .HasConstraintName("fk_delivery_settings_product_variants_tenant_id_fee_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Deliveries.Shipment", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Deliveries.Carrier", null)
                         .WithMany()
-                        .HasForeignKey("CarrierId")
+                        .HasForeignKey("TenantId", "CarrierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_shipments_carriers_carrier_id");
+                        .HasConstraintName("fk_shipments_carriers_tenant_id_carrier_id");
 
                     b.HasOne("MedicalDentaire.Domain.Deliveries.CodRemittance", null)
                         .WithMany()
-                        .HasForeignKey("CodRemittanceId")
+                        .HasForeignKey("TenantId", "CodRemittanceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_shipments_cod_remittances_cod_remittance_id");
+                        .HasConstraintName("fk_shipments_cod_remittances_tenant_id_cod_remittance_id");
 
                     b.HasOne("MedicalDentaire.Domain.Partners.Customer", null)
                         .WithMany()
-                        .HasForeignKey("CustomerId")
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_shipments_customers_customer_id");
+                        .HasConstraintName("fk_shipments_customers_tenant_id_customer_id");
 
                     b.HasOne("MedicalDentaire.Domain.Identity.User", null)
                         .WithMany()
-                        .HasForeignKey("DriverId")
+                        .HasForeignKey("TenantId", "DriverId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_shipments_asp_net_users_driver_id");
+                        .HasConstraintName("fk_shipments_users_tenant_id_driver_id");
 
                     b.HasOne("MedicalDentaire.Domain.Settings.FileObject", null)
                         .WithMany()
-                        .HasForeignKey("PhotoFileId")
+                        .HasForeignKey("TenantId", "PhotoFileId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_shipments_file_objects_photo_file_id");
+                        .HasConstraintName("fk_shipments_file_objects_tenant_id_photo_file_id");
 
                     b.HasOne("MedicalDentaire.Domain.Settings.FileObject", null)
                         .WithMany()
-                        .HasForeignKey("SignatureFileId")
+                        .HasForeignKey("TenantId", "SignatureFileId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_shipments_file_objects_signature_file_id");
+                        .HasConstraintName("fk_shipments_file_objects_tenant_id_signature_file_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Deliveries.ShipmentDeliveryNote", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Sales.DeliveryNote", null)
                         .WithMany()
-                        .HasForeignKey("DeliveryNoteId")
+                        .HasForeignKey("TenantId", "DeliveryNoteId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_shipment_delivery_notes_delivery_notes_delivery_note_id");
+                        .HasConstraintName("fk_shipment_delivery_notes_delivery_notes_tenant_id_delivery_n");
 
                     b.HasOne("MedicalDentaire.Domain.Deliveries.Shipment", null)
                         .WithMany("DeliveryNotes")
-                        .HasForeignKey("ShipmentId")
+                        .HasForeignKey("TenantId", "ShipmentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_shipment_delivery_notes_shipments_shipment_id");
+                        .HasConstraintName("fk_shipment_delivery_notes_shipments_tenant_id_shipment_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Deliveries.ShipmentEvent", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Deliveries.Shipment", null)
                         .WithMany("History")
-                        .HasForeignKey("ShipmentId")
+                        .HasForeignKey("TenantId", "ShipmentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_shipment_events_shipments_shipment_id");
+                        .HasConstraintName("fk_shipment_events_shipments_tenant_id_shipment_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Identity.RefreshToken", b =>
@@ -7880,75 +8020,84 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Identity.Role", null)
                         .WithMany("Permissions")
-                        .HasForeignKey("RoleId")
+                        .HasForeignKey("TenantId", "RoleId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_role_permissions_roles_role_id");
+                        .HasConstraintName("fk_role_permissions_roles_tenant_id_role_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Mail.OutboundEmailAttachment", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Mail.OutboundEmail", null)
                         .WithMany("Attachments")
-                        .HasForeignKey("OutboundEmailId")
+                        .HasForeignKey("TenantId", "OutboundEmailId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_outbound_email_attachments_outbound_emails_outbound_email_id");
+                        .HasConstraintName("fk_outbound_email_attachments_outbound_emails_tenant_id_outbou");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Mail.OutboundEmailDocument", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Mail.OutboundEmail", null)
                         .WithMany("Documents")
-                        .HasForeignKey("OutboundEmailId")
+                        .HasForeignKey("TenantId", "OutboundEmailId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_outbound_email_documents_outbound_emails_outbound_email_id");
+                        .HasConstraintName("fk_outbound_email_documents_outbound_emails_tenant_id_outbound");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Partners.Address", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Partners.Customer", null)
                         .WithMany("Addresses")
-                        .HasForeignKey("CustomerId")
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
-                        .HasConstraintName("fk_addresses_customers_customer_id");
+                        .HasConstraintName("fk_addresses_customers_tenant_id_customer_id");
 
                     b.HasOne("MedicalDentaire.Domain.Partners.Supplier", null)
                         .WithMany("Addresses")
-                        .HasForeignKey("SupplierId")
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
-                        .HasConstraintName("fk_addresses_suppliers_supplier_id");
+                        .HasConstraintName("fk_addresses_suppliers_tenant_id_supplier_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Partners.Contact", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Partners.Customer", null)
                         .WithMany("Contacts")
-                        .HasForeignKey("CustomerId")
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
-                        .HasConstraintName("fk_contacts_customers_customer_id");
+                        .HasConstraintName("fk_contacts_customers_tenant_id_customer_id");
 
                     b.HasOne("MedicalDentaire.Domain.Partners.Supplier", null)
                         .WithMany("Contacts")
-                        .HasForeignKey("SupplierId")
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
-                        .HasConstraintName("fk_contacts_suppliers_supplier_id");
+                        .HasConstraintName("fk_contacts_suppliers_tenant_id_supplier_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Partners.Customer", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Settings.PaymentTerm", "PaymentTerm")
                         .WithMany()
-                        .HasForeignKey("PaymentTermId")
+                        .HasForeignKey("TenantId", "PaymentTermId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_customers_payment_terms_payment_term_id");
+                        .HasConstraintName("fk_customers_payment_terms_tenant_id_payment_term_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.PriceList", "PriceList")
                         .WithMany()
-                        .HasForeignKey("PriceListId")
+                        .HasForeignKey("TenantId", "PriceListId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_customers_price_lists_price_list_id");
+                        .HasConstraintName("fk_customers_price_lists_tenant_id_price_list_id");
 
                     b.Navigation("PaymentTerm");
 
@@ -7959,19 +8108,21 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Catalog.PriceList", null)
                         .WithMany()
-                        .HasForeignKey("PriceListId")
+                        .HasForeignKey("TenantId", "PriceListId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_customer_type_price_lists_price_lists_price_list_id");
+                        .HasConstraintName("fk_customer_type_price_lists_price_lists_tenant_id_price_list_");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Partners.Supplier", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Settings.PaymentTerm", "PaymentTerm")
                         .WithMany()
-                        .HasForeignKey("PaymentTermId")
+                        .HasForeignKey("TenantId", "PaymentTermId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_suppliers_payment_terms_payment_term_id");
+                        .HasConstraintName("fk_suppliers_payment_terms_tenant_id_payment_term_id");
 
                     b.Navigation("PaymentTerm");
                 });
@@ -7980,36 +8131,40 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Payments.CashSession", null)
                         .WithMany("Movements")
-                        .HasForeignKey("CashSessionId")
+                        .HasForeignKey("TenantId", "CashSessionId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_cash_movements_cash_sessions_cash_session_id");
+                        .HasConstraintName("fk_cash_movements_cash_sessions_tenant_id_cash_session_id");
 
                     b.HasOne("MedicalDentaire.Domain.Payments.Payment", null)
                         .WithMany()
-                        .HasForeignKey("PaymentId")
+                        .HasForeignKey("TenantId", "PaymentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_cash_movements_payments_payment_id");
+                        .HasConstraintName("fk_cash_movements_payments_tenant_id_payment_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Payments.CashRegister", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.Warehouse", null)
                         .WithMany()
-                        .HasForeignKey("WarehouseId")
+                        .HasForeignKey("TenantId", "WarehouseId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_cash_registers_warehouses_warehouse_id");
+                        .HasConstraintName("fk_cash_registers_warehouses_tenant_id_warehouse_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Payments.CashSession", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Payments.CashRegister", "CashRegister")
                         .WithMany()
-                        .HasForeignKey("CashRegisterId")
+                        .HasForeignKey("TenantId", "CashRegisterId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_cash_sessions_cash_registers_cash_register_id");
+                        .HasConstraintName("fk_cash_sessions_cash_registers_tenant_id_cash_register_id");
 
                     b.Navigation("CashRegister");
                 });
@@ -8018,72 +8173,82 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Payments.CashSession", null)
                         .WithMany()
-                        .HasForeignKey("CashSessionId")
+                        .HasForeignKey("TenantId", "CashSessionId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_payments_cash_sessions_cash_session_id");
+                        .HasConstraintName("fk_payments_cash_sessions_tenant_id_cash_session_id");
 
                     b.HasOne("MedicalDentaire.Domain.Partners.Customer", null)
                         .WithMany()
-                        .HasForeignKey("CustomerId")
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_payments_customers_customer_id");
+                        .HasConstraintName("fk_payments_customers_tenant_id_customer_id");
 
                     b.HasOne("MedicalDentaire.Domain.Partners.Supplier", null)
                         .WithMany()
-                        .HasForeignKey("SupplierId")
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_payments_suppliers_supplier_id");
+                        .HasConstraintName("fk_payments_suppliers_tenant_id_supplier_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Payments.PaymentAllocation", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Sales.CreditNote", null)
                         .WithMany()
-                        .HasForeignKey("CreditNoteId")
+                        .HasForeignKey("TenantId", "CreditNoteId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_payment_allocations_credit_notes_credit_note_id");
+                        .HasConstraintName("fk_payment_allocations_credit_notes_tenant_id_credit_note_id");
 
                     b.HasOne("MedicalDentaire.Domain.Sales.Invoice", null)
                         .WithMany()
-                        .HasForeignKey("InvoiceId")
+                        .HasForeignKey("TenantId", "InvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_payment_allocations_invoices_invoice_id");
+                        .HasConstraintName("fk_payment_allocations_invoices_tenant_id_invoice_id");
 
                     b.HasOne("MedicalDentaire.Domain.Payments.Payment", null)
                         .WithMany("Allocations")
-                        .HasForeignKey("PaymentId")
+                        .HasForeignKey("TenantId", "PaymentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_payment_allocations_payments_payment_id");
+                        .HasConstraintName("fk_payment_allocations_payments_tenant_id_payment_id");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierInvoice", null)
                         .WithMany()
-                        .HasForeignKey("SupplierInvoiceId")
+                        .HasForeignKey("TenantId", "SupplierInvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_payment_allocations_supplier_invoices_supplier_invoice_id");
+                        .HasConstraintName("fk_payment_allocations_supplier_invoices_tenant_id_supplier_in");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.GoodsReceipt", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Purchasing.PurchaseOrder", "PurchaseOrder")
                         .WithMany()
-                        .HasForeignKey("PurchaseOrderId")
+                        .HasForeignKey("TenantId", "PurchaseOrderId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_goods_receipts_purchase_orders_purchase_order_id");
+                        .HasConstraintName("fk_goods_receipts_purchase_orders_tenant_id_purchase_order_id");
 
                     b.HasOne("MedicalDentaire.Domain.Partners.Supplier", "Supplier")
                         .WithMany()
-                        .HasForeignKey("SupplierId")
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_goods_receipts_suppliers_supplier_id");
+                        .HasConstraintName("fk_goods_receipts_suppliers_tenant_id_supplier_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Warehouse", null)
                         .WithMany()
-                        .HasForeignKey("WarehouseId")
+                        .HasForeignKey("TenantId", "WarehouseId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_goods_receipts_warehouses_warehouse_id");
+                        .HasConstraintName("fk_goods_receipts_warehouses_tenant_id_warehouse_id");
 
                     b.Navigation("PurchaseOrder");
 
@@ -8094,76 +8259,86 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Purchasing.GoodsReceipt", null)
                         .WithMany("Lines")
-                        .HasForeignKey("GoodsReceiptId")
+                        .HasForeignKey("TenantId", "GoodsReceiptId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_goods_receipt_lines_goods_receipts_goods_receipt_id");
+                        .HasConstraintName("fk_goods_receipt_lines_goods_receipts_tenant_id_goods_receipt_");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Location", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("TenantId", "LocationId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_goods_receipt_lines_locations_location_id");
+                        .HasConstraintName("fk_goods_receipt_lines_locations_tenant_id_location_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Lot", null)
                         .WithMany()
-                        .HasForeignKey("LotId")
+                        .HasForeignKey("TenantId", "LotId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_goods_receipt_lines_lots_lot_id");
+                        .HasConstraintName("fk_goods_receipt_lines_lots_tenant_id_lot_id");
 
                     b.HasOne("MedicalDentaire.Domain.Settings.FileObject", null)
                         .WithMany()
-                        .HasForeignKey("PhotoFileId")
+                        .HasForeignKey("TenantId", "PhotoFileId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_goods_receipt_lines_file_objects_photo_file_id");
+                        .HasConstraintName("fk_goods_receipt_lines_file_objects_tenant_id_photo_file_id");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.PurchaseOrderLine", null)
                         .WithMany()
-                        .HasForeignKey("PurchaseOrderLineId")
+                        .HasForeignKey("TenantId", "PurchaseOrderLineId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_goods_receipt_lines_purchase_order_lines_purchase_order_lin");
+                        .HasConstraintName("fk_goods_receipt_lines_purchase_order_lines_tenant_id_purchase");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_goods_receipt_lines_variants_variant_id");
+                        .HasConstraintName("fk_goods_receipt_lines_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.GoodsReceiptLineSerial", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Purchasing.GoodsReceiptLine", null)
                         .WithMany()
-                        .HasForeignKey("GoodsReceiptLineId")
+                        .HasForeignKey("TenantId", "GoodsReceiptLineId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_goods_receipt_line_serials_goods_receipt_lines_goods_receip");
+                        .HasConstraintName("fk_goods_receipt_line_serials_goods_receipt_lines_tenant_id_go");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.SerialNumber", null)
                         .WithMany()
-                        .HasForeignKey("SerialNumberId")
+                        .HasForeignKey("TenantId", "SerialNumberId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_goods_receipt_line_serials_serial_numbers_serial_number_id");
+                        .HasConstraintName("fk_goods_receipt_line_serials_serial_numbers_tenant_id_serial_");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.PurchaseOrder", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Partners.Supplier", "Supplier")
                         .WithMany()
-                        .HasForeignKey("SupplierId")
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_purchase_orders_suppliers_supplier_id");
+                        .HasConstraintName("fk_purchase_orders_suppliers_tenant_id_supplier_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Warehouse", null)
                         .WithMany()
-                        .HasForeignKey("WarehouseId")
+                        .HasForeignKey("TenantId", "WarehouseId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_purchase_orders_warehouses_warehouse_id");
+                        .HasConstraintName("fk_purchase_orders_warehouses_tenant_id_warehouse_id");
 
                     b.Navigation("Supplier");
                 });
@@ -8172,90 +8347,102 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Purchasing.PurchaseOrder", null)
                         .WithMany("Lines")
-                        .HasForeignKey("PurchaseOrderId")
+                        .HasForeignKey("TenantId", "PurchaseOrderId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_purchase_order_lines_purchase_orders_purchase_order_id");
+                        .HasConstraintName("fk_purchase_order_lines_purchase_orders_tenant_id_purchase_ord");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_purchase_order_lines_variants_variant_id");
+                        .HasConstraintName("fk_purchase_order_lines_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.PurchasePriceVariance", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Purchasing.GoodsReceipt", null)
                         .WithMany()
-                        .HasForeignKey("GoodsReceiptId")
+                        .HasForeignKey("TenantId", "GoodsReceiptId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_purchase_price_variances_goods_receipts_goods_receipt_id");
+                        .HasConstraintName("fk_purchase_price_variances_goods_receipts_tenant_id_goods_rec");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.GoodsReceiptLine", null)
                         .WithMany()
-                        .HasForeignKey("GoodsReceiptLineId")
+                        .HasForeignKey("TenantId", "GoodsReceiptLineId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_purchase_price_variances_goods_receipt_lines_goods_receipt_");
+                        .HasConstraintName("fk_purchase_price_variances_goods_receipt_lines_tenant_id_good");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierCreditNote", null)
                         .WithMany()
-                        .HasForeignKey("SupplierCreditNoteId")
+                        .HasForeignKey("TenantId", "SupplierCreditNoteId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_purchase_price_variances_supplier_credit_notes_supplier_cre");
+                        .HasConstraintName("fk_purchase_price_variances_supplier_credit_notes_tenant_id_su");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierInvoice", null)
                         .WithMany()
-                        .HasForeignKey("SupplierInvoiceId")
+                        .HasForeignKey("TenantId", "SupplierInvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_purchase_price_variances_supplier_invoices_supplier_invoice");
+                        .HasConstraintName("fk_purchase_price_variances_supplier_invoices_tenant_id_suppli");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_purchase_price_variances_variants_variant_id");
+                        .HasConstraintName("fk_purchase_price_variances_product_variants_tenant_id_variant");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierCreditAllocation", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierCreditNote", null)
                         .WithMany()
-                        .HasForeignKey("SupplierCreditNoteId")
+                        .HasForeignKey("TenantId", "SupplierCreditNoteId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_credit_allocations_supplier_credit_notes_supplier_");
+                        .HasConstraintName("fk_supplier_credit_allocations_supplier_credit_notes_tenant_id");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierInvoice", null)
                         .WithMany()
-                        .HasForeignKey("SupplierInvoiceId")
+                        .HasForeignKey("TenantId", "SupplierInvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_credit_allocations_supplier_invoices_supplier_invo");
+                        .HasConstraintName("fk_supplier_credit_allocations_supplier_invoices_tenant_id_sup");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierCreditNote", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Partners.Supplier", "Supplier")
                         .WithMany()
-                        .HasForeignKey("SupplierId")
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_credit_notes_suppliers_supplier_id");
+                        .HasConstraintName("fk_supplier_credit_notes_suppliers_tenant_id_supplier_id");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierInvoice", null)
                         .WithMany()
-                        .HasForeignKey("SupplierInvoiceId")
+                        .HasForeignKey("TenantId", "SupplierInvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_supplier_credit_notes_supplier_invoices_supplier_invoice_id");
+                        .HasConstraintName("fk_supplier_credit_notes_supplier_invoices_tenant_id_supplier_");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierReturn", null)
                         .WithMany()
-                        .HasForeignKey("SupplierReturnId")
+                        .HasForeignKey("TenantId", "SupplierReturnId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_supplier_credit_notes_supplier_returns_supplier_return_id");
+                        .HasConstraintName("fk_supplier_credit_notes_supplier_returns_tenant_id_supplier_r");
 
                     b.Navigation("Supplier");
                 });
@@ -8264,33 +8451,37 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Purchasing.GoodsReceiptLine", null)
                         .WithMany()
-                        .HasForeignKey("GoodsReceiptLineId")
+                        .HasForeignKey("TenantId", "GoodsReceiptLineId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_supplier_credit_note_line_goods_receipt_lines_goods_receipt");
+                        .HasConstraintName("fk_supplier_credit_note_line_goods_receipt_lines_tenant_id_goo");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierCreditNote", null)
                         .WithMany("Lines")
-                        .HasForeignKey("SupplierCreditNoteId")
+                        .HasForeignKey("TenantId", "SupplierCreditNoteId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_credit_note_line_supplier_credit_notes_supplier_cr");
+                        .HasConstraintName("fk_supplier_credit_note_line_supplier_credit_notes_tenant_id_s");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_credit_note_line_variants_variant_id");
+                        .HasConstraintName("fk_supplier_credit_note_line_product_variants_tenant_id_varian");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierInvoice", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Partners.Supplier", "Supplier")
                         .WithMany()
-                        .HasForeignKey("SupplierId")
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_invoices_suppliers_supplier_id");
+                        .HasConstraintName("fk_supplier_invoices_suppliers_tenant_id_supplier_id");
 
                     b.Navigation("Supplier");
                 });
@@ -8299,80 +8490,90 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Purchasing.GoodsReceiptLine", null)
                         .WithMany()
-                        .HasForeignKey("GoodsReceiptLineId")
+                        .HasForeignKey("TenantId", "GoodsReceiptLineId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_supplier_invoice_line_goods_receipt_lines_goods_receipt_lin");
+                        .HasConstraintName("fk_supplier_invoice_line_goods_receipt_lines_tenant_id_goods_r");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierInvoice", null)
                         .WithMany("Lines")
-                        .HasForeignKey("SupplierInvoiceId")
+                        .HasForeignKey("TenantId", "SupplierInvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_invoice_line_supplier_invoices_supplier_invoice_id");
+                        .HasConstraintName("fk_supplier_invoice_line_supplier_invoices_tenant_id_supplier_");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_invoice_line_variants_variant_id");
+                        .HasConstraintName("fk_supplier_invoice_line_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierReturn", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Purchasing.GoodsReceipt", null)
                         .WithMany()
-                        .HasForeignKey("GoodsReceiptId")
+                        .HasForeignKey("TenantId", "GoodsReceiptId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_returns_goods_receipts_goods_receipt_id");
+                        .HasConstraintName("fk_supplier_returns_goods_receipts_tenant_id_goods_receipt_id");
 
                     b.HasOne("MedicalDentaire.Domain.Partners.Supplier", null)
                         .WithMany()
-                        .HasForeignKey("SupplierId")
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_returns_suppliers_supplier_id");
+                        .HasConstraintName("fk_supplier_returns_suppliers_tenant_id_supplier_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Purchasing.SupplierReturnLine", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Purchasing.GoodsReceiptLine", null)
                         .WithMany()
-                        .HasForeignKey("GoodsReceiptLineId")
+                        .HasForeignKey("TenantId", "GoodsReceiptLineId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_return_line_goods_receipt_lines_goods_receipt_line");
+                        .HasConstraintName("fk_supplier_return_line_goods_receipt_lines_tenant_id_goods_re");
 
                     b.HasOne("MedicalDentaire.Domain.Purchasing.SupplierReturn", null)
                         .WithMany("Lines")
-                        .HasForeignKey("SupplierReturnId")
+                        .HasForeignKey("TenantId", "SupplierReturnId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_supplier_return_line_supplier_returns_supplier_return_id");
+                        .HasConstraintName("fk_supplier_return_line_supplier_returns_tenant_id_supplier_re");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Sales.CreditNote", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Partners.Customer", "Customer")
                         .WithMany()
-                        .HasForeignKey("CustomerId")
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_credit_notes_customers_customer_id");
+                        .HasConstraintName("fk_credit_notes_customers_tenant_id_customer_id");
 
                     b.HasOne("MedicalDentaire.Domain.Sales.Invoice", null)
                         .WithMany()
-                        .HasForeignKey("InvoiceId")
+                        .HasForeignKey("TenantId", "InvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_credit_notes_invoices_invoice_id");
+                        .HasConstraintName("fk_credit_notes_invoices_tenant_id_invoice_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Warehouse", null)
                         .WithMany()
-                        .HasForeignKey("WarehouseId")
+                        .HasForeignKey("TenantId", "WarehouseId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_credit_notes_warehouses_warehouse_id");
+                        .HasConstraintName("fk_credit_notes_warehouses_tenant_id_warehouse_id");
 
                     b.Navigation("Customer");
                 });
@@ -8381,71 +8582,80 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Sales.CreditNote", null)
                         .WithMany()
-                        .HasForeignKey("CreditNoteId")
+                        .HasForeignKey("TenantId", "CreditNoteId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_credit_note_allocations_credit_notes_credit_note_id");
+                        .HasConstraintName("fk_credit_note_allocations_credit_notes_tenant_id_credit_note_");
 
                     b.HasOne("MedicalDentaire.Domain.Sales.Invoice", null)
                         .WithMany()
-                        .HasForeignKey("InvoiceId")
+                        .HasForeignKey("TenantId", "InvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_credit_note_allocations_invoices_invoice_id");
+                        .HasConstraintName("fk_credit_note_allocations_invoices_tenant_id_invoice_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Sales.CreditNoteLine", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Sales.CreditNote", null)
                         .WithMany("Lines")
-                        .HasForeignKey("CreditNoteId")
+                        .HasForeignKey("TenantId", "CreditNoteId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_credit_note_line_credit_notes_credit_note_id");
+                        .HasConstraintName("fk_credit_note_line_credit_notes_tenant_id_credit_note_id");
 
                     b.HasOne("MedicalDentaire.Domain.Sales.InvoiceLine", null)
                         .WithMany()
-                        .HasForeignKey("InvoiceLineId")
+                        .HasForeignKey("TenantId", "InvoiceLineId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_credit_note_line_invoice_lines_invoice_line_id");
+                        .HasConstraintName("fk_credit_note_line_invoice_lines_tenant_id_invoice_line_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Lot", null)
                         .WithMany()
-                        .HasForeignKey("LotId")
+                        .HasForeignKey("TenantId", "LotId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_credit_note_line_lots_lot_id");
+                        .HasConstraintName("fk_credit_note_line_lots_tenant_id_lot_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_credit_note_line_variants_variant_id");
+                        .HasConstraintName("fk_credit_note_line_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Sales.DeliveryNote", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Partners.Customer", null)
                         .WithMany()
-                        .HasForeignKey("CustomerId")
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_delivery_notes_customers_customer_id");
+                        .HasConstraintName("fk_delivery_notes_customers_tenant_id_customer_id");
 
                     b.HasOne("MedicalDentaire.Domain.Sales.SalesOrder", "SalesOrder")
                         .WithMany()
-                        .HasForeignKey("SalesOrderId")
+                        .HasForeignKey("TenantId", "SalesOrderId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_delivery_notes_sales_orders_sales_order_id");
+                        .HasConstraintName("fk_delivery_notes_sales_orders_tenant_id_sales_order_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Warehouse", null)
                         .WithMany()
-                        .HasForeignKey("WarehouseId")
+                        .HasForeignKey("TenantId", "WarehouseId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_delivery_notes_warehouses_warehouse_id");
+                        .HasConstraintName("fk_delivery_notes_warehouses_tenant_id_warehouse_id");
 
                     b.Navigation("SalesOrder");
                 });
@@ -8454,53 +8664,60 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Sales.DeliveryNote", null)
                         .WithMany("Lines")
-                        .HasForeignKey("DeliveryNoteId")
+                        .HasForeignKey("TenantId", "DeliveryNoteId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_delivery_note_lines_delivery_notes_delivery_note_id");
+                        .HasConstraintName("fk_delivery_note_lines_delivery_notes_tenant_id_delivery_note_");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Location", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("TenantId", "LocationId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_delivery_note_lines_locations_location_id");
+                        .HasConstraintName("fk_delivery_note_lines_locations_tenant_id_location_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Lot", null)
                         .WithMany()
-                        .HasForeignKey("LotId")
+                        .HasForeignKey("TenantId", "LotId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_delivery_note_lines_lots_lot_id");
+                        .HasConstraintName("fk_delivery_note_lines_lots_tenant_id_lot_id");
 
                     b.HasOne("MedicalDentaire.Domain.Sales.SalesOrderLine", null)
                         .WithMany()
-                        .HasForeignKey("SalesOrderLineId")
+                        .HasForeignKey("TenantId", "SalesOrderLineId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_delivery_note_lines_sales_order_lines_sales_order_line_id");
+                        .HasConstraintName("fk_delivery_note_lines_sales_order_lines_tenant_id_sales_order");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_delivery_note_lines_variants_variant_id");
+                        .HasConstraintName("fk_delivery_note_lines_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Sales.Invoice", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Partners.Customer", "Customer")
                         .WithMany()
-                        .HasForeignKey("CustomerId")
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_invoices_customers_customer_id");
+                        .HasConstraintName("fk_invoices_customers_tenant_id_customer_id");
 
                     b.HasOne("MedicalDentaire.Domain.Sales.SalesOrder", null)
                         .WithMany()
-                        .HasForeignKey("SalesOrderId")
+                        .HasForeignKey("TenantId", "SalesOrderId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_invoices_sales_orders_sales_order_id");
+                        .HasConstraintName("fk_invoices_sales_orders_tenant_id_sales_order_id");
 
                     b.Navigation("Customer");
                 });
@@ -8509,45 +8726,51 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Sales.DeliveryNoteLine", null)
                         .WithMany()
-                        .HasForeignKey("DeliveryNoteLineId")
+                        .HasForeignKey("TenantId", "DeliveryNoteLineId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_invoice_lines_delivery_note_lines_delivery_note_line_id");
+                        .HasConstraintName("fk_invoice_lines_delivery_note_lines_tenant_id_delivery_note_l");
 
                     b.HasOne("MedicalDentaire.Domain.Sales.Invoice", null)
                         .WithMany("Lines")
-                        .HasForeignKey("InvoiceId")
+                        .HasForeignKey("TenantId", "InvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_invoice_lines_invoices_invoice_id");
+                        .HasConstraintName("fk_invoice_lines_invoices_tenant_id_invoice_id");
 
                     b.HasOne("MedicalDentaire.Domain.Sales.SalesOrderLine", null)
                         .WithMany()
-                        .HasForeignKey("SalesOrderLineId")
+                        .HasForeignKey("TenantId", "SalesOrderLineId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_invoice_lines_sales_order_lines_sales_order_line_id");
+                        .HasConstraintName("fk_invoice_lines_sales_order_lines_tenant_id_sales_order_line_");
 
                     b.HasOne("MedicalDentaire.Domain.Deliveries.Shipment", null)
                         .WithMany()
-                        .HasForeignKey("ShipmentId")
+                        .HasForeignKey("TenantId", "ShipmentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_invoice_lines_shipments_shipment_id");
+                        .HasConstraintName("fk_invoice_lines_shipments_tenant_id_shipment_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_invoice_lines_variants_variant_id");
+                        .HasConstraintName("fk_invoice_lines_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Sales.Quote", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Partners.Customer", "Customer")
                         .WithMany()
-                        .HasForeignKey("CustomerId")
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_quotes_customers_customer_id");
+                        .HasConstraintName("fk_quotes_customers_tenant_id_customer_id");
 
                     b.Navigation("Customer");
                 });
@@ -8556,46 +8779,52 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Sales.Quote", null)
                         .WithMany("Lines")
-                        .HasForeignKey("QuoteId")
+                        .HasForeignKey("TenantId", "QuoteId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_quote_line_quotes_quote_id");
+                        .HasConstraintName("fk_quote_line_quotes_tenant_id_quote_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_quote_line_variants_variant_id");
+                        .HasConstraintName("fk_quote_line_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Sales.SalesOrder", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Partners.Customer", "Customer")
                         .WithMany()
-                        .HasForeignKey("CustomerId")
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_sales_orders_customers_customer_id");
+                        .HasConstraintName("fk_sales_orders_customers_tenant_id_customer_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.PriceList", null)
                         .WithMany()
-                        .HasForeignKey("PriceListId")
+                        .HasForeignKey("TenantId", "PriceListId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_sales_orders_price_lists_price_list_id");
+                        .HasConstraintName("fk_sales_orders_price_lists_tenant_id_price_list_id");
 
                     b.HasOne("MedicalDentaire.Domain.Sales.Quote", null)
                         .WithMany()
-                        .HasForeignKey("QuoteId")
+                        .HasForeignKey("TenantId", "QuoteId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_sales_orders_quotes_quote_id");
+                        .HasConstraintName("fk_sales_orders_quotes_tenant_id_quote_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Warehouse", null)
                         .WithMany()
-                        .HasForeignKey("WarehouseId")
+                        .HasForeignKey("TenantId", "WarehouseId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_sales_orders_warehouses_warehouse_id");
+                        .HasConstraintName("fk_sales_orders_warehouses_tenant_id_warehouse_id");
 
                     b.Navigation("Customer");
                 });
@@ -8604,33 +8833,37 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Sales.QuoteLine", null)
                         .WithMany()
-                        .HasForeignKey("QuoteLineId")
+                        .HasForeignKey("TenantId", "QuoteLineId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_sales_order_lines_quote_line_quote_line_id");
+                        .HasConstraintName("fk_sales_order_lines_quote_line_tenant_id_quote_line_id");
 
                     b.HasOne("MedicalDentaire.Domain.Sales.SalesOrder", null)
                         .WithMany("Lines")
-                        .HasForeignKey("SalesOrderId")
+                        .HasForeignKey("TenantId", "SalesOrderId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_sales_order_lines_sales_orders_sales_order_id");
+                        .HasConstraintName("fk_sales_order_lines_sales_orders_tenant_id_sales_order_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_sales_order_lines_variants_variant_id");
+                        .HasConstraintName("fk_sales_order_lines_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Stock.InventoryCount", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.Warehouse", "Warehouse")
                         .WithMany()
-                        .HasForeignKey("WarehouseId")
+                        .HasForeignKey("TenantId", "WarehouseId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_inventory_counts_warehouses_warehouse_id");
+                        .HasConstraintName("fk_inventory_counts_warehouses_tenant_id_warehouse_id");
 
                     b.Navigation("Warehouse");
                 });
@@ -8639,40 +8872,45 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.InventoryCount", null)
                         .WithMany("Lines")
-                        .HasForeignKey("CountId")
+                        .HasForeignKey("TenantId", "CountId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_inventory_count_lines_inventory_counts_count_id");
+                        .HasConstraintName("fk_inventory_count_lines_inventory_counts_tenant_id_count_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Location", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("TenantId", "LocationId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_inventory_count_lines_locations_location_id");
+                        .HasConstraintName("fk_inventory_count_lines_locations_tenant_id_location_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Lot", null)
                         .WithMany()
-                        .HasForeignKey("LotId")
+                        .HasForeignKey("TenantId", "LotId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_inventory_count_lines_lots_lot_id");
+                        .HasConstraintName("fk_inventory_count_lines_lots_tenant_id_lot_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_inventory_count_lines_variants_variant_id");
+                        .HasConstraintName("fk_inventory_count_lines_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Stock.Location", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.Warehouse", "Warehouse")
                         .WithMany("Locations")
-                        .HasForeignKey("WarehouseId")
+                        .HasForeignKey("TenantId", "WarehouseId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_locations_warehouses_warehouse_id");
+                        .HasConstraintName("fk_locations_warehouses_tenant_id_warehouse_id");
 
                     b.Navigation("Warehouse");
                 });
@@ -8681,10 +8919,11 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", "Variant")
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_lots_variants_variant_id");
+                        .HasConstraintName("fk_lots_product_variants_tenant_id_variant_id");
 
                     b.Navigation("Variant");
                 });
@@ -8693,32 +8932,36 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.Location", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("TenantId", "LocationId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_serial_numbers_locations_location_id");
+                        .HasConstraintName("fk_serial_numbers_locations_tenant_id_location_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Lot", null)
                         .WithMany()
-                        .HasForeignKey("LotId")
+                        .HasForeignKey("TenantId", "LotId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_serial_numbers_lots_lot_id");
+                        .HasConstraintName("fk_serial_numbers_lots_tenant_id_lot_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_serial_numbers_variants_variant_id");
+                        .HasConstraintName("fk_serial_numbers_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Stock.StockAdjustment", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.Warehouse", "Warehouse")
                         .WithMany()
-                        .HasForeignKey("WarehouseId")
+                        .HasForeignKey("TenantId", "WarehouseId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_adjustments_warehouses_warehouse_id");
+                        .HasConstraintName("fk_stock_adjustments_warehouses_tenant_id_warehouse_id");
 
                     b.Navigation("Warehouse");
                 });
@@ -8727,145 +8970,164 @@ namespace MedicalDentaire.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.StockAdjustment", null)
                         .WithMany("Lines")
-                        .HasForeignKey("AdjustmentId")
+                        .HasForeignKey("TenantId", "AdjustmentId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_adjustment_line_stock_adjustments_adjustment_id");
+                        .HasConstraintName("fk_stock_adjustment_line_stock_adjustments_tenant_id_adjustmen");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Location", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("TenantId", "LocationId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_adjustment_line_locations_location_id");
+                        .HasConstraintName("fk_stock_adjustment_line_locations_tenant_id_location_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_adjustment_line_variants_variant_id");
+                        .HasConstraintName("fk_stock_adjustment_line_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Stock.StockLevel", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.Location", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("TenantId", "LocationId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_levels_locations_location_id");
+                        .HasConstraintName("fk_stock_levels_locations_tenant_id_location_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Lot", null)
                         .WithMany()
-                        .HasForeignKey("LotId")
+                        .HasForeignKey("TenantId", "LotId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_stock_levels_lots_lot_id");
+                        .HasConstraintName("fk_stock_levels_lots_tenant_id_lot_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_levels_variants_variant_id");
+                        .HasConstraintName("fk_stock_levels_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Stock.StockMovement", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.Location", null)
                         .WithMany()
-                        .HasForeignKey("FromLocationId")
+                        .HasForeignKey("TenantId", "FromLocationId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_stock_movements_locations_from_location_id");
+                        .HasConstraintName("fk_stock_movements_locations_tenant_id_from_location_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Lot", null)
                         .WithMany()
-                        .HasForeignKey("LotId")
+                        .HasForeignKey("TenantId", "LotId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_stock_movements_lots_lot_id");
+                        .HasConstraintName("fk_stock_movements_lots_tenant_id_lot_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.SerialNumber", null)
                         .WithMany()
-                        .HasForeignKey("SerialNumberId")
+                        .HasForeignKey("TenantId", "SerialNumberId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_stock_movements_serial_numbers_serial_number_id");
+                        .HasConstraintName("fk_stock_movements_serial_numbers_tenant_id_serial_number_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Location", null)
                         .WithMany()
-                        .HasForeignKey("ToLocationId")
+                        .HasForeignKey("TenantId", "ToLocationId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_stock_movements_locations_to_location_id");
+                        .HasConstraintName("fk_stock_movements_locations_tenant_id_to_location_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_movements_variants_variant_id");
+                        .HasConstraintName("fk_stock_movements_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Stock.StockReservation", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.StockLevel", null)
                         .WithMany()
-                        .HasForeignKey("StockLevelId")
+                        .HasForeignKey("TenantId", "StockLevelId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_reservations_stock_levels_stock_level_id");
+                        .HasConstraintName("fk_stock_reservations_stock_levels_tenant_id_stock_level_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Stock.StockTransfer", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.Warehouse", null)
                         .WithMany()
-                        .HasForeignKey("FromWarehouseId")
+                        .HasForeignKey("TenantId", "FromWarehouseId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_transfers_warehouses_from_warehouse_id");
+                        .HasConstraintName("fk_stock_transfers_warehouses_tenant_id_from_warehouse_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Warehouse", null)
                         .WithMany()
-                        .HasForeignKey("ToWarehouseId")
+                        .HasForeignKey("TenantId", "ToWarehouseId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_transfers_warehouses_to_warehouse_id");
+                        .HasConstraintName("fk_stock_transfers_warehouses_tenant_id_to_warehouse_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Stock.StockTransferLine", b =>
                 {
                     b.HasOne("MedicalDentaire.Domain.Stock.Location", null)
                         .WithMany()
-                        .HasForeignKey("FromLocationId")
+                        .HasForeignKey("TenantId", "FromLocationId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_transfer_line_locations_from_location_id");
+                        .HasConstraintName("fk_stock_transfer_line_locations_tenant_id_from_location_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Lot", null)
                         .WithMany()
-                        .HasForeignKey("LotId")
+                        .HasForeignKey("TenantId", "LotId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_stock_transfer_line_lots_lot_id");
+                        .HasConstraintName("fk_stock_transfer_line_lots_tenant_id_lot_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.Location", null)
                         .WithMany()
-                        .HasForeignKey("ToLocationId")
+                        .HasForeignKey("TenantId", "ToLocationId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_transfer_line_locations_to_location_id");
+                        .HasConstraintName("fk_stock_transfer_line_locations_tenant_id_to_location_id");
 
                     b.HasOne("MedicalDentaire.Domain.Stock.StockTransfer", null)
                         .WithMany("Lines")
-                        .HasForeignKey("TransferId")
+                        .HasForeignKey("TenantId", "TransferId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_transfer_line_stock_transfers_transfer_id");
+                        .HasConstraintName("fk_stock_transfer_line_stock_transfers_tenant_id_transfer_id");
 
                     b.HasOne("MedicalDentaire.Domain.Catalog.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantId", "VariantId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_stock_transfer_line_variants_variant_id");
+                        .HasConstraintName("fk_stock_transfer_line_product_variants_tenant_id_variant_id");
                 });
 
             modelBuilder.Entity("MedicalDentaire.Domain.Tenancy.TenantDomain", b =>
