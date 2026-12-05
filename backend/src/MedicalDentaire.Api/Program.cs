@@ -30,6 +30,7 @@ try
     app.UseSerilogRequestLogging();
     app.UseRateLimiter();
     app.UseAuthentication();
+    app.UseMiddleware<MedicalDentaire.Api.Hosting.TenantDomainGuard>();
     app.UseAuthorization();
 
     if (app.Environment.IsDevelopment())

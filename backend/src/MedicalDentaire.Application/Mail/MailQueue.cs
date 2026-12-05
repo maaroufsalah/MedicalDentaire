@@ -51,7 +51,8 @@ public static class MailQueue
         (addresses ?? []).SelectMany(MailText.Split).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 }
 
-internal sealed class OutboundEmailProcessor(IAppDbContext db, ITenantContext tenant, IEmailSender sender, ISecretProtector protector, ILogger<OutboundEmailProcessor> logger)
+internal sealed class OutboundEmailProcessor(IAppDbContext db, ITenantContext tenant, ITenantDirectory directory, IEmailSender sender, ISecretProtector protector,
+    ILogger<OutboundEmailProcessor> logger)
     : IOutboundEmailProcessor
 {
     private const int BatchSize = 20;
@@ -59,11 +60,9 @@ internal sealed class OutboundEmailProcessor(IAppDbContext db, ITenantContext te
     public async Task<int> ProcessDueAsync(CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
-        // Across tenants: each e-mail is then handled inside its own tenant.
-        var due = await db.OutboundEmails.AsNoTracking().IgnoreQueryFilters([QueryFilters.Tenant])
-            .Where(e => e.Status == OutboundEmailStatus.Queued && e.NextAttemptAt <= now)
-            .OrderBy(e => e.NextAttemptAt).Take(BatchSize)
-            .Select(e => new { e.Id, e.TenantId }).ToListAsync(cancellationToken);
+        // Across tenants (ids only, through the directory: row-level security hides other tenants' rows); each
+        // e-mail is then read and handled inside its own tenant.
+        var due = await directory.DueOutboundEmailsAsync(now, BatchSize, cancellationToken);
 
         foreach (var item in due)
         {

@@ -68,6 +68,7 @@ Il existe sous deux formes :
 - Toute validation et tout changement de statut : réception, bon de livraison, facture, avoir, ajustement, transfert, inventaire, ouverture et clôture de caisse, règlement, annulation, clôture de période.
 - Les lignes d'un document sont regroupées dans l'entrée du document (« ligne ajoutée : 10 × Gants nitrile M »), pas dans des entrées séparées.
 - Les changements de droits : « rôle attribué : Magasinier », « permission accordée : Valider une réception ».
+- Les accès refusés pour raison de sécurité : une session d'un utilisateur de votre société présentée sur l'adresse web d'une autre société (« Karim : accès refusé, session présentée sur l'adresse d'une autre société »). L'application refuse la demande et l'inscrit au journal de votre société.
 
 ### 4.2 Exemple : une réception validée
 Karim (Magasinier) valide la réception BR-2026-00008 de 75 boîtes de Gants nitrile M, lot L123, rangées en Entrepôt principal / A-01-02. Le journal affiche **une** entrée :
@@ -125,4 +126,7 @@ Non. Chaque entrée garde le nom et le rôle au moment de l'action. Exemple : Ka
 Filtres : module **Catalogue**, type **Modification**, **Du** 01/12/2026 **Au** 31/12/2026 → **Exporter Excel**, puis filtrer la colonne **Action** sur « Prix de vente ».
 
 **Le journal est-il partagé entre plusieurs sociétés ?**
-Non. Chaque société ne voit que son propre journal et ses propres mouvements de stock.
+Non. Chaque société ne voit que son propre journal et ses propres mouvements de stock. Cette séparation est garantie par la base de données elle-même, pas seulement par les écrans : une donnée d'une autre société reste invisible même en cas d'erreur dans un écran.
+
+**Que signifie « accès refusé, session présentée sur l'adresse d'une autre société » ?**
+Un utilisateur de votre société a tenté d'utiliser sa session sur l'adresse web propre à une autre société (par exemple un lien ouvert sur le site d'un autre client de la plateforme). La demande a été refusée, aucune donnée n'a été montrée. Si cela se répète sans explication, changez le mot de passe de l'utilisateur concerné.

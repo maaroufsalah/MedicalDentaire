@@ -50,9 +50,13 @@ internal static class LineFiller
     public static async Task<Dictionary<Guid, (string Sku, string Name, decimal TaxRate, decimal PurchasePrice, decimal SalePrice)>> VariantsAsync(IAppDbContext db, IEnumerable<Guid> ids, CancellationToken ct)
     {
         var list = ids.Distinct().ToList();
-        return await db.Variants.AsNoTracking().Where(v => list.Contains(v.Id))
+        var found = await db.Variants.AsNoTracking().Where(v => list.Contains(v.Id))
             .Select(v => new { v.Id, v.Sku, Name = v.Name == null ? v.Product!.Name : v.Product!.Name + " — " + v.Name, v.Product.TaxRate!.Rate, v.PurchasePrice, v.SalePrice })
             .ToDictionaryAsync(v => v.Id, v => (v.Sku, v.Name, v.Rate, v.PurchasePrice, v.SalePrice), ct);
+        // An article of another tenant is invisible here (query filter + row-level security): same answer as an unknown one (CORE-03).
+        var missing = list.FirstOrDefault(id => !found.ContainsKey(id));
+        if (missing != Guid.Empty) throw new NotFoundException("Variant", missing);
+        return found;
     }
 }
 

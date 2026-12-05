@@ -24,6 +24,7 @@ public sealed class AuthService(
     UserManager<User> userManager,
     JwtTokenService tokens,
     ITenantContext tenantContext,
+    ITenantDirectory directory,
     Application.Settings.IBrandingReader brandingReader)
 {
     public const string AdministratorRole = "Administrator";
@@ -32,18 +33,20 @@ public sealed class AuthService(
     public async Task<LoginResult> LoginAsync(string email, string password, string? ip, string? userAgent, CancellationToken cancellationToken, Guid? hostTenantId = null)
     {
         var normalized = userManager.NormalizeEmail(email);
-        // Before login the tenant is unknown: email is globally unique, so look it up across tenants.
-        var user = await db.Users.IgnoreQueryFilters([AppDbContext.TenantFilter])
-            .FirstOrDefaultAsync(u => u.NormalizedEmail == normalized, cancellationToken);
+        // Before login the tenant is unknown: email is globally unique, so its tenant comes from the directory
+        // (row-level security hides other tenants' users); the account itself is then read inside that tenant.
+        var tenantId = await directory.TenantOfUserEmailAsync(normalized ?? "", cancellationToken);
 
         // Same error for unknown email, wrong password and disabled account: no account enumeration.
         var invalid = new DomainException("INVALID_CREDENTIALS", "Invalid email or password.");
-        if (user is null || !user.IsActive) throw invalid;
+        if (tenantId is null) throw invalid;
         // On a tenant's own domain only that tenant's accounts sign in (an internal test tenant stays internal).
         // Same error as a wrong password, and no lockout count: the password was not even checked.
-        if (hostTenantId is { } hostTenant && hostTenant != user.TenantId) throw invalid;
+        if (hostTenantId is { } hostTenant && hostTenant != tenantId) throw invalid;
 
-        using var _ = tenantContext.Enter(user.TenantId);
+        using var _ = tenantContext.Enter(tenantId.Value);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == normalized, cancellationToken);
+        if (user is null || !user.IsActive) throw invalid;
         if (await userManager.IsLockedOutAsync(user))
         {
             throw new DomainException("ACCOUNT_LOCKED", "Too many failed attempts. Try again in a few minutes.");
@@ -73,11 +76,11 @@ public sealed class AuthService(
         var consumed = await db.RefreshTokens.Where(t => t.Id == stored.Id).ExecuteDeleteAsync(cancellationToken);
         if (consumed == 0 || stored.ExpiresAt <= DateTime.UtcNow) throw expired;
 
-        var user = await db.Users.IgnoreQueryFilters([AppDbContext.TenantFilter])
-            .FirstOrDefaultAsync(u => u.Id == stored.UserId, cancellationToken);
+        var tenantId = await directory.TenantOfUserAsync(stored.UserId, cancellationToken);
+        if (tenantId is null) throw expired;
+        using var _ = tenantContext.Enter(tenantId.Value);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == stored.UserId, cancellationToken);
         if (user is null || !user.IsActive) throw expired;
-
-        using var _ = tenantContext.Enter(user.TenantId);
         var result = await IssueAsync(user, ip, userAgent, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return result;
@@ -101,7 +104,7 @@ public sealed class AuthService(
     public async Task<IReadOnlyCollection<string>> PermissionsOfAsync(Guid userId, CancellationToken cancellationToken)
     {
         var roleIds = await db.UserRoles.Where(r => r.UserId == userId).Select(r => r.RoleId).ToListAsync(cancellationToken);
-        var roles = await db.Roles.IgnoreQueryFilters([AppDbContext.TenantFilter]).Where(r => roleIds.Contains(r.Id))
+        var roles = await db.Roles.Where(r => roleIds.Contains(r.Id))
             .Include(r => r.Permissions).ToListAsync(cancellationToken);
         if (roles.Any(r => r.IsSystem && r.Name == AdministratorRole)) return Permissions.All;
         return roles.SelectMany(r => r.Permissions.Select(p => p.Permission)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
@@ -134,7 +137,7 @@ public sealed class AuthService(
     {
         var permissions = await PermissionsOfAsync(user.Id, cancellationToken);
         var tenantName = await db.Tenants.Where(t => t.Id == user.TenantId).Select(t => t.Name).FirstAsync(cancellationToken);
-        var company = await db.CompanyProfiles.IgnoreQueryFilters([AppDbContext.TenantFilter]).AsNoTracking()
+        var company = await db.CompanyProfiles.AsNoTracking()
             .Where(p => p.TenantId == user.TenantId).FirstOrDefaultAsync(cancellationToken);
         var slots = await brandingReader.SlotsAsync(user.TenantId, cancellationToken);
         var branding = Application.Showcase.TenantBranding.Of(company, tenantName, slots);

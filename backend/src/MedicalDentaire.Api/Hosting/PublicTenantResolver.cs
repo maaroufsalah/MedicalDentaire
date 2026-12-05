@@ -1,3 +1,4 @@
+using MedicalDentaire.Application.Abstractions;
 using MedicalDentaire.Domain.Tenancy;
 using MedicalDentaire.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -8,9 +9,10 @@ namespace MedicalDentaire.Api.Hosting;
 /// <summary>
 /// Finds the tenant of an anonymous public request (homepage, sign-in branding, contact form) from the host name the
 /// visitor typed: a <see cref="TenantDomain"/> row, else the configured fallback tenant (single-tenant installs and
-/// local development). Only active tenants are served. Results are cached one minute.
+/// local development). Only active tenants are served. Results are cached one minute. Domains are read through
+/// <see cref="ITenantDirectory"/>: row-level security hides the tenant_domains rows before a tenant is known.
 /// </summary>
-internal sealed class PublicTenantResolver(AppDbContext db, IMemoryCache cache, IConfiguration configuration)
+internal sealed class PublicTenantResolver(AppDbContext db, ITenantDirectory directory, IMemoryCache cache, IConfiguration configuration)
 {
     public async Task<Guid?> ResolveAsync(string? host, CancellationToken ct)
     {
@@ -21,7 +23,7 @@ internal sealed class PublicTenantResolver(AppDbContext db, IMemoryCache cache, 
             Guid? id = null;
             if (normalized.Length > 0)
             {
-                id = await db.TenantDomains.AsNoTracking().Where(d => d.Host == normalized).Select(d => (Guid?)d.TenantId).FirstOrDefaultAsync(ct);
+                id = await directory.TenantOfHostAsync(normalized, ct);
             }
 
             var fallback = configuration["PublicSite:FallbackTenantSlug"];
@@ -46,8 +48,15 @@ internal sealed class PublicTenantResolver(AppDbContext db, IMemoryCache cache, 
         return await cache.GetOrCreateAsync("domain-tenant:" + normalized, async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
-            return await db.TenantDomains.AsNoTracking().Where(d => d.Host == normalized).Select(d => (Guid?)d.TenantId).FirstOrDefaultAsync(ct);
+            return await directory.TenantOfHostAsync(normalized, ct);
         });
+    }
+
+    /// <summary>Host name the visitor typed: X-Forwarded-Host when the web server forwards it, else the Host header.</summary>
+    public static string RequestHost(HttpContext http)
+    {
+        var forwarded = http.Request.Headers["X-Forwarded-Host"].ToString();
+        return string.IsNullOrWhiteSpace(forwarded) ? http.Request.Host.Value ?? "" : forwarded.Split(',')[0].Trim();
     }
 
     /// <summary>« Altima.ma:443 » → « altima.ma »; a leading « www. » is ignored.</summary>

@@ -42,6 +42,11 @@ internal sealed partial class GlobalExceptionHandler(IProblemDetailsService prob
             (409, "CASH_SESSION_OPEN", "A session is already open on this register.", null),
         DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg } =>
             (409, "DUPLICATE", $"This value already exists ({pg.ConstraintName}).", null),
+        // A written reference that does not exist for this tenant: the composite (tenant_id, id) foreign keys refuse an id
+        // of another tenant exactly like an unknown one, so it answers like any other unknown record (CORE-03).
+        DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation, Detail: { } detail } }
+            when detail.Contains("is not present in table", StringComparison.Ordinal) =>
+            (404, "REFERENCE_NOT_FOUND", "A referenced record was not found.", null),
         DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } } =>
             (409, "IN_USE", "This record is referenced by other data.", null),
         BadHttpRequestException b => (b.StatusCode, "BAD_REQUEST", "Invalid request body.", null),

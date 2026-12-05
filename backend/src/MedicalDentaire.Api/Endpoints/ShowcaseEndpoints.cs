@@ -38,9 +38,13 @@ internal static class ShowcaseEndpoints
         }).AllowAnonymous().RequireRateLimiting(Setup.PublicReadRateLimit);
 
         // Only files flagged public (branding, site and product images); ids are random Guid v7, the content never changes for an id.
-        pub.MapGet("/files/{id:guid}", async (Guid id, AppDbContext db, Application.Files.IFileService files, HttpContext http, CancellationToken ct) =>
+        pub.MapGet("/files/{id:guid}", async (Guid id, AppDbContext db, ITenantDirectory directory, ITenantContext tenant, Application.Files.IFileService files,
+            HttpContext http, CancellationToken ct) =>
         {
-            var file = await db.Files.IgnoreQueryFilters([AppDbContext.TenantFilter]).AsNoTracking().FirstOrDefaultAsync(f => f.Id == id && f.IsPublic, ct);
+            // Tenant of a public file through the directory (row-level security), then the row inside that tenant.
+            if (await directory.TenantOfPublicFileAsync(id, ct) is not { } tenantId) return Results.NotFound();
+            using var _ = tenant.Enter(tenantId);
+            var file = await db.Files.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id && f.IsPublic, ct);
             return file is null ? Results.NotFound() : await FileEndpoints.ServeAsync(file, files, http, isPublic: true, ct);
         }).AllowAnonymous().RequireRateLimiting(Setup.PublicReadRateLimit);
 

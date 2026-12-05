@@ -120,7 +120,7 @@ public sealed class DashboardTests(ApiFactory factory)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var tenantId = await db.Users.IgnoreQueryFilters([AppDbContext.TenantFilter]).Where(u => u.NormalizedEmail == "ADMIN@DEMO.MA").Select(u => u.TenantId).FirstAsync(Ct);
+        var tenantId = await db.Tenants.Where(t => t.Slug == DemoSeeder.DemoTenantSlug).Select(t => t.Id).SingleAsync(Ct);
         using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>().Enter(tenantId);
         if (await db.Users.AnyAsync(u => u.NormalizedEmail == email.ToUpperInvariant(), Ct)) return;
 

@@ -2883,7 +2883,8 @@
       "ShowcaseTemplateApplied": "{actor} a appliqué le modèle du site vitrine",
       "AccountMappingsUpdated": "{actor} a modifié le paramétrage des comptes",
       "RoleDeleted": "{actor} a supprimé {entity} {label}",
-      "AppearanceUpdated": "{actor} a changé la palette de couleurs de la société"
+      "AppearanceUpdated": "{actor} a changé la palette de couleurs de la société",
+      "CrossTenantAccessRefused": "{actor} : accès refusé, session présentée sur l'adresse d'une autre société"
     },
     "fields": {
       "Name": "Nom",

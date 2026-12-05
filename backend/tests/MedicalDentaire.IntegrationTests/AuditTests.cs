@@ -113,6 +113,9 @@ public sealed class AuditTests(ApiFactory factory)
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        // Inside the tenant: row-level security would otherwise show no row for the trigger to refuse.
+        using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>()
+            .Enter(await db.Tenants.Where(t => t.Slug == DemoSeeder.DemoTenantSlug).Select(t => t.Id).SingleAsync(Ct));
         var update = () => db.Database.ExecuteSqlRawAsync("UPDATE audit_logs SET action = 'Tampered'", Ct);
         (await update.Should().ThrowAsync<PostgresException>()).Which.MessageText.Should().Contain("append-only");
         var delete = () => db.Database.ExecuteSqlRawAsync("DELETE FROM audit_logs", Ct);

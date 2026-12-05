@@ -14,10 +14,22 @@ namespace MedicalDentaire.Infrastructure;
 
 public static class DependencyInjection
 {
+    private static readonly TenantSessionInterceptor TenantInterceptor = new();
+    private static readonly TenantSessionInterceptor.TransactionStart TenantTransactionInterceptor = new();
+
+    /// <summary>Names the connections (pg_stat_activity, server log) unless the connection string already does.</summary>
+    public static string WithApplicationName(string connectionString, string name)
+    {
+        var builder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+        if (string.IsNullOrEmpty(builder.ApplicationName)) builder.ApplicationName = name;
+        return builder.ConnectionString;
+    }
+
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("Default")
-            ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured (use dotnet user-secrets or env ConnectionStrings__Default).");
+        var connectionString = WithApplicationName(configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured (use dotnet user-secrets or env ConnectionStrings__Default)."),
+            configuration["Database:ApplicationName"] ?? "medicaldentaire-api");
 
         services.AddHttpContextAccessor();
         services.AddScoped<ITenantContext, HttpTenantContext>();
@@ -27,7 +39,10 @@ public static class DependencyInjection
 
         services.AddDbContext<AppDbContext>(options => options
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history"))
-            .UseSnakeCaseNamingConvention());
+            .UseSnakeCaseNamingConvention()
+            // Row-level security: the tenant of the scope goes to PostgreSQL with every transaction (D141).
+            .AddInterceptors(TenantInterceptor, TenantTransactionInterceptor));
+        services.AddScoped<ITenantDirectory, TenantDirectory>();
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<INumberSequence, NumberSequence>();

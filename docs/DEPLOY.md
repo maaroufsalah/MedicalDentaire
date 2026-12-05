@@ -23,7 +23,7 @@ host PostgreSQL 17 cluster.
 | `medicaldentaire-api-1` | `127.0.0.1:4131` (host network) | ASP.NET Core, `/health` checks PostgreSQL |
 | `medicaldentaire-web-1` | `127.0.0.1:4133` → 3000 | Next.js standalone |
 | Nginx | 80 / 443 | `/` → web, `/api/` and `/health` → api |
-| PostgreSQL (host) | `127.0.0.1:5432` | database and role `medicaldentaire_recette` (no superuser) |
+| PostgreSQL (host) | `127.0.0.1:5432` | database `medicaldentaire_recette`; roles `medicaldentaire_recette` (owner / migrations, BYPASSRLS, traced) and `medicaldentaire_recette_app` (API, row-level security) — §11 |
 
 Why the API uses the host network: the host `pg_hba.conf` already accepts password logins from `127.0.0.1`.
 A bridge network would need a new `pg_hba.conf` line, and the PostgreSQL configuration and the firewall stay
@@ -151,7 +151,9 @@ Docker logs rotate (10 MB × 5 files per container).
 |---|---|
 | `PUBLIC_URL` | public origin, passed to the API as `App__PublicUrl` (for absolute links: WooCommerce webhooks, e-mails in Phase 2) |
 | `API_PORT`, `WEB_PORT` | loopback ports, must match the Nginx vhost |
-| `DB_*` | host PostgreSQL connection |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | host PostgreSQL connection |
+| `DB_USER`, `DB_PASSWORD` | **migration role** (owner, BYPASSRLS, traced): dbtool only (`ConnectionStrings__Migrations`) — §11 |
+| `DB_APP_USER`, `DB_APP_PASSWORD` | **application role** of the API (`ConnectionStrings__Default`, row-level security applies) — §11 |
 | `JWT_SECRET` | access-token signing key (≥ 32 bytes) |
 | `STORAGE_DIR` | host folder mounted as `/data/storage` |
 | `DataProtection__KeysPath` (set in `docker-compose.prod.yml`, not in `.env.prod`) | `/data/storage/keys`: the Data Protection key ring lives in the mounted storage volume, so it survives redeployments and is part of the daily storage backup. **Losing or replacing this folder makes the stored SMTP password unreadable**: the API then answers `MAIL_PASSWORD_UNREADABLE` and the administrator types the password again in Paramètres → E-mail |
@@ -198,3 +200,70 @@ default account mappings, warehouse `CAS` with its five locations and register `
 product, partner or document. Only the `guide` slug can be purged (hard-coded); other tenants are never touched. A
 failure rolls everything back. `GUIDE_PASSWORD` must be set in `.env.prod`; the stock journal's append-only trigger
 is switched off for the purge inside the transaction only (the table is locked for the few seconds it lasts).
+
+## 11. Database roles and row-level security
+
+Tenant isolation is enforced by PostgreSQL itself (row-level security, D141-D145), so each environment has two roles:
+
+| Role | Used by | Rights |
+|---|---|---|
+| `medicaldentaire_<env>` | dbtool only (`migrate`, `seed`, `reset-demo`), through `ConnectionStrings__Migrations` (`DB_USER` / `DB_PASSWORD`) | owner of the database and of every table, `BYPASSRLS`, owner of the `md_*` SECURITY DEFINER lookups. **Traced**: `log_statement = mod` set on the role by the superuser (every DDL and every data change it makes is written to the PostgreSQL log with `user@database` and the `application_name` `medicaldentaire-dbtool`; the role cannot switch it off, `log_statement` being a superuser setting). This is the only way around tenant isolation (there is no platform super-admin in the application) and the running API never uses it. |
+| `medicaldentaire_<env>_app` | the API (`ConnectionStrings__Default`, `DB_APP_USER` / `DB_APP_PASSWORD`, `application_name` `medicaldentaire-api`) | `LOGIN`, no superuser, **no BYPASSRLS**, no DDL: `SELECT/INSERT/UPDATE/DELETE` on the tables, `USAGE/SELECT` on sequences, `EXECUTE` on the functions; nothing on the migration history. The API refuses to start on a role that is superuser or BYPASSRLS. |
+
+Every table with a `tenant_id` column has `FORCE ROW LEVEL SECURITY` and the `tenant_isolation` policy; the API sets
+the tenant of the request transaction-locally (`set_config('app.tenant_id', …, true)`) on every command, so a pooled
+connection never keeps it. No tenant → no row and no insert.
+
+### Provisioning (once per environment, then after any password rotation)
+
+`deploy/db/provision-app-role.sql` is idempotent: it creates or updates the application role (password included),
+gives the owner `BYPASSRLS` and its trace, revokes the database from `PUBLIC`, grants the existing objects and sets the
+default privileges so tables created by later migrations are granted automatically. It only touches the
+`medicaldentaire_<env>` database and roles. The password travels on stdin (never on a command line, so neither `ps` nor
+sudo's log sees it) and the script turns statement logging off for its own session.
+
+```bash
+ssh nocido
+cd /opt/medicaldentaire/app && git pull --ff-only   # the branch that contains deploy/db/
+APP_PASSWORD=$(openssl rand -hex 24)
+{ printf '\\set app_password %s\n' "'$APP_PASSWORD'"; cat deploy/db/provision-app-role.sql; } \
+  | sudo -u postgres psql -X -v env=recette -f -
+# add to /opt/medicaldentaire/.env.prod (mode 600):
+#   DB_APP_USER=medicaldentaire_recette_app
+#   DB_APP_PASSWORD=<the value of $APP_PASSWORD>
+unset APP_PASSWORD
+/opt/medicaldentaire/app/deploy/deploy.sh          # migrate as the owner, then the API starts as the application role
+```
+
+Order matters on the first installation of this lot: provision first (the role and the default privileges must exist
+before the `RowLevelSecurity` migration creates the `md_*` functions, whose EXECUTE is revoked from `PUBLIC`); running
+the script again after the migration is harmless and re-grants everything. `deploy.sh` refuses to deploy without
+`DB_APP_USER` / `DB_APP_PASSWORD`, or with `DB_APP_USER = DB_USER`.
+
+Checks after deployment:
+
+```bash
+sudo -u postgres psql -XAt -d medicaldentaire_recette -c "select rolname, rolbypassrls from pg_roles where rolname like 'medicaldentaire_recette%'"
+sudo -u postgres psql -XAt -d medicaldentaire_recette -c "select count(*) from pg_policies where policyname = 'tenant_isolation'"   # one per tenant table (85+)
+sudo -u postgres psql -XAt -d medicaldentaire_recette -c "select usename, application_name from pg_stat_activity where datname = 'medicaldentaire_recette'"
+```
+
+### Rotation
+
+Application role: run the provisioning command again with a new `APP_PASSWORD`, update `DB_APP_PASSWORD` in `.env.prod`,
+then `docker compose ... up -d api` (or `deploy.sh`); the old password stops working at once, so do both steps
+together. Migration role: `sudo -u postgres psql -c "ALTER ROLE medicaldentaire_recette PASSWORD '…'"` from an
+interactive `psql` (not `-c` on the command line), then update `DB_PASSWORD`.
+
+### Where the migration role's trace goes
+
+The PostgreSQL server log of the cluster (`/var/log/postgresql/postgresql-17-main.log` on Ubuntu), one line per
+statement, prefixed with `user@database`: `grep 'medicaldentaire_recette@' /var/log/postgresql/postgresql-17-main.log`.
+The test environment's owner is traced at `ddl` level only (every test run creates, migrates, seeds and drops a schema).
+
+### Development machine
+
+`medicaldentaire_dev_app` and `medicaldentaire_test_app` are provisioned the same way (`-v env=dev`,
+`-v env=test -v owner_log=ddl`). User-secrets (`--id medicaldentaire-api`): `ConnectionStrings:Default` = application
+role (local API), `ConnectionStrings:Migrations` = owner (DbTool), `MD_IT_DATABASE` = test owner (creates, migrates,
+seeds and drops the test schemas), `MD_IT_APP_DATABASE` = test application role (the API under test).

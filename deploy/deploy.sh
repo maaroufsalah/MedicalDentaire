@@ -32,6 +32,9 @@ docker info >/dev/null 2>&1 || DOCKER=(sudo docker)
 [ -f "$ENV_FILE" ] || die "$ENV_FILE is missing (copy .env.prod.example and fill it in)"
 # shellcheck disable=SC1090
 set -a; . "$ENV_FILE"; set +a
+# Row-level security: the API runs as the application role, the dbtool as the migration role (docs/DEPLOY.md §11).
+[ -n "${DB_APP_USER:-}" ] && [ -n "${DB_APP_PASSWORD:-}" ] || die "DB_APP_USER / DB_APP_PASSWORD missing: provision the application role first (deploy/db/provision-app-role.sql)"
+[ "${DB_APP_USER}" != "${DB_USER:-}" ] || die "DB_APP_USER must differ from DB_USER (the migration role bypasses row-level security)"
 mkdir -p "$STATE" "$BACKUPS"
 
 compose() { "${DOCKER[@]}" compose --env-file "$ENV_FILE" -f "$APP/docker-compose.prod.yml" -p medicaldentaire "$@"; }

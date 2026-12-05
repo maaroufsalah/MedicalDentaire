@@ -21,6 +21,23 @@ public interface ITenantContext
     IDisposable Enter(Guid tenantId);
 }
 
+/// <summary>
+/// The few questions that must be answered before a tenant is known (sign-in, refresh, anonymous public pages, the
+/// e-mail worker). PostgreSQL row-level security hides every other tenant's rows from the application role, so each
+/// answer comes from a narrow SECURITY DEFINER function that returns tenant ids only; the caller then enters the
+/// tenant with <see cref="ITenantContext.Enter"/> and reads the rows normally.
+/// </summary>
+public interface ITenantDirectory
+{
+    Task<Guid?> TenantOfUserEmailAsync(string normalizedEmail, CancellationToken cancellationToken);
+    Task<Guid?> TenantOfUserAsync(Guid userId, CancellationToken cancellationToken);
+    Task<Guid?> TenantOfPublicFileAsync(Guid fileId, CancellationToken cancellationToken);
+    Task<Guid?> TenantOfHostAsync(string normalizedHost, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DueEmail>> DueOutboundEmailsAsync(DateTime now, int limit, CancellationToken cancellationToken);
+}
+
+public sealed record DueEmail(Guid Id, Guid TenantId);
+
 public interface ITransaction : IAsyncDisposable
 {
     Task CommitAsync(CancellationToken cancellationToken);

@@ -94,6 +94,8 @@ public sealed partial class AppDbContext(
             }
         }
 
+        ApplyTenantCompositeKeys(builder);
+
         // ON DELETE RESTRICT everywhere: nothing disappears behind the application's back.
         // Lines of draft documents are removed through their aggregate (ClientCascade, set in configurations).
         foreach (var foreignKey in builder.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))
@@ -102,6 +104,31 @@ public sealed partial class AppDbContext(
             {
                 foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
             }
+        }
+    }
+
+    /// <summary>
+    /// Composite tenant keys (D142): every relationship between two tenant-owned entities becomes
+    /// (tenant_id, x_id) → (tenant_id, id), backed by an alternate key (tenant_id, id) on the principal. PostgreSQL then
+    /// refuses a row that points at another tenant's row, whatever the application code does. A nullable reference
+    /// stays optional (MATCH SIMPLE: a null x_id is not checked).
+    /// </summary>
+    private static void ApplyTenantCompositeKeys(ModelBuilder builder)
+    {
+        static bool TenantOwned(Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType type) => typeof(ITenantOwned).IsAssignableFrom(type.ClrType);
+
+        foreach (var foreignKey in builder.Model.GetEntityTypes().SelectMany(t => t.GetDeclaredForeignKeys()).ToList())
+        {
+            var dependent = foreignKey.DeclaringEntityType;
+            var principal = foreignKey.PrincipalEntityType;
+            if (!TenantOwned(dependent) || !TenantOwned(principal)) continue;
+            if (foreignKey.Properties.Count != 1 || !foreignKey.PrincipalKey.IsPrimaryKey() || foreignKey.PrincipalKey.Properties.Count != 1) continue;
+
+            var principalTenant = principal.FindProperty(nameof(ITenantOwned.TenantId))!;
+            var principalId = foreignKey.PrincipalKey.Properties[0];
+            var principalKey = principal.FindKey([principalTenant, principalId]) ?? principal.AddKey([principalTenant, principalId]);
+            var dependentTenant = dependent.FindProperty(nameof(ITenantOwned.TenantId))!;
+            foreignKey.SetProperties([dependentTenant, foreignKey.Properties[0]], principalKey);
         }
     }
 
@@ -154,6 +181,8 @@ public sealed partial class AppDbContext(
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        // Row-level security (D141): every write runs in a transaction, where the tenant is set transaction-locally.
+        Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
         await GuardClosedPeriodAsync(cancellationToken);
         WriteOutbox();
         StampEntities();

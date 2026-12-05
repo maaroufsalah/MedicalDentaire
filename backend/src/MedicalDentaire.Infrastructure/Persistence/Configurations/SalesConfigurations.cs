@@ -76,7 +76,7 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         DocumentMapping.Header(b);
         b.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId);
         b.HasOne<SalesOrder>().WithMany().HasForeignKey(x => x.SalesOrderId);
-        b.HasIndex(x => x.Uuid).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.Uuid }).IsUnique();
         b.Property(x => x.DgiStatus).HasMaxLength(30);
         b.Property(x => x.DgiReference).HasMaxLength(100);
         b.Property(x => x.TicketNumber).HasMaxLength(40);

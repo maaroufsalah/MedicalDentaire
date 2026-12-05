@@ -330,7 +330,8 @@ public sealed class AuditCollector(IHttpContextAccessor httpContextAccessor) : I
 
     private static Guid? ForeignKeyValue(EntityEntry entry, IForeignKey fk)
     {
-        var property = entry.Property(fk.Properties[0].Name);
+        // Last property: composite tenant keys (D142) are (TenantId, XId).
+        var property = entry.Property(fk.Properties[^1].Name);
         var value = entry.State == EntityState.Deleted ? property.OriginalValue : property.CurrentValue;
         return value is Guid g && g != Guid.Empty ? g : null;
     }

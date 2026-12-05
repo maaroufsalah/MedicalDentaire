@@ -72,7 +72,7 @@ internal sealed class ShipmentDeliveryNoteConfiguration : IEntityTypeConfigurati
     public void Configure(EntityTypeBuilder<ShipmentDeliveryNote> b)
     {
         b.HasOne<DeliveryNote>().WithMany().HasForeignKey(x => x.DeliveryNoteId);
-        b.HasIndex(x => new { x.ShipmentId, x.DeliveryNoteId }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.ShipmentId, x.DeliveryNoteId }).IsUnique();
         b.HasIndex(x => x.DeliveryNoteId);
     }
 }

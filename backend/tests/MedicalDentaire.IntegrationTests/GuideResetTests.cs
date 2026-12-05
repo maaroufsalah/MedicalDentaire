@@ -26,14 +26,15 @@ public sealed class GuideResetTests(ApiFactory factory)
 
     private async Task<Guid> ResetAsync()
     {
-        using var scope = factory.Services.CreateScope();
+        // A DbTool operation: migration role (it lifts the append-only triggers inside its transaction).
+        using var scope = factory.OwnerServices.CreateScope();
         return (await scope.ServiceProvider.GetRequiredService<DemoSeeder>().ResetGuideAsync(DemoSeeder.DemoPassword, Ct)).Id;
     }
 
     /// <summary>Rows per table carrying a tenant id, read from the database itself (not the EF model) so a table the model misses still shows.</summary>
     private async Task<Dictionary<string, long>> RowsByTableAsync(Guid tenantId)
     {
-        await using var connection = new NpgsqlConnection(factory.ConnectionString);
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
         await connection.OpenAsync(Ct);
         var tables = new List<string>();
         await using (var list = new NpgsqlCommand(
@@ -109,7 +110,7 @@ public sealed class GuideResetTests(ApiFactory factory)
     public async Task Purge_refuses_any_other_tenant()
     {
         var demoId = await DemoTenantIdAsync();
-        using var scope = factory.Services.CreateScope();
+        using var scope = factory.OwnerServices.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync(Ct);
         var bySlug = () => TenantPurge.PurgeAsync(db, demoId, DemoSeeder.DemoTenantSlug, Ct);

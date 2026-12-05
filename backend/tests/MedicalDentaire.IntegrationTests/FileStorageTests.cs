@@ -49,7 +49,7 @@ public sealed class FileStorageTests(ApiFactory factory)
         var id = (await ok.Content.ReadFromJsonAsync<JsonObject>(Ct))!["id"]!.GetValue<Guid>();
 
         using var scope = factory.Services.CreateScope();
-        var file = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Files.IgnoreQueryFilters().SingleAsync(f => f.Id == id, Ct);
+        var file = await factory.OwnerServices.CreateScope().ServiceProvider.GetRequiredService<AppDbContext>().Files.IgnoreQueryFilters().SingleAsync(f => f.Id == id, Ct);
         file.Category.Should().Be(FileCategory.Attachment);
         file.StorageKey.Should().StartWith($"tenants/{file.TenantId:D}/attachments/goodsreceiptline/").And.NotContain("passwd").And.NotContain("..");
         file.OriginalName.Should().Be("passwd.png");
@@ -140,7 +140,7 @@ public sealed class FileStorageTests(ApiFactory factory)
         second.Should().Equal(first);
 
         using var scope = factory.Services.CreateScope();
-        var archive = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Files.IgnoreQueryFilters()
+        var archive = await factory.OwnerServices.CreateScope().ServiceProvider.GetRequiredService<AppDbContext>().Files.IgnoreQueryFilters()
             .Where(f => f.Category == FileCategory.Document && f.EntityId == invoiceId).ToListAsync(Ct);
         archive.Should().ContainSingle();
         archive[0].StorageKey.Should().MatchRegex($"^tenants/{archive[0].TenantId:D}/documents/invoice/\\d{{4}}/[^/]+\\.pdf$");

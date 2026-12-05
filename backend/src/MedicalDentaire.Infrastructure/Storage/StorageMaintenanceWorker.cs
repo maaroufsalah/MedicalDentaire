@@ -60,16 +60,21 @@ internal sealed class StorageMaintenanceWorker(IServiceScopeFactory scopes, ICon
 
     internal async Task RunOnceAsync(CancellationToken ct)
     {
-        await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await RelocateLegacyAsync(db, scope.ServiceProvider.GetRequiredService<IFileStorage>(), ct);
-        var tenantIds = await db.Tenants.AsNoTracking().Select(t => t.Id).ToListAsync(ct);
-        foreach (var tenantId in tenantIds)
+        // Tenant by tenant (the tenants table is not tenant-scoped): row-level security shows each pass its own rows only.
+        List<Guid> tenantIds;
+        await using (var scope = scopes.CreateAsyncScope())
         {
-            await ArchiveRecentAsync(tenantId, ct);
+            tenantIds = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Tenants.AsNoTracking().Select(t => t.Id).ToListAsync(ct);
         }
 
-        await PurgeExportsAsync(scope.ServiceProvider, tenantIds, ct);
+        foreach (var tenantId in tenantIds)
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>().Enter(tenantId);
+            await RelocateLegacyAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), scope.ServiceProvider.GetRequiredService<IFileStorage>(), ct);
+            await ArchiveRecentAsync(tenantId, ct);
+            await PurgeExportsAsync(scope.ServiceProvider, tenantId, ct);
+        }
     }
 
     /// <summary>
@@ -78,7 +83,7 @@ internal sealed class StorageMaintenanceWorker(IServiceScopeFactory scopes, ICon
     /// </summary>
     internal async Task<int> RelocateLegacyAsync(AppDbContext db, IFileStorage storage, CancellationToken ct)
     {
-        var legacy = await db.Files.IgnoreQueryFilters().Where(f => !f.StorageKey.StartsWith("tenants/")).OrderBy(f => f.CreatedAt).Take(200).ToListAsync(ct);
+        var legacy = await db.Files.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).Where(f => !f.StorageKey.StartsWith("tenants/")).OrderBy(f => f.CreatedAt).Take(200).ToListAsync(ct);
         foreach (var file in legacy)
         {
             await using var source = await storage.OpenAsync(file.StorageKey, ct);
@@ -148,17 +153,14 @@ internal sealed class StorageMaintenanceWorker(IServiceScopeFactory scopes, ICon
         }
     }
 
-    private async Task PurgeExportsAsync(IServiceProvider services, IReadOnlyList<Guid> tenantIds, CancellationToken ct)
+    private async Task PurgeExportsAsync(IServiceProvider services, Guid tenantId, CancellationToken ct)
     {
         var storage = services.GetRequiredService<IFileStorage>();
         var db = services.GetRequiredService<AppDbContext>();
         var limit = clock.GetUtcNow().UtcDateTime - ExportLifetime;
 
         // Exports are temporary by nature: their rows go too (hard delete, nothing to audit in a download copy).
-        await db.Files.IgnoreQueryFilters().Where(f => f.Category == FileCategory.Export && f.CreatedAt < limit).ExecuteDeleteAsync(ct);
-        foreach (var tenantId in tenantIds)
-        {
-            await foreach (var key in storage.ListOlderThanAsync(Application.Files.FileKeys.Exports(tenantId), limit, ct)) await storage.DeleteAsync(key, ct);
-        }
+        await db.Files.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).Where(f => f.Category == FileCategory.Export && f.CreatedAt < limit).ExecuteDeleteAsync(ct);
+        await foreach (var key in storage.ListOlderThanAsync(Application.Files.FileKeys.Exports(tenantId), limit, ct)) await storage.DeleteAsync(key, ct);
     }
 }
