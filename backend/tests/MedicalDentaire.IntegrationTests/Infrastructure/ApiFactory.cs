@@ -116,6 +116,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.UseSetting("Serilog:PreserveStaticLogger", "true");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         builder.UseSetting("Jwt:Secret", "integration-tests-secret-that-is-long-enough-0123456789");
         builder.UseSetting("Storage:Root", Path.Combine(Path.GetTempPath(), _schema));

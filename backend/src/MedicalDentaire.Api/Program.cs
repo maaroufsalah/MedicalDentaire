@@ -12,7 +12,11 @@ try
     var builder = WebApplication.CreateBuilder(args);
     Setup.ThrowIfMisconfigured(builder.Configuration);
 
-    builder.Services.AddSerilog((services, logger) => Setup.ConfigureSerilog(logger, builder.Configuration, services));
+    // Integration tests start several hosts in parallel in one process: each would freeze the shared static
+    // bootstrap logger and the second one fails ("logger is already frozen"). They keep it untouched instead.
+    var preserveStaticLogger = builder.Configuration.GetValue<bool>("Serilog:PreserveStaticLogger");
+    builder.Services.AddSerilog((services, logger) => Setup.ConfigureSerilog(logger, builder.Configuration, services),
+        preserveStaticLogger: preserveStaticLogger);
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddBackgroundWorkers();
