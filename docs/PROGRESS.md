@@ -2,6 +2,14 @@
 
 This file is the single source for resuming work. Read it first, then `ARCHITECTURE.md` §8 (decisions) and `DATA_MODEL.md`.
 
+## Lot SECURITY: CORE-03 + RLS (2026-12-05) — deployed `957149e` on altima.ma
+
+- `feature/rls-isolation` merged into `develop` (`957149e`) after one full green run: **377 passed / 0 failed / 0 skipped**. Deployed, `/health` 200, 85 `tenant_isolation` policies on `medicaldentaire_recette`.
+- **T2 fixed**: the immutability tests' raw SQL ran as the application role without a tenant, so row-level security hid the rows and nothing was updated; they now run as the owner role (bypasses RLS, triggers still refuse).
+- **CORE-03 closed**: enforced by the database (composite `(tenant_id, id)` foreign keys + `WITH CHECK` policies); the API answers 404 `REFERENCE_NOT_FOUND` for a reference that is not present, and 404 for an unknown article on a document line. `TenantIsolationTests` re-enabled (176 calls on 179 core routes).
+- Recette: role `medicaldentaire_recette_app` (no superuser, no BYPASSRLS) used by the API; owner `medicaldentaire_recette` now BYPASSRLS + statement logging, used only by the migrations. `DB_APP_USER` / `DB_APP_PASSWORD` added to `/opt/medicaldentaire/.env.prod` (previous file kept in `/opt/medicaldentaire/backups/env.prod.before-rls-20261205`).
+- **Local `_dev`**: not migrated yet — run `dotnet run --project tools/MedicalDentaire.DbTool -- migrate` (user-secrets `ConnectionStrings:Migrations` = owner, `Default` = `_dev_app`).
+
 ## Lot TESTS + THEMES + RLS (2026-12-04) — deployed `18f299c` on altima.ma (RLS excluded)
 
 - **State**: T1 fixed (`18f299c`), full suite on `develop` green: 368 passed / 0 failed / 1 skipped (CORE-03). Deployed `18f299c` on altima.ma (migrations `Palettes` + `CoreIntegrity`), `/health` 200. `feature/rls-isolation` pushed, NOT merged (§3 T2).
@@ -150,8 +158,8 @@ Full test scenario (≈10 min): quote for Clinique Ibn Rochd → convert → con
 | I3 | `dotnet build` fails with "file locked" while the API runs | Running API holds the DLLs | Stop the API before backend builds |
 | G1 | QuestPDF Community licence | — | Validate with the client |
 | T1 | **Full suite red on `develop` (`d3b211c`): 99 failed / 269 passed / 1 skipped** — all failures at 0 ms, fixture `ApiFactory.InitializeAsync` throws « The logger is already frozen » | Serilog bootstrap logger (`Program.cs:8`, `CreateBootstrapLogger`) is frozen by the first host; a second API host built in the same test process (added by the TEST-01/02 tests) fails. Test harness issue, not product; each test class passed when run alone | **Fixed** (`18f299c`): setting `Serilog:PreserveStaticLogger` set by `ApiFactory` only; full suite green, deployed |
-| T2 | **RLS not merged**: one full run on `feature/rls-isolation` after merging develop = 110 failed / 266 passed / 1 skipped | Mostly T1 (same 0 ms fixture failure) + the 3 `ImmutabilityTests` (real failures, 7–12 s, cause not captured: the run output was filtered) | Not fixed by instruction. After T1: re-run the full suite on the branch, look at `ImmutabilityTests` (CoreIntegrity triggers under the app role / RLS), then merge and provision the recette (`docs/DEPLOY.md` §11) |
-| T3 | CORE-03 (majeure, open): a tenant can write another tenant's ids (cash register on a foreign warehouse → 200; foreign article on an invoice line → 500). No data read across tenants | Commands store received ids without a tenant check; FKs accept them on `develop` (composite FKs on the RLS branch refuse them) | Merge RLS (DB refuses) + a save-time check returning 404; then un-skip `TenantIsolationTests` |
+| T2 | **RLS not merged**: one full run on `feature/rls-isolation` after merging develop = 110 failed / 266 passed / 1 skipped | Mostly T1 (same 0 ms fixture failure) + the 3 `ImmutabilityTests` (real failures, 7–12 s, cause not captured: the run output was filtered) | **Fixed** (`37d0252`, merged `957149e`): raw SQL of the tests now runs as the owner role; deployed |
+| T3 | CORE-03 (majeure, open): a tenant can write another tenant's ids (cash register on a foreign warehouse → 200; foreign article on an invoice line → 500). No data read across tenants | Commands store received ids without a tenant check; FKs accept them on `develop` (composite FKs on the RLS branch refuse them) | **Fixed** (`37d0252`): database refuses (composite FKs + `WITH CHECK`), API 404; test re-enabled; deployed `957149e` |
 | G2 | Playwright | — | **Done**: 4 journeys (reception, sale→invoice, POS, dashboard/statement) — `pnpm test:e2e` 7 passed, 3 skipped (fr-only in ar) |
 
 ### À couvrir par MONEY-01
