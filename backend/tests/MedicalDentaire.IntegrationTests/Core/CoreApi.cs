@@ -181,10 +181,11 @@ internal static class CoreDb
         return email;
     }
 
-    /// <summary>Runs raw SQL on the test schema outside the application (as a DBA or a script would).</summary>
+    /// <summary>Runs raw SQL on the test schema outside the application, as the owner role (a DBA or a script):
+    /// row-level security does not hide rows from it, so the immutability triggers are what must refuse.</summary>
     public static async Task<int> ExecAsync(ApiFactory factory, string sql, params object[] parameters)
     {
-        await using var connection = new NpgsqlConnection(factory.ConnectionString);
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
         await connection.OpenAsync(Ct);
         await using var command = new NpgsqlCommand(sql, connection);
         for (var i = 0; i < parameters.Length; i++) command.Parameters.AddWithValue("p" + i, parameters[i]);
@@ -193,7 +194,7 @@ internal static class CoreDb
 
     public static async Task<T?> ScalarAsync<T>(ApiFactory factory, string sql, params object[] parameters)
     {
-        await using var connection = new NpgsqlConnection(factory.ConnectionString);
+        await using var connection = new NpgsqlConnection(factory.OwnerConnectionString);
         await connection.OpenAsync(Ct);
         await using var command = new NpgsqlCommand(sql, connection);
         for (var i = 0; i < parameters.Length; i++) command.Parameters.AddWithValue("p" + i, parameters[i]);

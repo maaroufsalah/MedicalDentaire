@@ -54,7 +54,7 @@ public sealed class TenantIsolationTests(ApiFactory factory)
 
     private sealed record Case(Expect Expect, string Url, object? Body = null);
 
-    [Fact(Skip = "CORE-03: tenant B can write references to tenant A's records (cash register on A's warehouse); A's variant ids crash invoice saves with 500 — see docs/recette/ANOMALIES.md")]
+    [Fact]
     public async Task Tenant_b_reaches_none_of_tenant_a_core_records_through_any_core_route()
     {
         var a = new Api(await factory.LoginAsync());
